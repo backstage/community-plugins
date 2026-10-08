@@ -16,12 +16,11 @@
 
 import { useMemo, useState } from 'react';
 import {
-  ErrorPanel,
   TableColumn,
   Table,
   TableOptions,
 } from '@backstage/core-components';
-import { Box, Container, Flex, Header } from '@backstage/ui';
+import { Alert, Box, Container, Flex, Header } from '@backstage/ui';
 import { useApi } from '@backstage/core-plugin-api';
 import {
   Check,
@@ -150,7 +149,7 @@ export const ScorecardsPage = (props: { badge?: boolean; dense?: boolean }) => {
   }, [props, value, filterSelectedChecks]);
 
   if (error) {
-    return <ErrorPanel error={error} />;
+    return <Alert status="danger" title={error.message} />;
   }
 
   return (
