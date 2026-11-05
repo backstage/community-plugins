@@ -230,32 +230,83 @@ describe('Tech Insights router tests', () => {
     const refreshEntityFacts = jest.fn();
     const engine = { refreshEntityFacts } as unknown as FactRetrieverEngine;
 
-    it('should refresh the facts of the entity', async () => {
-      const result = {
-        entity: 'component:default/svc',
+    beforeEach(() => {
+      refreshEntityFacts.mockReset();
+    });
+
+    it('should refresh the facts of each entity', async () => {
+      refreshEntityFacts.mockImplementation(async ({ entityRef }) => ({
+        entity: `${entityRef.kind}:${entityRef.namespace}/${entityRef.name}`,
         results: [{ factRetrieverId: 'first', facts: 1 }],
-      };
-      refreshEntityFacts.mockResolvedValue(result);
+      }));
       app = express().use(
         await setupRouter(mockPersistenceContext, true, engine),
       );
 
       await request(app)
-        .post('/facts/refresh/default/Component/svc')
-        .send({ factRetrieverIds: ['first'] })
-        .expect(200, result);
-      expect(refreshEntityFacts).toHaveBeenCalledWith({
-        entityRef: { namespace: 'default', kind: 'Component', name: 'svc' },
+        .post('/facts/refresh')
+        .send({
+          entityRefs: ['component:default/svc', 'system:other/sys'],
+          factRetrieverIds: ['first'],
+        })
+        .expect(200, [
+          {
+            entity: 'component:default/svc',
+            results: [{ factRetrieverId: 'first', facts: 1 }],
+          },
+          {
+            entity: 'system:other/sys',
+            results: [{ factRetrieverId: 'first', facts: 1 }],
+          },
+        ]);
+      expect(refreshEntityFacts).toHaveBeenNthCalledWith(1, {
+        entityRef: { namespace: 'default', kind: 'component', name: 'svc' },
         factRetrieverIds: ['first'],
       });
+      expect(refreshEntityFacts).toHaveBeenNthCalledWith(2, {
+        entityRef: { namespace: 'other', kind: 'system', name: 'sys' },
+        factRetrieverIds: ['first'],
+      });
+    });
+
+    it('should run every fact retriever when no ids are given', async () => {
+      refreshEntityFacts.mockResolvedValue({
+        entity: 'component:default/svc',
+        results: [],
+      });
+      app = express().use(
+        await setupRouter(mockPersistenceContext, true, engine),
+      );
 
       await request(app)
-        .post('/facts/refresh/default/Component/svc')
+        .post('/facts/refresh')
+        .send({ entityRefs: ['component:default/svc'] })
         .expect(200);
-      expect(refreshEntityFacts).toHaveBeenLastCalledWith({
-        entityRef: { namespace: 'default', kind: 'Component', name: 'svc' },
+      expect(refreshEntityFacts).toHaveBeenCalledWith({
+        entityRef: { namespace: 'default', kind: 'component', name: 'svc' },
         factRetrieverIds: undefined,
       });
+    });
+
+    it('should reject missing or invalid entity refs', async () => {
+      app = express().use(
+        await setupRouter(mockPersistenceContext, true, engine),
+      );
+
+      await request(app).post('/facts/refresh').expect(400);
+      await request(app)
+        .post('/facts/refresh')
+        .send({ entityRefs: [] })
+        .expect(400);
+      await request(app)
+        .post('/facts/refresh')
+        .send({ entityRefs: 'component:default/svc' })
+        .expect(400);
+      await request(app)
+        .post('/facts/refresh')
+        .send({ entityRefs: ['component:default/svc', 'svc'] })
+        .expect(400);
+      expect(refreshEntityFacts).not.toHaveBeenCalled();
     });
 
     it('should reject invalid fact retriever ids', async () => {
@@ -264,12 +315,12 @@ describe('Tech Insights router tests', () => {
       );
 
       await request(app)
-        .post('/facts/refresh/default/Component/svc')
-        .send({ factRetrieverIds: 'first' })
+        .post('/facts/refresh')
+        .send({ entityRefs: ['component:default/svc'], factRetrieverIds: 'x' })
         .expect(400);
       await request(app)
-        .post('/facts/refresh/default/Component/svc')
-        .send({ factRetrieverIds: [1] })
+        .post('/facts/refresh')
+        .send({ entityRefs: ['component:default/svc'], factRetrieverIds: [1] })
         .expect(400);
       expect(refreshEntityFacts).not.toHaveBeenCalled();
     });
@@ -284,7 +335,8 @@ describe('Tech Insights router tests', () => {
       );
 
       await request(app)
-        .post('/facts/refresh/default/Component/svc')
+        .post('/facts/refresh')
+        .send({ entityRefs: ['component:default/svc'] })
         .expect(501);
     });
 
@@ -294,7 +346,8 @@ describe('Tech Insights router tests', () => {
       );
 
       await request(app)
-        .post('/facts/refresh/default/Component/svc')
+        .post('/facts/refresh')
+        .send({ entityRefs: ['component:default/svc'] })
         .expect(403);
       expect(refreshEntityFacts).not.toHaveBeenCalled();
     });

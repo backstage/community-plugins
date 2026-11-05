@@ -68,29 +68,36 @@ lifecycle: { timeToLive: { weeks: 2 } }; # Human readable value
 
 The Tech Insights plugin utilizes `SchedulerService` to schedule and coordinate task invocation across instances. See [the SchedulerService documentation](https://backstage.io/docs/reference/backend-plugin-api.schedulerservice/) for more information.
 
-#### Refreshing the facts of a single entity
+#### Refreshing the facts of specific entities
 
-Fact retrievers run on their schedule. To refresh the facts of one entity right away, for example after fixing what a check complains about, call:
+Fact retrievers run on their schedule. To refresh the facts of specific entities right away, for example after fixing what a check complains about, call:
 
 ```http
-POST /api/tech-insights/facts/refresh/<namespace>/<kind>/<name>
+POST /api/tech-insights/facts/refresh
 Content-Type: application/json
 
-{ "factRetrieverIds": ["entityOwnershipFactRetriever"] }
-```
-
-The body is optional. Without `factRetrieverIds`, every registered fact retriever runs. Each fact retriever runs with its entity filter narrowed to the given entity, and its facts are stored like those of a scheduled run. Fact retrievers whose entity filter cannot match the entity are skipped.
-
-The response lists the number of stored facts per fact retriever, and an `error` for each one that failed:
-
-```json
 {
-  "entity": "component:default/my-service",
-  "results": [{ "factRetrieverId": "entityOwnershipFactRetriever", "facts": 1 }]
+  "entityRefs": ["component:default/my-service"],
+  "factRetrieverIds": ["entityOwnershipFactRetriever"]
 }
 ```
 
-The request runs synchronously and needs the `tech-insights.check.run` permission. Restrict expensive fact retrievers by passing `factRetrieverIds` from the caller.
+`entityRefs` is required and must not be empty. `factRetrieverIds` is optional; without it, every registered fact retriever runs. For each entity, each fact retriever runs with its entity filter narrowed to that entity, and its facts are stored like those of a scheduled run. Fact retrievers whose entity filter cannot match the entity are skipped.
+
+The response has one entry per entity, in the order of `entityRefs`. Each entry lists the number of stored facts per fact retriever, and an `error` for each one that failed:
+
+```json
+[
+  {
+    "entity": "component:default/my-service",
+    "results": [
+      { "factRetrieverId": "entityOwnershipFactRetriever", "facts": 1 }
+    ]
+  }
+]
+```
+
+The request runs synchronously, one entity after the other, and needs the `tech-insights.check.run` permission. Keep `entityRefs` short and restrict expensive fact retrievers by passing `factRetrieverIds` from the caller.
 
 A fact retriever supports this if it reads its entities through `entityFilter` from its handler context, as the built-in fact retrievers do.
 
