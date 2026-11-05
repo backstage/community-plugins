@@ -82,22 +82,17 @@ Content-Type: application/json
 }
 ```
 
-`entityRefs` is required and must not be empty. `factRetrieverIds` is optional; without it, every registered fact retriever runs. For each entity, each fact retriever runs with its entity filter narrowed to that entity, and its facts are stored like those of a scheduled run. Fact retrievers whose entity filter cannot match the entity are skipped.
+`entityRefs` is required and must not be empty. `factRetrieverIds` is optional; without it, every registered fact retriever runs. Each fact retriever runs once, with its entity filter narrowed to the given entities, and its facts are stored like those of a scheduled run. Fact retrievers whose entity filter cannot match any of the entities are skipped.
 
-The response has one entry per entity, in the order of `entityRefs`. Each entry lists the number of stored facts per fact retriever, and an `error` for each one that failed:
+The response has one entry per fact retriever that ran, with the number of entities it stored facts for, and an `error` if it failed:
 
 ```json
-[
-  {
-    "entity": "component:default/my-service",
-    "results": [
-      { "factRetrieverId": "entityOwnershipFactRetriever", "facts": 1 }
-    ]
-  }
-]
+{
+  "results": [{ "factRetrieverId": "entityOwnershipFactRetriever", "facts": 1 }]
+}
 ```
 
-The request runs synchronously, one entity after the other, and needs the `tech-insights.check.run` permission. Keep `entityRefs` short and restrict expensive fact retrievers by passing `factRetrieverIds` from the caller.
+The request runs synchronously and needs the `tech-insights.check.run` permission. A fact retriever reads the narrowed entities from the catalog in one request, so keep `entityRefs` short, and restrict expensive fact retrievers by passing `factRetrieverIds` from the caller.
 
 A fact retriever supports this if it reads its entities through `entityFilter` from its handler context, as the built-in fact retrievers do.
 

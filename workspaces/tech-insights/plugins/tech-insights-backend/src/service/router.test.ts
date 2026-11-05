@@ -234,11 +234,9 @@ describe('Tech Insights router tests', () => {
       refreshEntityFacts.mockReset();
     });
 
-    it('should refresh the facts of each entity', async () => {
-      refreshEntityFacts.mockImplementation(async ({ entityRef }) => ({
-        entity: `${entityRef.kind}:${entityRef.namespace}/${entityRef.name}`,
-        results: [{ factRetrieverId: 'first', facts: 1 }],
-      }));
+    it('should refresh the facts of all entities in one engine call', async () => {
+      const result = { results: [{ factRetrieverId: 'first', facts: 2 }] };
+      refreshEntityFacts.mockResolvedValue(result);
       app = express().use(
         await setupRouter(mockPersistenceContext, true, engine),
       );
@@ -249,31 +247,19 @@ describe('Tech Insights router tests', () => {
           entityRefs: ['component:default/svc', 'system:other/sys'],
           factRetrieverIds: ['first'],
         })
-        .expect(200, [
-          {
-            entity: 'component:default/svc',
-            results: [{ factRetrieverId: 'first', facts: 1 }],
-          },
-          {
-            entity: 'system:other/sys',
-            results: [{ factRetrieverId: 'first', facts: 1 }],
-          },
-        ]);
-      expect(refreshEntityFacts).toHaveBeenNthCalledWith(1, {
-        entityRef: { namespace: 'default', kind: 'component', name: 'svc' },
-        factRetrieverIds: ['first'],
-      });
-      expect(refreshEntityFacts).toHaveBeenNthCalledWith(2, {
-        entityRef: { namespace: 'other', kind: 'system', name: 'sys' },
+        .expect(200, result);
+      expect(refreshEntityFacts).toHaveBeenCalledTimes(1);
+      expect(refreshEntityFacts).toHaveBeenCalledWith({
+        entityRefs: [
+          { namespace: 'default', kind: 'component', name: 'svc' },
+          { namespace: 'other', kind: 'system', name: 'sys' },
+        ],
         factRetrieverIds: ['first'],
       });
     });
 
     it('should run every fact retriever when no ids are given', async () => {
-      refreshEntityFacts.mockResolvedValue({
-        entity: 'component:default/svc',
-        results: [],
-      });
+      refreshEntityFacts.mockResolvedValue({ results: [] });
       app = express().use(
         await setupRouter(mockPersistenceContext, true, engine),
       );
@@ -283,7 +269,7 @@ describe('Tech Insights router tests', () => {
         .send({ entityRefs: ['component:default/svc'] })
         .expect(200);
       expect(refreshEntityFacts).toHaveBeenCalledWith({
-        entityRef: { namespace: 'default', kind: 'component', name: 'svc' },
+        entityRefs: [{ namespace: 'default', kind: 'component', name: 'svc' }],
         factRetrieverIds: undefined,
       });
     });

@@ -26,12 +26,12 @@ describe('scopeEntityFilter', () => {
   const identity = {
     kind: 'Component',
     'metadata.namespace': 'default',
-    'metadata.name': 'my-service',
+    'metadata.name': ['my-service'],
   };
 
   it('scopes a retriever without a filter to the entity', () => {
-    expect(scopeEntityFilter(undefined, entityRef)).toEqual([identity]);
-    expect(scopeEntityFilter([], entityRef)).toEqual([identity]);
+    expect(scopeEntityFilter(undefined, [entityRef])).toEqual([identity]);
+    expect(scopeEntityFilter([], [entityRef])).toEqual([identity]);
   });
 
   it('keeps the conditions of each clause that can match', () => {
@@ -46,7 +46,7 @@ describe('scopeEntityFilter', () => {
           },
           { 'metadata.annotations.backstage.io/techdocs-ref': 'dir:.' },
         ],
-        entityRef,
+        [entityRef],
       ),
     ).toEqual([
       { ...identity, 'spec.type': 'service' },
@@ -61,18 +61,61 @@ describe('scopeEntityFilter', () => {
     expect(
       scopeEntityFilter(
         { Kind: 'COMPONENT', 'metadata.name': CATALOG_FILTER_EXISTS },
-        entityRef,
+        [entityRef],
       ),
     ).toEqual([identity]);
   });
 
-  it('returns undefined when no clause can match the entity', () => {
-    expect(scopeEntityFilter({ kind: 'system' }, entityRef)).toBeUndefined();
+  it('groups the entities by kind and namespace and drops duplicates', () => {
+    expect(
+      scopeEntityFilter({ kind: ['component', 'system'] }, [
+        entityRef,
+        { kind: 'component', namespace: 'DEFAULT', name: 'other' },
+        { kind: 'Component', namespace: 'default', name: 'MY-SERVICE' },
+        { kind: 'System', namespace: 'default', name: 'my-service' },
+        { kind: 'Component', namespace: 'team', name: 'my-service' },
+      ]),
+    ).toEqual([
+      { ...identity, 'metadata.name': ['my-service', 'other'] },
+      {
+        kind: 'System',
+        'metadata.namespace': 'default',
+        'metadata.name': ['my-service'],
+      },
+      {
+        kind: 'Component',
+        'metadata.namespace': 'team',
+        'metadata.name': ['my-service'],
+      },
+    ]);
+  });
+
+  it('keeps only the entities each clause can match', () => {
+    const system = { kind: 'System', namespace: 'default', name: 'sys' };
+    const other = { kind: 'Component', namespace: 'default', name: 'other' };
+    expect(
+      scopeEntityFilter(
+        [{ kind: 'component', 'metadata.name': 'other' }, { kind: 'system' }],
+        [entityRef, other, system],
+      ),
+    ).toEqual([
+      { ...identity, 'metadata.name': ['other'] },
+      {
+        kind: 'System',
+        'metadata.namespace': 'default',
+        'metadata.name': ['sys'],
+      },
+    ]);
+  });
+
+  it('returns undefined when no clause can match any of the entities', () => {
+    expect(scopeEntityFilter({ kind: 'system' }, [entityRef])).toBeUndefined();
     expect(
       scopeEntityFilter(
         [{ 'metadata.namespace': 'other' }, { 'metadata.name': 'other' }],
-        entityRef,
+        [entityRef],
       ),
     ).toBeUndefined();
+    expect(scopeEntityFilter(undefined, [])).toBeUndefined();
   });
 });

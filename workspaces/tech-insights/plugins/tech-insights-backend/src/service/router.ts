@@ -52,14 +52,7 @@ import {
   NotImplementedError,
 } from '@backstage/errors';
 import pLimit from 'p-limit';
-import {
-  EntityFactsRefreshResult,
-  FactRetrieverEngine,
-} from './fact/FactRetrieverEngine';
-
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every(it => typeof it === 'string');
-}
+import { FactRetrieverEngine } from './fact/FactRetrieverEngine';
 
 /**
  * @public
@@ -254,13 +247,12 @@ export async function createRouter<
       }
     });
 
-    // One entity at a time, so a long list does not run every fact retriever
-    // for all entities at once.
-    const results: EntityFactsRefreshResult[] = [];
-    for (const entityRef of compoundEntityRefs) {
-      results.push(await refreshEntityFacts({ entityRef, factRetrieverIds }));
-    }
-    return res.json(results);
+    return res.json(
+      await refreshEntityFacts({
+        entityRefs: compoundEntityRefs,
+        factRetrieverIds,
+      }),
+    );
   });
 
   router.get('/fact-schemas', async (req, res) => {
@@ -350,4 +342,8 @@ export async function createRouter<
 
   router.use(factory.error());
   return router;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(it => typeof it === 'string');
 }

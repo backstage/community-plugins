@@ -24,10 +24,7 @@ import {
 } from '@backstage-community/plugin-tech-insights-node';
 import { Duration } from 'luxon';
 import { LoggerService, SchedulerService } from '@backstage/backend-plugin-api';
-import {
-  CompoundEntityRef,
-  stringifyEntityRef,
-} from '@backstage/catalog-model';
+import { CompoundEntityRef } from '@backstage/catalog-model';
 import { InputError, SerializedError, serializeError } from '@backstage/errors';
 import { scopeEntityFilter } from './scopeEntityFilter';
 
@@ -46,17 +43,15 @@ function duration(startTimestamp: [number, number]): string {
 /**
  * @public
  *
- * Outcome of refreshing the facts of a single entity.
+ * Outcome of refreshing the facts of a list of entities.
  */
 export type EntityFactsRefreshResult = {
-  /** Reference of the refreshed entity, e.g. `component:default/my-service` */
-  entity: string;
-  /** One entry per fact retriever that applies to the entity */
+  /** One entry per fact retriever that applies to at least one of the entities */
   results: {
     factRetrieverId: string;
-    /** Number of facts stored for the entity */
+    /** Number of entities the fact retriever stored facts for */
     facts: number;
-    /** Set if retrieving or storing the facts failed */
+    /** Set if retrieving or storing the facts failed, for all of the entities */
     error?: SerializedError;
   }[];
 };
@@ -99,16 +94,16 @@ export abstract class FactRetrieverEngine {
   abstract getJobRegistration(ref: string): Promise<FactRetrieverRegistration>;
 
   /**
-   * Runs fact retrievers for a single entity right away, outside of their schedule.
+   * Runs fact retrievers for the given entities right away, outside of their schedule.
    *
-   * Each fact retriever runs with its entity filter narrowed to the given entity.
-   * Fact retrievers whose entity filter cannot match the entity are skipped.
+   * Each fact retriever runs once, with its entity filter narrowed to the given entities.
+   * Fact retrievers whose entity filter cannot match any of the entities are skipped.
    *
-   * @param options - The entity to refresh facts for, and optionally the IDs of the fact retrievers to run.
+   * @param options - The entities to refresh facts for, and optionally the IDs of the fact retrievers to run.
    * Runs all registered fact retrievers if no IDs are given.
    */
   refreshEntityFacts?(options: {
-    entityRef: CompoundEntityRef;
+    entityRefs: CompoundEntityRef[];
     factRetrieverIds?: string[];
   }): Promise<EntityFactsRefreshResult>;
 }
@@ -217,10 +212,10 @@ export class DefaultFactRetrieverEngine implements FactRetrieverEngine {
   }
 
   async refreshEntityFacts(options: {
-    entityRef: CompoundEntityRef;
+    entityRefs: CompoundEntityRef[];
     factRetrieverIds?: string[];
   }): Promise<EntityFactsRefreshResult> {
-    const { entityRef, factRetrieverIds } = options;
+    const { entityRefs, factRetrieverIds } = options;
     const registrations = await this.factRetrieverRegistry.listRegistrations();
 
     const unknownIds = (factRetrieverIds ?? []).filter(
@@ -238,7 +233,7 @@ export class DefaultFactRetrieverEngine implements FactRetrieverEngine {
       .flatMap(({ factRetriever, lifecycle }) => {
         const entityFilter = scopeEntityFilter(
           factRetriever.entityFilter,
-          entityRef,
+          entityRefs,
         );
         return entityFilter
           ? [this.retrieveFacts(factRetriever, entityFilter, lifecycle)]
@@ -247,7 +242,6 @@ export class DefaultFactRetrieverEngine implements FactRetrieverEngine {
 
     const results = await Promise.all(runs);
     return {
-      entity: stringifyEntityRef(entityRef),
       results: results.map(({ factRetrieverId, facts, error }) => ({
         factRetrieverId,
         facts,

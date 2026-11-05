@@ -49,7 +49,6 @@ export function createRouter<
 
 // @public
 export type EntityFactsRefreshResult = {
-  entity: string;
   results: {
     factRetrieverId: string;
     facts: number;
@@ -67,7 +66,7 @@ export const entityOwnershipFactRetriever: FactRetriever;
 export abstract class FactRetrieverEngine {
   abstract getJobRegistration(ref: string): Promise<FactRetrieverRegistration>;
   refreshEntityFacts?(options: {
-    entityRef: CompoundEntityRef;
+    entityRefs: CompoundEntityRef[];
     factRetrieverIds?: string[];
   }): Promise<EntityFactsRefreshResult>;
   abstract schedule(): Promise<void>;

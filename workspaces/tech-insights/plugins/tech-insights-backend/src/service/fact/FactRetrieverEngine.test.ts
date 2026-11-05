@@ -253,8 +253,9 @@ describe('FactRetrieverEngine', () => {
 
 describe('FactRetrieverEngine.refreshEntityFacts', () => {
   const entityRef = { kind: 'Component', namespace: 'default', name: 'svc' };
-  const entityFact = (id: string) => ({
-    entity: entityRef,
+  const otherRef = { kind: 'Component', namespace: 'default', name: 'other' };
+  const entityFact = (id: string, entity = entityRef) => ({
+    entity,
     facts: { [id]: 1 },
   });
 
@@ -289,8 +290,11 @@ describe('FactRetrieverEngine.refreshEntityFacts', () => {
     return { engine, insertFacts };
   }
 
-  it('runs each applicable fact retriever for the entity only', async () => {
-    const forComponents = jest.fn(async () => [entityFact('components')]);
+  it('runs each applicable fact retriever once for all entities', async () => {
+    const forComponents = jest.fn(async () => [
+      entityFact('components'),
+      entityFact('components', otherRef),
+    ]);
     const forSystems = jest.fn(async () => []);
     const failing = jest.fn(async () => {
       throw new Error('source unreachable');
@@ -313,28 +317,30 @@ describe('FactRetrieverEngine.refreshEntityFacts', () => {
       },
     ]);
 
-    const result = await engine.refreshEntityFacts({ entityRef });
+    const result = await engine.refreshEntityFacts({
+      entityRefs: [entityRef, otherRef],
+    });
 
     const scopedFilter = [
       {
         kind: 'Component',
         'metadata.namespace': 'default',
-        'metadata.name': 'svc',
+        'metadata.name': ['svc', 'other'],
       },
     ];
+    expect(forComponents).toHaveBeenCalledTimes(1);
     expect(forComponents).toHaveBeenCalledWith(
       expect.objectContaining({ entityFilter: scopedFilter }),
     );
     expect(forSystems).not.toHaveBeenCalled();
     expect(insertFacts).toHaveBeenCalledWith({
       id: 'components',
-      facts: [entityFact('components')],
+      facts: [entityFact('components'), entityFact('components', otherRef)],
       lifecycle: { maxItems: 2 },
     });
     expect(result).toEqual({
-      entity: 'component:default/svc',
       results: [
-        { factRetrieverId: 'components', facts: 1 },
+        { factRetrieverId: 'components', facts: 2 },
         {
           factRetrieverId: 'failing',
           facts: 0,
@@ -353,15 +359,20 @@ describe('FactRetrieverEngine.refreshEntityFacts', () => {
     ]);
 
     await expect(
-      engine.refreshEntityFacts({ entityRef, factRetrieverIds: ['second'] }),
+      engine.refreshEntityFacts({
+        entityRefs: [entityRef],
+        factRetrieverIds: ['second'],
+      }),
     ).resolves.toEqual({
-      entity: 'component:default/svc',
       results: [{ factRetrieverId: 'second', facts: 1 }],
     });
     expect(first).not.toHaveBeenCalled();
 
     await expect(
-      engine.refreshEntityFacts({ entityRef, factRetrieverIds: ['unknown'] }),
+      engine.refreshEntityFacts({
+        entityRefs: [entityRef],
+        factRetrieverIds: ['unknown'],
+      }),
     ).rejects.toThrow('Unknown fact retrievers: unknown');
   });
 });
