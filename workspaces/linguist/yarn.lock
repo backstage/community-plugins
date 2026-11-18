@@ -1754,7 +1754,7 @@ __metadata:
     express-promise-router: "npm:^4.1.0"
     fs-extra: "npm:^11.0.0"
     knex: "npm:^3.0.0"
-    linguist-js: "npm:^2.5.3"
+    linguist-js: "npm:^2.9.2"
     luxon: "npm:^3.0.0"
     node-fetch: "npm:^2.6.7"
     supertest: "npm:^7.0.0"
@@ -10849,6 +10849,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"binary-extensions@npm:^2.3.0 <3":
+  version: 2.3.0
+  resolution: "binary-extensions@npm:2.3.0"
+  checksum: 10/bcad01494e8a9283abf18c1b967af65ee79b0c6a9e6fcfafebfe91dbe6e0fc7272bafb73389e198b310516ae04f7ad17d79aacf6cb4c0d5d5202a7e2e52c7d98
+  languageName: node
+  linkType: hard
+
 "bindings@npm:^1.5.0":
   version: 1.5.0
   resolution: "bindings@npm:1.5.0"
@@ -12361,6 +12368,15 @@ __metadata:
   dependencies:
     node-fetch: "npm:^2.6.12"
   checksum: 10/ac8c4ca87d2ac0e17a19b6a293a67ee8934881aee5ec9a5a8323c30e9a9a60a0f5291d3c0d633ec2a2f970cbc60978d628804dfaf03add92d7e720b6d37f392c
+  languageName: node
+  linkType: hard
+
+"cross-fetch@npm:^3.2.0 <4":
+  version: 3.2.0
+  resolution: "cross-fetch@npm:3.2.0"
+  dependencies:
+    node-fetch: "npm:^2.7.0"
+  checksum: 10/e4ab1d390a5b6ca8bb0605f028af2ffc1127d2e407b954654949f506d04873c4863ece264662c074865d7874060e35f938cec74fe7b5736d46d545e2685f6aec
   languageName: node
   linkType: hard
 
@@ -16200,6 +16216,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"ignore@npm:^7.0.4":
+  version: 7.0.17
+  resolution: "ignore@npm:7.0.17"
+  checksum: 10/51f2101fc8fe56f9a12ceb2868b213b34864cc02fc2af17bd3b84486c0410382794fab06281fffc3e7c043d60c9dd1ef290e6489c553e3ae1b08289ca519ac58
+  languageName: node
+  linkType: hard
+
 "immer@npm:^9.0.6, immer@npm:^9.0.7":
   version: 9.0.21
   resolution: "immer@npm:9.0.21"
@@ -17737,6 +17760,25 @@ __metadata:
     linguist: bin/index.js
     linguist-js: bin/index.js
   checksum: 10/0a32942e8df194894e4e8db2db7897c63c2d4259f8ba8b7d9c1abfcce34434157fc893aa96da029011b5d313509cae4ce86b297073b168f54bf23d68cb3dd72c
+  languageName: node
+  linkType: hard
+
+"linguist-js@npm:^2.9.2":
+  version: 2.9.2
+  resolution: "linguist-js@npm:2.9.2"
+  dependencies:
+    binary-extensions: "npm:^2.3.0 <3"
+    commander: "npm:^9.5.0 <10"
+    common-path-prefix: "npm:^3.0.0"
+    cross-fetch: "npm:^3.2.0 <4"
+    ignore: "npm:^7.0.4"
+    isbinaryfile: "npm:^4.0.10 <5"
+    js-yaml: "npm:^4.1.0"
+    node-cache: "npm:^5.1.2"
+  bin:
+    linguist: bin/index.js
+    linguist-js: bin/index.js
+  checksum: 10/286fbe9008fcef0b1d5c6cbe797d86ec9d70b2bf6fddf3df7a39adfc49b18f3074abf1e0d9722917d9b2bae6c9d82b2ea4b085e66623635b0ef4ae3867a1061d
   languageName: node
   linkType: hard
 
