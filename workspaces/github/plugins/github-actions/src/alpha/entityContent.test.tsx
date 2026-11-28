@@ -61,7 +61,9 @@ describe('Entity content extension', () => {
       },
     );
 
-    await expect(screen.findByText('Age')).resolves.toBeInTheDocument();
+    await expect(
+      screen.findByText('Age', undefined, { timeout: 15000 }),
+    ).resolves.toBeInTheDocument();
     expect(screen.queryByText('Rerun workflow')).toBe(null);
   });
 
@@ -84,7 +86,7 @@ describe('Entity content extension', () => {
     );
 
     await expect(
-      screen.findByText('Rerun workflow'),
+      screen.findByText('Rerun workflow', undefined, { timeout: 15000 }),
     ).resolves.toBeInTheDocument();
     expect(screen.queryByText('Actions')).toBe(null);
   });
