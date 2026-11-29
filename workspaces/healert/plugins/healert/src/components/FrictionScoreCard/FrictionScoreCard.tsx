@@ -595,13 +595,18 @@ function onActivateKey(onActivate: () => void) {
   };
 }
 
-/**
- * Color for a High/Medium/Low level, where `worst` is the level shown in red.
- */
-function levelColor(level: string, worst: 'High' | 'Low'): string {
-  if (level === worst) return '#EF4444';
+/** Badge color for a fix's impact: High is red, Medium amber, anything else green. */
+function impactHexColor(level: string): string {
+  if (level === 'High') return '#EF4444';
   if (level === 'Medium') return '#F59E0B';
   return '#10B981';
+}
+
+/** Badge color for a fix's effort: Low is green, Medium amber, anything else red. */
+function effortHexColor(level: string): string {
+  if (level === 'Low') return '#10B981';
+  if (level === 'Medium') return '#F59E0B';
+  return '#EF4444';
 }
 
 /**
@@ -1503,8 +1508,8 @@ function ScoreDetailsModal({
             {topTypes.map(([type, count]) => {
               const fix = getTypeFix(type);
               const t = getTypeStyle(type);
-              const impactColor = levelColor(fix.impact, 'High');
-              const effortColor = levelColor(fix.effort, 'Low');
+              const impactColor = impactHexColor(fix.impact);
+              const effortColor = effortHexColor(fix.effort);
               return (
                 <div
                   key={type}
