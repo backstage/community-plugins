@@ -6,8 +6,10 @@ name: Automate dependency automerge
 on:
   pull_request_target:
     # No path filter: every push must reach the script, so a PR that stops
-    # being eligible has its approval and auto-merge revoked
-    types: [opened, reopened, synchronize]
+    # being eligible has its approval and auto-merge revoked. No reopened:
+    # its actor is whoever reopened the PR, not whoever pushed the head, so
+    # the scheduled sweep handles reopened PRs instead
+    types: [opened, synchronize]
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
