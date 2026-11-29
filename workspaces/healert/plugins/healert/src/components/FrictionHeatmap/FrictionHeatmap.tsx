@@ -914,6 +914,15 @@ export function FrictionHeatmap() {
                   const isSelected =
                     selectedCell?.team === workflow &&
                     selectedCell?.workflow === type;
+                  const eventLabel = `${cell.deviationCount} event${
+                    cell.deviationCount !== 1 ? 's' : ''
+                  }`;
+                  const cellLabel =
+                    cell.frictionScore > 0
+                      ? `${workflow}, ${getTypeLabel(type)}: score ${
+                          cell.frictionScore
+                        }, ${eventLabel}`
+                      : `${workflow}, ${getTypeLabel(type)}: no friction`;
 
                   return (
                     <Tooltip
@@ -941,6 +950,7 @@ export function FrictionHeatmap() {
                         className={classes.cell}
                         role="button"
                         tabIndex={0}
+                        aria-label={cellLabel}
                         aria-pressed={isSelected}
                         onClick={() =>
                           setSelectedCell(isSelected ? null : cell)
