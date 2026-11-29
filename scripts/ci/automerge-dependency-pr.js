@@ -263,6 +263,34 @@ async function checkReleaseAge(github, context, pr, files, rootDir) {
 
 export const BLOCKED_LABEL = 'automerge-blocked';
 
+/**
+ * Commit status the service account sets on a head pushed by a trusted actor.
+ * The scheduled sweep has no actor to check, so it only approves heads with
+ * this status from the service account. Other users can't forge its creator.
+ */
+export const TRUSTED_HEAD_CONTEXT = 'dependency-automerge/trusted-head';
+
+/**
+ * Whether the service account marked `sha` as pushed by a trusted actor.
+ */
+export function hasTrustedHeadStatus(statuses, serviceAccount) {
+  return statuses.some(
+    s =>
+      s.context === TRUSTED_HEAD_CONTEXT &&
+      s.state === 'success' &&
+      s.creator?.login === serviceAccount,
+  );
+}
+
+/**
+ * The paths a PR touches. A rename touches both its source and destination.
+ */
+export function changedPaths(files) {
+  return files.flatMap(f =>
+    f.previous_filename ? [f.filename, f.previous_filename] : [f.filename],
+  );
+}
+
 const BOT_BRANCHES = {
   'backstage-goalie[bot]': 'renovate/',
   'dependabot[bot]': 'dependabot/',
@@ -334,6 +362,8 @@ async function processPullRequest({
   const { owner, repo } = context.repo;
   const pull_number = pr.number;
   const rootDir = process.env.GITHUB_WORKSPACE ?? process.cwd();
+  // Everything below is evaluated against, and bound to, this head
+  const headSha = pr.head.sha;
 
   if (actor) {
     const hasLabel = pr.labels?.some(l => l.name === BLOCKED_LABEL);
@@ -355,20 +385,42 @@ async function processPullRequest({
         name: BLOCKED_LABEL,
       });
     }
+    if (TRUSTED_ACTORS.has(actor)) {
+      await github.rest.repos.createCommitStatus({
+        owner,
+        repo,
+        sha: headSha,
+        state: 'success',
+        context: TRUSTED_HEAD_CONTEXT,
+        description: `Pushed by ${actor}`,
+      });
+    }
   }
 
-  const files = (
+  const files = changedPaths(
     await github.paginate(github.rest.pulls.listFiles, {
       owner,
       repo,
       pull_number,
       per_page: 100,
-    })
-  ).map(f => f.filename);
+    }),
+  );
 
   let result = actor
     ? await evaluateEvent(actor, files, bcpOptIn(rootDir))
     : await evaluate(files, bcpOptIn(rootDir));
+  if (result.eligible && !actor) {
+    const statuses = await github.paginate(
+      github.rest.repos.listCommitStatusesForRef,
+      { owner, repo, ref: headSha, per_page: 100 },
+    );
+    if (!hasTrustedHeadStatus(statuses, serviceAccount)) {
+      result = {
+        eligible: false,
+        reason: `No ${TRUSTED_HEAD_CONTEXT} status on ${headSha}, so its pusher is unknown`,
+      };
+    }
+  }
   if (result.eligible) {
     const tooNew = await checkReleaseAge(github, context, pr, files, rootDir);
     if (tooNew) {
@@ -406,22 +458,36 @@ async function processPullRequest({
     `#${pull_number} eligible for automerge, lockfile changes in: ${result.workspaces.join(', ')}`,
   );
 
-  if (ourApproval?.state === 'APPROVED') {
+  // A newer push means a newer run owns this PR, don't approve a head that
+  // wasn't evaluated here
+  const { data: current } = await github.rest.pulls.get({
+    owner,
+    repo,
+    pull_number,
+  });
+  if (current.head.sha !== headSha) {
+    core.info(`Head moved from ${headSha} to ${current.head.sha}, skipping`);
+    return;
+  }
+
+  if (ourApproval?.state === 'APPROVED' && ourApproval.commit_id === headSha) {
     core.info(`Already approved by ${serviceAccount}`);
   } else {
     await github.rest.pulls.createReview({
       owner,
       repo,
       pull_number,
+      commit_id: headSha,
       event: 'APPROVE',
       body: 'Approving lockfile-only dependency update for workspaces with `autoMergeDependencies` enabled.',
     });
   }
 
-  if (!pr.auto_merge) {
+  if (!current.auto_merge) {
+    // expectedHeadOid makes GitHub refuse if the head moved since the check
     await github.graphql(
-      `mutation ($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { clientMutationId } }`,
-      { id: pr.node_id },
+      `mutation ($id: ID!, $sha: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $sha }) { clientMutationId } }`,
+      { id: pr.node_id, sha: headSha },
     );
   }
   core.info('Auto-merge enabled, the PR merges once required checks pass');

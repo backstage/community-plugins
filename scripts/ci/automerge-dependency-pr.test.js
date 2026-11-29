@@ -21,8 +21,11 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   BLOCKED_LABEL,
+  TRUSTED_HEAD_CONTEXT,
   bcpOptIn,
   blockedLabelAction,
+  changedPaths,
+  hasTrustedHeadStatus,
   isScheduledCandidate,
   evaluate,
   evaluateEvent,
@@ -274,5 +277,53 @@ describe('isScheduledCandidate', () => {
     ]) {
       assert.equal(isScheduledCandidate(candidate, repository), false);
     }
+  });
+});
+
+describe('changedPaths', () => {
+  it('includes both sides of a rename, so the source must also be in scope', async () => {
+    const paths = changedPaths([
+      { filename: 'workspaces/linguist/yarn.lock' },
+      {
+        filename: 'workspaces/catalog/yarn.lock',
+        previous_filename: 'scripts/ci/automerge-dependency-pr.js',
+      },
+    ]);
+    assert.deepEqual(paths, [
+      'workspaces/linguist/yarn.lock',
+      'workspaces/catalog/yarn.lock',
+      'scripts/ci/automerge-dependency-pr.js',
+    ]);
+    assert.equal((await evaluate(paths, isOptedIn)).eligible, false);
+  });
+});
+
+describe('hasTrustedHeadStatus', () => {
+  const status = {
+    context: TRUSTED_HEAD_CONTEXT,
+    state: 'success',
+    creator: { login: 'backstage-service' },
+  };
+
+  it('only trusts a successful status created by the service account', () => {
+    assert.equal(hasTrustedHeadStatus([status], 'backstage-service'), true);
+    assert.equal(hasTrustedHeadStatus([], 'backstage-service'), false);
+    assert.equal(
+      hasTrustedHeadStatus(
+        [{ ...status, creator: { login: 'someone' } }],
+        'backstage-service',
+      ),
+      false,
+    );
+    assert.equal(
+      hasTrustedHeadStatus(
+        [
+          { ...status, context: 'ci' },
+          { ...status, state: 'pending' },
+        ],
+        'backstage-service',
+      ),
+      false,
+    );
   });
 });

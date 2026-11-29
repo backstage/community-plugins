@@ -5,15 +5,20 @@ name: Automate dependency automerge
 # once they're old enough. See scripts/ci/automerge-dependency-pr.js.
 on:
   pull_request_target:
+    # No path filter: every push must reach the script, so a PR that stops
+    # being eligible has its approval and auto-merge revoked
     types: [opened, reopened, synchronize]
-    paths:
-      - '**/yarn.lock'
-      - '**/package.json'
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions: {}
+
+# One run at a time per PR, and a newer push cancels an older run, so a stale
+# run can't approve a head that a newer run already rejected
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'scheduled' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request_target' }}
 
 jobs:
   automerge:
