@@ -48,7 +48,7 @@
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs}": [
-      "eslint --fix",
+      "eslint --config eslint.root.config.mjs --no-warn-ignored --fix",
       "prettier --write"
     ],
     "*.{json,md}": [

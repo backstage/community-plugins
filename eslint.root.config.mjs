@@ -17,6 +17,10 @@
 // ESLint config for root-level files only (scripts, tooling config).
 // Each workspace is linted separately with its own ESLint version and its
 // .eslintrc.js, which extends the shared .eslintrc.cjs in this directory.
+//
+// The file is not named eslint.config.mjs on purpose: workspace ESLint 8.57
+// would find that name in this parent directory and use it instead of the
+// workspace .eslintrc.js. Root lint-staged passes it with --config.
 
 import js from '@eslint/js';
 import headers from 'eslint-plugin-headers';
