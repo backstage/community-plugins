@@ -127,9 +127,12 @@ jobs:
         with:
           egress-policy: audit
 
+      # Depth 2 so the amended commit keeps its parent. A depth 1 checkout
+      # would make the amend a new root commit and replace the branch history.
       - name: Checkout PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
