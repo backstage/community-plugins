@@ -27,6 +27,7 @@ import {
   cachedPublishTime,
   changedPaths,
   hasTrustedHeadStatus,
+  isTrustedPush,
   isScheduledCandidate,
   evaluate,
   evaluateEvent,
@@ -93,6 +94,19 @@ describe('evaluateEvent', () => {
       assert.equal(result.eligible, false);
       assert.match(result.reason, new RegExp(actor));
     }
+    // The service account is only trusted when it replaced a trusted head
+    assert.equal(
+      (await evaluateEvent('backstage-service', files, isOptedIn, true))
+        .eligible,
+      true,
+    );
+    assert.equal(
+      (await evaluateEvent('some-contributor', files, isOptedIn, true))
+        .eligible,
+      false,
+    );
+    assert.equal(isTrustedPush('dependabot[bot]', false), true);
+    assert.equal(isTrustedPush('backstage-service', false), false);
   });
 });
 

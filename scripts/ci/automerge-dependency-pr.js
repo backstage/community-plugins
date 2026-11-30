@@ -39,17 +39,36 @@ export const TRUSTED_ACTORS = new Set([
 
 /**
  * Accounts whose pushes neither block nor unblock a PR. The service account
- * pushes changesets on top of the existing branch, which keeps any commits a
- * person pushed before it, so its push says nothing about who wrote the head.
- * Its changesets aren't lockfiles, so the PR is never eligible after it.
+ * amends the bot's commit with lockfile dedupes and changesets, so its push
+ * is only trusted when the head it replaced was trusted. See
+ * automate_renovate_changesets.yml, which only pushes if the branch is still
+ * at the bot's commit.
  */
 export const NEUTRAL_ACTORS = new Set(['backstage-service']);
 
 /**
- * Checks who triggered this run before looking at the changed files.
+ * Whether a push can be trusted: one from a dependency bot, or one from the
+ * service account that replaced a head a dependency bot pushed.
  */
-export async function evaluateEvent(actor, files, isOptedIn) {
-  if (!TRUSTED_ACTORS.has(actor)) {
+export function isTrustedPush(actor, replacedTrustedHead) {
+  return (
+    TRUSTED_ACTORS.has(actor) ||
+    (NEUTRAL_ACTORS.has(actor) && replacedTrustedHead)
+  );
+}
+
+/**
+ * Checks who triggered this run before looking at the changed files.
+ * `replacedTrustedHead` is whether the head this push replaced had the
+ * trusted-head status.
+ */
+export async function evaluateEvent(
+  actor,
+  files,
+  isOptedIn,
+  replacedTrustedHead = false,
+) {
+  if (!isTrustedPush(actor, replacedTrustedHead)) {
     return {
       eligible: false,
       reason: `Triggered by ${actor}, only pushes from the dependency bots are automerged`,
@@ -404,6 +423,16 @@ async function processPullRequest({
   // Everything below is evaluated against, and bound to, this head
   const headSha = pr.head.sha;
 
+  let replacedTrustedHead = false;
+  const before = context.payload.before;
+  if (actor && NEUTRAL_ACTORS.has(actor) && before) {
+    const statuses = await github.paginate(
+      github.rest.repos.listCommitStatusesForRef,
+      { owner, repo, ref: before, per_page: 100 },
+    );
+    replacedTrustedHead = hasTrustedHeadStatus(statuses, serviceAccount);
+  }
+
   if (actor) {
     const hasLabel = pr.labels?.some(l => l.name === BLOCKED_LABEL);
     const action = blockedLabelAction(actor, hasLabel);
@@ -424,14 +453,16 @@ async function processPullRequest({
         name: BLOCKED_LABEL,
       });
     }
-    if (TRUSTED_ACTORS.has(actor)) {
+    if (isTrustedPush(actor, replacedTrustedHead)) {
       await github.rest.repos.createCommitStatus({
         owner,
         repo,
         sha: headSha,
         state: 'success',
         context: TRUSTED_HEAD_CONTEXT,
-        description: `Pushed by ${actor}`,
+        description: TRUSTED_ACTORS.has(actor)
+          ? `Pushed by ${actor}`
+          : `Amended by ${actor} from trusted ${before.slice(0, 7)}`,
       });
     }
   }
@@ -446,7 +477,7 @@ async function processPullRequest({
   );
 
   let result = actor
-    ? await evaluateEvent(actor, files, bcpOptIn(rootDir))
+    ? await evaluateEvent(actor, files, bcpOptIn(rootDir), replacedTrustedHead)
     : await evaluate(files, bcpOptIn(rootDir));
   if (result.eligible && !actor) {
     const statuses = await github.paginate(
