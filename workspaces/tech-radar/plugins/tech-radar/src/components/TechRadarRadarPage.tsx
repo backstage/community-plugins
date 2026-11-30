@@ -17,6 +17,9 @@ import { useRouteRefParams } from '@backstage/frontend-plugin-api';
 import { Header, Text } from '@backstage/ui';
 import { techRadarDetailRouteRef } from '../plugin';
 import { TechRadarPageContent } from './TechRadarPage';
+import { useApi } from '@backstage/core-plugin-api';
+import useSWR from 'swr';
+import { techRadarManagementApiRef } from '../managementApiRef';
 
 /**
  * Detail page for one radar: renders the upstream radar visualization with
@@ -26,11 +29,17 @@ import { TechRadarPageContent } from './TechRadarPage';
  */
 export const TechRadarRadarPage = () => {
   const { radarId } = useRouteRefParams(techRadarDetailRouteRef);
+  const client = useApi(techRadarManagementApiRef);
+  const { data: radars } = useSWR('radars', () => client.listRadars());
+  const radar = radars?.find(candidate => candidate.id === radarId);
 
   return (
     <>
-      <Header title={radarId} description="Technology radar" />
-      <TechRadarPageContent id={radarId} />
+      <Header
+        title={radar?.title ?? radarId}
+        description={radar?.description ?? 'Technology radar'}
+      />
+      <TechRadarPageContent id={radarId} pageTitle={radar?.title} />
       <Text variant="body-small" color="secondary">
         Powered by the Tech Radar plugin.
       </Text>

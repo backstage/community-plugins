@@ -251,10 +251,15 @@ export class DefaultTechRadarApi implements TechRadarApi {
     this.identityApi = opts.identityApi;
   }
 
-  async load() {
+  async load(id?: string) {
     const { token: idToken } = await this.identityApi.getCredentials();
     const apiUrl = await this.discoveryApi.getBaseUrl('tech-radar');
-    const response = await this.fetchApi.fetch(`${apiUrl}/data`, {
+    // With a radar id this is a multi-radar backend; without one it is the
+    // upstream single-radar endpoint.
+    const target = id
+      ? `${apiUrl}/v1/radars/${encodeURIComponent(id)}`
+      : `${apiUrl}/data`;
+    const response = await this.fetchApi.fetch(target, {
       headers: {
         'Content-Type': 'application/json',
         ...(idToken && { Authorization: `Bearer ${idToken}` }),

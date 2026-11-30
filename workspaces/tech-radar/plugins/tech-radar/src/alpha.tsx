@@ -27,6 +27,8 @@ import {
 import { z } from 'zod';
 import { techRadarApiRef } from './api';
 import { DefaultTechRadarApi } from './defaultApi';
+import { techRadarManagementApiRef } from './managementApiRef';
+import { TechRadarManagementClient } from './managementApi';
 import {
   compatWrapper,
   convertLegacyRouteRef,
@@ -127,13 +129,29 @@ export const techRadarApi = ApiBlueprint.make({
 });
 
 /** @alpha */
+export const techRadarManagementApi = ApiBlueprint.make({
+  name: 'management',
+  params: defineParams =>
+    defineParams({
+      api: techRadarManagementApiRef,
+      deps: {
+        discoveryApi: discoveryApiRef,
+        fetchApi: fetchApiRef,
+      },
+      factory: ({ discoveryApi, fetchApi }) => {
+        return new TechRadarManagementClient({ discoveryApi, fetchApi });
+      },
+    }),
+});
+
+/** @alpha */
 export default createFrontendPlugin({
   pluginId: 'tech-radar',
   extensions: [
-    techRadarPage,
     techRadarIndexPage,
     techRadarDetailPage,
     techRadarApi,
+    techRadarManagementApi,
   ],
   routes: convertLegacyRouteRefs({
     root: rootRouteRef,
