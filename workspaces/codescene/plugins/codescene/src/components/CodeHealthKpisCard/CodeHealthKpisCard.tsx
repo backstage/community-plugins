@@ -15,11 +15,10 @@
  */
 import { JSX } from 'react';
 import { EmptyState, InfoCard } from '@backstage/core-components';
-import { ButtonLink, Grid, Text } from '@backstage/ui';
+import { Box, ButtonLink, Grid, Text } from '@backstage/ui';
 import { PropsWithChildren } from 'react';
 import { Analysis } from '../../api/types';
 import { Gauge } from '../Gauge/Gauge';
-import styles from './CodeHealthKpisCard.module.css';
 
 type CodeHealthKpi = {
   name: string;
@@ -112,13 +111,15 @@ export const CodeHealthKpisCard = ({
       <div key={kpi.name}>
         <Grid.Root columns={{ sm: '12' }} gap="4">
           <Grid.Item colSpan={{ sm: '4' }}>
-            <div className={styles.gauge}>
+            <Box width="100px" height="100%" mt="3" ml="12">
               <Gauge value={kpi.value} max={10} tooltipText={kpi.description} />
-            </div>
+            </Box>
           </Grid.Item>
           <Grid.Item colSpan={{ sm: '8' }}>
-            <Text variant="body-medium">{kpi.name}</Text>
-            <Text variant="title-small">
+            <Text as="p" variant="body-medium">
+              {kpi.name}
+            </Text>
+            <Text as="h6" variant="title-small">
               <b>{Math.round(kpi.value * 10) / 10}</b> {lastMonthText}
             </Text>
           </Grid.Item>

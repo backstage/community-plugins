@@ -1,9 +1,7 @@
-@layer components {
-  .overflowXScroll {
-    overflow-x: scroll;
-  }
+.overflowXScroll {
+  overflow-x: scroll;
+}
 
-  .projectCard {
-    height: 100%;
-  }
+.projectCard {
+  height: 100%;
 }

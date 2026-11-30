@@ -23,8 +23,6 @@ import {
 import { CodeSceneIcon } from '../src';
 import { codesceneApiRef, CodeSceneApi } from '../src/api/api';
 import { Analysis, Project } from '../src/api/types';
-// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
-import '@backstage/ui/css/styles.css';
 
 const projects: Project[] = [
   { id: 1, name: 'payment-service', description: 'Handles payments' },

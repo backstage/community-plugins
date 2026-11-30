@@ -65,13 +65,13 @@ export const CodeSceneEntityKPICard = () => {
 
   const analysisBody = (
     <>
-      <Text variant="body-medium">
+      <Text as="p" variant="body-medium">
         <b>Active authors</b>: {analysis.summary.active_authors_count}
       </Text>
-      <Text variant="body-medium">
+      <Text as="p" variant="body-medium">
         <b>Total authors</b>: {analysis.summary.authors_count}
       </Text>
-      <Text variant="body-medium">
+      <Text as="p" variant="body-medium">
         <b>Commits</b>: {analysis.summary.commits}
       </Text>
     </>
