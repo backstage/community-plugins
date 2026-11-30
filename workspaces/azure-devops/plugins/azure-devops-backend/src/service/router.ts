@@ -625,8 +625,9 @@ export async function createRouter(
       org,
     );
     if (!build) {
-      res.status(200).json({ log: [] });
-      return;
+      throw new NotAllowedError(
+        'Requested Azure DevOps resource does not match the entity annotations',
+      );
     }
     // Compare by ID: repository names are only unique within a project and
     // repository type, and definition annotations can be name patterns

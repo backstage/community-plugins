@@ -1048,7 +1048,7 @@ describe('createRouter', () => {
       expect(response.body).toEqual({ log: buildLog });
     });
 
-    it('returns empty log array if build id does not exist', async () => {
+    it('returns the same 403 for a build id that does not exist', async () => {
       azureDevOpsApi.getBuild.mockResolvedValueOnce(undefined);
 
       mockedAuthorize.mockImplementationOnce(async () => [
@@ -1060,8 +1060,10 @@ describe('createRouter', () => {
         .query({ entityRef: 'component:default/mycomponent' });
 
       expect(azureDevOpsApi.getBuildRunLog).not.toHaveBeenCalled();
-      expect(response.status).toEqual(200);
-      expect(response.body).toEqual({ log: [] });
+      expect(response.status).toEqual(403);
+      expect(response.body.error.message).toEqual(
+        'Requested Azure DevOps resource does not match the entity annotations',
+      );
     });
 
     it('rejects builds from pipelines or repositories not annotated on the entity', async () => {
