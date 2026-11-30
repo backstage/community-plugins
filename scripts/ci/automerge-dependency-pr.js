@@ -199,15 +199,30 @@ export async function findTooNew(packages, minimumAge, now, getPublishTime) {
   return undefined;
 }
 
-async function npmPublishTime(name, version) {
+/**
+ * Returns a publish time lookup that fetches each package's registry document
+ * at most once. The abbreviated document has no publish times, so the full one
+ * is needed, and it can be large.
+ */
+export function cachedPublishTime(fetchTimes) {
+  const cache = new Map();
+  return async (name, version) => {
+    if (!cache.has(name)) {
+      cache.set(name, fetchTimes(name));
+    }
+    const time = (await cache.get(name))?.[version];
+    return time ? new Date(time) : undefined;
+  };
+}
+
+async function npmPublishTimes(name) {
   const res = await fetch(
     `https://registry.npmjs.org/${encodeURIComponent(name)}`,
   );
   if (!res.ok) {
     throw new Error(`npm registry returned ${res.status} for ${name}`);
   }
-  const time = (await res.json()).time?.[version];
-  return time ? new Date(time) : undefined;
+  return (await res.json()).time;
 }
 
 async function readLockfile(github, { owner, repo }, file, ref) {
@@ -232,7 +247,14 @@ async function readLockfile(github, { owner, repo }, file, ref) {
  * Checks every package added to the PR's lockfiles was published at least
  * minimumReleaseAge ago. Returns a reason string if not.
  */
-async function checkReleaseAge(github, context, pr, files, rootDir) {
+async function checkReleaseAge(
+  github,
+  context,
+  pr,
+  files,
+  rootDir,
+  getPublishTime,
+) {
   const minimumAge = await readMinimumReleaseAge(rootDir);
   if (!minimumAge) {
     return undefined;
@@ -247,7 +269,7 @@ async function checkReleaseAge(github, context, pr, files, rootDir) {
         packages,
         minimumAge,
         Date.now(),
-        npmPublishTime,
+        getPublishTime,
       );
       if (tooNew) {
         return `${tooNew.name}@${
@@ -307,7 +329,9 @@ export function isScheduledCandidate(pr, repository) {
     pr.head?.ref?.startsWith(prefix) &&
     pr.head?.repo?.full_name === repository &&
     pr.labels?.some(l => l.name === 'dependencies') &&
-    !pr.labels?.some(l => l.name === BLOCKED_LABEL),
+    !pr.labels?.some(l => l.name === BLOCKED_LABEL) &&
+    // The sweep only approves, so a PR already set to merge has nothing to do
+    !pr.auto_merge,
   );
 }
 
@@ -358,6 +382,7 @@ async function processPullRequest({
   serviceAccount,
   pr,
   actor,
+  getPublishTime = cachedPublishTime(npmPublishTimes),
 }) {
   const { owner, repo } = context.repo;
   const pull_number = pr.number;
@@ -422,7 +447,14 @@ async function processPullRequest({
     }
   }
   if (result.eligible) {
-    const tooNew = await checkReleaseAge(github, context, pr, files, rootDir);
+    const tooNew = await checkReleaseAge(
+      github,
+      context,
+      pr,
+      files,
+      rootDir,
+      getPublishTime,
+    );
     if (tooNew) {
       result = { eligible: false, reason: tooNew };
     }
@@ -522,11 +554,20 @@ export async function runScheduled({ github, context, core, serviceAccount }) {
   });
   const candidates = pulls.filter(pr => isScheduledCandidate(pr, repository));
   core.info(`Checking ${candidates.length} open dependency PR(s)`);
+  // Shared across PRs, which often bump the same packages
+  const getPublishTime = cachedPublishTime(npmPublishTimes);
 
   let failures = 0;
   for (const pr of candidates) {
     try {
-      await processPullRequest({ github, context, core, serviceAccount, pr });
+      await processPullRequest({
+        github,
+        context,
+        core,
+        serviceAccount,
+        pr,
+        getPublishTime,
+      });
     } catch (error) {
       failures++;
       core.error(`#${pr.number}: ${error.message}`);

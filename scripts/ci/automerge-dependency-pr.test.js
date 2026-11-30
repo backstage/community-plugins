@@ -24,6 +24,7 @@ import {
   TRUSTED_HEAD_CONTEXT,
   bcpOptIn,
   blockedLabelAction,
+  cachedPublishTime,
   changedPaths,
   hasTrustedHeadStatus,
   isScheduledCandidate,
@@ -267,8 +268,12 @@ describe('isScheduledCandidate', () => {
     );
   });
 
-  it('skips blocked, unlabelled, forked or mismatched PRs', () => {
+  it('skips blocked, unlabelled, forked, mismatched or already merging PRs', () => {
     for (const candidate of [
+      {
+        ...pr('dependabot[bot]', 'dependabot/x', ['dependencies']),
+        auto_merge: { merge_method: 'squash' },
+      },
       pr('dependabot[bot]', 'dependabot/x', ['dependencies', BLOCKED_LABEL]),
       pr('dependabot[bot]', 'dependabot/x', []),
       pr('dependabot[bot]', 'dependabot/x', ['dependencies'], 'fork/repo'),
@@ -325,5 +330,23 @@ describe('hasTrustedHeadStatus', () => {
       ),
       false,
     );
+  });
+});
+
+describe('cachedPublishTime', () => {
+  it('fetches each package once and looks up versions from it', async () => {
+    const fetched = [];
+    const getPublishTime = cachedPublishTime(async name => {
+      fetched.push(name);
+      return { '1.0.0': '2026-01-01T00:00:00.000Z' };
+    });
+
+    assert.deepEqual(
+      await getPublishTime('left-pad', '1.0.0'),
+      new Date('2026-01-01T00:00:00.000Z'),
+    );
+    assert.equal(await getPublishTime('left-pad', '2.0.0'), undefined);
+    await getPublishTime('@scope/pkg', '1.0.0');
+    assert.deepEqual(fetched, ['left-pad', '@scope/pkg']);
   });
 });
