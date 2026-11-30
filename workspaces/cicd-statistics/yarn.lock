@@ -1788,11 +1788,11 @@ __metadata:
     "@types/react-dom": "npm:^18.2.19"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
-    react-router-dom: "npm:^6.3.0"
+    react-router-dom: "npm:^6.30.2"
   peerDependencies:
     react: ^18.0.0
     react-dom: ^18.0.0
-    react-router-dom: ^6.3.0
+    react-router-dom: ^6.30.2
   languageName: unknown
   linkType: soft
 
@@ -1816,11 +1816,11 @@ __metadata:
     p-limit: "npm:^3.1.0"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
-    react-router-dom: "npm:^6.3.0"
+    react-router-dom: "npm:^6.30.2"
   peerDependencies:
     react: ^18.0.0
     react-dom: ^18.0.0
-    react-router-dom: ^6.3.0
+    react-router-dom: ^6.30.2
   languageName: unknown
   linkType: soft
 
@@ -1840,11 +1840,11 @@ __metadata:
     p-limit: "npm:^3.1.0"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
-    react-router-dom: "npm:^6.3.0"
+    react-router-dom: "npm:^6.30.2"
   peerDependencies:
     react: ^18.0.0
     react-dom: ^18.0.0
-    react-router-dom: ^6.3.0
+    react-router-dom: ^6.30.2
   languageName: unknown
   linkType: soft
 
@@ -1876,13 +1876,13 @@ __metadata:
     luxon: "npm:^3.0.0"
     react: "npm:^18.0.0"
     react-dom: "npm:^18.0.0"
-    react-router-dom: "npm:^6.3.0"
+    react-router-dom: "npm:^6.30.2"
     react-use: "npm:^17.3.1"
     recharts: "npm:^2.5.0"
   peerDependencies:
     react: ^18.0.0
     react-dom: ^18.0.0
-    react-router-dom: ^6.3.0
+    react-router-dom: ^6.30.2
   languageName: unknown
   linkType: soft
 
@@ -8184,7 +8184,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@remix-run/router@npm:^1.23.4":
+"@remix-run/router@npm:1.23.4, @remix-run/router@npm:^1.23.4":
   version: 1.23.4
   resolution: "@remix-run/router@npm:1.23.4"
   checksum: 10/1b7dd04465a542a8110ee398195ac4b9ac1de5521312f9953041874f0295bf64ff224a0ff88ff36a91c88004529667f566b95fdf94b35fc26b17b1f0d61f03d8
@@ -25067,6 +25067,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-router-dom@npm:^6.30.2":
+  version: 6.30.6
+  resolution: "react-router-dom@npm:6.30.6"
+  dependencies:
+    "@remix-run/router": "npm:1.23.4"
+    react-router: "npm:6.30.6"
+  peerDependencies:
+    react: ">=16.8"
+    react-dom: ">=16.8"
+  checksum: 10/6e501c45fd85894b197a84437c12cd0ab6d9c14277af41a7546f965ee0a0861aff1da5d72d56020a1ac2d4d4b1c4ec848a16554372004fdef5cdb1bce75a155e
+  languageName: node
+  linkType: hard
+
 "react-router@npm:6.26.1":
   version: 6.26.1
   resolution: "react-router@npm:6.26.1"
@@ -25075,6 +25088,17 @@ __metadata:
   peerDependencies:
     react: ">=16.8"
   checksum: 10/b3761515c75da65a1678f005d08a6285ceccd9df7237ae6fdd9ab2ab816ef328435b75610f705ecd9ecd41c6878fd22eb9b44c5391cdef2e1ed99ddbc78de8a4
+  languageName: node
+  linkType: hard
+
+"react-router@npm:6.30.6":
+  version: 6.30.6
+  resolution: "react-router@npm:6.30.6"
+  dependencies:
+    "@remix-run/router": "npm:1.23.4"
+  peerDependencies:
+    react: ">=16.8"
+  checksum: 10/df751de74dc460abc9023aecfd09284170939e8ad8892373ec0015aa04187e0b9c66fffcb546bfb0f1ca5c9edb14b67c93a46306a61efcf15a7dc20eca1e16b7
   languageName: node
   linkType: hard
 
