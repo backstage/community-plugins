@@ -16,13 +16,14 @@ on:
 
 permissions: {}
 
-# One run at a time per PR. A running job isn't cancelled, since the bot
-# push's run records the trusted-head status that the service account's
-# amend right after it inherits. A newer push replaces a queued run, and each
-# run skips approval if the head moved, so a stale run can't approve
+# One run at a time per PR, and no run is cancelled or replaced, so the bot
+# push's run always records the trusted-head status that the service
+# account's amend right after it inherits. Each run skips approval if the
+# head moved, so a stale run can't approve
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'scheduled' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   automerge:
