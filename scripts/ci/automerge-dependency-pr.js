@@ -322,12 +322,15 @@ const BOT_BRANCHES = {
  * Whether the scheduled sweep should look at a PR. PRs someone else pushed
  * to carry the blocked label and are left for a human.
  */
-export function isScheduledCandidate(pr, repository) {
+export function isScheduledCandidate(pr, repository, defaultBranch) {
   const prefix = BOT_BRANCHES[pr.user?.login];
   return Boolean(
     prefix &&
     pr.head?.ref?.startsWith(prefix) &&
     pr.head?.repo?.full_name === repository &&
+    // The sweep reads bcp.json from the default branch, so it can only judge
+    // PRs against it. PR events check out the PR's own base branch
+    pr.base?.ref === defaultBranch &&
     pr.labels?.some(l => l.name === 'dependencies') &&
     !pr.labels?.some(l => l.name === BLOCKED_LABEL) &&
     // The sweep only approves, so a PR already set to merge has nothing to do
@@ -552,7 +555,10 @@ export async function runScheduled({ github, context, core, serviceAccount }) {
     state: 'open',
     per_page: 100,
   });
-  const candidates = pulls.filter(pr => isScheduledCandidate(pr, repository));
+  const defaultBranch = context.payload.repository?.default_branch ?? 'main';
+  const candidates = pulls.filter(pr =>
+    isScheduledCandidate(pr, repository, defaultBranch),
+  );
   core.info(`Checking ${candidates.length} open dependency PR(s)`);
   // Shared across PRs, which often bump the same packages
   const getPublishTime = cachedPublishTime(npmPublishTimes);

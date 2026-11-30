@@ -245,9 +245,10 @@ describe('blockedLabelAction', () => {
 
 describe('isScheduledCandidate', () => {
   const repository = 'backstage/community-plugins';
-  const pr = (login, ref, labels, full_name = repository) => ({
+  const pr = (login, ref, labels, full_name = repository, base = 'main') => ({
     user: { login },
     head: { ref, repo: { full_name } },
+    base: { ref: base },
     labels: labels.map(name => ({ name })),
   });
 
@@ -256,6 +257,7 @@ describe('isScheduledCandidate', () => {
       isScheduledCandidate(
         pr('backstage-goalie[bot]', 'renovate/x', ['dependencies']),
         repository,
+        'main',
       ),
       true,
     );
@@ -263,12 +265,13 @@ describe('isScheduledCandidate', () => {
       isScheduledCandidate(
         pr('dependabot[bot]', 'dependabot/npm/x', ['dependencies']),
         repository,
+        'main',
       ),
       true,
     );
   });
 
-  it('skips blocked, unlabelled, forked, mismatched or already merging PRs', () => {
+  it('skips blocked, unlabelled, forked, mismatched, non-main or already merging PRs', () => {
     for (const candidate of [
       {
         ...pr('dependabot[bot]', 'dependabot/x', ['dependencies']),
@@ -277,10 +280,17 @@ describe('isScheduledCandidate', () => {
       pr('dependabot[bot]', 'dependabot/x', ['dependencies', BLOCKED_LABEL]),
       pr('dependabot[bot]', 'dependabot/x', []),
       pr('dependabot[bot]', 'dependabot/x', ['dependencies'], 'fork/repo'),
+      pr(
+        'dependabot[bot]',
+        'dependabot/x',
+        ['dependencies'],
+        repository,
+        'workspace/linguist/release-1.x',
+      ),
       pr('dependabot[bot]', 'renovate/x', ['dependencies']),
       pr('some-contributor', 'renovate/x', ['dependencies']),
     ]) {
-      assert.equal(isScheduledCandidate(candidate, repository), false);
+      assert.equal(isScheduledCandidate(candidate, repository, 'main'), false);
     }
   });
 });
