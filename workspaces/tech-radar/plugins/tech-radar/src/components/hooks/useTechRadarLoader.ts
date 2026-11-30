@@ -19,10 +19,10 @@ import { techRadarApiRef } from '../../api';
 import useAsync from 'react-use/esm/useAsync';
 
 import { useApi } from '@backstage/core-plugin-api';
-import { errorApiRef } from '@backstage/frontend-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 export const useTechRadarLoader = (id?: string) => {
-  const errorApi = useApi(errorApiRef);
+  const errorApi = useApi(coreApis.error);
   const techRadarApi = useApi(techRadarApiRef);
 
   const { error, loading, value } = useAsync(
