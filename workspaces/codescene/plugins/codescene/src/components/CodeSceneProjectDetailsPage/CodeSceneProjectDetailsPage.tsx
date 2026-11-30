@@ -14,18 +14,16 @@
  * limitations under the License.
  */
 import {
-  Content,
   EmptyState,
   GaugeCard,
-  Header,
   InfoCard,
-  Page,
   SupportButton,
   Table,
   TableColumn,
 } from '@backstage/core-components';
-import { configApiRef, useApi, useApp } from '@backstage/core-plugin-api';
-import { Alert, Grid, Text } from '@backstage/ui';
+import { useApi, useApp } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
+import { Alert, Container, Grid, Header, Text } from '@backstage/ui';
 import { useParams } from 'react-router-dom';
 import { CodeHealthKpisCard } from '../CodeHealthKpisCard/CodeHealthKpisCard';
 import { useAnalyses } from '../../hooks/useAnalyses';
@@ -68,7 +66,7 @@ export const CodeSceneFileSummary = (props: Analysis) => {
 export const CodeSceneProjectDetailsPage = () => {
   const params = useParams();
   const projectId = Number(params.projectId);
-  const config = useApi(configApiRef);
+  const config = useApi(coreApis.config);
   const { analysis, loading, error } = useAnalyses(projectId);
   const { Progress } = useApp().getComponents();
 
@@ -105,17 +103,18 @@ export const CodeSceneProjectDetailsPage = () => {
   );
 
   return (
-    <Page themeId="tool">
+    <>
       <Header
         title={`CodeScene: ${analysis.name}`}
-        subtitle={`Last analysis: ${analysis.readable_analysis_time}`}
-      >
-        <SupportButton>
-          See hidden risks and social patterns in your code. Prioritize and
-          reduce technical debt.
-        </SupportButton>
-      </Header>
-      <Content>
+        description={`Last analysis: ${analysis.readable_analysis_time}`}
+        customActions={
+          <SupportButton>
+            See hidden risks and social patterns in your code. Prioritize and
+            reduce technical debt.
+          </SupportButton>
+        }
+      />
+      <Container>
         <Grid.Root columns={{ sm: '12' }} gap="4">
           <Grid.Item colSpan={{ sm: '12', md: '5' }}>
             <CodeHealthKpisCard
@@ -146,7 +145,7 @@ export const CodeSceneProjectDetailsPage = () => {
             <CodeSceneFileSummary {...analysis} />
           </Grid.Item>
         </Grid.Root>
-      </Content>
-    </Page>
+      </Container>
+    </>
   );
 };

@@ -49,7 +49,7 @@ Catalog entities containing the `spec.scaffoldedFrom` field will have a relation
 
 > [!NOTE]
 > This plugin only processes entities that **already have** the `spec.scaffoldedFrom` field. It does not add this field to entities. If you are creating new entities through scaffolder templates and expect them to have scaffold relations, you need to ensure that the `spec.scaffoldedFrom` field is added during the scaffolding process.
-> For automatic addition of the `spec.scaffoldedFrom` field, consider using the [`scaffolder-backend-module-annotator`](https://github.com/backstage/community-plugins/tree/main/workspaces/scaffolder-backend-module-annotator) plugin, which provides a `catalog:scaffolded-from` action that can be used in your scaffolder templates to automatically add this field to generated entities.
+> For automatic addition of the `spec.scaffoldedFrom` field, consider using the [`scaffolder-backend-module-annotator`](https://github.com/backstage/community-plugins/blob/main/workspaces/scaffolder/plugins/scaffolder-backend-module-annotator/README.md) plugin, which provides a `catalog:scaffolded-from` action that can be used in your scaffolder templates to automatically add this field to generated entities.
 
 This link can be viewed in the `relations` field of the Raw YAML view of a catalog entity when inspecting an entity. In the entity with the `spec.scaffoldedFrom` field, the relation type is `scaffoldedFrom` with a target pointing to the value of the `spec.scaffoldedFrom` field. Conversely, for the target template, it will have a relation type of `ScaffolderOf` with a target pointing to the entity with the `spec.scaffoldedFrom` field.
 
@@ -67,7 +67,7 @@ These relations should also appear on the `EntityCatalogGraphView` component fro
 
 ## Template Update Notifications
 
-This plugin includes a notification feature that automatically notifies entity owners when the scaffolder template used to create their entities has been updated to a new version. When a template update is detected, the plugin finds all entities that were scaffolded from that template (using the `spec.scaffoldedFrom` field) and notifies the owners of those entities.
+This plugin includes a notification feature that automatically notifies entity owners when the scaffolder template used to create their entities has been updated to a new version. When a template update is detected, the plugin finds all entities that were scaffolded from that template (using the `relations.scaffoldedFrom` field) and notifies the owners of those entities.
 
 ### Prerequisites
 
@@ -112,7 +112,7 @@ Both the title and description support the following template variables:
 
 1. A scaffolder template `template:default/my-service-template` is updated from version `1.0.0` to `1.1.0`
 2. The plugin detects this version change and emits a `relationProcessor.template:version_updated` event
-3. The plugin queries the catalog for all entities with `spec.scaffoldedFrom: 'template:default/my-service-template'`
+3. The plugin queries the catalog for all entities with `relations.scaffoldedFrom: 'template:default/my-service-template'`
 4. For each found entity, notifications are sent to all entities listed in the `ownedBy` relations
 5. The notification includes a link to the entity's catalog page and the configured message
 

@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Content, EmptyState, InfoCard } from '@backstage/core-components';
-import { Alert, Grid } from '@backstage/ui';
+import { EmptyState, InfoCard } from '@backstage/core-components';
+import { Alert, Box, Grid } from '@backstage/ui';
 import {
   useEntity,
   MissingAnnotationEmptyState,
@@ -50,13 +50,13 @@ export const CodeSceneEntityFileSummary = () => {
 
   return isCodeSceneAvailable(entity) ? (
     <InfoCard>
-      <Content>
+      <Box p="6">
         <Grid.Root columns={{ sm: '12' }} gap="4">
           <Grid.Item colSpan={{ sm: '12' }}>
             <CodeSceneFileSummary {...analysis} />
           </Grid.Item>
         </Grid.Root>
-      </Content>
+      </Box>
     </InfoCard>
   ) : (
     <MissingAnnotationEmptyState annotation={CODESCENE_PROJECT_ANNOTATION} />

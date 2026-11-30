@@ -1,5 +1,37 @@
 # @backstage-community/plugin-graphiql
 
+## 0.23.0
+
+### Minor Changes
+
+- b541698: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- b541698: Replaced deprecated Backstage core components on the GraphiQL page with their Backstage UI equivalents. The page header, labels and layout now use Backstage UI styling.
+
+## 0.22.1
+
+### Patch Changes
+
+- 4d0b2cc: Declare the GraphiQL React dependency used by the plugin’s public types and remove the redundant CodeMirror types dependency.
+
+## 0.22.0
+
+### Minor Changes
+
+- 714215b: Backstage version bump to v1.56.2
+
+## 0.21.0
+
+### Minor Changes
+
+- 484dc89: Migrated `GraphiQLBrowser` and `GraphiQLPage` from Material-UI to Backstage UI (`@backstage/ui`). Tabs, typography, and the endpoint switcher now use BUI's `Tabs`/`TabList`/`Tab`/`TabPanel` and `Text` components. `@material-ui/core` is still a dependency for the `GraphiQLIcon` component, which relies on MUI's `SvgIcon` type as required by existing Backstage icon APIs.
+
+  **Note for consuming apps:** import `@backstage/ui/css/styles.css` in your app entry point if it is not already included.
+
+  **Breaking change:** The migration requires React and React DOM 18, React 18 type definitions, and React Router DOM 6.30.2 or later within version 6 to match Backstage UI's requirements. React 16/17 and older React Router versions are no longer supported. Upgrade these dependencies in your app before updating this plugin.
+
 ## 0.20.0
 
 ### Minor Changes

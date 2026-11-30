@@ -16,13 +16,21 @@
 
 import { LineChart } from '@mui/x-charts/LineChart';
 import { V2MetricsByLanguageFeatureRow } from '@backstage-community/plugin-copilot-common';
-import { formatDay, DATE_TICK_LABEL_STYLE } from './chartUtils';
+import { formatDay, DATE_TICK_LABEL_STYLE, getChartDays } from './chartUtils';
 
 interface Props {
   data: V2MetricsByLanguageFeatureRow[];
+  from: string;
+  to: string;
+  fillMissingDays?: boolean;
 }
 
-export function LanguageUsagePerDayChart({ data }: Props) {
+export function LanguageUsagePerDayChart({
+  data,
+  from,
+  to,
+  fillMissingDays = true,
+}: Props) {
   if (data.length === 0) {
     return (
       <div style={{ padding: 16, textAlign: 'center', color: '#888' }}>
@@ -31,7 +39,7 @@ export function LanguageUsagePerDayChart({ data }: Props) {
     );
   }
 
-  const days = [...new Set(data.map(d => d.day))].sort();
+  const days = getChartDays(data, from, to, fillMissingDays);
   const allLangs = [...new Set(data.map(d => d.language))];
 
   // Sort languages by overall total descending for a sensible legend order
@@ -81,6 +89,7 @@ export function LanguageUsagePerDayChart({ data }: Props) {
 
   return (
     <LineChart
+      enableKeyboardNavigation
       xAxis={[
         {
           data: days,

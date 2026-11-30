@@ -14,12 +14,7 @@
  * limitations under the License.
  */
 import { useState } from 'react';
-import {
-  Content,
-  ContentHeader,
-  Progress,
-  ItemCardHeader,
-} from '@backstage/core-components';
+import { Progress } from '@backstage/core-components';
 import { useRouteRef, useApi } from '@backstage/core-plugin-api';
 import useAsync from 'react-use/esm/useAsync';
 import { rootRouteRef } from '../../routes';
@@ -27,14 +22,17 @@ import { codesceneApiRef } from '../../api/api';
 import { Project, Analysis } from '../../api/types';
 import {
   Alert,
+  Box,
   Card,
   CardBody,
   CardFooter,
   CardHeader,
+  Flex,
   Grid,
   SearchField,
   Tag,
   TagGroup,
+  Text,
 } from '@backstage/ui';
 import styles from './ProjectsComponent.module.css';
 
@@ -138,7 +136,9 @@ export const ProjectsComponent = () => {
           label={project.name}
         >
           <CardHeader>
-            <ItemCardHeader title={project.name} />
+            <Text as="h3" variant="title-small">
+              {project.name}
+            </Text>
           </CardHeader>
           <CardBody>{subtitle}</CardBody>
           {languages.length > 0 && (
@@ -158,18 +158,21 @@ export const ProjectsComponent = () => {
   });
 
   return (
-    <Content className={styles.overflowXScroll}>
-      <ContentHeader title="Projects">
+    <Box className={styles.overflowXScroll}>
+      <Flex justify="between" align="center" mb="4">
+        <Text as="h2" variant="title-medium">
+          Projects
+        </Text>
         <SearchField
           aria-label="Filter projects"
           placeholder="Filter"
           value={searchText}
           onChange={value => setSearchText(value)}
         />
-      </ContentHeader>
+      </Flex>
       <Grid.Root columns={{ sm: '12' }} gap="4">
         {cards}
       </Grid.Root>
-    </Content>
+    </Box>
   );
 };

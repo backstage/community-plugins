@@ -1,5 +1,125 @@
 # @backstage-community/plugin-copilot-backend
 
+## 1.8.0
+
+### Minor Changes
+
+- 4b0ee82: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [4b0ee82]
+  - @backstage-community/plugin-copilot-common@1.7.0
+
+## 1.7.0
+
+### Minor Changes
+
+- 964f3c3: Add opt-in multi-organization Copilot reporting through
+  `copilot.ingestOrganizationTeamReports`. In enterprise dashboards, organization
+  teams can be filtered by organization and team; options use the selected date
+  range and remain available with partial report coverage. Organization-team
+  metrics preserve the five-user privacy threshold and leave unreported days
+  blank. Enterprise totals continue to fill missing days when all organizations
+  are selected. Selecting a team scopes results to its owning organization,
+  keeping same-slug teams distinct.
+  Failed team-option and dashboard requests can be retried.
+  Successful manual backfills no longer postpone the next scheduled organization
+  refresh.
+  Monthly active-user metrics remain unavailable when GitHub does not report
+  them, and selected organizations can still be cleared when team options fail
+  or become empty. Team weekly active-user charts leave unreported values blank.
+  Older organization discovery results can no longer overwrite a newer refresh,
+  and configured-organization dashboards can filter teams when
+  `copilot.ingestOrganizationTeamReports` is enabled without `copilot.ingestTeams`.
+
+### Patch Changes
+
+- 964f3c3: Validate GitHub API responses more consistently when fetching Copilot data.
+- 964f3c3: Treat unavailable organization report days as gaps rather than access failures,
+  hide organizations when GitHub explicitly denies report access, preserve
+  existing metrics when organization login casing differs, and keep
+  configured-organization reports available without enterprise multi-org
+  ingestion.
+- 964f3c3: Use configured organization credentials for organization-scoped report ingestion.
+  Team rolling totals remain unavailable when user or team report coverage is
+  incomplete. Expired organization-ingestion leases no longer prevent status
+  updates for inaccessible or legacy-configured organizations.
+
+## 1.6.0
+
+### Minor Changes
+
+- 55359b1: Add opt-in cost-center filtering and a separate **No cost center** dashboard scope. Incomplete GitHub membership snapshots are not applied, preventing partial rosters from skewing cost-center aggregates. Organization team data requires the GitHub App's Copilot metrics: read permission; 403/404 user-team reports are logged as errors and skipped. Backfills preserve existing totals and limit newly required user, team, and cost-center data to GitHub's rolling report window.
+
+### Patch Changes
+
+- d2e695b: Preserve successfully loaded Copilot ingestion components when a later report fails.
+- d2e695b: Resolve GitHub App installations for enterprise accounts, with an organization-level fallback.
+- d2e695b: Send the configured GitHub API version with every request.
+- d2e695b: Skip newly requested Copilot user and team reports outside GitHub's retention window while continuing to backfill available totals.
+- d2e695b: Reuse stored user metrics when completing team ingestion for a partially loaded day, refetching legacy reports when their breakdown data was not stored. Retries also re-ingest recent incomplete reports so available customization data is captured.
+- Updated dependencies [55359b1]
+  - @backstage-community/plugin-copilot-common@1.6.0
+
+## 1.5.0
+
+### Minor Changes
+
+- 7e226cd: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [7e226cd]
+  - @backstage-community/plugin-copilot-common@1.5.0
+
+## 1.4.0
+
+### Minor Changes
+
+- e8a706e: Show named GitHub Copilot customization usage for skills, agents, MCP servers, commands, plugins, and future compatible categories.
+
+### Patch Changes
+
+- Updated dependencies [e8a706e]
+  - @backstage-community/plugin-copilot-common@1.4.0
+
+## 1.3.0
+
+### Minor Changes
+
+- 2da17b5: Add support for the new GitHub Copilot "AI credits consumed per user" metric (`ai_credits_used`).
+
+  The per-user metric is now ingested into `copilot_user_metrics` and aggregated to team level
+  (`total_ai_credits_used` on `copilot_daily_totals`). A new **Consumption** tab is shown in the V2
+  dashboard when a team is selected, displaying the total AI credits used and a chart of consumption
+  over the selected timeframe. AI credits are only exposed by the user-level report, so the tab is only
+  available for team-scoped views.
+
+- 2da17b5: Add ingestion and privacy-scoped serving of per-user Copilot metric breakdowns (by feature, IDE, language, model, and language/model), and a new `GET /v2/me/dashboard` endpoint that returns only the signed-in caller's own Copilot metrics.
+
+  The caller's GitHub login is always resolved server-side from their own request credentials — this endpoint has no way to request another user's data. The default matching strategy uses the caller's `github.com/user-login` catalog annotation as their GitHub login; this can be customized by registering a resolver via the new `copilotUserResolverExtensionPoint`.
+
+  Requires `copilot.ingestTeams: true` to be set, since per-user data is only ingested under that flag.
+
+### Patch Changes
+
+- 2da17b5: Fix `value "..." is out of range for type integer` ingestion errors on Postgres by widening `copilot_metrics_by_cli.output_tokens_sum` and `.prompt_tokens_sum` from `integer` to `bigint`. These columns store daily CLI token-usage sums which can exceed the 32-bit signed integer range (2,147,483,647) for large organizations/enterprises. SQLite does not enforce fixed-width integer storage, so this only manifested on Postgres-backed deployments.
+
+  Previously, once this overflow occurred, the failing `insertByCli` call aborted ingestion for the entire day, which in turn silently skipped per-user and per-team aggregation for that day (e.g. `ai_credits_used`/`total_ai_credits_used`). `insertByCli` now merges (rather than ignores) on conflict, and a follow-up migration re-triggers ingestion for any previously-stored `copilot_metrics_by_cli` rows that show real CLI activity but have their token sums stuck at `0`, so historical data self-heals once re-ingested.
+
+- b88c76a: Report downloads are now also allowed from the GHE.com tenant of the API base URL, so `copilot.host` can point at a dedicated `api.SUBDOMAIN.ghe.com` integration entry and still download reports from `copilot-reports.SUBDOMAIN.ghe.com`. This lets the Copilot token live apart from the GitHub App the rest of Backstage uses for `SUBDOMAIN.ghe.com`.
+- 2da17b5: Fixed team-filtered V2 dashboard metrics (IDE Active Users, Agent Adoption, IDE
+  Weekly Active Users) showing 0. Team-level daily totals had no rolling
+  weekly/monthly active-user counts because GitHub's per-user API only exposes
+  daily activity. These are now derived on read from the persisted per-user
+  activity (`copilot_user_metrics` joined with `copilot_user_teams`) using GitHub's
+  standard rolling windows (7-day weekly, 28-day monthly), including
+  `monthly_active_agent_users` and `monthly_active_chat_users`.
+- Updated dependencies [2da17b5]
+- Updated dependencies [2da17b5]
+  - @backstage-community/plugin-copilot-common@1.3.0
+
 ## 1.2.0
 
 ### Minor Changes
