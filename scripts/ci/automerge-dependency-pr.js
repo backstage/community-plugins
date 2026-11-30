@@ -27,15 +27,23 @@ import path from 'node:path';
 const LOCKFILE = /^workspaces\/([^/]+)\/yarn\.lock$/;
 
 /**
- * Accounts whose pushes are trusted: the dependency bots, and the service
- * account that adds changesets and lockfile dedupes. A push from anyone else
- * could have changed a lockfile by hand, so it always needs a human review.
+ * Accounts whose pushes are trusted: the dependency bots, which rewrite the
+ * branch rather than pushing on top of other people's commits. A push from
+ * anyone else could have changed a lockfile by hand, so it needs a human
+ * review.
  */
 export const TRUSTED_ACTORS = new Set([
   'backstage-goalie[bot]',
   'dependabot[bot]',
-  'backstage-service',
 ]);
+
+/**
+ * Accounts whose pushes neither block nor unblock a PR. The service account
+ * pushes changesets on top of the existing branch, which keeps any commits a
+ * person pushed before it, so its push says nothing about who wrote the head.
+ * Its changesets aren't lockfiles, so the PR is never eligible after it.
+ */
+export const NEUTRAL_ACTORS = new Set(['backstage-service']);
 
 /**
  * Checks who triggered this run before looking at the changed files.
@@ -345,6 +353,9 @@ export function isScheduledCandidate(pr, repository, defaultBranch) {
  * the block is lifted.
  */
 export function blockedLabelAction(actor, hasLabel) {
+  if (NEUTRAL_ACTORS.has(actor)) {
+    return undefined;
+  }
   if (!TRUSTED_ACTORS.has(actor)) {
     return hasLabel ? undefined : 'add';
   }

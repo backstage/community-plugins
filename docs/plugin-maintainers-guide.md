@@ -180,7 +180,7 @@ These PRs only update transitive dependencies within the version ranges your pac
 - PRs that change anything other than `yarn.lock`, such as a `package.json`, still need a review from you as usual
 - PRs that touch several workspaces are only merged if every one of them has opted in
 - PRs that pull in a package version newer than the `minimumReleaseAge` in `.github/renovate.json` wait, and are rechecked daily until they're old enough to merge
-- PRs that someone other than the bots pushed to get the `automerge-blocked` label and need a review from you as usual. The label is removed if the bot rewrites the branch
+- PRs that someone other than the bots pushed to get the `automerge-blocked` label and need a review from you as usual. The label is removed if the bot rewrites the branch. Changeset commits from `backstage-service` don't add or remove the label
 - PRs whose CI fails stay approved with auto-merge on, but GitHub won't merge them. Fix the failure or close the PR. If a later push makes the PR ineligible, the approval and auto-merge are removed
 - PRs against a release branch use that branch's `bcp.json`, and aren't included in the daily recheck
 

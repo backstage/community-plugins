@@ -79,22 +79,20 @@ describe('evaluate', () => {
 });
 
 describe('evaluateEvent', () => {
-  it('only trusts pushes from the dependency bots and service account', async () => {
+  it('only trusts pushes from the dependency bots', async () => {
     const files = ['workspaces/linguist/yarn.lock'];
-    for (const actor of [
-      'backstage-goalie[bot]',
-      'dependabot[bot]',
-      'backstage-service',
-    ]) {
+    for (const actor of ['backstage-goalie[bot]', 'dependabot[bot]']) {
       assert.equal(
         (await evaluateEvent(actor, files, isOptedIn)).eligible,
         true,
         actor,
       );
     }
-    const result = await evaluateEvent('some-contributor', files, isOptedIn);
-    assert.equal(result.eligible, false);
-    assert.match(result.reason, /some-contributor/);
+    for (const actor of ['some-contributor', 'backstage-service']) {
+      const result = await evaluateEvent(actor, files, isOptedIn);
+      assert.equal(result.eligible, false);
+      assert.match(result.reason, new RegExp(actor));
+    }
   });
 });
 
@@ -240,6 +238,9 @@ describe('blockedLabelAction', () => {
     assert.equal(blockedLabelAction('some-contributor', true), undefined);
     assert.equal(blockedLabelAction('dependabot[bot]', true), 'remove');
     assert.equal(blockedLabelAction('backstage-goalie[bot]', false), undefined);
+    // The service account pushes on top of the branch, so it changes nothing
+    assert.equal(blockedLabelAction('backstage-service', false), undefined);
+    assert.equal(blockedLabelAction('backstage-service', true), undefined);
   });
 });
 
