@@ -304,3 +304,41 @@ The TechRadarComponent accepts any props that a <div /> accepts. This complement
 ### How do I support multiple radars
 
 The `TechRadarPage` and `TechRadarComponent` components both take an optional `id` prop which is subsequently passed to the `load` method of the API to distinguish which radar's data to load.
+
+## Multiple radars
+
+Install the `@backstage-community/plugin-tech-radar-backend` and mount the
+`TechRadarIndexPage` and `TechRadarRadarPage` extensions. The index page lists
+every radar; each radar renders at `/tech-radar/:radarId` using this plugin's
+visualization.
+
+Radars come from two places:
+
+- **Config-defined radars** (`techRadar.radars` in `app-config.yaml`) are
+  read-only. Their `source.url` is fetched with the instance's integrations
+  credentials. The legacy `techRadar.url` config keeps working and becomes an
+  implicit radar with id `default`.
+
+  ```yaml
+  techRadar:
+    radars:
+      - id: backend
+        title: Backend Radar
+        source:
+          type: url
+          url: https://github.com/my-org/my-radar-data/blob/main/radar.json
+  ```
+
+- **Database-managed radars** are created and edited in the UI (or through
+  `POST/PUT/DELETE /api/tech-radar/v1/radars`) and require the
+  `tech-radar.manage` permission. URL sources created through the API are
+  fetched only when their host is allowlisted in `backend.reading.allow`.
+
+Radar documents may use any of three dialects: the upstream loader-response
+JSON, the Zalando-derived community format, or the Spotify internal radar
+manifest. The community dialect tolerates extended `moved` values (`null`,
+magnitudes, and word forms like `up`/`down`).
+
+The backend requires PostgreSQL; migrations run automatically on startup. The
+upstream single-radar `GET /api/tech-radar/data` endpoint is preserved as an
+alias that serves the `default` (or only) radar.

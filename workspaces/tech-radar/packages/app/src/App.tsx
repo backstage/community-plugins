@@ -27,7 +27,10 @@ import {
 import { ScaffolderPage, scaffolderPlugin } from '@backstage/plugin-scaffolder';
 import { orgPlugin } from '@backstage/plugin-org';
 import { SearchPage } from '@backstage/plugin-search';
-import { TechRadarPage } from '@backstage-community/plugin-tech-radar';
+import {
+  TechRadarIndexPage,
+  TechRadarRadarPage,
+} from '@backstage-community/plugin-tech-radar';
 import {
   TechDocsIndexPage,
   techdocsPlugin,
@@ -93,7 +96,8 @@ const routes = (
     </Route>
     <Route path="/create" element={<ScaffolderPage />} />
     <Route path="/api-docs" element={<ApiExplorerPage />} />
-    <Route path="/tech-radar" element={<TechRadarPage />} />
+    <Route path="/tech-radar" element={<TechRadarIndexPage />} />
+    <Route path="/tech-radar/:radarId" element={<TechRadarRadarPage />} />
     <Route
       path="/catalog-import"
       element={

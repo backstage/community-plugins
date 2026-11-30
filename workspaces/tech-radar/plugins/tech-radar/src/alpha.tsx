@@ -35,7 +35,11 @@ import {
 import { RiRadarLine } from '@remixicon/react';
 
 const MapIcon = () => <RiRadarLine />;
-import { rootRouteRef } from './plugin';
+import {
+  rootRouteRef,
+  techRadarIndexRouteRef,
+  techRadarDetailRouteRef,
+} from './plugin';
 
 /** @alpha */
 export const techRadarPage = PageBlueprint.makeWithOverrides({
@@ -57,6 +61,46 @@ export const techRadarPage = PageBlueprint.makeWithOverrides({
               id={config.id}
             />,
           ),
+        ),
+    });
+  },
+});
+
+/** @alpha */
+export const techRadarIndexPage = PageBlueprint.makeWithOverrides({
+  name: 'tech-radar-index',
+  configSchema: {
+    pageTitle: z.string().default('Tech Radar'),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      path: '/tech-radar',
+      title: config.pageTitle,
+      icon: <MapIcon />,
+      routeRef: convertLegacyRouteRef(techRadarIndexRouteRef),
+      loader: async () =>
+        import('./components/TechRadarIndexPage').then(m =>
+          compatWrapper(<m.TechRadarIndexPage />),
+        ),
+    });
+  },
+});
+
+/** @alpha */
+export const techRadarDetailPage = PageBlueprint.makeWithOverrides({
+  name: 'tech-radar-detail',
+  configSchema: {
+    pageTitle: z.string().default('Tech Radar'),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      path: '/tech-radar/:radarId',
+      title: config.pageTitle,
+      icon: <MapIcon />,
+      routeRef: convertLegacyRouteRef(techRadarDetailRouteRef),
+      loader: async () =>
+        import('./components/TechRadarRadarPage').then(m =>
+          compatWrapper(<m.TechRadarRadarPage />),
         ),
     });
   },
@@ -85,7 +129,12 @@ export const techRadarApi = ApiBlueprint.make({
 /** @alpha */
 export default createFrontendPlugin({
   pluginId: 'tech-radar',
-  extensions: [techRadarPage, techRadarApi],
+  extensions: [
+    techRadarPage,
+    techRadarIndexPage,
+    techRadarDetailPage,
+    techRadarApi,
+  ],
   routes: convertLegacyRouteRefs({
     root: rootRouteRef,
   }),

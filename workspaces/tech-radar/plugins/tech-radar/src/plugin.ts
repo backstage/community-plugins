@@ -27,8 +27,30 @@ import {
   createComponentExtension,
 } from '@backstage/core-plugin-api';
 
+import { techRadarManagementApiRef } from './managementApiRef';
+import { TechRadarManagementClient } from './managementApi';
+
 export const rootRouteRef = createRouteRef({
   id: 'tech-radar',
+});
+
+/**
+ * Route for the radar index page listing every radar.
+ *
+ * @public
+ */
+export const techRadarIndexRouteRef = createRouteRef({
+  id: 'tech-radar/index',
+});
+
+/**
+ * Route for an individual radar's page; the `radarId` param selects it.
+ *
+ * @public
+ */
+export const techRadarDetailRouteRef = createRouteRef({
+  id: 'tech-radar/detail',
+  params: ['radarId'],
 });
 
 /**
@@ -40,6 +62,8 @@ export const techRadarPlugin = createPlugin({
   id: 'tech-radar',
   routes: {
     root: rootRouteRef,
+    index: techRadarIndexRouteRef,
+    detail: techRadarDetailRouteRef,
   },
   apis: [
     createApiFactory({
@@ -55,6 +79,16 @@ export const techRadarPlugin = createPlugin({
           fetchApi,
           identityApi,
         });
+      },
+    }),
+    createApiFactory({
+      api: techRadarManagementApiRef,
+      deps: {
+        discoveryApi: discoveryApiRef,
+        fetchApi: fetchApiRef,
+      },
+      factory({ discoveryApi, fetchApi }) {
+        return new TechRadarManagementClient({ discoveryApi, fetchApi });
       },
     }),
   ],
@@ -92,5 +126,33 @@ export const TechRadarComponent = techRadarPlugin.provide(
           m => m.TechRadarComponent,
         ),
     },
+  }),
+);
+
+/**
+ * Page listing every available radar.
+ *
+ * @public
+ */
+export const TechRadarIndexPage = techRadarPlugin.provide(
+  createRoutableExtension({
+    name: 'TechRadarIndexPage',
+    component: () =>
+      import('./components/TechRadarIndexPage').then(m => m.TechRadarIndexPage),
+    mountPoint: techRadarIndexRouteRef,
+  }),
+);
+
+/**
+ * Page for a single radar, selected by the `radarId` route param.
+ *
+ * @public
+ */
+export const TechRadarRadarPage = techRadarPlugin.provide(
+  createRoutableExtension({
+    name: 'TechRadarRadarPage',
+    component: () =>
+      import('./components/TechRadarRadarPage').then(m => m.TechRadarRadarPage),
+    mountPoint: techRadarDetailRouteRef,
   }),
 );

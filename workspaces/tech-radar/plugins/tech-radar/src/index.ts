@@ -25,6 +25,10 @@ export {
   techRadarPlugin as plugin,
   TechRadarPage,
   TechRadarComponent,
+  TechRadarIndexPage,
+  TechRadarRadarPage,
+  techRadarIndexRouteRef,
+  techRadarDetailRouteRef,
 } from './plugin';
 
 export { type TechRadarComponentProps } from './components/TechRadarComponent';
@@ -34,3 +38,4 @@ export { type TechRadarPageProps } from './components/TechRadarPage';
  * The TypeScript API for configuring Tech Radar.
  */
 export * from './api';
+export * from './managementApiRef';
