@@ -53,16 +53,16 @@ export const TechRadarIndexContent = ({
                 </Tag>
               </TagGroup>
             </Flex>
-            {radar.description && (
-              <Text variant="body-small" color="secondary">
-                {radar.description}
-              </Text>
-            )}
-            {radar.entryCount !== undefined && (
-              <Text variant="body-small" color="secondary">
-                {radar.entryCount} entries
-              </Text>
-            )}
+            <Text variant="body-small" color="secondary">
+              {[
+                radar.description,
+                radar.entryCount !== undefined
+                  ? `${radar.entryCount} entries`
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
           </CardBody>
         </Card>
       </Link>
