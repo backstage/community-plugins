@@ -1,0 +1,19 @@
+workspaces/adr/plugins/adr/src/setupTests.ts
+  s_e224461e1b40c1::t_719a8d27b34be6 17-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.9-factset.2",
+  "base_commit_sha": "35bf5e2fef9383435b93a3688c9c2b1e79183269",
+  "prompts": {},
+  "sessions": {
+    "s_e224461e1b40c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b521b0a5-44b3-4824-b436-d1f83ae7f00a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Phil Kuang <pkuang@factset.com>"
+    }
+  }
+}
