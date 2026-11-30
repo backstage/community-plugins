@@ -1,5 +1,13 @@
 # @backstage-community/plugin-azure-devops
 
+## 0.38.1
+
+### Patch Changes
+
+- 582b156: The README card now supports `dev.azure.com/readme-path` values in dot folders such as `.github/README.md`, and shows an error when the annotation points to a file that is not Markdown.
+- Updated dependencies [582b156]
+  - @backstage-community/plugin-azure-devops-common@0.29.1
+
 ## 0.38.0
 
 ### Minor Changes
