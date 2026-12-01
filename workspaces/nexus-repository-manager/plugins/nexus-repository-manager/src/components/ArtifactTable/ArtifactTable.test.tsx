@@ -16,8 +16,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TestApiProvider, MockErrorApi, mockApis } from '@backstage/test-utils';
-import { errorApiRef } from '@backstage/core-plugin-api';
-import { translationApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { ArtifactRowData, ArtifactTable } from './ArtifactTable';
 import { formatDate } from '../../utils/format-date/format-date';
 
@@ -74,8 +73,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={sampleRows} />
@@ -104,8 +103,8 @@ describe('ArtifactTable', () => {
     const { queryByTestId } = render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={[]} />
@@ -129,8 +128,8 @@ describe('ArtifactTable', () => {
     await render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -152,8 +151,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={[noHash]} />
@@ -180,8 +179,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -215,8 +214,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -243,8 +242,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -284,8 +283,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -319,8 +318,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -374,8 +373,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />
@@ -430,8 +429,8 @@ describe('ArtifactTable', () => {
     render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <ArtifactTable title="Nexus Artifacts" artifacts={rowData} />

@@ -23,8 +23,7 @@ import {
   NexusRepositoryManager,
 } from './NexusRepositoryManager';
 import { TestApiProvider, MockErrorApi, mockApis } from '@backstage/test-utils';
-import { errorApiRef } from '@backstage/core-plugin-api';
-import { translationApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 jest.mock('react-use', () => ({
   ...jest.requireActual('react-use'),
@@ -73,8 +72,8 @@ describe('NexusRepositoryManager', () => {
     const { getByTestId } = render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <BrowserRouter>
@@ -183,8 +182,8 @@ describe('NexusRepositoryManager', () => {
     const { queryByTestId } = render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <BrowserRouter>
@@ -267,8 +266,8 @@ describe('NexusRepositoryManager', () => {
     const { queryByTestId } = render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <BrowserRouter>
@@ -352,8 +351,8 @@ describe('NexusRepositoryManager', () => {
     const { queryByTestId } = render(
       <TestApiProvider
         apis={[
-          [errorApiRef, new MockErrorApi()],
-          [translationApiRef, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
         ]}
       >
         <BrowserRouter>

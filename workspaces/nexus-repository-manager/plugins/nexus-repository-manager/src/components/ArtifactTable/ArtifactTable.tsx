@@ -17,8 +17,8 @@ import { useMemo } from 'react';
 
 import { DateTime } from 'luxon';
 
-import { Link, Table, type TableColumn } from '@backstage/core-components';
-import { Flex, Tag, TagGroup } from '@backstage/ui';
+import { Table, type TableColumn } from '@backstage/core-components';
+import { Flex, Link, Tag, TagGroup } from '@backstage/ui';
 
 import { formatByteSize } from '../../utils/format-byte-size/format-byte-size';
 import { formatDate } from '../../utils/format-date/format-date';
@@ -174,7 +174,11 @@ export const ArtifactTable = ({
           data-testid="nexus-repository-manager-empty-table"
         >
           {t('table.emptyContent.message')}&nbsp;
-          <Link to="https://github.com/backstage/community-plugins/tree/main/workspaces/nexus-repository-manager/plugins/nexus-repository-manager/ANNOTATIONS.md">
+          <Link
+            href="https://github.com/backstage/community-plugins/tree/main/workspaces/nexus-repository-manager/plugins/nexus-repository-manager/ANNOTATIONS.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             {t('table.emptyContent.linkText')}
           </Link>
           .
