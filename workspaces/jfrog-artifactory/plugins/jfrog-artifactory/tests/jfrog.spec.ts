@@ -40,7 +40,7 @@ test.describe('JFrog Artifactory plugin', () => {
   });
 
   test('Heading is visible', async ({ browser }, testInfo) => {
-    const headingText = replaceTemplate(translations.page.title, {
+    const headingText = replaceTemplate(translations.table.title, {
       image: 'backstage',
     });
 

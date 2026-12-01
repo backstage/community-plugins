@@ -24,6 +24,7 @@ import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { JfrogArtifactoryApiClient, jfrogArtifactoryApiRef } from './api';
 import { isJfrogArtifactoryAvailable } from './isJfrogArtifactoryAvailable';
 import { rootRouteRef } from './routes';
+import { jfrogArtifactoryTranslationRef } from './translations';
 
 const jfrogArtifactoryApi = ApiBlueprint.make({
   name: 'jfrog-artifactory',
@@ -44,7 +45,7 @@ const jfrogArtifactoryEntityContent = EntityContentBlueprint.make({
   name: 'jfrog-artifactory',
   params: {
     path: '/jfrog-artifactory',
-    title: 'Jfrog Artifactory',
+    title: jfrogArtifactoryTranslationRef('tab.title'),
     group: 'development',
     routeRef: rootRouteRef,
     filter: isJfrogArtifactoryAvailable,

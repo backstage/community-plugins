@@ -17,7 +17,7 @@ import { useMemo } from 'react';
 import { useAsync } from 'react-use';
 
 import { Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import {
   Flex,
   Header,
@@ -51,7 +51,7 @@ export function JfrogArtifactoryRepository({
 }: RepositoryProps) {
   const jfrogArtifactoryClient = useApi(jfrogArtifactoryApiRef);
   const { t } = useTranslation();
-  const title = t('page.title', { image } as Record<string, string>);
+  const title = t('table.title', { image });
 
   const { loading, value: tagsResponse } = useAsync(async () => {
     return jfrogArtifactoryClient.getTags(image, target, repoFilter);
@@ -87,8 +87,8 @@ export function JfrogArtifactoryRepository({
       PAGE_SIZE_OPTIONS.map(value => ({
         value,
         label: t('table.pagination.showResults', {
-          count: String(value),
-        } as Record<string, string>),
+          total: String(value),
+        }),
       })),
     [t],
   );
@@ -116,7 +116,7 @@ export function JfrogArtifactoryRepository({
           start: String(fromCount),
           end: String(toCount),
           total: String(total),
-        } as Record<string, string>);
+        });
       },
     }),
     [pageSizeOptions, t],

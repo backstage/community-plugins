@@ -18,7 +18,7 @@ import {
   ConfigApi,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { Edge, TagsResponse } from '../types';
 import { JfrogArtifactoryApiClient } from './index';
