@@ -19,8 +19,6 @@ import { useAsync } from 'react-use';
 import { Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import {
-  Flex,
-  Header,
   Link,
   PageSizeOption,
   SearchField,
@@ -28,6 +26,8 @@ import {
   Text,
   useTable,
 } from '@backstage/ui';
+import { EntityInfoCard } from '@backstage/plugin-catalog-react';
+import { RiExternalLinkLine } from '@remixicon/react';
 
 import { jfrogArtifactoryApiRef } from '../../api';
 import { Edge } from '../../types';
@@ -39,16 +39,21 @@ import {
 } from './tableHeading';
 import { formatByteSize, formatDate, parseSizeBytes } from '../../utils';
 import { useTranslation } from '../../hooks/useTranslation';
-import styles from './JfrogArtifactoryRepository.module.css';
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20, 30, 40, 50];
 const DEFAULT_PAGE_SIZE = 10;
 
-export function JfrogArtifactoryRepository({
+interface JFrogArtifactoryRepositoryCardProps {
+  image: string;
+  target?: string;
+  repoFilter?: string;
+}
+
+export function JFrogArtifactoryRepositoryCard({
   image,
   target,
   repoFilter,
-}: RepositoryProps) {
+}: JFrogArtifactoryRepositoryCardProps) {
   const jfrogArtifactoryClient = useApi(jfrogArtifactoryApiRef);
   const { t } = useTranslation();
   const title = t('table.title', { image });
@@ -64,7 +69,7 @@ export function JfrogArtifactoryRepository({
 
       return {
         id: edge.node.name,
-        name: edge.node.name,
+        version: edge.node.name,
         repositories:
           `${edge.node.repos.length}` +
           ' | ' +
@@ -135,47 +140,43 @@ export function JfrogArtifactoryRepository({
   }
 
   return (
-    <div
-      className={styles.tableContainer}
-      data-testid="jfrog-artifactory-table"
+    <EntityInfoCard
+      title={title}
+      headerActions={
+        <SearchField
+          aria-label={t('table.searchPlaceholder')}
+          placeholder={t('table.searchPlaceholder')}
+          value={search.value}
+          onChange={search.onChange}
+        />
+      }
     >
-      <Header
-        className={styles.header}
-        title={title}
-        customActions={
-          <Flex className={styles.searchBar}>
-            <SearchField
-              aria-label={t('table.searchPlaceholder')}
-              placeholder={t('table.searchPlaceholder')}
-              value={search.value}
-              onChange={search.onChange}
-              style={{ width: '100%' }}
-            />
-          </Flex>
-        }
-      />
       <Table
         aria-label={title}
         columnConfig={columns}
         emptyState={
-          <div className={styles.empty}>
+          <div>
             <Text>
               {t('table.emptyContent.message')}&nbsp;
-              <Link href="https://backstage.io/" target="_blank">
+              <Link
+                href="https://github.com/backstage/community-plugins/blob/main/workspaces/jfrog-artifactory/plugins/jfrog-artifactory/README.md"
+                target="_blank"
+              >
                 {t('table.emptyContent.learnMore')}
+                <RiExternalLinkLine
+                  aria-hidden="true"
+                  style={{
+                    width: '1em',
+                    height: '1em',
+                    marginInlineStart: '0.25em',
+                  }}
+                />
               </Link>
             </Text>
           </div>
         }
         {...tableProps}
-        className={styles.table}
       />
-    </div>
+    </EntityInfoCard>
   );
-}
-
-interface RepositoryProps {
-  image: string;
-  target?: string;
-  repoFilter?: string;
 }

@@ -24,7 +24,7 @@ export const JFROG_ARTIFACTORY_ANNOTATION_TARGET_PROXY =
 export const JFROG_ARTIFACTORY_ANNOTATION_REPO_FILTER =
   'jfrog-artifactory/repo-filter';
 
-export const useJfrogArtifactoryAppData = ({ entity }: { entity: Entity }) => {
+export const useJFrogArtifactoryAppData = ({ entity }: { entity: Entity }) => {
   const imageName =
     entity?.metadata.annotations?.[JFROG_ARTIFACTORY_ANNOTATION_IMAGE_NAME] ??
     '';
@@ -36,7 +36,7 @@ export const useJfrogArtifactoryAppData = ({ entity }: { entity: Entity }) => {
     entity?.metadata.annotations?.[JFROG_ARTIFACTORY_ANNOTATION_REPO_FILTER];
 
   if (!imageName) {
-    throw new Error("'Jfrog Artifactory' annotations are missing");
+    throw new Error("'JFrog Artifactory' annotations are missing");
   }
   return { imageName, targetProxy, repoFilter };
 };

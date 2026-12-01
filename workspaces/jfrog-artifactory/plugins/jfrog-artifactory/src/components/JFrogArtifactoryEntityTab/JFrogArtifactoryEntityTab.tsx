@@ -13,4 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { JfrogArtifactoryDashboardPage } from './JfrogArtifactoryDashboardPage';
+import { useEntity } from '@backstage/plugin-catalog-react';
+
+import { JFrogArtifactoryRepositoryCard } from '../JFrogArtifactoryRepositoryCard';
+import { useJFrogArtifactoryAppData } from '../useJFrogArtifactoryAppData';
+
+export const JFrogArtifactoryEntityTab = () => {
+  const { entity } = useEntity();
+  const { imageName, targetProxy, repoFilter } = useJFrogArtifactoryAppData({
+    entity,
+  });
+
+  return (
+    <JFrogArtifactoryRepositoryCard
+      image={imageName}
+      target={targetProxy}
+      repoFilter={repoFilter}
+    />
+  );
+};

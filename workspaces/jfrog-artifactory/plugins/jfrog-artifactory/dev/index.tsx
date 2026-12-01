@@ -38,7 +38,7 @@ import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { mockApis } from '@backstage/test-utils';
 
-import { jfrogArtifactoryApiRef, JfrogArtifactoryApiV1 } from '../src/api';
+import { jfrogArtifactoryApiRef, JFrogArtifactoryApiV1 } from '../src/api';
 import jfrogArtifactoryPlugin from '../src';
 import jfrogArtifactoryTranslationsModule from '../src/translations';
 import { mockTags } from '../src/__fixtures__/mockTags';
@@ -62,12 +62,12 @@ const mockEntity: Entity = {
   },
 };
 
-class MockJfrogArtifactoryApi implements JfrogArtifactoryApiV1 {
+class MockJFrogArtifactoryApi implements JFrogArtifactoryApiV1 {
   async getTags(_repo: string): Promise<TagsResponse> {
     return Promise.resolve(mockTags as TagsResponse);
   }
 }
-const mockJfrogArtifactoryApi = new MockJfrogArtifactoryApi();
+const mockJFrogArtifactoryApi = new MockJFrogArtifactoryApi();
 
 const jfrogArtifactoryDevModule = createFrontendModule({
   pluginId: 'jfrog-artifactory',
@@ -78,7 +78,7 @@ const jfrogArtifactoryDevModule = createFrontendModule({
         defineParams({
           api: jfrogArtifactoryApiRef,
           deps: {},
-          factory: () => mockJfrogArtifactoryApi,
+          factory: () => mockJFrogArtifactoryApi,
         }),
     }),
   ],
