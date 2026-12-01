@@ -230,21 +230,28 @@ export const GoCdBuildsInsights = (
           <Grid.Item key={card.title}>
             <TooltipTrigger>
               <Focusable>
-                <Card>
-                  <CardBody>
-                    <Text as="p" variant="body-medium">
-                      {card.title}
-                    </Text>
-                    <Text as="p" variant="title-large">
-                      {card.value}
-                    </Text>
-                    {card.subtitle && (
+                <div
+                  role="img"
+                  aria-label={[card.title, card.value, card.subtitle]
+                    .filter(Boolean)
+                    .join(', ')}
+                >
+                  <Card>
+                    <CardBody>
                       <Text as="p" variant="body-medium">
-                        {card.subtitle}
+                        {card.title}
                       </Text>
-                    )}
-                  </CardBody>
-                </Card>
+                      <Text as="p" variant="title-medium">
+                        {card.value}
+                      </Text>
+                      {card.subtitle && (
+                        <Text as="p" variant="body-medium">
+                          {card.subtitle}
+                        </Text>
+                      )}
+                    </CardBody>
+                  </Card>
+                </div>
               </Focusable>
               <Tooltip>{card.tooltip}</Tooltip>
             </TooltipTrigger>
