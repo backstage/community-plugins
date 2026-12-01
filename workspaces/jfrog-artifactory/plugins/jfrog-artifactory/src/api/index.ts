@@ -18,7 +18,7 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { Edge, PageInfo, TagsResponse } from '../types';
 
@@ -33,9 +33,10 @@ export interface JfrogArtifactoryApiV1 {
   ): Promise<TagsResponse>;
 }
 
-export const jfrogArtifactoryApiRef = createApiRef<JfrogArtifactoryApiV1>({
-  id: 'plugin.jfrog-artifactory.service',
-});
+export const jfrogArtifactoryApiRef =
+  createApiRef<JfrogArtifactoryApiV1>().with({
+    id: 'plugin.jfrog-artifactory.service',
+  });
 
 export type Options = {
   discoveryApi: DiscoveryApi;

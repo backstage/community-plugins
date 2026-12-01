@@ -16,23 +16,15 @@
 import {
   useTranslationRef,
   TranslationFunction,
-  TranslationRef,
 } from '@backstage/core-plugin-api/alpha';
 import { jfrogArtifactoryTranslationRef } from '../translations';
 
-type JfrogArtifactoryMessages =
-  typeof jfrogArtifactoryTranslationRef extends TranslationRef<
-    string,
-    infer TMessages extends { [x: string]: string }
-  >
-    ? TMessages
-    : never;
+// Workaround to avoid circular dependency issue.
+// This could hopefully be removed in the future.
+// Interessting issue you might want to follow:
+// https://github.com/backstage/backstage/pull/30186
+type T = TranslationFunction<typeof jfrogArtifactoryTranslationRef.T>;
 
-/**
- * @alpha
- */
-export const useTranslation = (): {
-  t: TranslationFunction<JfrogArtifactoryMessages>;
-} => {
+export const useTranslation = (): { t: T } => {
   return useTranslationRef(jfrogArtifactoryTranslationRef);
 };
