@@ -45,8 +45,25 @@ import { kialiStyle } from '../../styles/StyleUtils';
 import { decorateGraphData } from './util/GraphDecorator';
 import { generateDataModel } from './util/GraphGenerator';
 
+// RHDH/NFS page outlets have no definite height, so percentage heights
+// collapse (same issue as the topology plugin). Size from the viewport
+// instead: app header + Kiali header/tabs/banner/toolbar. Keep a bit of
+// slack so the page does not grow a vertical scrollbar.
 const graphStyle = kialiStyle({
-  height: '93%',
+  display: 'flex',
+  flexDirection: 'column',
+  height: 'calc(100dvh - var(--bui-header-height, 64px) - 340px)',
+  minHeight: '320px',
+  maxHeight: 'calc(100dvh - var(--bui-header-height, 64px) - 340px)',
+  overflow: 'hidden',
+  paddingBottom: 0,
+});
+
+const graphBodyStyle = kialiStyle({
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
 });
 
 const graphConfig = {
@@ -265,7 +282,9 @@ function TrafficGraphPage(props: { view?: string; entity?: Entity }) {
             />
           )}
           {hasGraphData ? (
-            <TrafficGraph model={model} />
+            <div className={graphBodyStyle}>
+              <TrafficGraph model={model} />
+            </div>
           ) : (
             <InfoCard>No graph data for the selected namespaces.</InfoCard>
           )}

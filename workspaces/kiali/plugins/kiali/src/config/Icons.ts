@@ -74,14 +74,14 @@ const mutIcons = {
       type: 'fa',
     } as IconType,
     gateway: {
-      className: 'pf-icon pf-icon-globe-route',
+      className: 'pf-v6-pficon pf-v6-pficon-globe-route',
       icon: LanguageIcon as any,
       name: 'globe-route',
       text: 'Gateway',
       type: 'pf',
     } as IconType,
     mirroring: {
-      className: 'pf-icon pf-icon-migration',
+      className: 'pf-v6-pficon pf-v6-pficon-migration',
       icon: CompareArrowsIcon as any,
       name: 'migration',
       text: 'Mirroring',
@@ -89,7 +89,7 @@ const mutIcons = {
     } as IconType,
     missingAuthPolicy: {
       ascii: '\ue946 ',
-      className: 'pf-icon pf-icon-security',
+      className: 'pf-v6-pficon pf-v6-pficon-security',
       color: 'red',
       icon: SecurityIcon as any,
       name: 'security',
@@ -98,7 +98,7 @@ const mutIcons = {
     } as IconType,
     missingSidecar: {
       ascii: '\ue915 ',
-      className: 'pf-icon pf-icon-blueprint',
+      className: 'pf-v6-pficon pf-v6-pficon-blueprint',
       color: 'red',
       icon: FilterNoneIcon as any,
       name: 'blueprint',
@@ -107,7 +107,7 @@ const mutIcons = {
     } as IconType,
     mtls: {
       ascii: '\ue923 ',
-      className: 'pf-icon pf-icon-locked',
+      className: 'pf-v6-pficon pf-v6-pficon-locked',
       icon: LockIcon as any,
       name: 'locked',
       text: 'mTLS',
@@ -155,7 +155,7 @@ const mutIcons = {
     } as IconType,
     workloadEntry: {
       ascii: '\uf126 ',
-      className: 'pf-icon pf-icon-virtual-machine',
+      className: 'pf-v6-pficon pf-v6-pficon-virtual-machine',
       icon: ImportantDevicesIcon as any,
       name: 'virtual-machine',
       text: 'Workload Entry',

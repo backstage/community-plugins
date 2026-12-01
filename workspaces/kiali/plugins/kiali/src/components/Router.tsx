@@ -22,7 +22,13 @@ import { Content, Page } from '@backstage/core-components';
 import { makeStyles } from '@material-ui/core/styles';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { Route, Routes } from 'react-router-dom';
+import '@patternfly/patternfly/patternfly.css';
+import '@patternfly/patternfly/patternfly-addons.css';
+import '@patternfly/patternfly/patternfly-charts.css';
+import { PATTERNFLY_CSS_LOADED } from '../styles/patternflyImports';
 import { HeaderBackgroundProvider } from '../contexts/HeaderBackgroundContext';
+
+void PATTERNFLY_CSS_LOADED;
 import { AppDetailsPage } from '../pages/AppDetails/AppDetailsPage';
 import { AppListPage } from '../pages/AppList/AppListPage';
 import { IstioConfigDetailsPage } from '../pages/IstioConfigDetails/IstioConfigDetailsPage';
@@ -64,7 +70,7 @@ const useStyles = makeStyles(theme => ({
 
 export const KIALI_PROVIDER = 'kiali.io/provider';
 
-const validateAnnotation = (entity: Entity) => {
+export const isKialiAvailable = (entity: Entity) => {
   let validated = false;
   ANNOTATION_SUPPORTED.forEach(key => {
     if (entity.metadata.annotations?.[key]) {
@@ -109,7 +115,7 @@ export const getEntityRoutes = () => {
 export const EmbeddedRouter = () => {
   const { entity } = useEntity();
 
-  return !validateAnnotation(entity) ? (
+  return !isKialiAvailable(entity) ? (
     <KialiNoAnnotation />
   ) : (
     <KialiProvider entity={entity}>

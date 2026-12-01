@@ -25,7 +25,9 @@
       "@backstage-community/plugin-kiali-react"
     ]
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "start": "backstage-cli package start",
     "build": "backstage-cli package build",
