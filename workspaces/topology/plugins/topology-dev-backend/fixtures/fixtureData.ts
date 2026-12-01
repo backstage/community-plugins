@@ -28,7 +28,7 @@
  * `@backstage-community/plugin-topology` export map.
  */
 /* eslint-disable @backstage/no-relative-monorepo-imports */
-export { mockKubernetesResponse } from '../../../topology/src/__fixtures__/1-deployments';
+export { mockKubernetesResponse } from '../../topology/src/__fixtures__/1-deployments';
 /* eslint-enable @backstage/no-relative-monorepo-imports */
 
 export const FIXTURE_CLUSTER_NAME = 'mock-cluster';
