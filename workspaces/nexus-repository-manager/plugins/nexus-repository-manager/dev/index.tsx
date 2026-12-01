@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Content, Header, Page } from '@backstage/core-components';
 import { createDevApp } from '@backstage/dev-utils';
+import { PageLayout } from '@backstage/frontend-plugin-api';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { TestApiProvider } from '@backstage/test-utils';
+import { Container } from '@backstage/ui';
 
 import {
   entityMock,
@@ -45,14 +46,13 @@ createDevApp()
           ],
         ]}
       >
-        <Page themeId="tool">
-          <Header title={entityMock.metadata.name} />
-          <Content>
+        <PageLayout title={entityMock.metadata.name}>
+          <Container pt="4">
             <EntityProvider entity={entityMock}>
               <NexusRepositoryManagerPage />
             </EntityProvider>
-          </Content>
-        </Page>
+          </Container>
+        </PageLayout>
       </TestApiProvider>
     ),
     title: 'Root Page',
