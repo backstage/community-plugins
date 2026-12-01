@@ -15,14 +15,7 @@
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Alert,
-  Button,
-  Container,
-  Flex,
-  HeaderPage,
-  Text,
-} from '@backstage/ui';
+import { Alert, Button, Container, Flex, Header, Text } from '@backstage/ui';
 import { RiAddLine } from '@remixicon/react';
 import { usePermission } from '@backstage/plugin-permission-react';
 import { techRadarManagePermission } from '@backstage-community/plugin-tech-radar-common';
@@ -75,7 +68,7 @@ export const TechRadarIndexPage = () => {
         )}
         {radars && (
           <Flex direction="column" gap="4">
-            <HeaderPage
+            <Header
               title="Tech Radar"
               customActions={
                 canManage ? (

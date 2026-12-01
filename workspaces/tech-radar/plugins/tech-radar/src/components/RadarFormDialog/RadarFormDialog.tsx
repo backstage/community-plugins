@@ -175,7 +175,7 @@ export function RadarFormDialog({
               { value: INLINE_SOURCE, label: 'Inline JSON document' },
               { value: URL_SOURCE, label: 'Radar JSON URL' },
             ]}
-            selectedKey={sourceType}
+            value={sourceType}
             onChange={next => setSourceType(String(next ?? INLINE_SOURCE))}
           />
           {sourceType === URL_SOURCE ? (

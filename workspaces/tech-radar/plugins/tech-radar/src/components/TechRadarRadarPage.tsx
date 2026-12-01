@@ -30,7 +30,7 @@ import {
   DialogFooter,
   DialogHeader,
   Flex,
-  HeaderPage,
+  Header,
   Menu,
   MenuItem,
   MenuTrigger,
@@ -140,15 +140,9 @@ export const TechRadarRadarPage = () => {
         {pageError && <Alert status="danger" title={pageError} />}
         {radar && (
           <Flex direction="column" gap="4">
-            <HeaderPage
+            <Header
               title={radar.title}
               description={radar.description}
-              breadcrumbs={[
-                {
-                  label: 'Tech Radar',
-                  href: buildIndexRoute?.() ?? '#',
-                },
-              ]}
               customActions={
                 canManage ? (
                   <MenuTrigger>
