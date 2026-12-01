@@ -58,6 +58,8 @@ export interface TechRadarManagementApi {
   // (undocumented)
   getRadar(id: string): Promise<TechRadar>;
   // (undocumented)
+  getRadarDefinition(id: string): Promise<RadarWriteInput>;
+  // (undocumented)
   listRadars(): Promise<TechRadarSummary[]>;
   // (undocumented)
   updateRadar(id: string, input: RadarWriteInput): Promise<TechRadarSummary>;
@@ -75,6 +77,8 @@ export class TechRadarManagementClient implements TechRadarManagementApi {
   deleteRadar(id: string): Promise<void>;
   // (undocumented)
   getRadar(id: string): Promise<TechRadar>;
+  // (undocumented)
+  getRadarDefinition(id: string): Promise<RadarWriteInput>;
   // (undocumented)
   listRadars(): Promise<TechRadarSummary[]>;
   // (undocumented)

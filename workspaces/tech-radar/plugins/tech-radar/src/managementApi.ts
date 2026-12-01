@@ -25,6 +25,7 @@ import type { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 export interface TechRadarManagementApi {
   listRadars(): Promise<TechRadarSummary[]>;
   getRadar(id: string): Promise<TechRadar>;
+  getRadarDefinition(id: string): Promise<RadarWriteInput>;
   createRadar(input: RadarWriteInput): Promise<TechRadarSummary>;
   updateRadar(id: string, input: RadarWriteInput): Promise<TechRadarSummary>;
   deleteRadar(id: string): Promise<void>;
@@ -65,6 +66,13 @@ export class TechRadarManagementClient implements TechRadarManagementApi {
 
   async getRadar(id: string): Promise<TechRadar> {
     const response = await this.request(`/${encodeURIComponent(id)}`);
+    return response.json();
+  }
+
+  async getRadarDefinition(id: string): Promise<RadarWriteInput> {
+    const response = await this.request(
+      `/${encodeURIComponent(id)}/definition`,
+    );
     return response.json();
   }
 
