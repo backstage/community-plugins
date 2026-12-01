@@ -22,8 +22,12 @@
 import type { CatalogClient } from '@backstage/catalog-client';
 import { createMockActionContext } from '@backstage/plugin-scaffolder-node-test-utils';
 import type { V1Namespace } from '@kubernetes/client-node';
-import { rest } from 'msw';
-import { setupServer } from 'msw/node';
+import {
+  getGlobalDispatcher,
+  MockAgent,
+  setGlobalDispatcher,
+  type Dispatcher,
+} from 'undici';
 import {
   convertLabelsToObject,
   createKubernetesNamespaceAction,
@@ -31,6 +35,57 @@ import {
 
 const LOCAL_ADDR = 'https://kube-api:5000';
 const FIXTURES_DIR = `${__dirname}/../../__fixtures__/cluster-entities`;
+
+type NamespaceReply = {
+  statusCode: number;
+  data: string;
+  headers: Record<string, string>;
+};
+
+function readRequestBody(body: unknown): string {
+  if (typeof body === 'string') {
+    return body;
+  }
+  if (body instanceof Uint8Array) {
+    return Buffer.from(body).toString('utf8');
+  }
+  return '';
+}
+
+function defaultNamespaceReply(namespace: V1Namespace): NamespaceReply {
+  if (namespace.metadata?.name === 'error') {
+    return {
+      statusCode: 401,
+      data: JSON.stringify({
+        kind: 'Status',
+        apiVersion: 'v1',
+        metadata: {},
+        status: 'Failure',
+        message: 'Unauthorized',
+        reason: 'Unauthorized',
+        code: 401,
+      }),
+      headers: { 'content-type': 'application/json' },
+    };
+  }
+  return {
+    statusCode: 200,
+    data: JSON.stringify({}),
+    headers: { 'content-type': 'application/json' },
+  };
+}
+
+async function captureHandlerError(run: () => Promise<void>): Promise<Error> {
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof Error) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error('expected the handler to throw');
+}
 
 /** Minimal JSON Schema required-field check (no extra validator dependency). */
 function missingRequiredFields(
@@ -41,38 +96,42 @@ function missingRequiredFields(
   return required.filter(key => input[key] === undefined);
 }
 
-const handlers = [
-  rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, async (req, res, ctx) => {
-    const ns = (await req.json()) as V1Namespace;
-    if (ns.metadata?.name === 'error') {
-      const error = {
-        body: {
-          kind: 'Status',
-          apiVersion: 'v1',
-          metadata: {},
-          status: 'Failure',
-          message: 'Unauthorized',
-          reason: 'Unauthorized',
-          code: 401,
-        },
-        statusCode: 401,
-        message: 'Unauthorized',
-      };
-      return res(ctx.status(401), ctx.json(error));
-    }
-    return res(ctx.status(200), ctx.json({}));
-  }),
-];
-
-const server = setupServer(...handlers);
-
-beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
 describe('kubernetes:create-namespace', () => {
-  afterEach(() => {
+  let mockAgent: MockAgent;
+  let originalDispatcher: Dispatcher;
+  let postedBody: V1Namespace | undefined;
+  let replyOverride: ((namespace: V1Namespace) => NamespaceReply) | undefined;
+
+  beforeAll(() => {
+    originalDispatcher = getGlobalDispatcher();
+  });
+
+  beforeEach(() => {
+    postedBody = undefined;
+    replyOverride = undefined;
+    mockAgent = new MockAgent();
+    mockAgent.disableNetConnect();
+    setGlobalDispatcher(mockAgent);
+    mockAgent
+      .get(LOCAL_ADDR)
+      .intercept({ path: '/api/v1/namespaces', method: 'POST' })
+      .reply(opts => {
+        const namespace = JSON.parse(readRequestBody(opts.body)) as V1Namespace;
+        postedBody = namespace;
+        const reply = (replyOverride ?? defaultNamespaceReply)(namespace);
+        return {
+          statusCode: reply.statusCode,
+          data: reply.data,
+          responseOptions: { headers: reply.headers },
+        };
+      })
+      .persist();
+  });
+
+  afterEach(async () => {
     jest.clearAllMocks();
+    await mockAgent.close();
+    setGlobalDispatcher(originalDispatcher);
   });
 
   const catalogClientFn = jest.fn(async (entityRef: string) => {
@@ -140,14 +199,6 @@ describe('kubernetes:create-namespace', () => {
   });
 
   it('posts namespace name and labels on the happy path', async () => {
-    let postedBody: V1Namespace | undefined;
-    server.use(
-      rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, async (req, res, ctx) => {
-        postedBody = (await req.json()) as V1Namespace;
-        return res(ctx.status(200), ctx.json({}));
-      }),
-    );
-
     await action.handler({
       ...mockContext,
       input: {
@@ -256,22 +307,27 @@ describe('kubernetes:create-namespace', () => {
   });
 
   it('should surface a generic client HTTP error (no string body Status JSON)', async () => {
-    await expect(async () => {
-      await action.handler({
+    const token = 'TOKEN';
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'error',
           url: 'https://kube-api:5000',
-          token: 'TOKEN',
+          token,
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(
-      `Failed to create kubernetes namespace, HTTP-Code: 401\nMessage: Unauthorized\nBody: undefined\nHeaders: {"content-type":"application/json","x-powered-by":"msw"}`,
+      }),
     );
+
+    expect(error.message).toMatch(
+      /Failed to create kubernetes namespace, HTTP-Code: 401\nMessage: Unauthorized\nBody: undefined\nHeaders: /,
+    );
+    expect(error.message).not.toContain(token);
   });
 
   it('should parse string body Status JSON into an API code error message', async () => {
+    const token = 'test-token';
     const statusBody = {
       kind: 'Status',
       apiVersion: 'v1',
@@ -281,45 +337,52 @@ describe('kubernetes:create-namespace', () => {
       reason: 'Forbidden',
       code: 403,
     };
-    server.use(
-      rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, (_req, res, ctx) =>
-        res(ctx.status(403), ctx.text(JSON.stringify(statusBody))),
-      ),
-    );
+    replyOverride = () => ({
+      statusCode: 403,
+      data: JSON.stringify(statusBody),
+      headers: { 'content-type': 'text/plain' },
+    });
 
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'forbidden-ns',
           url: LOCAL_ADDR,
-          token: 'test-token',
+          token,
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(
+      }),
+    );
+
+    expect(error.message).toBe(
       'Failed to create kubernetes namespace, API code: 403 -- namespaces is forbidden',
     );
+    expect(error.message).not.toContain(token);
   });
 
   it('should fall back to the generic failure message for unparseable string body', async () => {
-    server.use(
-      rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, (_req, res, ctx) =>
-        res(ctx.status(500), ctx.text('not-json')),
-      ),
-    );
+    const token = 'test-token';
+    replyOverride = () => ({
+      statusCode: 500,
+      data: 'not-json',
+      headers: { 'content-type': 'text/plain' },
+    });
 
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'bad-body-ns',
           url: LOCAL_ADDR,
-          token: 'test-token',
+          token,
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(/^Failed to create kubernetes namespace,/);
+      }),
+    );
+
+    expect(error.message).toMatch(/^Failed to create kubernetes namespace,/);
+    expect(error.message).not.toContain(token);
   });
 
   it('should throw an error while using an invalid api url', async () => {
