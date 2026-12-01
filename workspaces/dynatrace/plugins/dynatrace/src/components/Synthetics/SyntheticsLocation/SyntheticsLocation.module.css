@@ -1,7 +1,7 @@
 @layer components {
   .failedLastHour {
     background-color: var(--bui-negative-bg);
-    color: var(--bui-fg-solid);
+    color: var(--bui-negative-fg);
   }
 
   .failedLast6Hours {
