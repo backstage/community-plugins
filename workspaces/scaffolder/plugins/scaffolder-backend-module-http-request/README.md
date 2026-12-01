@@ -4,7 +4,7 @@ Originally developed by [Roadie](https://github.com/RoadieHQ/roadie-backstage-pl
 
 ## Migrating from the Roadie package
 
-Replace `@roadiehq/scaffolder-backend-module-http-request` with `@backstage-community/plugin-scaffolder-backend-module-http-request` in your backend dependencies and change the backend module import to the new package name. Remove the Roadie package after the switch. The action ID, template inputs and outputs remain the same; existing templates do not need changes. Both the root default export and the deprecated `/new-backend` entry point are preserved.
+Replace `@roadiehq/scaffolder-backend-module-http-request` with `@backstage-community/plugin-scaffolder-backend-module-http-request` in your backend dependencies and change the backend module import to the new package name. Remove the Roadie package after the switch. The action ID, template inputs and outputs remain the same; existing templates do not need changes. Import the backend module from the package root; the deprecated Roadie `/new-backend` entry point is not available in the community package.
 
 This contains one action: `http:backstage:request`.
 
