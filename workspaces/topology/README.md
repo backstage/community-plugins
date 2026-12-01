@@ -15,7 +15,7 @@ yarn start:legacy   # legacy frontend + topology-dev-backend
 yarn start:mock     # frontend-only mocks (UI work; no backend)
 ```
 
-`topology-dev-backend` serves catalog/auth/permission plus kubernetes-backend with **fixture** workloads and pod logs (no live cluster). That is intentional for local/e2e stability; see `plugins/topology-dev-backend/src/fixtures`.
+`topology-dev-backend` serves catalog/auth/permission plus kubernetes-backend with **fixture** workloads and pod logs (no live cluster). That is intentional for local/e2e stability; see `plugins/topology-dev-backend/fixtures`.
 
 > **Note:** `yarn start` inside `plugins/topology` starts **only** the frontend. Use the workspace root for full-stack.
 

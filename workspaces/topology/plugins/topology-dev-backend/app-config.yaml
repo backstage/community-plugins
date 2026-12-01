@@ -1,7 +1,7 @@
 # Self-contained config for the Topology backend dev / Playwright harness.
 # Usage: yarn workspace @internal/plugin-topology-dev-backend start
 #
-# Workloads / logs come from fixtures (see src/fixtures), not a live cluster.
+# Workloads / logs come from fixtures (see fixtures/), not a live cluster.
 
 app:
   baseUrl: http://localhost:3000

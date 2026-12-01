@@ -1,5 +1,5 @@
 /*
- * Copyright 2026 The Backstage Authors
+ * Copyright 2024 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@
 
 import { createBackend } from '@backstage/backend-defaults';
 
-import { topologyFixtureKubernetesModule } from './fixtures/module';
+import { topologyFixtureKubernetesModule } from '../fixtures/module';
 
 const backend = createBackend();
 

@@ -118,7 +118,7 @@ catalog:
 kubernetes:
   # see https://backstage.io/docs/features/kubernetes/configuration for kubernetes configuration options
   # Dev/e2e: topology-dev-backend replaces cluster fetch/proxy with fixtures
-  # (see plugins/topology-dev-backend/src/fixtures). No live cluster required.
+  # (see plugins/topology-dev-backend/fixtures). No live cluster required.
   # For a real cluster, remove the fixture module and set K8S_* below.
   serviceLocatorMethod:
     type: 'multiTenant'
