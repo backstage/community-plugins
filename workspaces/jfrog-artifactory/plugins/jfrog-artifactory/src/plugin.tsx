@@ -15,10 +15,8 @@
  */
 import {
   ApiBlueprint,
-  configApiRef,
+  coreApis,
   createFrontendPlugin,
-  discoveryApiRef,
-  identityApiRef,
   type FrontendPlugin,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -33,9 +31,9 @@ const jfrogArtifactoryApi = ApiBlueprint.make({
     defineParams({
       api: jfrogArtifactoryApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        discoveryApi: coreApis.discovery,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
         new JfrogArtifactoryApiClient({ discoveryApi, configApi, identityApi }),

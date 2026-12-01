@@ -16,11 +16,12 @@
 import { useMemo } from 'react';
 import { useAsync } from 'react-use';
 
-import { Link, Progress } from '@backstage/core-components';
+import { Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/core-plugin-api';
 import {
   Flex,
   Header,
+  Link,
   PageSizeOption,
   SearchField,
   Table,
@@ -160,7 +161,7 @@ export function JfrogArtifactoryRepository({
           <div className={styles.empty}>
             <Text>
               {t('table.emptyContent.message')}&nbsp;
-              <Link to="https://backstage.io/">
+              <Link href="https://backstage.io/" target="_blank">
                 {t('table.emptyContent.learnMore')}
               </Link>
             </Text>
