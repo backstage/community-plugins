@@ -14,28 +14,12 @@
  * limitations under the License.
  */
 import { JSX } from 'react';
-import FormControl from '@material-ui/core/FormControl';
-import InputLabel from '@material-ui/core/InputLabel';
-import MenuItem from '@material-ui/core/MenuItem';
-import Select from '@material-ui/core/Select';
-import { createStyles, makeStyles, Theme } from '@material-ui/core/styles';
+import { Select } from '@backstage/ui';
 
 export type Item = {
   label: string;
   value: string | number;
 };
-
-const useStyles = makeStyles((theme: Theme) =>
-  createStyles({
-    formControl: {
-      margin: theme.spacing(1),
-      minWidth: 120,
-    },
-    selectEmpty: {
-      marginTop: theme.spacing(2),
-    },
-  }),
-);
 
 type SelectComponentProps = {
   value: string;
@@ -44,39 +28,26 @@ type SelectComponentProps = {
   onChange: (value: string) => void;
 };
 
-const renderItems = (items: Item[]) => {
-  return items.map(item => {
-    return (
-      <MenuItem value={item.value} key={item.label}>
-        {item.label}
-      </MenuItem>
-    );
-  });
-};
-
 export const SelectComponent = ({
   value,
   items,
   label,
   onChange,
 }: SelectComponentProps): JSX.Element => {
-  const classes = useStyles();
-
-  const handleChange = (event: React.ChangeEvent<{ value: unknown }>) => {
-    const val = event.target.value as string;
-    onChange(val);
-  };
-
   return (
-    <FormControl
-      variant="outlined"
-      className={classes.formControl}
-      disabled={items.length === 0}
-    >
-      <InputLabel>{label}</InputLabel>
-      <Select label={label} value={value} onChange={handleChange}>
-        {renderItems(items)}
-      </Select>
-    </FormControl>
+    <Select
+      label={label}
+      value={value}
+      onChange={key => {
+        if (key !== null && !Array.isArray(key)) {
+          onChange(String(key));
+        }
+      }}
+      options={items.map(item => ({
+        value: String(item.value),
+        label: item.label,
+      }))}
+      isDisabled={items.length === 0}
+    />
   );
 };

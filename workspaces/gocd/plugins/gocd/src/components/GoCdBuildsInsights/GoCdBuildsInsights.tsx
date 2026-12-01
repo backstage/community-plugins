@@ -21,12 +21,16 @@ import {
   toBuildResultStatus,
   GoCdBuildResultStatus,
 } from '../../api/gocdApi.model';
-import Box from '@material-ui/core/Box';
-import Grid from '@material-ui/core/Grid';
-import Card from '@material-ui/core/Card';
-import CardContent from '@material-ui/core/CardContent';
-import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
+import { Focusable } from 'react-aria-components';
+import {
+  Box,
+  Card,
+  CardBody,
+  Grid,
+  Text,
+  Tooltip,
+  TooltipTrigger,
+} from '@backstage/ui';
 import { DateTime, Duration } from 'luxon';
 
 export type GoCdBuildsInsightsProps = {
@@ -195,59 +199,58 @@ export const GoCdBuildsInsights = (
 
   const failureRateObj: { title: string; subtitle: string } = failureRate(jobs);
 
+  const cards = [
+    {
+      tooltip: 'What is your deployment frequency?',
+      title: 'Run Frequency',
+      value: runFrequency(pipelineHistory),
+    },
+    {
+      tooltip: 'How long does it take to fix a failure?',
+      title: 'Mean Time to Recovery',
+      value: meanTimeToRecovery(jobs),
+    },
+    {
+      tooltip: 'How often do changes fail?',
+      title: 'Mean Time Between Failures',
+      value: meanTimeBetweenFailures(jobs),
+    },
+    {
+      tooltip: 'What percentage of changes result in a failure?',
+      title: 'Failure Rate',
+      value: failureRateObj.title,
+      subtitle: failureRateObj.subtitle,
+    },
+  ];
+
   return (
-    <Box data-testid="GoCdBuildsInsightsBox" sx={{ mb: 1 }}>
-      <Grid container spacing={1}>
-        <Grid item xs={6} sm={3}>
-          <Tooltip title="What is your deployment frequency?">
-            <Card>
-              <CardContent>
-                <Typography variant="body2">Run Frequency</Typography>
-                <Typography variant="h4">
-                  {runFrequency(pipelineHistory)}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Tooltip>
-        </Grid>
-        <Grid item xs={6} sm={3}>
-          <Tooltip title="How long does it take to fix a failure?">
-            <Card>
-              <CardContent>
-                <Typography variant="body2">Mean Time to Recovery</Typography>
-                <Typography variant="h4">{meanTimeToRecovery(jobs)}</Typography>
-              </CardContent>
-            </Card>
-          </Tooltip>
-        </Grid>
-        <Grid item xs={6} sm={3}>
-          <Tooltip title="How often do changes fail?">
-            <Card>
-              <CardContent>
-                <Typography variant="body2">
-                  Mean Time Between Failures
-                </Typography>
-                <Typography variant="h4">
-                  {meanTimeBetweenFailures(jobs)}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Tooltip>
-        </Grid>
-        <Grid item xs={6} sm={3}>
-          <Tooltip title="What percentage of changes result in a failure?">
-            <Card>
-              <CardContent>
-                <Typography variant="body2">Failure Rate</Typography>
-                <Typography variant="h4">{failureRateObj.title}</Typography>
-                <Typography variant="body2">
-                  {failureRateObj.subtitle}
-                </Typography>
-              </CardContent>
-            </Card>
-          </Tooltip>
-        </Grid>
-      </Grid>
+    <Box data-testid="GoCdBuildsInsightsBox" mb="2">
+      <Grid.Root columns={{ initial: '2', sm: '4' }} gap="2">
+        {cards.map(card => (
+          <Grid.Item key={card.title}>
+            <TooltipTrigger>
+              <Focusable>
+                <Card>
+                  <CardBody>
+                    <Text as="p" variant="body-medium">
+                      {card.title}
+                    </Text>
+                    <Text as="p" variant="title-large">
+                      {card.value}
+                    </Text>
+                    {card.subtitle && (
+                      <Text as="p" variant="body-medium">
+                        {card.subtitle}
+                      </Text>
+                    )}
+                  </CardBody>
+                </Card>
+              </Focusable>
+              <Tooltip>{card.tooltip}</Tooltip>
+            </TooltipTrigger>
+          </Grid.Item>
+        ))}
+      </Grid.Root>
     </Box>
   );
 };
