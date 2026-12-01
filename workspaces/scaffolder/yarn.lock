@@ -1181,7 +1181,7 @@ __metadata:
     "@backstage/plugin-scaffolder-backend": "npm:^4.3.0"
     "@backstage/plugin-scaffolder-node": "npm:^1.0.0"
     "@backstage/plugin-scaffolder-node-test-utils": "npm:^0.3.17"
-    "@kubernetes/client-node": "npm:2.0.1"
+    "@kubernetes/client-node": "npm:2.0.2"
     undici: "npm:^8.7.0"
     yaml: "npm:^2.0.0"
   languageName: unknown
@@ -4101,9 +4101,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@kubernetes/client-node@npm:2.0.1":
-  version: 2.0.1
-  resolution: "@kubernetes/client-node@npm:2.0.1"
+"@kubernetes/client-node@npm:2.0.2":
+  version: 2.0.2
+  resolution: "@kubernetes/client-node@npm:2.0.2"
   dependencies:
     "@types/js-yaml": "npm:^4.0.1"
     "@types/node": "npm:^26.0.0"
@@ -4121,7 +4121,7 @@ __metadata:
     tar-fs: "npm:^3.0.9"
     undici: "npm:^8.7.0"
     ws: "npm:^8.18.2"
-  checksum: 10/eb43248e98d2f4abb12a7534c5ea71fba1e3c959faf70f25377b6de978fb98723ad633834027f7529ec654c58b3f9c4b6944913beb18869e101f9ae3a472a2d8
+  checksum: 10/155d604ffd7a304ca58059c0b35e55badf6275d27db740c0166cddeb9e773c34a072a4131db13be4c0e966de2a39e64bf537f2103ccf66900330ce7163668aa0
   languageName: node
   linkType: hard
 
