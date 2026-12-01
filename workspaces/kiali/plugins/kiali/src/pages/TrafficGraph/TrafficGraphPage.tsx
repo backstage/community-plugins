@@ -45,16 +45,23 @@ import { kialiStyle } from '../../styles/StyleUtils';
 import { decorateGraphData } from './util/GraphDecorator';
 import { generateDataModel } from './util/GraphGenerator';
 
-// RHDH/NFS page outlets have no definite height, so percentage heights
-// collapse (same issue as the topology plugin). Size from the viewport
-// instead: app header + Kiali header/tabs/banner/toolbar. Keep a bit of
-// slack so the page does not grow a vertical scrollbar.
-const graphStyle = kialiStyle({
+// RHDH/NFS full-page graph: parent outlet has no height, so % heights collapse.
+const graphFullPageStyle = kialiStyle({
   display: 'flex',
   flexDirection: 'column',
   height: 'calc(100dvh - var(--bui-header-height, 64px) - 340px)',
   minHeight: '320px',
   maxHeight: 'calc(100dvh - var(--bui-header-height, 64px) - 340px)',
+  overflow: 'hidden',
+  paddingBottom: 0,
+});
+
+// Entity catalog cards already set a fixed outer height (see TrafficGraphCard).
+const graphEntityStyle = kialiStyle({
+  display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
+  minHeight: '280px',
   overflow: 'hidden',
   paddingBottom: 0,
 });
@@ -248,8 +255,15 @@ function TrafficGraphPage(props: { view?: string; entity?: Entity }) {
     }
   }, [fetchGraph]);
 
+  const graphStyle =
+    props.view === ENTITY ? graphEntityStyle : graphFullPageStyle;
+
   if (loading) {
-    return <CircularProgress />;
+    return (
+      <Content className={graphStyle} data-test="kiali-graph-card">
+        <CircularProgress />
+      </Content>
+    );
   }
 
   // Don't show anything if no namespaces are selected
