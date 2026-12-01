@@ -214,12 +214,15 @@ After changing `local-plugins/` or the override, reinstall plugins (Docker examp
 
 ```bash
 cd ~/dev/rhdh-local
-docker compose stop rhdh
 docker compose run --rm install-dynamic-plugins
-docker compose start rhdh
+docker compose up -d rhdh
 ```
 
-Use `podman compose` instead if that is your runtime. `docker compose up -d --force-recreate` alone does not always refresh copied plugin assets; run `install-dynamic-plugins` when iterating on exports.
+Prefer `docker compose up -d` (without naming a service) after plugin changes: Compose runs `install-dynamic-plugins` to completion, then starts `rhdh`.
+
+Do **not** use only `docker compose start rhdh` after refreshing plugins. `rhdh` depends on `install-dynamic-plugins` with `service_completed_successfully`; if the installer has not finished in the current Compose project state, you may see **missing dependency install-dynamic-plugins**.
+
+Use `podman compose` instead of `docker compose` if that is your runtime, but use one CLI consistently (do not mix `podman compose` with the Docker socket unless Docker is actually running).
 
 ### CRC / host networking (optional)
 
