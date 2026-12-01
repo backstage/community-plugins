@@ -19,7 +19,7 @@ import { dynatracePlugin, DynatraceTab } from '../src/plugin';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { dynatraceApiRef } from '../src/api';
 import type { DynatraceApi } from '../src/api/DynatraceApi';
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { ConfigReader } from '@backstage/core-app-api';
 
 const mockEntity = {
@@ -99,7 +99,7 @@ createDevApp()
         apis={[
           [dynatraceApiRef, mockDynatraceApi],
           [
-            configApiRef,
+            coreApis.config,
             new ConfigReader({
               dynatrace: { baseUrl: 'https://example.dynatrace.com' },
             }),
