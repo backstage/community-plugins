@@ -434,7 +434,15 @@ async function processPullRequest({
   }
 
   if (actor) {
-    const hasLabel = pr.labels?.some(l => l.name === BLOCKED_LABEL);
+    // Queued runs can start long after their event, so read the labels now
+    // rather than trusting the event payload
+    const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+      owner,
+      repo,
+      issue_number: pull_number,
+      per_page: 100,
+    });
+    const hasLabel = labels.some(l => l.name === BLOCKED_LABEL);
     const action = blockedLabelAction(actor, hasLabel);
     if (action === 'add') {
       core.info(`Pushed to by ${actor}, adding ${BLOCKED_LABEL}`);
@@ -446,12 +454,19 @@ async function processPullRequest({
       });
     } else if (action === 'remove') {
       core.info(`Branch rewritten by ${actor}, removing ${BLOCKED_LABEL}`);
-      await github.rest.issues.removeLabel({
-        owner,
-        repo,
-        issue_number: pull_number,
-        name: BLOCKED_LABEL,
-      });
+      try {
+        await github.rest.issues.removeLabel({
+          owner,
+          repo,
+          issue_number: pull_number,
+          name: BLOCKED_LABEL,
+        });
+      } catch (error) {
+        // Another run removed it first
+        if (error.status !== 404) {
+          throw error;
+        }
+      }
     }
     if (isTrustedPush(actor, replacedTrustedHead)) {
       await github.rest.repos.createCommitStatus({
