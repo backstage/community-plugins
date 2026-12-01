@@ -13,7 +13,6 @@
   "postUpdateOptions": ["yarnDedupeHighest"],
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "enabled": true,
     "labels": ["dependencies", "security"]
   },
   "npm": {
@@ -29,9 +28,6 @@
       "description": "Disable @backstage/* updates — these are managed by the Backstage version bump process",
       "matchManagers": ["npm"],
       "enabled": false,
-      "vulnerabilityAlerts": {
-        "enabled": false
-      },
       "matchPackageNames": ["/^@backstage//"]
     },
     {
@@ -117,12 +113,10 @@
       "allowedVersions": "<5.0.0"
     },
     {
-      "description": "Block react-router v7 — Backstage does not yet support it. Vulnerability alerts disabled since the security fix is available on the v6 line",
+      "description": "Disable react-router updates — Backstage does not yet support v7, and security PRs would otherwise upgrade past the v6 line. Update react-router manually on the v6 line",
       "matchPackageNames": ["react-router", "react-router-dom"],
       "allowedVersions": "<7.0.0",
-      "vulnerabilityAlerts": {
-        "enabled": false
-      }
+      "enabled": false
     },
     {
       "description": "Limit @remixicon/react to versions below 4.9.0 due to a license change in that release",
