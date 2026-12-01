@@ -46,10 +46,17 @@ async function main(args) {
     .map(d => d.name)
     .sort();
 
-  const isMaintainerOnly = owners =>
-    owners.length === 0 ||
-    (owners.length === 1 &&
-      owners[0] === '@backstage/community-plugins-maintainers');
+  // The service account is added to opted-in lockfiles by
+  // sync-codeowners-automerge.js only so it can approve automerges, it
+  // doesn't own the workspace
+  const isMaintainerOnly = entryOwners => {
+    const owners = entryOwners.filter(o => o !== '@backstage-service');
+    return (
+      owners.length === 0 ||
+      (owners.length === 1 &&
+        owners[0] === '@backstage/community-plugins-maintainers')
+    );
+  };
 
   const maintainerWorkspaces = allWorkspaces.filter(workspace => {
     const prefix = `/workspaces/${workspace}`;
