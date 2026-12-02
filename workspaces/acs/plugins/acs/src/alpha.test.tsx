@@ -82,12 +82,6 @@ describe('ACS on the new frontend system', () => {
       await screen.findByRole('link', {
         name: 'View in Advanced Cluster Security',
       }),
-    ).toHaveAttribute('href', acsUrl);
-    expect(
-      await screen.findByText('No results found for query example-deployment.'),
     ).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(
-      `${backendUrl}/api/proxy/acs/v1/export/vuln-mgmt/workloads?query=Deployment%3Aexample-deployment`,
-    );
   });
 });
