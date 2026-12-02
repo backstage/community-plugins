@@ -380,7 +380,6 @@ __metadata:
     luxon: "npm:^3.0.0"
     msw: "npm:^2.0.0"
     react: "npm:^18.0.0"
-    react-aria-components: "npm:~1.22.0"
     react-dom: "npm:^18.0.0"
     react-router-dom: "npm:^6.30.2"
     react-use: "npm:^17.2.4"

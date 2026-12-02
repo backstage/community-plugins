@@ -21,11 +21,11 @@ import {
   toBuildResultStatus,
   GoCdBuildResultStatus,
 } from '../../api/gocdApi.model';
-import { Focusable } from 'react-aria-components';
 import {
   Box,
   Card,
   CardBody,
+  Focusable,
   Grid,
   Text,
   Tooltip,
