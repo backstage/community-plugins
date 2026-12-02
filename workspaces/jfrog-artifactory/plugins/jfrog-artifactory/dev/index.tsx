@@ -30,9 +30,8 @@ import { SignInPageProps } from '@backstage/core-plugin-api';
 import { createApp } from '@backstage/frontend-defaults';
 import {
   ApiBlueprint,
-  appLanguageApiRef,
+  coreApis,
   createFrontendModule,
-  pluginHeaderActionsApiRef,
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -119,7 +118,7 @@ const appDevModule = createFrontendModule({
       name: 'app-language',
       params: defineParams =>
         defineParams({
-          api: appLanguageApiRef,
+          api: coreApis.appLanguage,
           deps: {},
           factory: () => createDevAppLanguageApi(),
         }),
@@ -128,7 +127,7 @@ const appDevModule = createFrontendModule({
       name: 'plugin-header-actions',
       params: defineParams =>
         defineParams({
-          api: pluginHeaderActionsApiRef,
+          api: coreApis.internal.pluginHeaderActions,
           deps: {},
           factory: () => ({
             getPluginHeaderActions: () => [],

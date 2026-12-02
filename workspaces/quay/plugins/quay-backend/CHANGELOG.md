@@ -1,5 +1,28 @@
 # @backstage-community/plugin-quay-backend
 
+## 1.20.0
+
+### Minor Changes
+
+- fa14d51: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [534f42d]
+- Updated dependencies [fa14d51]
+  - @backstage-community/plugin-quay-common@1.25.0
+
+## 1.19.0
+
+### Minor Changes
+
+- c5dc2b0: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [c5dc2b0]
+  - @backstage-community/plugin-quay-common@1.24.0
+
 ## 1.18.1
 
 ### Patch Changes

@@ -1,5 +1,32 @@
 # @backstage-community/plugin-rbac-backend
 
+## 8.2.2
+
+### Patch Changes
+
+- 924f803: `getFilteredPolicy` and `getFilteredGroupingPolicy` now accept an array of filters and load matches in batches instead of one query per filter, avoiding database query limits when many filters are passed at once. This improves performance when several roles or members are checked together, including authorization, permission checks, policy listing, CSV policy cleanup, and applying roles and permissions from an RBAC provider.
+- 6b7de9a: Updated dependency `@types/node` to `22.20.7`.
+- fe04235: Updated dependency `@types/node` to `22.20.6`.
+
+## 8.2.1
+
+### Patch Changes
+
+- 37044ed: Fixed role updates that only change the owner being silently ignored.
+
+## 8.2.0
+
+### Minor Changes
+
+- 18e546f: Backstage version bump to v1.56.5
+
+### Patch Changes
+
+- 1c677d3: Updated dependency `supertest` to `7.3.2`.
+- Updated dependencies [18e546f]
+  - @backstage-community/plugin-rbac-common@2.2.0
+  - @backstage-community/plugin-rbac-node@2.2.0
+
 ## 8.1.8
 
 ### Patch Changes

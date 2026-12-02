@@ -20,13 +20,12 @@
  * @packageDocumentation
  */
 import {
-  configApiRef,
   createApiFactory,
   createComponentExtension,
   createPlugin,
-  discoveryApiRef,
-  identityApiRef,
 } from '@backstage/core-plugin-api';
+
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 import { JfrogArtifactoryApiClient, jfrogArtifactoryApiRef } from './api';
 import { rootRouteRef } from './routes';
@@ -46,9 +45,9 @@ export const jfrogArtifactoryPlugin = createPlugin({
     createApiFactory({
       api: jfrogArtifactoryApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        discoveryApi: coreApis.discovery,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
         new JfrogArtifactoryApiClient({ discoveryApi, configApi, identityApi }),
