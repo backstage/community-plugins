@@ -60,4 +60,24 @@ describe('CVEEntityDetailsComponent', () => {
 
     expect(screen.getByRole('table')).toBeInTheDocument();
   });
+
+  test('allows long namespace names to wrap within a chip', () => {
+    const namespace = 'n'.repeat(63);
+    render(
+      <CVEEntityDetailsComponent
+        data={{
+          ...mockData,
+          expandedData: { ...mockData.expandedData, namespace },
+        }}
+        cveDetails="CVE details"
+        entityDetails="Entity details"
+      />,
+    );
+
+    const label = screen.getByText(`Namespace: ${namespace}`);
+    const styles = window.getComputedStyle(label);
+
+    expect(styles.getPropertyValue('white-space')).toBe('normal');
+    expect(styles.getPropertyValue('overflow-wrap')).toBe('anywhere');
+  });
 });

@@ -18,6 +18,25 @@ import DataTable from 'react-data-table-component';
 import { useTheme } from '@material-ui/core/styles';
 import { Box, Chip, Typography } from '@material-ui/core';
 
+function DetailChip({ label }: { label: string }) {
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      style={{ height: 'auto', minHeight: 24, maxWidth: '100%' }}
+      label={
+        <Typography
+          component="span"
+          variant="inherit"
+          style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+        >
+          {label}
+        </Typography>
+      }
+    />
+  );
+}
+
 export const CVEEntityDetailsComponent = ({
   data,
   cveDetails,
@@ -99,19 +118,9 @@ export const CVEEntityDetailsComponent = ({
           <b>{cveDetails}</b>
         </Typography>
         <Box display="flex" flexWrap="wrap" gridGap={theme.spacing(1)} mt={1}>
-          <Chip label={severityLabel} size="small" variant="outlined" />
-          <Chip
-            label={firstDiscoveredLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={publishedLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
+          <DetailChip label={severityLabel} />
+          <DetailChip label={firstDiscoveredLabel} />
+          <DetailChip label={publishedLabel} />
         </Box>
         <Typography>{data.expandedData.summary}</Typography>
       </Box>
@@ -125,24 +134,9 @@ export const CVEEntityDetailsComponent = ({
           <b>{entityDetails}</b>
         </Typography>
         <Box display="flex" flexWrap="wrap" gridGap={theme.spacing(1)} mt={1}>
-          <Chip
-            label={workloadLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={namespaceLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={clusterLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
+          <DetailChip label={workloadLabel} />
+          <DetailChip label={namespaceLabel} />
+          <DetailChip label={clusterLabel} />
         </Box>
 
         <Box component="section" border={1} borderColor="grey.500" p={2} mt={2}>
