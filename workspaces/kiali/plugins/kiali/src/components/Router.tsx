@@ -13,11 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {
-  ANNOTATION_SUPPORTED,
-  pluginId,
-} from '@backstage-community/plugin-kiali-common';
-import { Entity } from '@backstage/catalog-model';
+import { pluginId } from '@backstage-community/plugin-kiali-common';
 import { Content, Page } from '@backstage/core-components';
 import { makeStyles } from '@material-ui/core/styles';
 import { useEntity } from '@backstage/plugin-catalog-react';
@@ -58,6 +54,7 @@ import {
   workloadsRouteRef,
 } from '../routes';
 import { KialiProvider } from '../store/KialiProvider';
+import { isKialiAvailable } from '../utils/entityFilter';
 import { TechPreviewWarning } from './Banners/TechPreviewWarning';
 
 const useStyles = makeStyles(theme => ({
@@ -69,16 +66,6 @@ const useStyles = makeStyles(theme => ({
 }));
 
 export const KIALI_PROVIDER = 'kiali.io/provider';
-
-export const isKialiAvailable = (entity: Entity) => {
-  let validated = false;
-  ANNOTATION_SUPPORTED.forEach(key => {
-    if (entity.metadata.annotations?.[key]) {
-      validated = true;
-    }
-  });
-  return validated;
-};
 
 /*
   Router for entity

@@ -120,7 +120,7 @@ Use **RHDH 2.1** (Backstage 1.54.x) for the new frontend system (`./alpha`). In 
 RHDH_IMAGE=quay.io/rhdh-community/rhdh:2.1.0
 ```
 
-The frontend package exports `./alpha` as a `@backstage/FrontendPlugin` feature. Legacy app integrations that import `KialiPage` from the main entry still work unchanged.
+The frontend package exports `./alpha` as a `@backstage/FrontendPlugin` feature. It registers the standalone page plus the catalog tab (`EntityKialiContent`) and the traffic graph card (`EntityKialiGraphCard`) as extensions, so new-frontend apps (RHDH 2.1+) get them without extra mount-point configuration. Legacy app integrations that import `KialiPage` from the main entry still work unchanged.
 
 ### Export dynamic plugins
 
@@ -139,9 +139,11 @@ rm -rf dist-dynamic
 npx @red-hat-developer-hub/cli@2.1.0 plugin export
 ```
 
-Create rhdh-local directories if needed, then copy artifacts (replace the target folder after each export):
+Create rhdh-local directories if needed, then copy artifacts (replace the target folder after each export). The paths below are relative to the workspace root, so return there first:
 
 ```bash
+cd ../..
+
 mkdir -p ~/dev/rhdh-local/local-plugins/kiali-frontend
 mkdir -p ~/dev/rhdh-local/local-plugins/kiali-backend
 
@@ -173,7 +175,8 @@ Use a cluster URL when testing against CRC/OpenShift (for example `https://kiali
 
 In `rhdh-local/configs/dynamic-plugins/dynamic-plugins.override.yaml`:
 
-- Put **frontend** `pluginConfig` (routes, mount points) on **`kiali-frontend`**, not on the backend package.
+- Put **frontend** `pluginConfig` (routes) on **`kiali-frontend`**, not on the backend package.
+- The catalog tab and traffic graph card are registered by the plugin itself; no `mountPoints` entry is needed for them.
 - Enable **guest auth** when using this override (RHDH 2+ does not bundle it in the image).
 - Set **`forceDownload: true`** on local Kiali packages so the installer recopies `local-plugins/` instead of skipping.
 
@@ -194,16 +197,6 @@ plugins:
           backstage-community.plugin-kiali:
             dynamicRoutes:
               - path: /kiali
-            mountPoints:
-              - mountPoint: entity.page.kiali
-                importName: EntityKialiContent
-              - mountPoint: entity.page.overview/cards
-                importName: EntityKialiGraphCard
-                config:
-                  layouts:
-                    lg: 'span 4'
-                    md: 'span 6'
-                    xs: 'span 12'
 
   - package: ./local-plugins/kiali-backend
     disabled: false

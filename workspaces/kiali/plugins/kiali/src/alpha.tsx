@@ -25,10 +25,15 @@ import {
   PageBlueprint,
   createFrontendPlugin,
 } from '@backstage/frontend-plugin-api';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
 import TroubleshootIcon from '@material-ui/icons/SettingsEthernet';
 import { pluginId } from '@backstage-community/plugin-kiali-common';
 import { rootRouteRef } from './routes';
 import { KialiApiClient, kialiApiRef } from './services/Api';
+import { isKialiAvailable } from './utils/entityFilter';
 // Direct CSS imports (plus live binding) so RHDH plugin export does not drop them.
 import '@patternfly/patternfly/patternfly.css';
 import '@patternfly/patternfly/patternfly-addons.css';
@@ -63,9 +68,34 @@ const kialiPage = PageBlueprint.make({
 });
 
 /** @alpha */
+export const kialiEntityContent = EntityContentBlueprint.make({
+  params: {
+    path: '/kiali',
+    title: 'Kiali',
+    filter: isKialiAvailable,
+    loader: () =>
+      import('./components/Router').then(m =>
+        compatWrapper(<m.EmbeddedRouter />),
+      ),
+  },
+});
+
+/** @alpha */
+export const kialiEntityGraphCard = EntityCardBlueprint.make({
+  name: 'EntityKialiGraphCard',
+  params: {
+    filter: isKialiAvailable,
+    loader: () =>
+      import('./dynamic/EntityKialiGraphCard').then(m =>
+        compatWrapper(<m.EntityKialiGraphCard />),
+      ),
+  },
+});
+
+/** @alpha */
 const kialiFrontendPlugin = createFrontendPlugin({
   pluginId,
-  extensions: [kialiApi, kialiPage],
+  extensions: [kialiApi, kialiPage, kialiEntityContent, kialiEntityGraphCard],
   routes: convertLegacyRouteRefs({
     root: rootRouteRef,
   }),
