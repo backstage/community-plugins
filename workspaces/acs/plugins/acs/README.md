@@ -15,7 +15,12 @@ yarn workspace app add @backstage-community/plugin-acs
 
 #### New frontend system
 
-If your app explicitly lists its frontend features, add the ACS plugin to that list:
+If your Backstage version supports discovery of `/alpha` entry points, configure
+package discovery to include ACS. For example, `app.packages: all` discovers eligible
+packages installed in your app.
+
+For manual registration, import the ACS plugin from `/alpha` and add it to the
+`features` array in `createApp`.
 
 ```tsx
 import { createApp } from '@backstage/frontend-defaults';

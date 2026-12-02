@@ -48,6 +48,15 @@ describe('ACS on the new frontend system', () => {
     );
     expect(filter?.(entity)).toBe(true);
     expect(filter?.({ ...entity, metadata: { name: 'example' } })).toBe(false);
+    expect(
+      filter?.({
+        ...entity,
+        metadata: {
+          ...entity.metadata,
+          annotations: { 'acs/deployment-name': '   ' },
+        },
+      }),
+    ).toBe(false);
 
     const acsUrl = 'https://acs.example.com';
     const backendUrl = 'http://localhost:7007';
