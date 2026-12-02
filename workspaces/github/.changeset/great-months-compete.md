@@ -2,4 +2,4 @@
 '@backstage-community/plugin-github-deployments': patch
 ---
 
-Bugfix: use `depolyment ID` instead of timestapm for github-deployments table row key.
+Fixed a duplicate key error in the GitHub deployments table when two deployments had the same update time. Rows are now keyed by the deployment ID.
