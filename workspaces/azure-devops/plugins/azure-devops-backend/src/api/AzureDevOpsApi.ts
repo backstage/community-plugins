@@ -57,7 +57,7 @@ import {
 } from 'azure-devops-node-api/interfaces/CoreInterfaces';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
-import { NotFoundError } from '@backstage/errors';
+import { isError, NotFoundError } from '@backstage/errors';
 import {
   AzureDevOpsCredentialsProvider,
   DefaultAzureDevOpsCredentialsProvider,
@@ -611,8 +611,11 @@ export class AzureDevOpsApi {
     try {
       const response = await this.urlReader.readUrl(url);
       return (await response.buffer()).toString();
-    } catch {
-      return undefined;
+    } catch (error) {
+      if (isError(error) && error.name === 'NotFoundError') {
+        return undefined;
+      }
+      throw error;
     }
   }
 

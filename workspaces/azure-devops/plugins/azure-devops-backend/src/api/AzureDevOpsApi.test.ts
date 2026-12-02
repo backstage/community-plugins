@@ -796,7 +796,7 @@ describe('AzureDevOpsApi', () => {
     });
 
     const mockUrlReaderWithFiles = (
-      files: Record<string, string>,
+      files: Record<string, string | Error>,
     ): UrlReaderService => ({
       readUrl: (url: string) => {
         const path = decodeURIComponent(
@@ -804,7 +804,10 @@ describe('AzureDevOpsApi', () => {
         );
         const content = files[path];
         if (content === undefined) {
-          return Promise.reject(new Error(`No file at '${path}'`));
+          return Promise.reject(new NotFoundError(`No file at '${path}'`));
+        }
+        if (content instanceof Error) {
+          return Promise.reject(content);
         }
         return Promise.resolve({
           buffer: async () => Buffer.from(content),
@@ -840,7 +843,7 @@ describe('AzureDevOpsApi', () => {
 
     it('should fall back to the README.md in the folder when the path is a folder', async () => {
       const urlReader = mockUrlReaderWithFiles({
-        docs: folderListing,
+        'docs/': folderListing,
         'docs/README.md': '# Docs',
       });
 
@@ -887,5 +890,25 @@ describe('AzureDevOpsApi', () => {
         "README path 'docs' is a folder; point 'dev.azure.com/readme-path' at a markdown file.",
       );
     });
+
+    it.each([401, 500])(
+      'should propagate a %i error when reading the README.md in the folder',
+      async status => {
+        const error = new Error(`Request failed with status ${status}`);
+        const urlReader = mockUrlReaderWithFiles({
+          docs: folderListing,
+          'docs/README.md': error,
+        });
+
+        const api = AzureDevOpsApi.fromConfig(mockConfig, {
+          logger: mockLogger,
+          urlReader,
+        });
+
+        await expect(
+          api.getReadme('dev.azure.com', 'org', 'project', 'repo', 'docs'),
+        ).rejects.toBe(error);
+      },
+    );
   });
 });
