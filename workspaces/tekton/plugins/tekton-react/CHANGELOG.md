@@ -1,5 +1,16 @@
 # @backstage-community/plugin-tekton-react
 
+## 0.10.0
+
+### Minor Changes
+
+- bfc301d: Backstage version bump to v1.56.4
+
+### Patch Changes
+
+- 9ba4b65: Updated dependency `@kubernetes/client-node` to `2.0.2`.
+- d12db5f: Declared `@types/react` as an optional peer dependency because the published types use React types. This fixes type errors with package managers that don't hoist dependencies, such as pnpm.
+
 ## 0.9.1
 
 ### Patch Changes
