@@ -13,17 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link, Progress, Table } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
-import { Box, Flex, Text } from '@backstage/ui';
+import { Progress } from '@backstage/core-components';
+import { useApi } from '@backstage/frontend-plugin-api';
+import { EntityInfoCard } from '@backstage/plugin-catalog-react';
+import { Box, Flex, SearchField, Table, Text, useTable } from '@backstage/ui';
 
 import { quayApiRef } from '../../api';
 import { DOC_LINKS } from '../../doc-links';
 import { useRepository, useTags } from '../../hooks';
 import { useQuayViewPermission } from '../../hooks/useQuayViewPermission';
 import PermissionAlert from '../PermissionAlert/PermissionAlert';
-import styles from './QuayRepository.module.css';
-import { columns } from './tableHeading';
+import { ExternalLink } from './ExternalLink';
+import { columnConfig, searchFn, sortFn } from './tableConfig';
 
 type QuayRepositoryProps = Record<never, any>;
 
@@ -39,14 +40,28 @@ export function QuayRepository(_props: QuayRepositoryProps) {
   const title = quayUiUrl ? (
     <>
       {`Quay repository: `}
-      <Link
-        to={`${quayUiUrl}/repository/${organization}/${repository}`}
-      >{`${organization}/${repository}`}</Link>
+      <ExternalLink
+        href={`${quayUiUrl}/repository/${organization}/${repository}`}
+      >{`${organization}/${repository}`}</ExternalLink>
     </>
   ) : (
     `Quay repository: ${organization}/${repository}`
   );
+
   const { loading, data } = useTags(instanceName, organization, repository);
+
+  const { tableProps, search } = useTable({
+    mode: 'complete',
+    data,
+    initialSort: {
+      column: 'last_modified',
+      direction: 'descending',
+    },
+    sortFn,
+    searchFn,
+  });
+
+  const searchField = <SearchField placeholder="Filter" {...search} />;
 
   if (!hasViewPermission) {
     return <PermissionAlert />;
@@ -55,29 +70,18 @@ export function QuayRepository(_props: QuayRepositoryProps) {
   if (loading) {
     return (
       <div data-testid="quay-repo-progress">
-        <Progress />
+        <EntityInfoCard title={title}>
+          <Progress />
+        </EntityInfoCard>
       </div>
     );
   }
 
-  return (
-    <div data-testid="quay-repo-table">
-      <Table
-        title={title}
-        options={{
-          sorting: true,
-          paging: true,
-          padding: 'dense',
-          draggable: false,
-        }}
-        data={data}
-        columns={columns}
-        emptyContent={
-          <Box
-            data-testid="quay-repo-table-empty"
-            p="4"
-            className={styles.emptyState}
-          >
+  if (!data || !data.length) {
+    return (
+      <div data-testid="quay-repo-table">
+        <EntityInfoCard title={title}>
+          <Box data-testid="quay-repo-table-empty" p="4">
             <Flex direction="column" align="center" gap="2">
               <Text variant="title-small">No container images found</Text>
               <Text variant="body-medium" color="secondary">
@@ -85,12 +89,7 @@ export function QuayRepository(_props: QuayRepositoryProps) {
                 be an access issue.
               </Text>
             </Flex>
-            <Flex
-              direction="column"
-              align="center"
-              gap="2"
-              className={styles.emptyStateSection}
-            >
+            <Flex direction="column" align="center" gap="2">
               <Text variant="body-small" weight="bold">
                 Possible solutions:
               </Text>
@@ -102,22 +101,32 @@ export function QuayRepository(_props: QuayRepositoryProps) {
               </Text>
               <Text variant="body-small">
                 3. Verify your entity annotations are{' '}
-                <Link to={DOC_LINKS.BACKEND_ANNOTATIONS_GUIDE}>
+                <ExternalLink href={DOC_LINKS.BACKEND_ANNOTATIONS_GUIDE}>
                   configured correctly
-                </Link>
+                </ExternalLink>
               </Text>
               <Text variant="body-small">
                 4. Verify your{' '}
-                <Link to={DOC_LINKS.AUTH_TOKEN_GUIDE}>Quay access tokens</Link>{' '}
+                <ExternalLink href={DOC_LINKS.AUTH_TOKEN_GUIDE}>
+                  Quay access tokens
+                </ExternalLink>{' '}
                 are{' '}
-                <Link to={DOC_LINKS.BACKEND_CONFIGURATION_GUIDE}>
+                <ExternalLink href={DOC_LINKS.BACKEND_CONFIGURATION_GUIDE}>
                   configured correctly
-                </Link>
+                </ExternalLink>
               </Text>
             </Flex>
           </Box>
-        }
-      />
+        </EntityInfoCard>
+      </div>
+    );
+  }
+
+  return (
+    <div data-testid="quay-repo-table">
+      <EntityInfoCard title={title} headerActions={searchField}>
+        <Table columnConfig={columnConfig} {...tableProps} />
+      </EntityInfoCard>
     </div>
   );
 }

@@ -16,7 +16,7 @@
 import { useParams } from 'react-router-dom';
 
 import { ErrorPanel, Progress } from '@backstage/core-components';
-import { useRouteRef } from '@backstage/core-plugin-api';
+import { useRouteRef } from '@backstage/frontend-plugin-api';
 
 import { useRepository, useTagDetails } from '../../hooks';
 import { useQuayViewPermission } from '../../hooks/useQuayViewPermission';
@@ -56,7 +56,7 @@ export const QuayTagPage = () => {
 
   return (
     <QuayTagDetails
-      rootLink={rootLink}
+      rootLink={rootLink!}
       layer={value.data.Layer}
       digest={digest}
     />
