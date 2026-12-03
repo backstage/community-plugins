@@ -86,6 +86,7 @@
     "@backstage/frontend-defaults": "^0.5.7",
     "@backstage/frontend-test-utils": "^0.6.5",
     "@backstage/plugin-catalog": "^2.0.10",
+    "@backstage/plugin-kubernetes": "^0.12.24",
     "@backstage/plugin-permission-common": "^0.9.12",
     "@backstage/plugin-user-settings": "^0.9.8",
     "@backstage/test-utils": "^1.7.23",

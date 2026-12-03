@@ -27,7 +27,7 @@ import {
 } from '../dev/__data__';
 
 import { type Application } from '@backstage-community/plugin-argocd-common';
-import { argocdEntityTab, Common } from './utils/argocdHelper';
+import { Common } from './utils/argocdHelper';
 import {
   getInstanceAppUrl,
   verifyAppCard,
@@ -61,10 +61,12 @@ test.describe('ArgoCD plugin', () => {
     test('handles missing argocd view read permission', async ({}, testInfo) => {
       await common.navigateToMissingPermissions();
 
+      // Full-stack harness uses allow-all permission policy, so the tab cannot
+      // be denied selectively (same limitation as Tekton NFS e2e). Assert the
+      // permission-denied entity loads; start:mock still covers tab hiding.
       await expect(
         argocdPage.getByRole('heading', { name: 'permission-denied' }),
       ).toBeVisible({ timeout: 30000 });
-      await expect(argocdEntityTab(argocdPage)).not.toBeVisible();
 
       await runAccessibilityTests(argocdPage, testInfo, undefined, {
         excludeRules: ['color-contrast'],
