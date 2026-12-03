@@ -62,8 +62,8 @@ test.describe('ArgoCD plugin', () => {
       await common.navigateToMissingPermissions();
 
       // Full-stack harness uses allow-all permission policy, so the tab cannot
-      // be denied selectively (same limitation as Tekton NFS e2e). Assert the
-      // permission-denied entity loads; start:mock still covers tab hiding.
+      // be denied selectively. Assert the permission-denied entity loads;
+      // start:mock still covers tab hiding.
       await expect(
         argocdPage.getByRole('heading', { name: 'permission-denied' }),
       ).toBeVisible({ timeout: 30000 });

@@ -2063,7 +2063,7 @@ __metadata:
     "@backstage/plugin-app-react": "npm:^0.2.8"
     "@backstage/plugin-catalog": "npm:^2.0.10"
     "@backstage/plugin-catalog-react": "npm:^3.3.0"
-    "@backstage/plugin-kubernetes": "npm:^0.12.24"
+    "@backstage/plugin-kubernetes": "npm:0.12.24"
     "@backstage/plugin-kubernetes-react": "npm:^0.6.1"
     "@backstage/plugin-permission-common": "npm:^0.9.12"
     "@backstage/plugin-permission-react": "npm:^0.5.6"
@@ -2949,34 +2949,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-compat-api@npm:^0.6.0":
-  version: 0.6.0
-  resolution: "@backstage/core-compat-api@npm:0.6.0"
-  dependencies:
-    "@backstage/core-plugin-api": "npm:^1.13.0"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/filter-predicates": "npm:^0.2.1"
-    "@backstage/frontend-adapter-react-router-v6": "npm:^0.2.0"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/plugin-app-react": "npm:^0.3.0"
-    "@backstage/plugin-catalog-react": "npm:^4.0.0"
-    "@backstage/types": "npm:^1.2.2"
-    "@backstage/version-bridge": "npm:^1.1.0"
-    lodash: "npm:^4.17.21"
-    prop-types: "npm:^15.7.2"
-    use-sync-external-store: "npm:^1.7.0"
-  peerDependencies:
-    "@types/react": ^17.0.0 || ^18.0.0
-    react: ^17.0.0 || ^18.0.0
-    react-dom: ^17.0.0 || ^18.0.0
-    react-router-dom: ^6.30.2
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-  checksum: 10/3d1a4c12084287dae55f657a7e818d28be5539836444fb094a377b9f7642d69c79f4b2c15f4885bdd21823037437d368059f8106496e6f54d7f18eb70d4e7daa
-  languageName: node
-  linkType: hard
-
 "@backstage/core-components@npm:^0.18.15, @backstage/core-components@npm:^0.18.16":
   version: 0.18.16
   resolution: "@backstage/core-components@npm:0.18.16"
@@ -3136,27 +3108,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/frontend-adapter-react-router-v6@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "@backstage/frontend-adapter-react-router-v6@npm:0.2.0"
-  dependencies:
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/filter-predicates": "npm:^0.2.1"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/types": "npm:^1.2.2"
-    "@backstage/version-bridge": "npm:^1.1.0"
-  peerDependencies:
-    "@types/react": ^18.0.0
-    react: ^18.0.0
-    react-dom: ^18.0.0
-    react-router-dom: ^6.30.6
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-  checksum: 10/2f984218a03fa68a53cd9db0ce8de7eaa914bacd71e15522c0bc36c06cacec09529121dac33d1f8c8f4c1d991af63254b1fb3c445f565356e079c303f066e3e6
-  languageName: node
-  linkType: hard
-
 "@backstage/frontend-app-api@npm:^0.16.9":
   version: 0.16.9
   resolution: "@backstage/frontend-app-api@npm:0.16.9"
@@ -3306,7 +3257,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/integration-react@npm:^1.2.23, @backstage/integration-react@npm:^1.3.0":
+"@backstage/integration-react@npm:^1.2.23":
   version: 1.3.0
   resolution: "@backstage/integration-react@npm:1.3.0"
   dependencies:
@@ -3387,25 +3338,6 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10/4883a9c7764a05feec5b7447d29d2a1c9c14a8f25ab5b9870763abc00c160435ac53f8c3aaa33514436a982f85ecda095191bfd86d78bbbca0c38397dbc90597
-  languageName: node
-  linkType: hard
-
-"@backstage/plugin-app-react@npm:^0.3.0":
-  version: 0.3.0
-  resolution: "@backstage/plugin-app-react@npm:0.3.0"
-  dependencies:
-    "@backstage/core-plugin-api": "npm:^1.13.0"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@material-ui/core": "npm:^4.9.13"
-  peerDependencies:
-    "@types/react": ^18.0.0
-    react: ^18.0.0
-    react-dom: ^18.0.0
-    react-router-dom: ^6.30.2
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-  checksum: 10/c64ae2199d1c596c14d4982320d3784dc2c697aabb56b48e3132cf17fec98b6ac7c621d5cd25b58f807376dcf2f76600787f75a60808017d0a6cc8036968093f
   languageName: node
   linkType: hard
 
@@ -3667,54 +3599,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-catalog-react@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "@backstage/plugin-catalog-react@npm:4.0.0"
-  dependencies:
-    "@backstage/catalog-client": "npm:^1.16.4"
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/core-compat-api": "npm:^0.6.0"
-    "@backstage/core-components": "npm:^0.18.16"
-    "@backstage/core-plugin-api": "npm:^1.13.0"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/filter-predicates": "npm:^0.2.1"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/integration-react": "npm:^1.3.0"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
-    "@backstage/plugin-permission-react": "npm:^0.5.7"
-    "@backstage/types": "npm:^1.2.2"
-    "@backstage/ui": "npm:^0.20.0"
-    "@backstage/version-bridge": "npm:^1.1.0"
-    "@material-ui/core": "npm:^4.12.2"
-    "@material-ui/icons": "npm:^4.9.1"
-    "@material-ui/lab": "npm:4.0.0-alpha.61"
-    "@mui/material": "npm:^5.12.2"
-    "@react-hookz/web": "npm:^24.0.0"
-    "@remixicon/react": "npm:>=4.6.0 <4.9.0"
-    classnames: "npm:^2.2.6"
-    lodash: "npm:^4.17.21"
-    material-ui-popup-state: "npm:^5.3.6"
-    qs: "npm:^6.15.2"
-    react-use: "npm:^17.2.4"
-    react-window: "npm:^1.8.10"
-    yaml: "npm:^2.0.0"
-    zen-observable: "npm:^0.10.0"
-    zod: "npm:^4.0.0"
-  peerDependencies:
-    "@backstage/frontend-test-utils": ^1.0.0
-    "@types/react": ^18.0.0
-    react: ^18.0.0
-    react-dom: ^18.0.0
-    react-router-dom: ^6.30.2
-  peerDependenciesMeta:
-    "@backstage/frontend-test-utils":
-      optional: true
-    "@types/react":
-      optional: true
-  checksum: 10/511aeb0e6c1510835c5311f73b1cf76d03b14018f47030ac2a3290d74aa36b42b69f03f19bbcf47845b1227d3ecb7db026c9ec6ea0fbc3de607e67aba2f6ff78
-  languageName: node
-  linkType: hard
-
 "@backstage/plugin-catalog@npm:^2.0.10":
   version: 2.0.10
   resolution: "@backstage/plugin-catalog@npm:2.0.10"
@@ -3864,7 +3748,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-kubernetes-react@npm:^0.6.1, @backstage/plugin-kubernetes-react@npm:^0.6.2":
+"@backstage/plugin-kubernetes-react@npm:^0.6.1":
   version: 0.6.2
   resolution: "@backstage/plugin-kubernetes-react@npm:0.6.2"
   dependencies:
@@ -3901,28 +3785,28 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-kubernetes@npm:^0.12.24":
-  version: 0.12.25
-  resolution: "@backstage/plugin-kubernetes@npm:0.12.25"
+"@backstage/plugin-kubernetes@npm:0.12.24":
+  version: 0.12.24
+  resolution: "@backstage/plugin-kubernetes@npm:0.12.24"
   dependencies:
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/core-components": "npm:^0.18.16"
-    "@backstage/core-plugin-api": "npm:^1.13.0"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/plugin-catalog-react": "npm:^4.0.0"
-    "@backstage/plugin-kubernetes-common": "npm:^0.9.15"
-    "@backstage/plugin-kubernetes-react": "npm:^0.6.2"
-    "@backstage/plugin-permission-react": "npm:^0.5.7"
+    "@backstage/catalog-model": "npm:^1.10.2"
+    "@backstage/core-components": "npm:^0.18.15"
+    "@backstage/core-plugin-api": "npm:^1.12.11"
+    "@backstage/frontend-plugin-api": "npm:^0.18.2"
+    "@backstage/plugin-catalog-react": "npm:^3.3.0"
+    "@backstage/plugin-kubernetes-common": "npm:^0.9.14"
+    "@backstage/plugin-kubernetes-react": "npm:^0.6.1"
+    "@backstage/plugin-permission-react": "npm:^0.5.6"
     "@material-ui/core": "npm:^4.12.2"
   peerDependencies:
-    "@types/react": ^18.0.0
-    react: ^18.0.0
-    react-dom: ^18.0.0
+    "@types/react": ^17.0.0 || ^18.0.0
+    react: ^17.0.0 || ^18.0.0
+    react-dom: ^17.0.0 || ^18.0.0
     react-router-dom: ^6.30.2
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10/bace2fad9aece51562d80d8536cf35a4863a517d4bc4278cacc89ba8e3cdb19463b249bbf5bae8f24ac40b1bb2af209a2700b1dcc14b2a0cf3f32bdad3859cb0
+  checksum: 10/a33b8f855420c6ab0d8fd6f1203697b13a8db6827fe56b1cc069436fafa00965aeb82739e8b19cd2d9360130ac5b186c553aa4e67b9abc05e67f3d6ce59b115d
   languageName: node
   linkType: hard
 
@@ -3989,7 +3873,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-permission-react@npm:^0.5.6, @backstage/plugin-permission-react@npm:^0.5.7":
+"@backstage/plugin-permission-react@npm:^0.5.6":
   version: 0.5.7
   resolution: "@backstage/plugin-permission-react@npm:0.5.7"
   dependencies:
@@ -27710,7 +27594,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"use-sync-external-store@npm:^1.4.0, use-sync-external-store@npm:^1.6.0, use-sync-external-store@npm:^1.7.0":
+"use-sync-external-store@npm:^1.4.0, use-sync-external-store@npm:^1.6.0":
   version: 1.7.0
   resolution: "use-sync-external-store@npm:1.7.0"
   peerDependencies:
