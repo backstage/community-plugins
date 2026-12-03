@@ -30,7 +30,8 @@ const AppServerLink: FC<AppServerLinkProps> = ({ application }) => {
   }
   return (
     <Typography style={{ wordBreak: 'break-word' }}>
-      {application?.spec?.destination?.server}{' '}
+      {application?.spec?.destination?.server ||
+        application?.spec?.destination?.name}{' '}
       {application?.spec?.destination?.server ===
       'https://kubernetes.default.svc' ? (
         <Tooltip

@@ -74,6 +74,7 @@ export interface Spec {
 export interface Destination {
   server: string;
   namespace: string;
+  name?: string;
 }
 
 /**
