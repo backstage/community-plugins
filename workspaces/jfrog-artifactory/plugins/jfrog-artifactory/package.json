@@ -58,6 +58,7 @@
     "@backstage/plugin-app-react": "^0.3.0",
     "@backstage/plugin-catalog-react": "^4.0.0",
     "@backstage/ui": "^0.20.0",
+    "@remixicon/react": ">=4.6.0 <4.9.0",
     "filesize": "^11.0.0",
     "luxon": "^3.6.1",
     "react-use": "^17.4.0"

@@ -27,8 +27,8 @@ import {
 
 import { coreApis } from '@backstage/frontend-plugin-api';
 
-import { JfrogArtifactoryApiClient, jfrogArtifactoryApiRef } from './api';
-import { rootRouteRef } from './routes';
+import { JFrogArtifactoryApiClient, jfrogArtifactoryApiRef } from './api';
+import { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
 
 /**
  * JFrog Artifactory plugin (legacy frontend system)
@@ -38,9 +38,6 @@ import { rootRouteRef } from './routes';
  */
 export const jfrogArtifactoryPlugin = createPlugin({
   id: 'jfrog-artifactory',
-  routes: {
-    root: rootRouteRef,
-  },
   apis: [
     createApiFactory({
       api: jfrogArtifactoryApiRef,
@@ -50,27 +47,42 @@ export const jfrogArtifactoryPlugin = createPlugin({
         identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
-        new JfrogArtifactoryApiClient({ discoveryApi, configApi, identityApi }),
+        new JFrogArtifactoryApiClient({ discoveryApi, configApi, identityApi }),
     }),
   ],
 });
 
 /**
- * JFrog Artifactory page (legacy frontend system)
+ * JFrog Artifactory catalog entity tab (legacy frontend system)
  *
  * @public
  * @remarks Prefer the default export from the package root for the new frontend system.
  */
-export const JfrogArtifactoryPage = jfrogArtifactoryPlugin.provide(
+export const JFrogArtifactoryEntityTab = jfrogArtifactoryPlugin.provide(
   createComponentExtension({
-    name: 'JfrogArtifactoryPage',
+    name: 'JFrogArtifactoryEntityTab',
     component: {
       lazy: () =>
-        import('./components/JfrogArtifactoryDashboardPage').then(
-          m => m.JfrogArtifactoryDashboardPage,
+        import('./components/JFrogArtifactoryEntityTab').then(
+          m => m.JFrogArtifactoryEntityTab,
         ),
     },
   }),
 );
 
-export { isJfrogArtifactoryAvailable } from './isJfrogArtifactoryAvailable';
+/**
+ * Same JFrog Artifactory catalog entity tab as `JFrogArtifactoryEntityTab` (legacy frontend system)
+ *
+ * @public
+ * @remarks Prefer the default export from the package root for the new frontend system.
+ * @deprecated Please use `JfrogArtifactoryEntityTab` instead.
+ */
+export const JfrogArtifactoryPage = JFrogArtifactoryEntityTab;
+
+export { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
+
+/**
+ * @public
+ * @deprecated Please use `isJFrogArtifactoryAvailable` instead.
+ */
+export const isJfrogArtifactoryAvailable = isJFrogArtifactoryAvailable;

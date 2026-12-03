@@ -15,14 +15,14 @@
  */
 import { Entity } from '@backstage/catalog-model';
 
-import { JFROG_ARTIFACTORY_ANNOTATION_IMAGE_NAME } from './components/useJfrogArtifactoryAppData';
+import { JFROG_ARTIFACTORY_ANNOTATION_IMAGE_NAME } from './components/useJFrogArtifactoryAppData';
 
 /**
  * Returns true when the entity has the JFrog Artifactory image-name annotation.
  *
  * @public
  */
-export const isJfrogArtifactoryAvailable = (entity: Entity) =>
+export const isJFrogArtifactoryAvailable = (entity: Entity) =>
   Boolean(
     entity?.metadata.annotations?.[JFROG_ARTIFACTORY_ANNOTATION_IMAGE_NAME],
   );
