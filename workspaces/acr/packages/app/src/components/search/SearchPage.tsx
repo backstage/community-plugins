@@ -39,9 +39,7 @@ const SearchPage = () => {
   const catalogApi = useApi(catalogApiRef);
   // `coreApis.icons` is only provided by the new frontend system; this app
   // uses the legacy `createApp`, so read the app's configured icons directly.
-  const app = useApp();
-  const CatalogIcon = app.getSystemIcon('catalog') ?? (() => null);
-  const DocsIcon = app.getSystemIcon('docs') ?? (() => null);
+  const SystemIcons = useApp().getSystemIcons();
 
   return (
     <>
@@ -61,12 +59,12 @@ const SearchPage = () => {
                 {
                   value: 'software-catalog',
                   name: 'Software Catalog',
-                  icon: <CatalogIcon />,
+                  icon: <SystemIcons.catalog />,
                 },
                 {
                   value: 'techdocs',
                   name: 'Documentation',
-                  icon: <DocsIcon />,
+                  icon: <SystemIcons.docs />,
                 },
               ]}
             />
@@ -116,8 +114,8 @@ const SearchPage = () => {
           <Grid item xs={9}>
             <SearchPagination />
             <SearchResult>
-              <CatalogSearchResultListItem icon={<CatalogIcon />} />
-              <TechDocsSearchResultListItem icon={<DocsIcon />} />
+              <CatalogSearchResultListItem icon={<SystemIcons.catalog />} />
+              <TechDocsSearchResultListItem icon={<SystemIcons.docs />} />
             </SearchResult>
           </Grid>
         </Grid>
