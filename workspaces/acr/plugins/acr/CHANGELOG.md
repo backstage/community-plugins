@@ -1,5 +1,11 @@
 # @backstage-community/plugin-acr
 
+## 1.30.0
+
+### Minor Changes
+
+- 8eefe42: Backstage version bump to v1.57.1
+
 ## 1.29.0
 
 ### Minor Changes
