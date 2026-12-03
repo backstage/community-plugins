@@ -1,0 +1,34 @@
+workspaces/adr/backstage.json
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 2
+workspaces/adr/plugins/search-backend-module-adr/package.json
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 34-42,45
+workspaces/adr/package.json
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 40-41,43
+workspaces/adr/plugins/adr/package.json
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 55-64,71-73
+workspaces/adr/.changeset/version-bump-1-57-1.md
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 1-8
+workspaces/adr/plugins/adr/report-alpha.api.md
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 22,30-40,48,79-85,120,184-194,202,231-237,272
+workspaces/adr/plugins/adr-common/package.json
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 42-44
+  s_9b4db86b02bee9::t_186b238b201711 50-51
+workspaces/adr/plugins/adr-backend/package.json
+  s_9b4db86b02bee9::t_dd98ab38d41e4b 39-41,47-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.9-factset.2",
+  "base_commit_sha": "d72d200089a0cb518528831e4e7afe79a40b841f",
+  "prompts": {},
+  "sessions": {
+    "s_9b4db86b02bee9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "68421ed5-168e-4b16-bb42-a8141d944224",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Phil Kuang <pkuang@factset.com>"
+    }
+  }
+}
