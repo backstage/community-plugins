@@ -20,7 +20,7 @@ import {
   discoveryApiRef,
   fetchApiRef,
   identityApiRef,
-} from '@backstage/frontend-plugin-api';
+} from '@backstage/core-plugin-api';
 import {
   Entity,
   parseEntityRef,
