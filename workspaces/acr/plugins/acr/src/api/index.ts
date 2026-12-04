@@ -18,7 +18,7 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { TagsResponse } from '../types';
 
@@ -39,9 +39,7 @@ export type Options = {
   identityApi: IdentityApi;
 };
 
-export class AzureContainerRegistryApiClient
-  implements AzureContainerRegistryApiV1
-{
+export class AzureContainerRegistryApiClient implements AzureContainerRegistryApiV1 {
   private readonly discoveryApi: DiscoveryApi;
   private readonly configApi: ConfigApi;
   private readonly identityApi: IdentityApi;
