@@ -30,8 +30,6 @@ import {
   Flex,
   Grid,
   SearchField,
-  Tag,
-  TagGroup,
   Text,
 } from '@backstage/ui';
 import styles from './ProjectsComponent.module.css';
@@ -143,13 +141,9 @@ export const ProjectsComponent = () => {
           <CardBody>{subtitle}</CardBody>
           {languages.length > 0 && (
             <CardFooter>
-              <TagGroup aria-label={`Top languages for ${project.name}`}>
-                {languages.map(lang => (
-                  <Tag key={lang} size="small">
-                    {lang}
-                  </Tag>
-                ))}
-              </TagGroup>
+              <Text as="p" variant="body-small" color="secondary">
+                {languages.join(' · ')}
+              </Text>
             </CardFooter>
           )}
         </Card>

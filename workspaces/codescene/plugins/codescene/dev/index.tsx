@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 import { createDevApp } from '@backstage/dev-utils';
+import { ConfigReader } from '@backstage/config';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { TestApiProvider } from '@backstage/test-utils';
 import {
   codescenePlugin,
@@ -102,11 +104,20 @@ const mockCodeSceneApi: CodeSceneApi = {
   },
 };
 
+const mockConfig = new ConfigReader({
+  codescene: { baseUrl: 'https://codescene.example.com' },
+});
+
 createDevApp()
   .registerPlugin(codescenePlugin)
   .addPage({
     element: (
-      <TestApiProvider apis={[[codesceneApiRef, mockCodeSceneApi]]}>
+      <TestApiProvider
+        apis={[
+          [codesceneApiRef, mockCodeSceneApi],
+          [coreApis.config, mockConfig],
+        ]}
+      >
         <CodeScenePage />
       </TestApiProvider>
     ),
@@ -116,7 +127,12 @@ createDevApp()
   })
   .addPage({
     element: (
-      <TestApiProvider apis={[[codesceneApiRef, mockCodeSceneApi]]}>
+      <TestApiProvider
+        apis={[
+          [codesceneApiRef, mockCodeSceneApi],
+          [coreApis.config, mockConfig],
+        ]}
+      >
         <CodeSceneProjectDetailsPage />
       </TestApiProvider>
     ),
