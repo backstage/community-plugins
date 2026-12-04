@@ -2057,33 +2057,33 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-azure-devops-common@npm:^0.28.0":
-  version: 0.28.0
-  resolution: "@backstage-community/plugin-azure-devops-common@npm:0.28.0"
+"@backstage-community/plugin-azure-devops-common@npm:^0.29.0, @backstage-community/plugin-azure-devops-common@npm:^0.29.1":
+  version: 0.29.1
+  resolution: "@backstage-community/plugin-azure-devops-common@npm:0.29.1"
   dependencies:
-    "@backstage/catalog-model": "npm:^1.10.2"
-    "@backstage/plugin-catalog-common": "npm:^1.2.1"
-    "@backstage/plugin-permission-common": "npm:^0.9.12"
-  checksum: 10/215ea4b26931250afcad4e9b1e7e39ca77d3d16dc2474065c9db74ad40bc5861c91dc46448e8912904db0c5bf9f25d2e2988a05942b3631b1775fea687d2f673
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/plugin-catalog-common": "npm:^1.2.2"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
+  checksum: 10/d32ff4267863bb069d5d165034f01c2f78796f8abd046588195a97bc6d8b98502e42d9a8ed27d106d1907078518cc66ef8940d01e6c556c080c426af55da5ab7
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-azure-devops@npm:^0.37.0":
-  version: 0.37.0
-  resolution: "@backstage-community/plugin-azure-devops@npm:0.37.0"
+"@backstage-community/plugin-azure-devops@npm:^0.38.0":
+  version: 0.38.1
+  resolution: "@backstage-community/plugin-azure-devops@npm:0.38.1"
   dependencies:
-    "@backstage-community/plugin-azure-devops-common": "npm:^0.28.0"
-    "@backstage/catalog-model": "npm:^1.10.2"
-    "@backstage/core-compat-api": "npm:^0.5.16"
-    "@backstage/core-components": "npm:^0.18.15"
-    "@backstage/core-plugin-api": "npm:^1.12.11"
-    "@backstage/errors": "npm:^1.3.2"
-    "@backstage/frontend-plugin-api": "npm:^0.18.2"
-    "@backstage/plugin-catalog-react": "npm:^3.3.0"
-    "@backstage/plugin-permission-react": "npm:^0.5.6"
-    "@backstage/plugin-search-common": "npm:^1.2.26"
-    "@backstage/plugin-search-react": "npm:^1.11.9"
-    "@backstage/ui": "npm:^0.19.0"
+    "@backstage-community/plugin-azure-devops-common": "npm:^0.29.1"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/core-compat-api": "npm:^0.6.0"
+    "@backstage/core-components": "npm:^0.18.16"
+    "@backstage/core-plugin-api": "npm:^1.13.0"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/plugin-permission-react": "npm:^0.5.7"
+    "@backstage/plugin-search-common": "npm:^1.2.27"
+    "@backstage/plugin-search-react": "npm:^1.12.0"
+    "@backstage/ui": "npm:^0.20.0"
     "@material-ui/core": "npm:^4.12.2"
     "@remixicon/react": "npm:^4.9.0"
     "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
@@ -2094,7 +2094,7 @@ __metadata:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/42deef2ef402bcb83426432ab41d8a9231cec263ad5d3c767f32f23532b4863f6e0cee156c7e50a2cefe984136189e7ade51247c567b8907dbbaefcef2402342
+  checksum: 10/a021057ac1390b218063ee4e7516f6a1db0e5bd5b924bf42beb91feab100085cd6e7f66320a2b5ade2f0207dddefb169583ca6ba6eee9eaf08dbbe46481e7cfe
   languageName: node
   linkType: hard
 
@@ -2127,29 +2127,30 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-jenkins-common@npm:^0.24.0":
-  version: 0.24.0
-  resolution: "@backstage-community/plugin-jenkins-common@npm:0.24.0"
+"@backstage-community/plugin-jenkins-common@npm:^0.25.0":
+  version: 0.25.0
+  resolution: "@backstage-community/plugin-jenkins-common@npm:0.25.0"
   dependencies:
-    "@backstage/plugin-catalog-common": "npm:^1.2.1"
-    "@backstage/plugin-permission-common": "npm:^0.9.12"
+    "@backstage/plugin-catalog-common": "npm:^1.2.2"
+    "@backstage/plugin-permission-common": "npm:^0.9.13"
     node-fetch: "npm:^2.6.7"
-  checksum: 10/b15d2e817910ebe4037cb83bfff0f53a4d76b9380322436edd7baf1e42615a3cf7ab01bb736a74a9772918178819436c66ffa71a7dc471ebae70f7814e823cfb
+  checksum: 10/f7a8dba08d1877c753775ad624d5ee76a819b2bf81a23b0d5d8f53023b589e7b75789d5da59cd18272e7e514f4a27dbf584334392f1983be6c1ed36b4b1556de
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-jenkins@npm:^0.36.0":
-  version: 0.36.0
-  resolution: "@backstage-community/plugin-jenkins@npm:0.36.0"
+"@backstage-community/plugin-jenkins@npm:^0.37.0":
+  version: 0.37.0
+  resolution: "@backstage-community/plugin-jenkins@npm:0.37.0"
   dependencies:
-    "@backstage-community/plugin-jenkins-common": "npm:^0.24.0"
-    "@backstage/catalog-model": "npm:^1.10.2"
-    "@backstage/core-compat-api": "npm:^0.5.16"
-    "@backstage/core-components": "npm:^0.18.15"
-    "@backstage/core-plugin-api": "npm:^1.12.11"
-    "@backstage/errors": "npm:^1.3.2"
-    "@backstage/frontend-plugin-api": "npm:^0.18.2"
-    "@backstage/plugin-catalog-react": "npm:^3.3.0"
+    "@backstage-community/plugin-jenkins-common": "npm:^0.25.0"
+    "@backstage/catalog-model": "npm:^1.10.3"
+    "@backstage/core-compat-api": "npm:^0.6.0"
+    "@backstage/core-components": "npm:^0.18.16"
+    "@backstage/core-plugin-api": "npm:^1.13.0"
+    "@backstage/errors": "npm:^1.4.0"
+    "@backstage/frontend-plugin-api": "npm:^1.0.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
+    "@backstage/ui": "npm:^0.20.0"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
     "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
@@ -2160,7 +2161,7 @@ __metadata:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
     react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/85a928976fdca45906800bea4b74baf9f75df043eb9e37f75c90696a676fadcdac29d3757cd16c92e2f6a01b1a2b749a444efd0ba59a272d70dd5199fe01cebc
+  checksum: 10/441deccfdbf322ca41abd32bd7eba63384afd716edda179db918e94fd3586e78f18fbe4359ae2b37eef16898d291aaff5361d813bf98fb9485e44ad1ec3b5f9c
   languageName: node
   linkType: hard
 
@@ -2203,10 +2204,10 @@ __metadata:
   dependencies:
     "@aonic-ui/pipelines": "npm:^3.1.1"
     "@axe-core/playwright": "npm:^4.11.3"
-    "@backstage-community/plugin-azure-devops": "npm:^0.37.0"
-    "@backstage-community/plugin-azure-devops-common": "npm:^0.28.0"
+    "@backstage-community/plugin-azure-devops": "npm:^0.38.0"
+    "@backstage-community/plugin-azure-devops-common": "npm:^0.29.0"
     "@backstage-community/plugin-github-actions": "npm:^0.23.0"
-    "@backstage-community/plugin-jenkins": "npm:^0.36.0"
+    "@backstage-community/plugin-jenkins": "npm:^0.37.0"
     "@backstage-community/plugin-multi-source-security-viewer-common": "workspace:^"
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
@@ -3647,7 +3648,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-catalog-common@npm:^1.1.9, @backstage/plugin-catalog-common@npm:^1.2.1, @backstage/plugin-catalog-common@npm:^1.2.2":
+"@backstage/plugin-catalog-common@npm:^1.1.9, @backstage/plugin-catalog-common@npm:^1.2.2":
   version: 1.2.2
   resolution: "@backstage/plugin-catalog-common@npm:1.2.2"
   dependencies:
@@ -3963,7 +3964,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-search-common@npm:^1.2.26, @backstage/plugin-search-common@npm:^1.2.27":
+"@backstage/plugin-search-common@npm:^1.2.27":
   version: 1.2.27
   resolution: "@backstage/plugin-search-common@npm:1.2.27"
   dependencies:
@@ -3973,7 +3974,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-search-react@npm:^1.11.9, @backstage/plugin-search-react@npm:^1.12.0":
+"@backstage/plugin-search-react@npm:^1.12.0":
   version: 1.12.0
   resolution: "@backstage/plugin-search-react@npm:1.12.0"
   dependencies:
