@@ -1,5 +1,17 @@
 # @backstage-community/plugin-rbac-backend
 
+## 8.3.0
+
+### Minor Changes
+
+- a455e15: Added a read-only access check endpoint (`GET /access-check?userEntityRef=...`) that explains the decisions the permission policy makes for a user: the user's roles with how the user is connected to each, and per plugin permission whether the answer is allow, deny, or conditional, together with the roles each decision comes from. The endpoint requires unrestricted policy read access.
+
+### Patch Changes
+
+- Updated dependencies [a455e15]
+  - @backstage-community/plugin-rbac-common@2.3.0
+  - @backstage-community/plugin-rbac-node@2.2.1
+
 ## 8.2.2
 
 ### Patch Changes

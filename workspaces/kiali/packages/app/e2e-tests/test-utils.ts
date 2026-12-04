@@ -63,6 +63,22 @@ export async function openBookinfoKubernetesKialiTab(page: Page) {
   await expect(page).toHaveURL(
     new RegExp(`${BOOKINFO_KIALI_TAB.replace(/\//g, '\\/')}`),
   );
+
+  // KialiProvider + graph/workloads can take longer than a single assertion on CI.
+  await expect(
+    page
+      .locator('[data-test="kiali-graph-card"]')
+      .or(page.locator('[data-test="kiali-workloads-table"]')),
+  ).toBeAttached({ timeout: 60_000 });
+}
+
+/** Workloads row for bookinfo-kubernetes entity (avoids Playwright strict-mode duplicates). */
+export function bookinfoEntityDetailsV1Row(
+  workloadsTable: ReturnType<Page['locator']>,
+) {
+  return workloadsTable.locator(
+    '[data-test="VirtualItem_ClusterKubernetes_Nsbookinfo_Deployment_details-v1"]',
+  );
 }
 
 /** Opens standalone Kiali at /kiali/overview (full plugin shell). */
@@ -73,4 +89,31 @@ export async function navigateToKialiOverview(page: Page) {
   await expect(page.getByText('Provider:', { exact: false })).toBeVisible({
     timeout: 30_000,
   });
+  await expect(page.locator('[data-test="namespace-selector"]')).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(
+    page.locator('[data-test="overview-card-bookinfo"]').first(),
+  ).toBeAttached({ timeout: 60_000 });
+}
+
+/** Standalone workloads list row (avoids strict / wrong VirtualItem type segment). */
+export function kubernetesBookinfoWorkloadRow(
+  workloadsTable: ReturnType<Page['locator']>,
+  workloadName: string,
+) {
+  return workloadsTable
+    .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+    .filter({ hasText: workloadName })
+    .first();
+}
+
+export function kubernetesApplicationsTableRows(
+  applicationsTable: ReturnType<Page['locator']>,
+  namespace?: string,
+) {
+  const prefix = namespace
+    ? `VirtualItem_ClusterKubernetes_Ns${namespace}`
+    : 'VirtualItem_ClusterKubernetes';
+  return applicationsTable.locator(`[data-test^="${prefix}"]`);
 }

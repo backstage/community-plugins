@@ -4,7 +4,7 @@ This workspace contains a plugin for integrating [JFrog Artifactory](https://jfr
 
 ## Plugins
 
-- [plugin-jfrog-artifactory](./plugin-jfrog-artifactory/README.md): Frontend plugin that adds a **JFROG ARTIFACTORY** tab to the entity view page in Backstage. It displays container image details such as version, repositories, manifest, modified date, and size.
+- [plugin-jfrog-artifactory](./plugins/jfrog-artifactory/README.md): Frontend plugin that adds a **JFROG ARTIFACTORY** tab to the entity view page in Backstage. It displays container image details such as version, repositories, manifest, modified date, and size.
 
 ## Notes
 

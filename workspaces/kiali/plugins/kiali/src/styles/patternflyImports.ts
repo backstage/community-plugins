@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,4 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { JfrogArtifactoryRepository } from './JfrogArtifactoryRepository';
+
+// Side-effect CSS loader for PatternFly (must stay referenced so RHDH
+// dynamic-plugin export does not tree-shake it away).
+// Matches Kiali master frontend/src/index.tsx.
+import '@patternfly/patternfly/patternfly.css';
+import '@patternfly/patternfly/patternfly-addons.css';
+import '@patternfly/patternfly/patternfly-charts.css';
+
+/** Touch this so importers keep a live binding (avoids empty-module DCE). */
+export const PATTERNFLY_CSS_LOADED = true as const;

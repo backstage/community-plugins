@@ -14,22 +14,20 @@
  * limitations under the License.
  */
 import {
+  Badge,
   Cell,
   CellText,
   Flex,
-  Tag,
-  TagGroup,
   type ColumnConfig,
   type SortDescriptor,
 } from '@backstage/ui';
 import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { jfrogArtifactoryTranslationRef } from '../../translations';
-import styles from './JfrogArtifactoryRepository.module.css';
 
 export type RepositoryRowData = {
   id: string;
-  name: string;
+  version: string;
   repositories: string;
   manifestHash?: string;
   modified: string | Date;
@@ -54,8 +52,8 @@ export const sortRepositoryRows = (
 
   const sorted = [...items].sort((a, b) => {
     switch (String(sort.column)) {
-      case 'name':
-        return compareStrings(a.name, b.name);
+      case 'version':
+        return compareStrings(a.version, b.version);
       case 'repositories':
         return compareStrings(a.repositories, b.repositories);
       case 'manifestHash':
@@ -83,7 +81,7 @@ export const filterRepositoryRows = (
   const lowerQuery = query.toLowerCase();
   return items.filter(
     item =>
-      item.name.toLowerCase().includes(lowerQuery) ||
+      item.version.toLowerCase().includes(lowerQuery) ||
       item.repositories.toLowerCase().includes(lowerQuery) ||
       item.manifestHash?.toLowerCase().includes(lowerQuery) ||
       item.modifiedDisplay.toLowerCase().includes(lowerQuery) ||
@@ -95,19 +93,17 @@ export const getColumns = (
   t: TranslationFunction<typeof jfrogArtifactoryTranslationRef.T>,
 ): ColumnConfig<RepositoryRowData>[] => [
   {
-    id: 'name',
+    id: 'version',
     label: t('table.columns.version'),
     isRowHeader: true,
     isSortable: true,
-    cell: row => <CellText title={row.name}>{row.name}</CellText>,
+    cell: row => <CellText title={row.version} />,
   },
   {
     id: 'repositories',
     label: t('table.columns.repositories'),
     isSortable: true,
-    cell: row => (
-      <CellText title={row.repositories}>{row.repositories}</CellText>
-    ),
+    cell: row => <CellText title={row.repositories} />,
   },
   {
     id: 'manifestHash',
@@ -115,13 +111,11 @@ export const getColumns = (
     isSortable: true,
     cell: row => (
       <Cell>
-        <Flex align="center" className={styles.manifestDigest}>
-          <TagGroup>
-            <Tag size="small" className={styles.chip}>
-              {t('manifest.sha256')}
-            </Tag>
-          </TagGroup>
-          {row.manifestHash?.substring(0, 12)}
+        <Flex align="center" gap="0">
+          <Badge size="small">{t('manifest.sha256')}</Badge>
+          {row.manifestHash ? (
+            <span>&nbsp;{row.manifestHash.substring(0, 12)}</span>
+          ) : null}
         </Flex>
       </Cell>
     ),
@@ -130,14 +124,12 @@ export const getColumns = (
     id: 'modified',
     label: t('table.columns.modified'),
     isSortable: true,
-    cell: row => (
-      <CellText title={row.modifiedDisplay}>{row.modifiedDisplay}</CellText>
-    ),
+    cell: row => <CellText title={row.modifiedDisplay} />,
   },
   {
     id: 'size',
     label: t('table.columns.size'),
     isSortable: true,
-    cell: row => <CellText title={row.size}>{row.size}</CellText>,
+    cell: row => <CellText title={row.size} />,
   },
 ];
