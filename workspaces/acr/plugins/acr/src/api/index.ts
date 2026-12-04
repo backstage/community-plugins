@@ -29,7 +29,7 @@ export interface AzureContainerRegistryApiV1 {
 }
 
 export const AzureContainerRegistryApiRef =
-  createApiRef<AzureContainerRegistryApiV1>({
+  createApiRef<AzureContainerRegistryApiV1>().with({
     id: 'plugin.acr.service',
   });
 
