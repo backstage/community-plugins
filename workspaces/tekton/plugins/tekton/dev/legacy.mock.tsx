@@ -58,14 +58,14 @@ createDevApp()
               tags={[{ label: 'Component' }, { label: 'service' }]}
               metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
               tabs={[
-                { id: 'overview', label: 'Overview', href: '/mssv' },
+                { id: 'overview', label: 'Overview', href: '/tekton' },
                 {
                   id: 'cicd',
                   label: 'CI/CD',
                   href: '/tekton',
                 },
               ]}
-              activeTabId="multi-source-security-viewer"
+              activeTabId="cicd"
             />
             <Container>
               <TektonCI />
@@ -98,14 +98,18 @@ createDevApp()
               tags={[{ label: 'Component' }, { label: 'service' }]}
               metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
               tabs={[
-                { id: 'overview', label: 'Overview', href: '/mssv' },
+                {
+                  id: 'overview',
+                  label: 'Overview',
+                  href: '/missing-permissions',
+                },
                 {
                   id: 'cicd',
                   label: 'CI/CD',
-                  href: '/tekton',
+                  href: '/missing-permissions',
                 },
               ]}
-              activeTabId="multi-source-security-viewer"
+              activeTabId="cicd"
             />
             <Container>
               <TektonCI />
