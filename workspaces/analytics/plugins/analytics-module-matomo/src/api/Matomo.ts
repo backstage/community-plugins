@@ -18,7 +18,7 @@ import {
   AnalyticsEvent as LegacyAnalyticsEvent,
   ConfigApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 import { AnalyticsEvent } from '@backstage/frontend-plugin-api';
 import { AnalyticsImplementation } from '@backstage/plugin-app-react';
 

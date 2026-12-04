@@ -21,7 +21,7 @@ import {
   AnalyticsEventAttributes,
   AnalyticsEvent,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 import {
   AnalyticsApi as NewAnalyticsApi,
   AnalyticsEvent as NewAnalyticsEvent,
@@ -116,8 +116,7 @@ export class GoogleAnalytics4 implements AnalyticsApi, NewAnalyticsApi {
     options: {
       identityApi?: IdentityApi;
       userIdTransform?:
-        | 'sha-256'
-        | ((userEntityRef: string) => Promise<string>);
+        'sha-256' | ((userEntityRef: string) => Promise<string>);
     } = {},
   ) {
     // Get all necessary configuration.

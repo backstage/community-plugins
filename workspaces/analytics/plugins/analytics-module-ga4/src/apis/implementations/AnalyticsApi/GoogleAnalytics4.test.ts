@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { ConfigReader } from '@backstage/config';
-import { IdentityApi } from '@backstage/core-plugin-api';
+import { IdentityApi } from '@backstage/frontend-plugin-api';
 import ReactGA from 'react-ga4';
 import { GoogleAnalytics4 } from './GoogleAnalytics4';
 import { UaEventOptions } from 'react-ga4/types/ga4';

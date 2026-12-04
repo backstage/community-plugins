@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { analyticsApiRef } from '@backstage/core-plugin-api';
+import { analyticsApiRef } from '@backstage/frontend-plugin-api';
 import { configApiRef, identityApiRef } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,

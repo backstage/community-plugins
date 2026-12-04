@@ -18,7 +18,7 @@ import {
   AnalyticsEvent as LegacyAnalyticsEvent,
   ConfigApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 import { AnalyticsEvent } from '@backstage/frontend-plugin-api';
 import { AnalyticsImplementation } from '@backstage/plugin-app-react';
 import { AnalyticsBrowser } from '@segment/analytics-next';
@@ -72,7 +72,7 @@ export class SegmentAnalytics
       config.getOptionalBoolean('app.analytics.segment.testMode') ?? false;
     const writeKey = testMode
       ? ''
-      : config.getOptionalString('app.analytics.segment.writeKey') ?? '';
+      : (config.getOptionalString('app.analytics.segment.writeKey') ?? '');
     const maskIP =
       config.getOptionalBoolean('app.analytics.segment.maskIP') ?? false;
     const appVersion = config.getOptionalString(

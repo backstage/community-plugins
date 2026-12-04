@@ -18,7 +18,7 @@ import {
   analyticsApiRef,
   createApiFactory,
   createPlugin,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 import {
   configApiRef,
   createFrontendPlugin,

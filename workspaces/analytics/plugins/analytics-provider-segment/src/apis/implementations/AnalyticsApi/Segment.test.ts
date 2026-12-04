@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { ConfigReader } from '@backstage/config';
-import { IdentityApi } from '@backstage/core-plugin-api';
+import { IdentityApi } from '@backstage/frontend-plugin-api';
 import { SegmentAnalytics } from './Segment';
 
 const mockIdentify = jest.fn();

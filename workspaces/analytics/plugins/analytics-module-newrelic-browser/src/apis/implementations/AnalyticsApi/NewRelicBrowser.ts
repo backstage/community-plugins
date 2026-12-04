@@ -18,7 +18,7 @@ import {
   AnalyticsApi,
   IdentityApi,
   AnalyticsEvent,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 import {
   AnalyticsApi as NewAnalyicsApi,
   AnalyticsEvent as NewAnalyticsEvent,
@@ -137,8 +137,7 @@ export class NewRelicBrowser implements AnalyticsApi, NewAnalyicsApi {
     options: {
       identityApi?: IdentityApi;
       userIdTransform?:
-        | 'sha-256'
-        | ((userEntityRef: string) => Promise<string>);
+        'sha-256' | ((userEntityRef: string) => Promise<string>);
     },
   ) {
     const newRelicBrowserConfig = config.getConfig('app.analytics.newRelic');
