@@ -40,7 +40,7 @@ describe('MaturityLink', () => {
 
       expect(screen.getByRole('link', { name: 'Rank' })).toHaveAttribute(
         'href',
-        `/catalog/default/${kind.toLowerCase()}/my-entity/maturity-summary`,
+        `/catalog/default/${kind}/my-entity/maturity-summary`,
       );
     },
   );
@@ -57,7 +57,7 @@ describe('MaturityLink', () => {
 
     expect(screen.getByRole('link', { name: 'Rank' })).toHaveAttribute(
       'href',
-      '/catalog/default/component/my-entity/maturity',
+      '/catalog/default/Component/my-entity/maturity',
     );
   });
 
