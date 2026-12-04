@@ -69,4 +69,14 @@ describe('resolveDocFilePath', () => {
       ),
     ).toBe('reference/api.md');
   });
+
+  it('falls back to the current router pathname when an external canonical URL lacks the entity docs prefix', () => {
+    expect(
+      resolveDocFilePath(
+        'https://docs.example.com/my-project/guide/setup/',
+        entityRef,
+        '/docs/default/component/my-service/guide/setup/',
+      ),
+    ).toBe('guide/setup.md');
+  });
 });

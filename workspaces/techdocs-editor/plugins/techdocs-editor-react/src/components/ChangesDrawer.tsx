@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ButtonIcon, Text } from '@backstage/ui';
 import { RiCloseLine } from '@remixicon/react';
 import { EditedFile } from '@backstage-community/plugin-techdocs-editor-common';
 import { DiffViewer } from './DiffViewer';
 import styles from './ChangesDrawer.module.css';
+
+let nextDrawerId = 0;
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -48,7 +50,12 @@ export function ChangesDrawer({
   originalContents,
 }: ChangesDrawerProps) {
   const drawerRef = useRef<HTMLDivElement>(null);
-  const titleId = useId();
+  const titleIdRef = useRef<string | undefined>(undefined);
+  if (!titleIdRef.current) {
+    nextDrawerId += 1;
+    titleIdRef.current = `techdocs-editor-changes-drawer-title-${nextDrawerId}`;
+  }
+  const titleId = titleIdRef.current;
 
   useEffect(() => {
     if (!open) return undefined;

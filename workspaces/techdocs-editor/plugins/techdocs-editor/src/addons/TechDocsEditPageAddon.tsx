@@ -44,7 +44,9 @@ export function resolveDocFilePath(
   const name = entityRef.name.toLocaleLowerCase('en-US');
   const entityPrefix = `/docs/${ns}/${kind}/${name}`;
 
-  const extractRelativePath = (raw: string): string => {
+  const extractRelativePath = (
+    raw: string,
+  ): { relPath: string; matchedEntityPrefix: boolean } => {
     let pathname = raw;
     try {
       pathname = new URL(raw, 'https://techdocs.local/').pathname;
@@ -52,28 +54,40 @@ export function resolveDocFilePath(
       pathname = raw.split(/[?#]/)[0];
     }
 
+    let matchedEntityPrefix = false;
     const lower = pathname.toLocaleLowerCase('en-US');
     const prefixIdx = lower.indexOf(entityPrefix);
     if (prefixIdx >= 0) {
       const afterPrefix = pathname.slice(prefixIdx + entityPrefix.length);
       if (afterPrefix === '' || afterPrefix.startsWith('/')) {
         pathname = afterPrefix;
+        matchedEntityPrefix = true;
       }
     }
 
     const stripped = pathname.replace(/^\/+/, '');
     try {
-      return decodeURIComponent(stripped);
+      return { relPath: decodeURIComponent(stripped), matchedEntityPrefix };
     } catch {
-      return stripped;
+      return { relPath: stripped, matchedEntityPrefix };
     }
   };
 
   let relPath = '';
   if (canonicalUrl) {
-    relPath = extractRelativePath(canonicalUrl);
+    const isAbsoluteUrl = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(canonicalUrl);
+    const canonicalResult = extractRelativePath(canonicalUrl);
+    if (
+      isAbsoluteUrl &&
+      !canonicalResult.matchedEntityPrefix &&
+      currentPathname
+    ) {
+      relPath = extractRelativePath(currentPathname).relPath;
+    } else {
+      relPath = canonicalResult.relPath;
+    }
   } else if (currentPathname) {
-    relPath = extractRelativePath(currentPathname);
+    relPath = extractRelativePath(currentPathname).relPath;
   }
 
   // Normalize empty / root / index paths
