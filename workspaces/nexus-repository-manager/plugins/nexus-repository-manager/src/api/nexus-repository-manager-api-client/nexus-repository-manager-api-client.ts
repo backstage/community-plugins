@@ -18,7 +18,7 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import {
   NEXUS_REPOSITORY_MANAGER_ANNOTATIONS,
@@ -98,9 +98,7 @@ export type NexusRepositoryManagerApiClientOptions = {
   identityApi: IdentityApi;
 };
 
-export class NexusRepositoryManagerApiClient
-  implements NexusRepositoryManagerApiV1
-{
+export class NexusRepositoryManagerApiClient implements NexusRepositoryManagerApiV1 {
   private readonly discoveryApi: DiscoveryApi;
   private readonly configApi: ConfigApi;
   private readonly identityApi: IdentityApi;
