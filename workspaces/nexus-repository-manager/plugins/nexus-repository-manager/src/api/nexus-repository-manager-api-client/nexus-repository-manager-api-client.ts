@@ -88,7 +88,7 @@ export type NexusRepositoryManagerApiV1 = {
 };
 
 export const NexusRepositoryManagerApiRef =
-  createApiRef<NexusRepositoryManagerApiV1>({
+  createApiRef<NexusRepositoryManagerApiV1>().with({
     id: 'plugin.nexus-repository-manager.service',
   });
 
