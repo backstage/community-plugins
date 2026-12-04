@@ -1,5 +1,16 @@
 # @backstage-community/plugin-multi-source-security-viewer-backend
 
+## 1.2.0
+
+### Minor Changes
+
+- c595c69: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [c595c69]
+  - @backstage-community/plugin-multi-source-security-viewer-common@1.2.0
+
 ## 1.1.1
 
 ### Patch Changes

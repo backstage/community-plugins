@@ -1,5 +1,19 @@
 # @backstage-community/plugin-multi-source-security-viewer
 
+## 1.2.0
+
+### Minor Changes
+
+- c595c69: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 211a208: Updated dependency `@backstage-community/plugin-azure-devops` to `^0.38.0`.
+  Updated dependency `@backstage-community/plugin-azure-devops-common` to `^0.29.0`.
+  Updated dependency `@backstage-community/plugin-jenkins` to `^0.37.0`.
+- Updated dependencies [c595c69]
+  - @backstage-community/plugin-multi-source-security-viewer-common@1.2.0
+
 ## 1.1.1
 
 ### Patch Changes
