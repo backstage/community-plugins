@@ -1,5 +1,11 @@
 # @backstage-community/plugin-servicenow-backend
 
+## 1.17.1
+
+### Patch Changes
+
+- @backstage-community/plugin-servicenow-common@1.17.1
+
 ## 1.17.0
 
 ### Minor Changes
