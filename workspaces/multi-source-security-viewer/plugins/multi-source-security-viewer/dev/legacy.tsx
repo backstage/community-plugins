@@ -17,14 +17,14 @@
 import '@backstage/ui/css/styles.css';
 
 import { createDevApp } from '@backstage/dev-utils';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { mockApis, TestApiProvider } from '@backstage/test-utils';
+import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { Container, Header, PluginHeader } from '@backstage/ui';
 import {
   EntityMultiCIPipelinesContent,
   multiSourceSecurityViewerPlugin,
 } from '../src/legacy';
-import { Header, Page, TabbedLayout } from '@backstage/core-components';
-import { permissionApiRef } from '@backstage/plugin-permission-react';
-import { mockApis, TestApiProvider } from '@backstage/test-utils';
-import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { mockEntity } from '../src/__fixtures__/entity';
 import { mssvJenkinsApiRef } from '../src/api/jenkins';
 import { mssvGithubActionsApiRef } from '../src/api/github';
@@ -50,14 +50,26 @@ createDevApp()
         ]}
       >
         <EntityProvider entity={mockEntity}>
-          <Page themeId="service">
-            <Header type="component — service" title="demo-service" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <EntityMultiCIPipelinesContent />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+          <>
+            <PluginHeader title="Catalog" />
+            <Header
+              title="demo-service"
+              tags={[{ label: 'Component' }, { label: 'service' }]}
+              metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+              tabs={[
+                { id: 'overview', label: 'Overview', href: '/mssv' },
+                {
+                  id: 'multi-source-security-viewer',
+                  label: 'CI/CD Security',
+                  href: '/mssv',
+                },
+              ]}
+              activeTabId="multi-source-security-viewer"
+            />
+            <Container>
+              <EntityMultiCIPipelinesContent />
+            </Container>
+          </>
         </EntityProvider>
       </TestApiProvider>
     ),
