@@ -15,18 +15,42 @@
  */
 import { defineConfig } from '@playwright/test';
 
+/**
+ * Full-stack Playwright config: frontend + argocd-dev-backend as separate
+ * webServers so Playwright waits for both before tests run (same pattern as
+ * Tekton / RBAC).
+ * @see https://playwright.dev/docs/test-webserver
+ *
+ * Locale projects share one fixture-backed backend. Prefer `en` locally:
+ * yarn playwright test --project=en
+ *
+ * Free :3000 / :7007 before `yarn test:e2e --ui` — reuseExistingServer is
+ * false; a stuck webServer makes the UI show "No tests".
+ */
 export default defineConfig({
   timeout: 120_000,
   testDir: './plugins/argocd/tests',
+  testMatch: '**/argocd.spec.ts',
+  fullyParallel: false,
+  workers: 1,
   webServer: process.env.PLAYWRIGHT_URL
     ? []
     : [
         {
-          command: 'yarn start:mock',
+          name: 'Frontend',
+          command: 'yarn start',
           cwd: 'plugins/argocd',
-          port: 3000,
-          reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
+          url: 'http://localhost:3000',
+          reuseExistingServer: false,
+          timeout: 180_000,
+        },
+        {
+          name: 'Backend',
+          command: 'yarn start',
+          cwd: 'plugins/argocd-dev-backend',
+          wait: { stdout: /Plugin initialization complete/ },
+          reuseExistingServer: false,
+          timeout: 180_000,
         },
       ],
   retries: process.env.CI ? 2 : 0,
@@ -34,13 +58,13 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_URL ?? 'http://localhost:3000',
     screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
   },
   outputDir: 'node_modules/.cache/e2e-test-results',
   projects: [
     {
       name: 'en',
-      testDir: './plugins/argocd/tests',
       use: {
         channel: 'chrome',
         locale: 'en',
@@ -48,7 +72,6 @@ export default defineConfig({
     },
     {
       name: 'fr',
-      testDir: './plugins/argocd/tests',
       use: {
         channel: 'chrome',
         locale: 'fr',
@@ -56,7 +79,6 @@ export default defineConfig({
     },
     {
       name: 'it',
-      testDir: './plugins/argocd/tests',
       use: {
         channel: 'chrome',
         locale: 'it',
@@ -64,7 +86,6 @@ export default defineConfig({
     },
     {
       name: 'ja',
-      testDir: './plugins/argocd/tests',
       use: {
         channel: 'chrome',
         locale: 'ja',
@@ -72,7 +93,6 @@ export default defineConfig({
     },
     {
       name: 'de',
-      testDir: './plugins/argocd/tests',
       use: {
         channel: 'chrome',
         locale: 'de',
@@ -80,7 +100,6 @@ export default defineConfig({
     },
     {
       name: 'es',
-      testDir: './plugins/argocd/tests',
       use: {
         channel: 'chrome',
         locale: 'es',
