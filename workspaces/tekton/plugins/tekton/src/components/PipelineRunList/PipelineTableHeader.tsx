@@ -15,6 +15,8 @@
  */
 import type { MouseEvent } from 'react';
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
@@ -23,7 +25,6 @@ import TableSortLabel from '@mui/material/TableSortLabel';
 import { Order } from '../../types/types';
 import { getPipelineRunColumnHeader } from './PipelineRunColumnHeader';
 import { getMergedPipelineRunTableHeaderCellSx } from './pipelineRunTableColumns';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type EnhancedTableProps = {

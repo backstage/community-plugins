@@ -21,7 +21,7 @@
 // eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
 import '@backstage/ui/css/styles.css';
 
-import { Page, Header, TabbedLayout } from '@backstage/core-components';
+import { Container, Header, PluginHeader } from '@backstage/ui';
 import { createDevApp } from '@backstage/dev-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import {
@@ -65,14 +65,26 @@ createDevApp()
   .addPage({
     element: (
       <EntityProvider entity={mockEntity}>
-        <Page themeId="service">
-          <Header type="component — service" title="demo-service" />
-          <TabbedLayout>
-            <TabbedLayout.Route path="/" title="CI/CD">
-              <TektonCI />
-            </TabbedLayout.Route>
-          </TabbedLayout>
-        </Page>
+        <>
+          <PluginHeader title="Catalog" />
+          <Header
+            title={mockEntity.metadata.name}
+            tags={[{ label: 'Component' }, { label: 'service' }]}
+            metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+            tabs={[
+              { id: 'overview', label: 'Overview', href: '/mssv' },
+              {
+                id: 'cicd',
+                label: 'CI/CD',
+                href: '/tekton',
+              },
+            ]}
+            activeTabId="multi-source-security-viewer"
+          />
+          <Container>
+            <TektonCI />
+          </Container>
+        </>
       </EntityProvider>
     ),
     title: 'Tekton CI',
@@ -91,17 +103,26 @@ createDevApp()
         ]}
       >
         <EntityProvider entity={permissionDeniedMockEntity}>
-          <Page themeId="service">
+          <>
+            <PluginHeader title="Catalog" />
             <Header
-              type="component — service"
               title={permissionDeniedMockEntity.metadata.name}
+              tags={[{ label: 'Component' }, { label: 'service' }]}
+              metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+              tabs={[
+                { id: 'overview', label: 'Overview', href: '/mssv' },
+                {
+                  id: 'cicd',
+                  label: 'CI/CD',
+                  href: '/tekton',
+                },
+              ]}
+              activeTabId="multi-source-security-viewer"
             />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <TektonCI />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+            <Container>
+              <TektonCI />
+            </Container>
+          </>
         </EntityProvider>
       </TestApiProvider>
     ),
