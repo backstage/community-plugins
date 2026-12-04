@@ -98,7 +98,9 @@ export type NexusRepositoryManagerApiClientOptions = {
   identityApi: IdentityApi;
 };
 
-export class NexusRepositoryManagerApiClient implements NexusRepositoryManagerApiV1 {
+export class NexusRepositoryManagerApiClient
+  implements NexusRepositoryManagerApiV1
+{
   private readonly discoveryApi: DiscoveryApi;
   private readonly configApi: ConfigApi;
   private readonly identityApi: IdentityApi;
