@@ -32,7 +32,7 @@ import {
   useSearch,
 } from '@backstage/plugin-search-react';
 import { Container, Header } from '@backstage/ui';
-import { useApi, useApp } from '@backstage/frontend-plugin-api';
+import { useApi, useApp } from '@backstage/core-plugin-api';
 
 const SearchPage = () => {
   const { types } = useSearch();
