@@ -18,7 +18,7 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import {
   NEXUS_REPOSITORY_MANAGER_ANNOTATIONS,
@@ -88,7 +88,7 @@ export type NexusRepositoryManagerApiV1 = {
 };
 
 export const NexusRepositoryManagerApiRef =
-  createApiRef<NexusRepositoryManagerApiV1>({
+  createApiRef<NexusRepositoryManagerApiV1>().with({
     id: 'plugin.nexus-repository-manager.service',
   });
 
