@@ -20,13 +20,12 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { acrTranslationRef } from '../translations';
 
-type AcrMessages =
-  typeof acrTranslationRef extends TranslationRef<
-    string,
-    infer TMessages extends { [x: string]: string }
-  >
-    ? TMessages
-    : never;
+type AcrMessages = typeof acrTranslationRef extends TranslationRef<
+  string,
+  infer TMessages extends { [x: string]: string }
+>
+  ? TMessages
+  : never;
 
 /**
  * @alpha

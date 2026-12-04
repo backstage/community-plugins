@@ -39,7 +39,9 @@ export type Options = {
   identityApi: IdentityApi;
 };
 
-export class AzureContainerRegistryApiClient implements AzureContainerRegistryApiV1 {
+export class AzureContainerRegistryApiClient
+  implements AzureContainerRegistryApiV1
+{
   private readonly discoveryApi: DiscoveryApi;
   private readonly configApi: ConfigApi;
   private readonly identityApi: IdentityApi;
