@@ -27,6 +27,8 @@ import {
 import { z } from 'zod';
 import { techRadarApiRef } from './api';
 import { DefaultTechRadarApi } from './defaultApi';
+import { techRadarManagementApiRef } from './managementApiRef';
+import { TechRadarManagementClient } from './managementApi';
 import {
   compatWrapper,
   convertLegacyRouteRef,
@@ -35,7 +37,11 @@ import {
 import { RiRadarLine } from '@remixicon/react';
 
 const MapIcon = () => <RiRadarLine />;
-import { rootRouteRef } from './plugin';
+import {
+  rootRouteRef,
+  techRadarIndexRouteRef,
+  techRadarDetailRouteRef,
+} from './plugin';
 
 /** @alpha */
 export const techRadarPage = PageBlueprint.makeWithOverrides({
@@ -63,6 +69,46 @@ export const techRadarPage = PageBlueprint.makeWithOverrides({
 });
 
 /** @alpha */
+export const techRadarIndexPage = PageBlueprint.makeWithOverrides({
+  name: 'tech-radar-index',
+  configSchema: {
+    pageTitle: z.string().default('Tech Radar'),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      path: '/tech-radar',
+      title: config.pageTitle,
+      icon: <MapIcon />,
+      routeRef: convertLegacyRouteRef(techRadarIndexRouteRef),
+      loader: async () =>
+        import('./components/TechRadarIndexPage').then(m =>
+          compatWrapper(<m.TechRadarIndexPage />),
+        ),
+    });
+  },
+});
+
+/** @alpha */
+export const techRadarDetailPage = PageBlueprint.makeWithOverrides({
+  name: 'tech-radar-detail',
+  configSchema: {
+    pageTitle: z.string().default('Tech Radar'),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      path: '/tech-radar/:radarId',
+      title: config.pageTitle,
+      icon: <MapIcon />,
+      routeRef: convertLegacyRouteRef(techRadarDetailRouteRef),
+      loader: async () =>
+        import('./components/TechRadarRadarPage').then(m =>
+          compatWrapper(<m.TechRadarRadarPage />),
+        ),
+    });
+  },
+});
+
+/** @alpha */
 export const techRadarApi = ApiBlueprint.make({
   params: defineParams =>
     defineParams({
@@ -83,9 +129,30 @@ export const techRadarApi = ApiBlueprint.make({
 });
 
 /** @alpha */
+export const techRadarManagementApi = ApiBlueprint.make({
+  name: 'management',
+  params: defineParams =>
+    defineParams({
+      api: techRadarManagementApiRef,
+      deps: {
+        discoveryApi: discoveryApiRef,
+        fetchApi: fetchApiRef,
+      },
+      factory: ({ discoveryApi, fetchApi }) => {
+        return new TechRadarManagementClient({ discoveryApi, fetchApi });
+      },
+    }),
+});
+
+/** @alpha */
 export default createFrontendPlugin({
   pluginId: 'tech-radar',
-  extensions: [techRadarPage, techRadarApi],
+  extensions: [
+    techRadarIndexPage,
+    techRadarDetailPage,
+    techRadarApi,
+    techRadarManagementApi,
+  ],
   routes: convertLegacyRouteRefs({
     root: rootRouteRef,
   }),

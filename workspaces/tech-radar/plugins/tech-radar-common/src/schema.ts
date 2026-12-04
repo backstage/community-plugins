@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,14 +15,14 @@
  */
 import { z } from 'zod';
 import {
-  MovedState,
   RadarEntry,
-  RadarEntryLink,
   RadarEntrySnapshot,
   RadarQuadrant,
   RadarRing,
+  RadarEntryLink,
   TechRadarLoaderResponse,
 } from './model';
+import { MovedState } from './model';
 
 /**
  * Parser for {@link RadarRing}
@@ -58,7 +58,7 @@ const RadarEntryLinkParser: z.ZodSchema<RadarEntryLink> = z.object({
 });
 
 const RadarEntrySnapshotParser: z.ZodSchema<RadarEntrySnapshot> = z.object({
-  // Point in time when change happened
+  // Date of the snapshot
   date: z.coerce.date(),
   // ID of {@link RadarRing}
   ringId: z.string(),
@@ -101,3 +101,66 @@ export const TechRadarLoaderResponseParser: z.ZodSchema<TechRadarLoaderResponse>
     rings: z.array(RadarRingParser),
     entries: z.array(RadarEntryParser),
   });
+
+/*
+ * ---------------------------------------------------------------------------
+ * Multi-radar additions
+ * ---------------------------------------------------------------------------
+ */
+
+/** Parser for a radar id. @public */
+export const radarIdSchema = z
+  .string()
+  .min(1)
+  .max(63)
+  .regex(
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    'Radar ids must be lowercase, digits and dashes',
+  );
+
+/** Where a managed (database) radar's data comes from. */
+/** Where a managed (database) radar's data comes from. @public */
+export const radarWriteSourceSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('url'), url: z.string().min(1) }),
+  z.object({
+    type: z.literal('inline'),
+    document: z.record(z.string(), z.unknown()),
+  }),
+]);
+
+/** Parser for creating or updating a managed radar. @public */
+export const radarWriteSchema = z.object({
+  id: radarIdSchema,
+  title: z.string().min(1).max(255),
+  description: z.string().max(2000).optional(),
+  source: radarWriteSourceSchema,
+});
+
+/** Input shape for creating or updating a database-managed radar. */
+/** Input shape for creating or updating a database-managed radar. @public */
+export type RadarWriteInput = z.infer<typeof radarWriteSchema>;
+
+/** A radar summary as listed on the index page. */
+/** A radar summary as listed on the index page. @public */
+export interface TechRadarSummary {
+  id: string;
+  title: string;
+  description?: string;
+  /**
+   * Where the radar is managed: `config` radars come from app-config and
+   * cannot be edited through the API, `database` radars are managed in the
+   * portal UI.
+   */
+  managedBy: 'config' | 'database';
+  entryCount?: number;
+  createdAt?: string;
+}
+
+/** A full radar document served to the frontend. */
+/** A full radar document served to the frontend. @public */
+export interface TechRadar extends TechRadarLoaderResponse {
+  id: string;
+  title: string;
+  description?: string;
+  managedBy: 'config' | 'database';
+}

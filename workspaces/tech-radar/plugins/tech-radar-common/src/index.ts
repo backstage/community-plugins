@@ -16,3 +16,6 @@
 
 export * from './model';
 export * from './schema';
+export * from './parseRadarDocument';
+export * from './permissions';
+export * from './sources';

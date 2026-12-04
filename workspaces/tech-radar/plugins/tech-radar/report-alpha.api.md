@@ -48,16 +48,39 @@ const _default: OverridableFrontendPlugin<
         params: ApiFactory<TApi, TImpl, TDeps>,
       ) => ExtensionBlueprintParams<ApiFactory>;
     }>;
-    'page:tech-radar': OverridableExtensionDefinition<{
+    'api:tech-radar/management': OverridableExtensionDefinition<{
+      kind: 'api';
+      name: 'management';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        ApiFactory<
+          unknown,
+          unknown,
+          {
+            [x: string]: unknown;
+          }
+        >,
+        'core.api.factory',
+        {}
+      >;
+      inputs: {};
+      params: <
+        TApi,
+        TImpl extends TApi,
+        TDeps extends { [name in string]: unknown },
+      >(
+        params: ApiFactory<TApi, TImpl, TDeps>,
+      ) => ExtensionBlueprintParams<ApiFactory>;
+    }>;
+    'page:tech-radar/tech-radar-detail': OverridableExtensionDefinition<{
       config: {
         pageTitle: string;
-        id: string | undefined;
         path: string | undefined;
         title: string | undefined;
       };
       configInput: {
         pageTitle?: string | undefined;
-        id?: string | undefined;
         path?: string | undefined | undefined;
         title?: string | undefined | undefined;
       };
@@ -132,7 +155,99 @@ const _default: OverridableFrontendPlugin<
         >;
       };
       kind: 'page';
-      name: undefined;
+      name: 'tech-radar-detail';
+      params: {
+        path: string;
+        title?: string | TranslationRefTuple<undefined>;
+        icon?: IconElement;
+        loader?: () => Promise<JSX_2.Element>;
+        routeRef?: RouteRef;
+        noHeader?: boolean;
+      };
+    }>;
+    'page:tech-radar/tech-radar-index': OverridableExtensionDefinition<{
+      config: {
+        pageTitle: string;
+        path: string | undefined;
+        title: string | undefined;
+      };
+      configInput: {
+        pageTitle?: string | undefined;
+        path?: string | undefined | undefined;
+        title?: string | undefined | undefined;
+      };
+      output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+        | ExtensionDataRef<string, 'core.routing.path', {}>
+        | ExtensionDataRef<
+            RouteRef<AnyRouteRefParams>,
+            'core.routing.ref',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            string,
+            'core.title',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            TranslationRefTuple<undefined>,
+            'core.titleTranslation',
+            {
+              optional: true;
+            }
+          >
+        | ExtensionDataRef<
+            IconElement,
+            'core.icon',
+            {
+              optional: true;
+            }
+          >;
+      inputs: {
+        pages: ExtensionInput<
+          | ConfigurableExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+          | ConfigurableExtensionDataRef<string, 'core.routing.path', {}>
+          | ConfigurableExtensionDataRef<
+              RouteRef<AnyRouteRefParams>,
+              'core.routing.ref',
+              {
+                optional: true;
+              }
+            >
+          | ConfigurableExtensionDataRef<
+              string,
+              'core.title',
+              {
+                optional: true;
+              }
+            >
+          | ConfigurableExtensionDataRef<
+              TranslationRefTuple<undefined>,
+              'core.titleTranslation',
+              {
+                optional: true;
+              }
+            >
+          | ConfigurableExtensionDataRef<
+              IconElement,
+              'core.icon',
+              {
+                optional: true;
+              }
+            >,
+          {
+            singleton: false;
+            optional: false;
+            internal: false;
+          }
+        >;
+      };
+      kind: 'page';
+      name: 'tech-radar-index';
       params: {
         path: string;
         title?: string | TranslationRefTuple<undefined>;
@@ -150,6 +265,221 @@ export default _default;
 export const techRadarApi: OverridableExtensionDefinition<{
   kind: 'api';
   name: undefined;
+  config: {};
+  configInput: {};
+  output: ExtensionDataRef<
+    ApiFactory<
+      unknown,
+      unknown,
+      {
+        [x: string]: unknown;
+      }
+    >,
+    'core.api.factory',
+    {}
+  >;
+  inputs: {};
+  params: <
+    TApi,
+    TImpl extends TApi,
+    TDeps extends { [name in string]: unknown },
+  >(
+    params: ApiFactory<TApi, TImpl, TDeps>,
+  ) => ExtensionBlueprintParams<ApiFactory>;
+}>;
+
+// @alpha (undocumented)
+export const techRadarDetailPage: OverridableExtensionDefinition<{
+  config: {
+    pageTitle: string;
+    path: string | undefined;
+    title: string | undefined;
+  };
+  configInput: {
+    pageTitle?: string | undefined;
+    path?: string | undefined | undefined;
+    title?: string | undefined | undefined;
+  };
+  output:
+    | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+    | ExtensionDataRef<string, 'core.routing.path', {}>
+    | ExtensionDataRef<
+        RouteRef<AnyRouteRefParams>,
+        'core.routing.ref',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        string,
+        'core.title',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        TranslationRefTuple<undefined>,
+        'core.titleTranslation',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        IconElement,
+        'core.icon',
+        {
+          optional: true;
+        }
+      >;
+  inputs: {
+    pages: ExtensionInput<
+      | ConfigurableExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+      | ConfigurableExtensionDataRef<string, 'core.routing.path', {}>
+      | ConfigurableExtensionDataRef<
+          RouteRef<AnyRouteRefParams>,
+          'core.routing.ref',
+          {
+            optional: true;
+          }
+        >
+      | ConfigurableExtensionDataRef<
+          string,
+          'core.title',
+          {
+            optional: true;
+          }
+        >
+      | ConfigurableExtensionDataRef<
+          TranslationRefTuple<undefined>,
+          'core.titleTranslation',
+          {
+            optional: true;
+          }
+        >
+      | ConfigurableExtensionDataRef<
+          IconElement,
+          'core.icon',
+          {
+            optional: true;
+          }
+        >,
+      {
+        singleton: false;
+        optional: false;
+        internal: false;
+      }
+    >;
+  };
+  kind: 'page';
+  name: 'tech-radar-detail';
+  params: {
+    path: string;
+    title?: string | TranslationRefTuple<undefined>;
+    icon?: IconElement;
+    loader?: () => Promise<JSX_2.Element>;
+    routeRef?: RouteRef;
+    noHeader?: boolean;
+  };
+}>;
+
+// @alpha (undocumented)
+export const techRadarIndexPage: OverridableExtensionDefinition<{
+  config: {
+    pageTitle: string;
+    path: string | undefined;
+    title: string | undefined;
+  };
+  configInput: {
+    pageTitle?: string | undefined;
+    path?: string | undefined | undefined;
+    title?: string | undefined | undefined;
+  };
+  output:
+    | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+    | ExtensionDataRef<string, 'core.routing.path', {}>
+    | ExtensionDataRef<
+        RouteRef<AnyRouteRefParams>,
+        'core.routing.ref',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        string,
+        'core.title',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        TranslationRefTuple<undefined>,
+        'core.titleTranslation',
+        {
+          optional: true;
+        }
+      >
+    | ExtensionDataRef<
+        IconElement,
+        'core.icon',
+        {
+          optional: true;
+        }
+      >;
+  inputs: {
+    pages: ExtensionInput<
+      | ConfigurableExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
+      | ConfigurableExtensionDataRef<string, 'core.routing.path', {}>
+      | ConfigurableExtensionDataRef<
+          RouteRef<AnyRouteRefParams>,
+          'core.routing.ref',
+          {
+            optional: true;
+          }
+        >
+      | ConfigurableExtensionDataRef<
+          string,
+          'core.title',
+          {
+            optional: true;
+          }
+        >
+      | ConfigurableExtensionDataRef<
+          TranslationRefTuple<undefined>,
+          'core.titleTranslation',
+          {
+            optional: true;
+          }
+        >
+      | ConfigurableExtensionDataRef<
+          IconElement,
+          'core.icon',
+          {
+            optional: true;
+          }
+        >,
+      {
+        singleton: false;
+        optional: false;
+        internal: false;
+      }
+    >;
+  };
+  kind: 'page';
+  name: 'tech-radar-index';
+  params: {
+    path: string;
+    title?: string | TranslationRefTuple<undefined>;
+    icon?: IconElement;
+    loader?: () => Promise<JSX_2.Element>;
+    routeRef?: RouteRef;
+    noHeader?: boolean;
+  };
+}>;
+
+// @alpha (undocumented)
+export const techRadarManagementApi: OverridableExtensionDefinition<{
+  kind: 'api';
+  name: 'management';
   config: {};
   configInput: {};
   output: ExtensionDataRef<

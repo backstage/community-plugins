@@ -61,4 +61,11 @@ catalog:
         - allow: [User, Group]
 
 techRadar:
-  url: https://github.com/backstage/community-plugins/blob/main/workspaces/tech-radar/plugins/tech-radar-common/src/sampleTechRadarResponse.json
+  # Legacy single-radar config (still supported); multi-radar setups use
+  # techRadar.radars below.
+  radars:
+    - id: sample
+      title: Sample Radar
+      source:
+        type: url
+        url: https://github.com/backstage/community-plugins/blob/main/workspaces/tech-radar/plugins/tech-radar-common/src/sampleTechRadarResponse.json

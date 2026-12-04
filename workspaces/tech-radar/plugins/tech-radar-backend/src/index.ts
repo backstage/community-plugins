@@ -13,5 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/**
+ * Backend for the Tech Radar plugin: serves and manages radar documents.
+ *
+ * @packageDocumentation
+ */
 export * from './service/router';
+export * from './store';
+export * from './config';
+export * from './loader';
 export { techRadarPlugin as default } from './plugin';

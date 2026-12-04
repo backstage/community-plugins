@@ -5,10 +5,18 @@
 ```ts
 import { ApiRef } from '@backstage/core-plugin-api';
 import { BackstagePlugin } from '@backstage/core-plugin-api';
+import type { DiscoveryApi } from '@backstage/frontend-plugin-api';
+import type { FetchApi } from '@backstage/frontend-plugin-api';
 import { HTMLAttributes } from 'react';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
+import type { RadarWriteInput } from '@backstage-community/plugin-tech-radar-common';
 import { RouteRef } from '@backstage/core-plugin-api';
+import type { TechRadar } from '@backstage-community/plugin-tech-radar-common';
 import { TechRadarLoaderResponse } from '@backstage-community/plugin-tech-radar-common';
+import { TechRadarLoaderResponseParser } from '@backstage-community/plugin-tech-radar-common';
+import type { TechRadarSummary } from '@backstage-community/plugin-tech-radar-common';
+
+export { RadarWriteInput };
 
 // @public
 export interface TechRadarApi {
@@ -29,6 +37,55 @@ export type TechRadarComponentProps = {
 } & HTMLAttributes<HTMLDivElement>;
 
 // @public
+export const techRadarDetailRouteRef: RouteRef<{
+  radarId: string;
+}>;
+
+// @public
+export const TechRadarIndexPage: () => JSX_2.Element;
+
+// @public
+export const techRadarIndexRouteRef: RouteRef<undefined>;
+
+export { TechRadarLoaderResponseParser };
+
+// @public
+export interface TechRadarManagementApi {
+  // (undocumented)
+  createRadar(input: RadarWriteInput): Promise<TechRadarSummary>;
+  // (undocumented)
+  deleteRadar(id: string): Promise<void>;
+  // (undocumented)
+  getRadar(id: string): Promise<TechRadar>;
+  // (undocumented)
+  getRadarDefinition(id: string): Promise<RadarWriteInput>;
+  // (undocumented)
+  listRadars(): Promise<TechRadarSummary[]>;
+  // (undocumented)
+  updateRadar(id: string, input: RadarWriteInput): Promise<TechRadarSummary>;
+}
+
+// @public
+export const techRadarManagementApiRef: ApiRef<TechRadarManagementApi>;
+
+// @public
+export class TechRadarManagementClient implements TechRadarManagementApi {
+  constructor(options: { discoveryApi: DiscoveryApi; fetchApi: FetchApi });
+  // (undocumented)
+  createRadar(input: RadarWriteInput): Promise<TechRadarSummary>;
+  // (undocumented)
+  deleteRadar(id: string): Promise<void>;
+  // (undocumented)
+  getRadar(id: string): Promise<TechRadar>;
+  // (undocumented)
+  getRadarDefinition(id: string): Promise<RadarWriteInput>;
+  // (undocumented)
+  listRadars(): Promise<TechRadarSummary[]>;
+  // (undocumented)
+  updateRadar(id: string, input: RadarWriteInput): Promise<TechRadarSummary>;
+}
+
+// @public
 export const TechRadarPage: (props: TechRadarPageProps) => JSX_2.Element;
 
 // @public (undocumented)
@@ -43,10 +100,17 @@ export type TechRadarPageProps = {
 const techRadarPlugin: BackstagePlugin<
   {
     root: RouteRef<undefined>;
+    index: RouteRef<undefined>;
+    detail: RouteRef<{
+      radarId: string;
+    }>;
   },
   {},
   {}
 >;
 export { techRadarPlugin as plugin };
 export { techRadarPlugin };
+
+// @public
+export const TechRadarRadarPage: () => JSX_2.Element;
 ```

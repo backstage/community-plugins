@@ -1,0 +1,77 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+.cardWrap {
+  position: relative;
+}
+
+.titleIcon {
+  color: var(--bui-fg-secondary);
+  flex-shrink: 0;
+}
+
+.titleRow {
+  min-width: 0;
+}
+
+.titleRow h3 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Managed-status tag hugs the card's end edge. */
+.titleRow > :last-child {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.activeDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bui-fg-positive);
+}
+
+.configDot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bui-fg-secondary);
+}
+
+.metaRow {
+  width: 100%;
+}
+
+.metaIcon {
+  color: var(--bui-fg-secondary);
+  flex-shrink: 0;
+}

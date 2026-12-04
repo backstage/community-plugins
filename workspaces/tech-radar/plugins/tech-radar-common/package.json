@@ -36,6 +36,7 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
+    "@backstage/plugin-permission-common": "backstage:^",
     "zod": "^3.20.0"
   },
   "devDependencies": {
