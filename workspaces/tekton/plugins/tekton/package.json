@@ -71,6 +71,7 @@
     "@backstage/plugin-kubernetes-react": "backstage:^",
     "@backstage/plugin-permission-react": "backstage:^",
     "@backstage/theme": "backstage:^",
+    "@backstage/ui": "backstage:^",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.11.4",
     "@kubernetes/client-node": "2.0.2",
