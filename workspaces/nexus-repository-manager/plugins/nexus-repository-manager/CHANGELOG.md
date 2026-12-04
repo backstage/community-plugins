@@ -1,5 +1,11 @@
 # @backstage-community/plugin-nexus-repository-manager
 
+## 1.29.1
+
+### Patch Changes
+
+- 6b015c6: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
 ## 1.29.0
 
 ### Minor Changes
