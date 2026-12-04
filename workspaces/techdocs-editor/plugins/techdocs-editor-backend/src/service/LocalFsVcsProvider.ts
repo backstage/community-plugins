@@ -64,13 +64,15 @@ export class LocalFsVcsProvider implements VcsProvider {
     const basePath = this.urlToPath(opts.repoUrl);
     const fullPath = path.join(basePath, opts.filePath);
 
-    // Security check: ensure path doesn't escape basePath
-    this.assertWithinBase(fullPath, basePath);
+    // Security check: ensure lexical and physical paths don't escape basePath
+    const safePath = await this.assertWithinBase(fullPath, basePath, {
+      mustExist: true,
+    });
 
     try {
       const mimeType = getImageMimeType(opts.filePath);
-      const bytes = await fs.readFile(fullPath);
-      const stat = await fs.stat(fullPath);
+      const bytes = await fs.readFile(safePath);
+      const stat = await fs.stat(safePath);
       // Use mtime + size as etag for conflict detection
       const etag = crypto
         .createHash('sha256')
@@ -87,12 +89,7 @@ export class LocalFsVcsProvider implements VcsProvider {
       }
       return { content: bytes.toString('utf-8'), encoding: 'utf8', etag };
     } catch (err: unknown) {
-      if (
-        err &&
-        typeof err === 'object' &&
-        'code' in err &&
-        err.code === 'ENOENT'
-      ) {
+      if (this.isEnoent(err)) {
         throw new NotFoundError(`File not found: ${opts.filePath}`);
       }
       throw err;
@@ -107,19 +104,24 @@ export class LocalFsVcsProvider implements VcsProvider {
     const basePath = this.urlToPath(opts.repoUrl);
     const fullDir = path.join(basePath, opts.dirPath);
 
-    // Security check: ensure dir doesn't escape basePath
-    this.assertWithinBase(fullDir, basePath);
+    // Security check: ensure lexical and physical dir don't escape basePath
+    let safeDir: string;
+    try {
+      safeDir = await this.assertWithinBase(fullDir, basePath, {
+        mustExist: true,
+      });
+    } catch (err: unknown) {
+      if (err instanceof NotFoundError || this.isEnoent(err)) {
+        return [];
+      }
+      throw err;
+    }
 
     const files: string[] = [];
     try {
-      await this.walkDir(fullDir, '', files);
+      await this.walkDir(safeDir, '', files);
     } catch (err: unknown) {
-      if (
-        err &&
-        typeof err === 'object' &&
-        'code' in err &&
-        err.code === 'ENOENT'
-      ) {
+      if (this.isEnoent(err)) {
         // Directory doesn't exist — return empty list
         return [];
       }
@@ -136,15 +138,26 @@ export class LocalFsVcsProvider implements VcsProvider {
     for (const [filePath, file] of opts.files) {
       const fullPath = path.join(basePath, filePath);
 
-      // Security check: ensure path doesn't escape basePath
-      this.assertWithinBase(fullPath, basePath);
+      // Security check: ensure lexical and physical paths don't escape basePath
+      await this.assertWithinBase(fullPath, basePath, {
+        rejectSymlinkTarget: true,
+      });
 
       if (file === null) {
-        // Delete file — ignore if it doesn't exist
-        await fs.unlink(fullPath).catch(() => {});
+        // Delete file — ignore only if it does not exist
+        try {
+          await fs.unlink(fullPath);
+        } catch (err: unknown) {
+          if (!this.isEnoent(err)) {
+            throw err;
+          }
+        }
       } else {
-        // Ensure parent directory exists
+        // Ensure parent directory exists, then re-verify physical containment
         await fs.mkdir(path.dirname(fullPath), { recursive: true });
+        await this.assertWithinBase(fullPath, basePath, {
+          rejectSymlinkTarget: true,
+        });
         const encoding = file.encoding ?? 'utf8';
         if (encoding === 'base64') {
           await fs.writeFile(fullPath, Buffer.from(file.content, 'base64'));
@@ -172,20 +185,93 @@ export class LocalFsVcsProvider implements VcsProvider {
     return decodeURIComponent(fileUrl.replace(/^file:\/\//, ''));
   }
 
+  private isEnoent(err: unknown): boolean {
+    return (
+      Boolean(err) &&
+      typeof err === 'object' &&
+      'code' in (err as Record<string, unknown>) &&
+      (err as { code?: unknown }).code === 'ENOENT'
+    );
+  }
+
+  private isPathWithin(resolved: string, resolvedBase: string): boolean {
+    return (
+      resolved === resolvedBase || resolved.startsWith(resolvedBase + path.sep)
+    );
+  }
+
   /**
-   * Ensure a target path is within (or equal to) the base path.
-   * Throws InputError if path traversal is detected.
+   * Ensure a target path is lexically and physically within (or equal to) the
+   * base path. Resolves symlinks for the base path and for the target (or its
+   * deepest existing ancestor for new files) to prevent symlink traversal.
+   * Throws InputError if path traversal or an escaping symlink is detected.
    */
-  private assertWithinBase(targetPath: string, basePath: string): void {
+  private async assertWithinBase(
+    targetPath: string,
+    basePath: string,
+    options?: { mustExist?: boolean; rejectSymlinkTarget?: boolean },
+  ): Promise<string> {
     const resolved = path.resolve(targetPath);
     const resolvedBase = path.resolve(basePath);
-    if (
-      !resolved.startsWith(resolvedBase + path.sep) &&
-      resolved !== resolvedBase
-    ) {
+    if (!this.isPathWithin(resolved, resolvedBase)) {
       throw new InputError(
         `Path '${targetPath}' is outside the allowed base path.`,
       );
+    }
+
+    let realBase: string;
+    try {
+      realBase = await fs.realpath(resolvedBase);
+    } catch (err: unknown) {
+      if (this.isEnoent(err)) {
+        throw new NotFoundError(`Base path not found: ${basePath}`);
+      }
+      throw err;
+    }
+
+    if (options?.rejectSymlinkTarget) {
+      try {
+        const lstat = await fs.lstat(resolved);
+        if (lstat.isSymbolicLink()) {
+          throw new InputError(
+            `Path '${targetPath}' is a symbolic link and cannot be modified.`,
+          );
+        }
+      } catch (err: unknown) {
+        if (!this.isEnoent(err)) {
+          throw err;
+        }
+      }
+    }
+
+    // Resolve the target itself if it exists, or walk up to the deepest
+    // existing ancestor so symlinked parent directories cannot escape realBase.
+    let current = resolved;
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      try {
+        const realCurrent = await fs.realpath(current);
+        if (!this.isPathWithin(realCurrent, realBase)) {
+          throw new InputError(
+            `Path '${targetPath}' resolves outside the allowed base path.`,
+          );
+        }
+        return realCurrent;
+      } catch (err: unknown) {
+        if (!this.isEnoent(err)) {
+          throw err;
+        }
+        if (options?.mustExist && current === resolved) {
+          throw new NotFoundError(`File not found: ${targetPath}`);
+        }
+        const parent = path.dirname(current);
+        if (parent === current) {
+          throw new InputError(
+            `Path '${targetPath}' is outside the allowed base path.`,
+          );
+        }
+        current = parent;
+      }
     }
   }
 
@@ -221,7 +307,16 @@ export class LocalFsVcsProvider implements VcsProvider {
         // Include markdown files and common doc assets
         const ext = path.extname(entry.name).toLocaleLowerCase('en-US');
         if (
-          ['.md', '.mdx', '.png', '.jpg', '.jpeg', '.gif', '.svg'].includes(ext)
+          [
+            '.md',
+            '.mdx',
+            '.png',
+            '.jpg',
+            '.jpeg',
+            '.gif',
+            '.svg',
+            '.webp',
+          ].includes(ext)
         ) {
           files.push(relPath);
         }

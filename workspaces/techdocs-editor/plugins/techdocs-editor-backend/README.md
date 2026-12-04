@@ -66,16 +66,18 @@ All routes are served under `/api/techdocs-editor`.
 ```ts
 {
   files: Array<{
-    path: string;    // relative path within the docs dir (e.g. "guide/setup.md")
-    content: string; // new file content
-    etag?: string;   // ETag from the GET /file response — used for conflict detection
+    path: string;            // relative path within the docs dir (e.g. "guide/setup.md")
+    content: string | null;  // new file content, or null to delete the file
+    encoding?: 'utf8' | 'base64'; // optional content encoding (defaults to 'utf8')
+    mimeType?: string;       // optional MIME type for binary media files
+    etag: string;            // ETag from GET /file (or '' for new files) — used for conflict detection
   }>;
-  commitMessage: string;  // commit message
-  prTitle?: string;       // PR/MR title — required for url: sources, ignored for dir:
-  prDescription?: string; // optional PR/MR description (url: only)
-  newBranch?: string;     // optional branch name (auto-generated if omitted, url: only)
-  baseBranch?: string;    // optional base branch (falls back to repo default, url: only)
-  draft?: boolean;        // open as draft PR (default: false, url: only)
+  commitMessage: string;     // commit message
+  action: 'save-locally' | 'create-pull-request'; // required submission action
+  prTitle?: string;          // PR/MR title — required for create-pull-request, ignored for save-locally
+  prDescription?: string;    // optional PR/MR description (create-pull-request only)
+  baseBranch?: string;       // optional base branch (falls back to repo default, create-pull-request only)
+  draft?: boolean;           // open as draft PR (default: false, create-pull-request only)
 }
 ```
 
@@ -141,7 +143,5 @@ Both are exported from `@backstage-community/plugin-techdocs-editor-common`.
 | [`@backstage-community/plugin-techdocs-editor-common`](https://www.npmjs.com/package/@backstage-community/plugin-techdocs-editor-common) | Shared types and permissions             |
 
 ## License
-
-Apache-2.0
 
 Apache-2.0

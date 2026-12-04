@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-techdocs-editor-react",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Shared React components for the TechDocs in-app editor",
   "backstage": {
     "role": "web-library",
@@ -80,7 +80,7 @@
     "@backstage/plugin-catalog-react": "backstage:^",
     "@backstage/plugin-techdocs-common": "backstage:^",
     "@backstage/ui": "backstage:^",
-    "@remixicon/react": "^4.6.0",
+    "@remixicon/react": ">=4.6.0 <4.9.0",
     "@toast-ui/editor": "^3.2.2",
     "@toast-ui/react-editor": "^3.2.2",
     "mermaid": "^11.4.1"

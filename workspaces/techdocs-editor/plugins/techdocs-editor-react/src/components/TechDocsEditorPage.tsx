@@ -189,11 +189,18 @@ export function TechDocsEditorPage({
         setCanSaveLocally(tree.canSaveLocally);
         setCanCreatePullRequest(tree.canCreatePullRequest);
         setMkdocsConfig(config);
-        const nodes: DocTreeNode[] = buildTree(
-          tree.nodes.map(n => n.path!).filter(Boolean),
-        );
+        const filePaths = tree.nodes.map(n => n.path!).filter(Boolean);
+        const nodes: DocTreeNode[] = buildTree(filePaths);
         setTreeNodes(nodes);
-        const first = initialPath ?? tree.nodes[0]?.path;
+        let first = initialPath ?? tree.nodes[0]?.path;
+        if (initialPath && !filePaths.includes(initialPath)) {
+          const indexCandidate = initialPath.endsWith('.md')
+            ? `${initialPath.slice(0, -3)}/index.md`
+            : `${initialPath.replace(/\/+$/, '')}/index.md`;
+          if (filePaths.includes(indexCandidate)) {
+            first = indexCandidate;
+          }
+        }
         if (first) setSelectedPath(first);
       })
       .catch(e => setError(e))

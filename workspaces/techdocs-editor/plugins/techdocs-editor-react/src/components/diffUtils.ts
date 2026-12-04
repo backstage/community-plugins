@@ -20,38 +20,106 @@ export type DiffLine =
   | { type: 'added'; text: string }
   | { type: 'removed'; text: string };
 
-/** Compute a line-level unified diff between `before` and `after` via LCS. */
+/**
+ * Maximum number of DP table cells (~1 MB using Int32Array) allowed for
+ * exact LCS diffing of the changed middle region. Beyond this threshold,
+ * `computeLineDiff` falls back to a linear-memory replacement diff so large
+ * files never freeze or exhaust browser memory on the rendering thread.
+ */
+const MAX_LCS_CELLS = 250_000;
+
+/**
+ * Compute a line-level unified diff between `before` and `after`.
+ * Trims common prefix/suffix in O(n) and bounds DP memory via `MAX_LCS_CELLS`.
+ */
 export function computeLineDiff(before: string, after: string): DiffLine[] {
   const a = before.split('\n');
   const b = after.split('\n');
-  const m = a.length;
-  const n = b.length;
 
-  const dp: number[][] = Array.from({ length: m + 1 }, () =>
-    new Array(n + 1).fill(0),
-  );
-  for (let i = m - 1; i >= 0; i--) {
-    for (let j = n - 1; j >= 0; j--) {
-      dp[i][j] =
-        a[i] === b[j]
-          ? dp[i + 1][j + 1] + 1
-          : Math.max(dp[i + 1][j], dp[i][j + 1]);
-    }
+  // Trim identical prefix and suffix in linear time and O(1) extra memory.
+  let prefix = 0;
+  const minLen = Math.min(a.length, b.length);
+  while (prefix < minLen && a[prefix] === b[prefix]) {
+    prefix++;
+  }
+
+  let suffix = 0;
+  while (
+    suffix < minLen - prefix &&
+    a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+  ) {
+    suffix++;
   }
 
   const result: DiffLine[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < m || j < n) {
-    if (i < m && j < n && a[i] === b[j]) {
-      result.push({ type: 'context', text: a[i++] });
-      j++;
-    } else if (j < n && (i >= m || dp[i][j + 1] >= dp[i + 1][j])) {
-      result.push({ type: 'added', text: b[j++] });
-    } else {
-      result.push({ type: 'removed', text: a[i++] });
+  for (let k = 0; k < prefix; k++) {
+    result.push({ type: 'context', text: a[k] });
+  }
+
+  const aStart = prefix;
+  const aEnd = a.length - suffix;
+  const bStart = prefix;
+  const bEnd = b.length - suffix;
+  const m = aEnd - aStart;
+  const n = bEnd - bStart;
+
+  if (m === 0) {
+    for (let j = bStart; j < bEnd; j++) {
+      result.push({ type: 'added', text: b[j] });
+    }
+  } else if (n === 0) {
+    for (let i = aStart; i < aEnd; i++) {
+      result.push({ type: 'removed', text: a[i] });
+    }
+  } else if (m * n > MAX_LCS_CELLS) {
+    // Bounded-memory fallback for massive changed regions.
+    for (let i = aStart; i < aEnd; i++) {
+      result.push({ type: 'removed', text: a[i] });
+    }
+    for (let j = bStart; j < bEnd; j++) {
+      result.push({ type: 'added', text: b[j] });
+    }
+  } else {
+    const cols = n + 1;
+    const dp = new Int32Array((m + 1) * cols);
+    for (let i = m - 1; i >= 0; i--) {
+      const rowOffset = i * cols;
+      const nextRowOffset = (i + 1) * cols;
+      for (let j = n - 1; j >= 0; j--) {
+        if (a[aStart + i] === b[bStart + j]) {
+          dp[rowOffset + j] = dp[nextRowOffset + j + 1] + 1;
+        } else {
+          const down = dp[nextRowOffset + j];
+          const right = dp[rowOffset + j + 1];
+          dp[rowOffset + j] = down >= right ? down : right;
+        }
+      }
+    }
+
+    let i = 0;
+    let j = 0;
+    while (i < m || j < n) {
+      if (i < m && j < n && a[aStart + i] === b[bStart + j]) {
+        result.push({ type: 'context', text: a[aStart + i] });
+        i++;
+        j++;
+      } else if (
+        i < m &&
+        (j >= n || dp[(i + 1) * cols + j] >= dp[i * cols + j + 1])
+      ) {
+        result.push({ type: 'removed', text: a[aStart + i] });
+        i++;
+      } else {
+        result.push({ type: 'added', text: b[bStart + j] });
+        j++;
+      }
     }
   }
+
+  for (let k = a.length - suffix; k < a.length; k++) {
+    result.push({ type: 'context', text: a[k] });
+  }
+
   return result;
 }
 

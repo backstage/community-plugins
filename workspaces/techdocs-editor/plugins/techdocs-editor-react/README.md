@@ -23,14 +23,16 @@ Full-page editor layout. Renders the sidebar file tree alongside the Markdown ed
 ```tsx
 import { TechDocsEditorPage } from '@backstage-community/plugin-techdocs-editor-react';
 
-<TechDocsEditorPage namespace="default" kind="Component" name="my-service" />;
+<TechDocsEditorPage
+  entityRef={{ namespace: 'default', kind: 'Component', name: 'my-service' }}
+/>;
 ```
 
-| Prop        | Type     | Required | Description                    |
-| ----------- | -------- | -------- | ------------------------------ |
-| `namespace` | `string` | Yes      | Entity namespace               |
-| `kind`      | `string` | Yes      | Entity kind (e.g. `Component`) |
-| `name`      | `string` | Yes      | Entity name                    |
+| Prop                    | Type                | Required | Description                                                         |
+| ----------------------- | ------------------- | -------- | ------------------------------------------------------------------- |
+| `entityRef`             | `CompoundEntityRef` | Yes      | Entity reference (`{ namespace, kind, name }`)                      |
+| `initialPath`           | `string`            | No       | Pre-selected file path (e.g. when linked from the TechDocs addon)   |
+| `hasTechDocsAnnotation` | `boolean`           | No       | Whether the entity has the TechDocs annotation (defaults to `true`) |
 
 ### `TechDocsFileTree`
 
@@ -40,19 +42,22 @@ Sidebar file tree listing the docs files for an entity. Highlights files with un
 import { TechDocsFileTree } from '@backstage-community/plugin-techdocs-editor-react';
 
 <TechDocsFileTree
-  files={files}
-  selectedFile={selectedFile}
-  dirtyFiles={dirtyFiles}
-  onSelect={file => setSelectedFile(file)}
+  nodes={nodes}
+  selectedPath={selectedPath}
+  dirtyPaths={dirtyPaths}
+  onSelect={path => setSelectedPath(path)}
 />;
 ```
 
-| Prop           | Type                     | Required | Description                            |
-| -------------- | ------------------------ | -------- | -------------------------------------- |
-| `files`        | `DocTreeNode[]`          | Yes      | File tree returned by the backend      |
-| `selectedFile` | `string \| undefined`    | No       | Currently selected file path           |
-| `dirtyFiles`   | `Set<string>`            | No       | Set of file paths with unsaved changes |
-| `onSelect`     | `(path: string) => void` | Yes      | Called when a file is clicked          |
+| Prop           | Type                     | Required | Description                                                 |
+| -------------- | ------------------------ | -------- | ----------------------------------------------------------- |
+| `nodes`        | `DocTreeNode[]`          | Yes      | File tree returned by the backend                           |
+| `selectedPath` | `string \| undefined`    | No       | Currently selected file path                                |
+| `dirtyPaths`   | `Set<string>`            | No       | Set of file paths with unsaved changes                      |
+| `onSelect`     | `(path: string) => void` | Yes      | Called when a file is clicked                               |
+| `onCreateFile` | `(path: string) => void` | No       | Called with the new relative file path when creating a page |
+| `branch`       | `string`                 | No       | Branch the docs were loaded from (shown in empty state)     |
+| `docsDir`      | `string`                 | No       | Resolved docs directory (shown in empty state)              |
 
 ### `TechDocsMarkdownEditor`
 
@@ -91,18 +96,23 @@ import type { EditedFile } from '@backstage-community/plugin-techdocs-editor-com
 <SubmitEditsDialog
   open={dialogOpen}
   changedFiles={editedFiles}
+  canSaveLocally={canSaveLocally}
+  canCreatePullRequest={canCreatePullRequest}
   onClose={() => setDialogOpen(false)}
   onSubmit={handleSubmit}
 />;
 ```
 
-| Prop             | Type                                                                                                         | Required | Description                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------------------- |
-| `open`           | `boolean`                                                                                                    | Yes      | Controls dialog visibility                                                       |
-| `changedFiles`   | `EditedFile[]`                                                                                               | Yes      | Files with pending edits — shown in the dialog as a change list                  |
-| `onClose`        | `() => void`                                                                                                 | Yes      | Called when the dialog is dismissed without submitting                           |
-| `onSubmit`       | `(opts: { prTitle: string; prDescription: string; commitMessage: string; draft: boolean }) => Promise<void>` | Yes      | Called with the PR form data; should call the API and resolve/reject accordingly |
-| `defaultPrTitle` | `string`                                                                                                     | No       | Pre-fills the PR title field (default: `'docs: update documentation'`)           |
+| Prop                   | Type                                                                                                                                                                                 | Required | Description                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------ |
+| `open`                 | `boolean`                                                                                                                                                                            | Yes      | Controls dialog visibility                                                     |
+| `changedFiles`         | `EditedFile[]`                                                                                                                                                                       | Yes      | Files with pending edits — shown in the dialog as a change list                |
+| `originalContents`     | `Map<string, string>`                                                                                                                                                                | No       | Original (pre-edit) content per file path, used for the diff preview           |
+| `onClose`              | `() => void`                                                                                                                                                                         | Yes      | Called when the dialog is dismissed without submitting                         |
+| `onSubmit`             | `(opts: { action: 'save-locally' \| 'create-pull-request'; prTitle: string; prDescription: string; commitMessage: string; draft: boolean }) => Promise<SubmitEditsResponse \| void>` | Yes      | Called with the form data; should call the API and resolve/reject accordingly  |
+| `defaultPrTitle`       | `string`                                                                                                                                                                             | No       | Pre-fills the PR title field (default: `'docs: update documentation'`)         |
+| `canSaveLocally`       | `boolean`                                                                                                                                                                            | Yes      | Whether the entity's source supports saving directly to the local filesystem   |
+| `canCreatePullRequest` | `boolean`                                                                                                                                                                            | Yes      | Whether the entity's source supports creating a pull request in a VCS provider |
 
 ## Exported API Client
 
@@ -115,7 +125,11 @@ import { useApi } from '@backstage/core-plugin-api';
 import { TechDocsEditorApiRef } from '@backstage-community/plugin-techdocs-editor-react';
 
 const editorApi = useApi(TechDocsEditorApiRef);
-const tree = await editorApi.getFileTree('default', 'Component', 'my-service');
+const tree = await editorApi.getFileTree({
+  namespace: 'default',
+  kind: 'Component',
+  name: 'my-service',
+});
 ```
 
 ### `TechDocsEditorClient`

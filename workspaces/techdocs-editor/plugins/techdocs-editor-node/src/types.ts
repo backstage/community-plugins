@@ -108,7 +108,8 @@ export interface VcsProvider {
 
   /**
    * Lists all files recursively under the given directory path at the given ref.
-   * Returns relative paths from the root of the repo.
+   * Returns paths relative to `opts.dirPath` (not the repository root), e.g.
+   * `"index.md"` or `"guide/setup.md"`.
    */
   listFiles(opts: {
     repoUrl: string;

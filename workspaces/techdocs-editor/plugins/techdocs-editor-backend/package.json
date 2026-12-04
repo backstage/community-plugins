@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-techdocs-editor-backend",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Backend plugin providing source read/write and PR creation APIs for the TechDocs in-app editor",
   "backstage": {
     "role": "backend-plugin",

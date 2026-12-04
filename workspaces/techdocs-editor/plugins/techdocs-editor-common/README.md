@@ -48,39 +48,40 @@ if (isPermission(request.permission, techdocsEditorWritePermission)) {
 
 ### File and tree types
 
-| Type           | Description                                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `DocFile`      | A single documentation file — `{ path: string; content: string }`                                                |
-| `DocTreeNode`  | A node in the docs file tree — `{ path: string; name: string; type: 'file' \| 'dir'; children?: DocTreeNode[] }` |
-| `DocTree`      | The full directory tree structure — `DocTreeNode[]`                                                              |
-| `EditedFile`   | A file with pending edits — `{ path: string; content: string; etag?: string }`                                   |
-| `FileConflict` | Conflict reported by the backend — `{ path: string; serverEtag: string }`                                        |
+| Type           | Description                                                                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DocFile`      | A single documentation file — `{ path: string; content: string; encoding?: 'utf8' \| 'base64'; mimeType?: string; etag: string }`                        |
+| `DocTreeNode`  | A node in the docs file tree — `{ title: string; path?: string; children?: DocTreeNode[] }` (`path` is undefined for section nodes)                      |
+| `DocTree`      | The file tree response — `{ nodes: DocTreeNode[]; sourceEtag: string }`                                                                                  |
+| `EditedFile`   | A file with pending edits — `{ path: string; content: string \| null; encoding?: 'utf8' \| 'base64'; mimeType?: string; etag: string }` (`null` deletes) |
+| `FileConflict` | Conflict reported by the backend — `{ path: string; userEtag: string; currentEtag: string }`                                                             |
 
 ### MkDocs types
 
-| Type             | Description                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------ |
-| `MkDocsConfig`   | Parsed `mkdocs.yml` structure — `site_name`, `docs_dir`, `repo_url`, `edit_uri`, `nav`     |
-| `MkDocsNavEntry` | A navigation entry in `mkdocs.yml` — a string path or a `Record<string, MkDocsNavEntry[]>` |
+| Type             | Description                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `MkDocsConfig`   | Parsed `mkdocs.yml` structure — `site_name`, `docs_dir`, `repo_url`, `edit_uri`, `nav`, `canSaveLocally`, `canCreatePullRequest` |
+| `MkDocsNavEntry` | A navigation entry in `mkdocs.yml` — a string path or a `Record<string, string \| MkDocsNavEntry[]>`                             |
 
 ### API request / response types
 
-| Type                  | Description                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `SubmitEditsRequest`  | Body of `POST /api/techdocs-editor/submissions/:namespace/:kind/:name`                                             |
-| `SubmitEditsResponse` | Response from the submission endpoint — PR fields for `url:` sources, `savedLocally` fields for `dir:`             |
-| `ResolvedSource`      | Discriminated union — `{ type: 'vcs', repoUrl, docsDir, defaultBranch }` or `{ type: 'local', basePath, docsDir }` |
+| Type                  | Description                                                                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SubmitEditsRequest`  | Body of `POST /api/techdocs-editor/submissions/:namespace/:kind/:name`                                                                                                                             |
+| `SubmitEditsResponse` | Response from the submission endpoint — PR fields for VCS submissions, `savedLocally` fields for local saves                                                                                       |
+| `ResolvedSource`      | Additive source object — `{ local?: { basePath: string; docsDir: string }; vcs?: { repoUrl: string; docsDir?: string; defaultBranch?: string } }` (both `local` and `vcs` may be present together) |
 
 #### `SubmitEditsRequest` shape
 
 ```ts
 type SubmitEditsRequest = {
-  files: EditedFile[]; // Files to commit — each must have path and content
+  files: EditedFile[]; // Files to commit — each has path, content (or null to delete), and etag
   commitMessage: string; // Commit message
-  prTitle?: string; // Pull/merge request title — required for url: sources, ignored for dir:
-  prDescription?: string; // Optional PR/MR description (url: only)
-  draft?: boolean; // Open as draft PR (url: only)
-  baseBranch?: string; // Override base branch (url: only)
+  action: 'save-locally' | 'create-pull-request'; // Required submission action
+  prTitle?: string; // Pull/merge request title — required for create-pull-request, ignored for save-locally
+  prDescription?: string; // Optional PR/MR description (create-pull-request only)
+  draft?: boolean; // Open as draft PR (create-pull-request only)
+  baseBranch?: string; // Override base branch (create-pull-request only)
 };
 ```
 

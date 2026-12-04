@@ -14,11 +14,21 @@
  * limitations under the License.
  */
 
+import { useEffect, useId, useRef } from 'react';
 import { ButtonIcon, Text } from '@backstage/ui';
 import { RiCloseLine } from '@remixicon/react';
 import { EditedFile } from '@backstage-community/plugin-techdocs-editor-common';
 import { DiffViewer } from './DiffViewer';
 import styles from './ChangesDrawer.module.css';
+
+const FOCUSABLE_SELECTOR = [
+  'a[href]',
+  'button:not([disabled])',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',');
 
 export type ChangesDrawerProps = {
   open: boolean;
@@ -37,6 +47,73 @@ export function ChangesDrawer({
   changedFiles,
   originalContents,
 }: ChangesDrawerProps) {
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const drawerEl = drawerRef.current;
+    if (drawerEl) {
+      const focusables =
+        drawerEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (focusables.length > 0) {
+        focusables[0].focus();
+      } else {
+        drawerEl.focus();
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (event.key === 'Tab' && drawerRef.current) {
+        const focusables = Array.from(
+          drawerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+        );
+        if (focusables.length === 0) {
+          event.preventDefault();
+          drawerRef.current.focus();
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !drawerRef.current.contains(document.activeElement)
+          ) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (
+          document.activeElement === last ||
+          !drawerRef.current.contains(document.activeElement)
+        ) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previouslyFocused && previouslyFocused.isConnected) {
+        previouslyFocused.focus();
+      }
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
@@ -45,9 +122,16 @@ export function ChangesDrawer({
       <div className={styles.backdrop} onClick={onClose} aria-hidden="true" />
 
       {/* Panel */}
-      <div className={styles.drawer} role="dialog" aria-label="Review changes">
+      <div
+        ref={drawerRef}
+        className={styles.drawer}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+      >
         <div className={styles.header}>
-          <Text variant="title-small" as="h2">
+          <Text id={titleId} variant="title-small" as="h2">
             Review Changes
           </Text>
           <Text variant="body-x-small" color="secondary" as="span">

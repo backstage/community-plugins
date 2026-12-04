@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-techdocs-editor",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Backstage plugin for editing TechDocs documentation in-app",
   "backstage": {
     "role": "frontend-plugin",
@@ -87,7 +87,7 @@
     "@backstage/plugin-techdocs-common": "backstage:^",
     "@backstage/plugin-techdocs-react": "backstage:^",
     "@backstage/ui": "backstage:^",
-    "@remixicon/react": "^4.6.0",
+    "@remixicon/react": ">=4.6.0 <4.9.0",
     "react-router-dom": "^6.3.0"
   }
 }

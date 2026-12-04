@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-techdocs-editor-node",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Node-side VcsProvider extension point for the TechDocs editor plugin",
   "backstage": {
     "role": "node-library",

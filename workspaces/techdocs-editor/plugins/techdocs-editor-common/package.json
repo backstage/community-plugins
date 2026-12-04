@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-techdocs-editor-common",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "Common types and permissions for the TechDocs in-app editor",
   "backstage": {
     "role": "common-library",

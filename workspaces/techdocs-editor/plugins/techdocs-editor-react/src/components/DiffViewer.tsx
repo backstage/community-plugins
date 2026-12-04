@@ -28,6 +28,8 @@ export type DiffViewerProps = {
   compact?: boolean;
 };
 
+const MAX_RENDERED_DIFF_LINES = 2_000;
+
 /**
  * Renders a GitHub-style unified diff for each changed file.
  * @public
@@ -70,6 +72,44 @@ export function DiffViewer({
           ? after.split('\n').map(t => ({ type: 'added' as const, text: t }))
           : computeLineDiff(before, after);
         const hunks = isNew ? [lines] : getHunks(lines);
+        const totalRenderedLines = hunks.reduce(
+          (acc, hunk) => acc + hunk.length,
+          0,
+        );
+
+        let diffBody: React.ReactNode;
+        if (totalRenderedLines > MAX_RENDERED_DIFF_LINES) {
+          diffBody = (
+            <span className={styles.noChanges}>
+              Diff is too large to render inline ({totalRenderedLines} lines).
+            </span>
+          );
+        } else if (hunks.length === 0) {
+          diffBody = (
+            <span className={styles.noChanges}>
+              No visible differences (whitespace only?)
+            </span>
+          );
+        } else {
+          diffBody = hunks.map((hunk, hi) => (
+            <div key={hi}>
+              {hi > 0 && (
+                <span className={styles.hunkSeparator}>@@ ... @@</span>
+              )}
+              {hunk.map((line, li) => {
+                let lineClass = styles.lineContext;
+                if (line.type === 'added') lineClass = styles.lineAdded;
+                else if (line.type === 'removed')
+                  lineClass = styles.lineRemoved;
+                return (
+                  <span key={li} className={lineClass}>
+                    {line.text}
+                  </span>
+                );
+              })}
+            </div>
+          ));
+        }
 
         return (
           <div key={file.path} className={styles.fileBlock}>
@@ -77,32 +117,7 @@ export function DiffViewer({
               {isNew && <span className={styles.newFileBadge}>new file</span>}
               <span className={styles.filePath}>{file.path}</span>
             </div>
-            <div className={styles.diffContainer}>
-              {hunks.length === 0 ? (
-                <span className={styles.noChanges}>
-                  No visible differences (whitespace only?)
-                </span>
-              ) : (
-                hunks.map((hunk, hi) => (
-                  <div key={hi}>
-                    {hi > 0 && (
-                      <span className={styles.hunkSeparator}>@@ ... @@</span>
-                    )}
-                    {hunk.map((line, li) => {
-                      let lineClass = styles.lineContext;
-                      if (line.type === 'added') lineClass = styles.lineAdded;
-                      else if (line.type === 'removed')
-                        lineClass = styles.lineRemoved;
-                      return (
-                        <span key={li} className={lineClass}>
-                          {line.text}
-                        </span>
-                      );
-                    })}
-                  </div>
-                ))
-              )}
-            </div>
+            <div className={styles.diffContainer}>{diffBody}</div>
           </div>
         );
       })}

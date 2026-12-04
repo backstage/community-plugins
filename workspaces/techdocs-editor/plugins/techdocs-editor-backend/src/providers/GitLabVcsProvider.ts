@@ -72,8 +72,15 @@ export class GitLabVcsProvider implements VcsProvider {
         `GitLab integration for ${url.host} has no token configured`,
       );
     }
+    const trustedHost = (
+      integration.config.apiBaseUrl ??
+      integration.config.baseUrl ??
+      `https://${integration.config.host}`
+    )
+      .replace(/\/+$/, '')
+      .replace(/\/api\/v4$/i, '');
     return new Gitlab({
-      host: `${url.protocol}//${url.host}`,
+      host: trustedHost,
       token,
     });
   }

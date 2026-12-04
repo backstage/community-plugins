@@ -29,8 +29,10 @@ import type {
 } from '@backstage-community/plugin-techdocs-editor-node';
 
 export class MyVcsProvider implements VcsProvider {
+  readonly id = 'my-vcs';
+
   /** Return true if this provider handles the given repo URL */
-  supports(repoUrl: string): boolean {
+  canHandle(repoUrl: string): boolean {
     return repoUrl.startsWith('https://mygithost.internal/');
   }
 
@@ -44,7 +46,8 @@ export class MyVcsProvider implements VcsProvider {
     ref: string;
     dirPath: string;
   }): Promise<string[]> {
-    // return a flat list of file paths relative to the repo root
+    // return a flat list of file paths relative to opts.dirPath
+    // (e.g. ["index.md", "guide/setup.md"], NOT "docs/index.md")
     return [];
   }
 
@@ -59,7 +62,10 @@ export class MyVcsProvider implements VcsProvider {
 
   async openPullRequest(opts: OpenPrOptions): Promise<OpenPrResult> {
     // commit files to a new branch and open a PR/MR
-    return { url: 'https://mygithost.internal/org/repo/pull/42' };
+    return {
+      url: 'https://mygithost.internal/org/repo/pull/42',
+      number: 42,
+    };
   }
 }
 ```
@@ -73,7 +79,7 @@ import { createBackendModule } from '@backstage/backend-plugin-api';
 import { techdocsEditorVcsProviderExtensionPoint } from '@backstage-community/plugin-techdocs-editor-node';
 import { MyVcsProvider } from './MyVcsProvider';
 
-export const techdocsEditorModuleMyVcs = createBackendModule({
+export default createBackendModule({
   pluginId: 'techdocs-editor',
   moduleId: 'my-vcs',
   register(reg) {

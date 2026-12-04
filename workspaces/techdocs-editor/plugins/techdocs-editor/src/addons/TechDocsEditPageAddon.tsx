@@ -22,9 +22,84 @@ import {
   useTechDocsReaderPage,
 } from '@backstage/plugin-techdocs-react';
 import { useRouteRef } from '@backstage/core-plugin-api';
+import { useLocation } from 'react-router-dom';
 import { editorRouteRef } from '../routes';
 import { techdocsEditorPlugin } from '../plugin';
-import { parseEntityRef } from '@backstage/catalog-model';
+import { CompoundEntityRef, parseEntityRef } from '@backstage/catalog-model';
+
+/**
+ * Resolves the current TechDocs reader page to a docs-relative Markdown path.
+ * Preserves nested directory segments and handles both directory URLs
+ * (`guide/setup/`, `/`) and `.html` URLs (`guide/setup.html`, `index.html`).
+ *
+ * @internal
+ */
+export function resolveDocFilePath(
+  canonicalUrl: string | null | undefined,
+  entityRef: CompoundEntityRef,
+  currentPathname?: string,
+): string {
+  const ns = (entityRef.namespace ?? 'default').toLocaleLowerCase('en-US');
+  const kind = entityRef.kind.toLocaleLowerCase('en-US');
+  const name = entityRef.name.toLocaleLowerCase('en-US');
+  const entityPrefix = `/docs/${ns}/${kind}/${name}`;
+
+  const extractRelativePath = (raw: string): string => {
+    let pathname = raw;
+    try {
+      pathname = new URL(raw, 'https://techdocs.local/').pathname;
+    } catch {
+      pathname = raw.split(/[?#]/)[0];
+    }
+
+    const lower = pathname.toLocaleLowerCase('en-US');
+    const prefixIdx = lower.indexOf(entityPrefix);
+    if (prefixIdx >= 0) {
+      const afterPrefix = pathname.slice(prefixIdx + entityPrefix.length);
+      if (afterPrefix === '' || afterPrefix.startsWith('/')) {
+        pathname = afterPrefix;
+      }
+    }
+
+    const stripped = pathname.replace(/^\/+/, '');
+    try {
+      return decodeURIComponent(stripped);
+    } catch {
+      return stripped;
+    }
+  };
+
+  let relPath = '';
+  if (canonicalUrl) {
+    relPath = extractRelativePath(canonicalUrl);
+  } else if (currentPathname) {
+    relPath = extractRelativePath(currentPathname);
+  }
+
+  // Normalize empty / root / index paths
+  if (!relPath || relPath === '.' || relPath === './') {
+    return 'index.md';
+  }
+  if (relPath.startsWith('./')) {
+    relPath = relPath.slice(2);
+  }
+  if (!relPath || relPath === 'index.html' || relPath === 'index.md') {
+    return 'index.md';
+  }
+
+  if (relPath.endsWith('.html')) {
+    return `${relPath.slice(0, -'.html'.length)}.md`;
+  }
+  if (relPath.endsWith('.md') || relPath.endsWith('.mdx')) {
+    return relPath;
+  }
+
+  const trimmed = relPath.replace(/\/+$/, '');
+  if (!trimmed) {
+    return 'index.md';
+  }
+  return `${trimmed}.md`;
+}
 
 /**
  * TechDocs Subheader Addon that adds an "Edit this page" button to the
@@ -52,6 +127,7 @@ export const TechDocsEditPageAddon = techdocsEditorPlugin.provide(
 function TechDocsEditPageAddonComponent() {
   const { entityRef, shadowRoot } = useTechDocsReaderPage();
   const editorRoute = useRouteRef(editorRouteRef);
+  const location = useLocation();
 
   if (!entityRef || !editorRoute) return null;
 
@@ -62,13 +138,11 @@ function TechDocsEditPageAddonComponent() {
     name: ref.name,
   });
 
-  // Detect the current doc path from the reader DOM if possible
+  // Detect the current doc path from the reader DOM or router pathname
   const canonicalUrl = shadowRoot
     ?.querySelector('link[rel="canonical"]')
     ?.getAttribute('href');
-  const docFile = canonicalUrl
-    ? canonicalUrl.split('/').pop()?.replace('.html', '.md') ?? ''
-    : '';
+  const docFile = resolveDocFilePath(canonicalUrl, ref, location.pathname);
   const editorUrl = docFile
     ? `${editorPath}?file=${encodeURIComponent(docFile)}`
     : editorPath;

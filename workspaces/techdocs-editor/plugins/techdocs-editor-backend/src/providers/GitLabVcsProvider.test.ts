@@ -15,6 +15,7 @@
  */
 
 import { ConfigReader } from '@backstage/config';
+import { Gitlab } from '@gitbeaker/rest';
 import { GitLabVcsProvider } from './GitLabVcsProvider';
 
 const mockRepositoriesAllTrees = jest.fn();
@@ -75,5 +76,47 @@ describe('GitLabVcsProvider listFiles', () => {
     });
 
     expect(files).toEqual(['index.md']);
+  });
+
+  it('uses the trusted integration HTTPS endpoint even when the entity repoUrl uses http', async () => {
+    mockRepositoriesAllTrees.mockResolvedValue([]);
+
+    await provider.listFiles({
+      repoUrl: 'http://gitlab.com/org/repo',
+      dirPath: 'docs',
+      ref: 'main',
+    });
+
+    expect(Gitlab).toHaveBeenCalledWith({
+      host: 'https://gitlab.com',
+      token: 'glpat-test-token',
+    });
+  });
+
+  it('preserves a custom configured apiBaseUrl subpath', async () => {
+    mockRepositoriesAllTrees.mockResolvedValue([]);
+    const customConfig = new ConfigReader({
+      integrations: {
+        gitlab: [
+          {
+            host: 'git.internal.example',
+            apiBaseUrl: 'https://git.internal.example/gitlab/api/v4',
+            token: 'glpat-custom-token',
+          },
+        ],
+      },
+    });
+    const customProvider = new GitLabVcsProvider(customConfig);
+
+    await customProvider.listFiles({
+      repoUrl: 'http://git.internal.example/org/repo',
+      dirPath: 'docs',
+      ref: 'main',
+    });
+
+    expect(Gitlab).toHaveBeenCalledWith({
+      host: 'https://git.internal.example/gitlab',
+      token: 'glpat-custom-token',
+    });
   });
 });

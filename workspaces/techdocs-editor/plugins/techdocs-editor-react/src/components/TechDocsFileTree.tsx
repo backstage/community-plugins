@@ -181,6 +181,7 @@ function TreeNodeItem({
           type="button"
           className={styles.row}
           style={{ paddingLeft: depth * 16 + 8 }}
+          aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
           <RiFolderLine size={16} className={styles.icon} />
@@ -207,6 +208,7 @@ function TreeNodeItem({
       type="button"
       className={cx(styles.row, isActive && styles.rowActive)}
       style={{ paddingLeft: depth * 16 + 8 }}
+      aria-current={isActive ? 'page' : undefined}
       onClick={() => isFile && onSelect(node.path!)}
     >
       <RiFileLine size={16} className={styles.icon} />
@@ -290,7 +292,7 @@ export function TechDocsFileTree({
           </Text>
         </div>
       ) : (
-        <div role="tree">
+        <nav aria-label="Documentation files">
           {nodes.map((node, idx) => (
             <TreeNodeItem
               key={node.path ?? node.title ?? idx}
@@ -301,7 +303,7 @@ export function TechDocsFileTree({
               onSelect={onSelect}
             />
           ))}
-        </div>
+        </nav>
       )}
     </div>
   );
