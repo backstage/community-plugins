@@ -21,7 +21,7 @@ import {
   createPlugin,
   discoveryApiRef,
   identityApiRef,
-} from '@backstage/frontend-plugin-api';
+} from '@backstage/core-plugin-api';
 
 import {
   NEXUS_REPOSITORY_MANAGER_ANNOTATIONS,
