@@ -3611,7 +3611,7 @@ describe('DatabaseHandlerV2', () => {
         'team-a',
       );
 
-      expect(rows).toHaveLength(2);
+      expect(rows).toHaveLength(3);
       expect(typeof rows[0].day).toBe('string');
       expect(rows[0].day).toBe('2026-05-08');
       expect(rows[0].weekly_active_users).toBe(3);
@@ -3619,12 +3619,16 @@ describe('DatabaseHandlerV2', () => {
       expect(rows[0].monthly_active_agent_users).toBe(1);
       expect(rows[0].monthly_active_chat_users).toBe(1);
 
-      expect(typeof rows[1].day).toBe('string');
-      expect(rows[1].day).toBe('2026-05-10');
+      expect(rows[1].day).toBe('2026-05-09');
+      expect(rows[1].daily_active_users).toBe(0);
       expect(rows[1].weekly_active_users).toBe(3);
-      expect(rows[1].monthly_active_users).toBe(4);
-      expect(rows[1].monthly_active_agent_users).toBe(1);
-      expect(rows[1].monthly_active_chat_users).toBe(1);
+
+      expect(typeof rows[2].day).toBe('string');
+      expect(rows[2].day).toBe('2026-05-10');
+      expect(rows[2].weekly_active_users).toBe(3);
+      expect(rows[2].monthly_active_users).toBe(4);
+      expect(rows[2].monthly_active_agent_users).toBe(1);
+      expect(rows[2].monthly_active_chat_users).toBe(1);
     });
 
     it('getDailyTotals computes rolling users when dates come back as Date objects', async () => {
