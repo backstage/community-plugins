@@ -56,10 +56,10 @@
   },
   "dependencies": {
     "@aonic-ui/pipelines": "^3.1.1",
-    "@backstage-community/plugin-azure-devops": "^0.37.0",
-    "@backstage-community/plugin-azure-devops-common": "^0.28.0",
+    "@backstage-community/plugin-azure-devops": "^0.38.0",
+    "@backstage-community/plugin-azure-devops-common": "^0.29.0",
     "@backstage-community/plugin-github-actions": "^0.23.0",
-    "@backstage-community/plugin-jenkins": "^0.36.0",
+    "@backstage-community/plugin-jenkins": "^0.37.0",
     "@backstage-community/plugin-multi-source-security-viewer-common": "workspace:^",
     "@backstage/catalog-model": "^1.10.3",
     "@backstage/core-components": "^0.18.16",
