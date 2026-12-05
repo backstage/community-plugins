@@ -24,21 +24,25 @@ import { HttpOptions } from './types';
 class HttpError extends Error {}
 const DEFAULT_TIMEOUT = 60_000;
 
-export const getPluginId = (path: string): string => {
-  const pluginId = (path.startsWith('/') ? path.substring(1) : path).split(
-    '/',
-  )[0];
-  return pluginId;
+/** Plugin id and the path under it, ignoring one leading slash. */
+export const splitBackstagePath = (
+  path: string,
+): { pluginId: string; remainder: string } => {
+  const [pluginId, ...rest] = (
+    path.startsWith('/') ? path.substring(1) : path
+  ).split('/');
+  return { pluginId, remainder: rest.join('/') };
 };
+
+export const getPluginId = (path: string): string =>
+  splitBackstagePath(path).pluginId;
 
 export const generateBackstageUrl = async (
   discovery: DiscoveryApi,
   path: string,
 ): Promise<string> => {
-  const [pluginId, ...rest] = (
-    path.startsWith('/') ? path.substring(1) : path
-  ).split('/');
-  return `${await discovery.getBaseUrl(pluginId)}/${rest.join('/')}`;
+  const { pluginId, remainder } = splitBackstagePath(path);
+  return `${await discovery.getBaseUrl(pluginId)}/${remainder}`;
 };
 
 export const http = async (

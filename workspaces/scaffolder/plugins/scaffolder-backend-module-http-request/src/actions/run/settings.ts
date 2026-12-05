@@ -1,0 +1,70 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { Config } from '@backstage/config';
+
+/**
+ * Operator locks for `http:backstage:request`.
+ * Empty lists mean the check is off.
+ */
+export type HttpActionSettings = {
+  allowUserToken: boolean;
+  allowedMethods: string[];
+  allowedHosts: string[];
+  allowedPlugins: string[];
+  allowedPaths: string[];
+};
+
+const emptySettings = (): HttpActionSettings => ({
+  allowUserToken: true,
+  allowedMethods: [],
+  allowedHosts: [],
+  allowedPlugins: [],
+  allowedPaths: [],
+});
+
+const configuredList = (config: Config, key: string): string[] =>
+  (config.getOptionalStringArray(key) ?? [])
+    .map(value => value.trim())
+    .filter(value => value.length > 0);
+
+/**
+ * Reads `scaffolder.http` once. A missing config argument, or a missing
+ * block, keeps today's behavior.
+ */
+export function readHttpActionSettings(config?: Config): HttpActionSettings {
+  const http = config?.getOptionalConfig('scaffolder.http');
+  if (!http) {
+    return emptySettings();
+  }
+  return {
+    allowUserToken: http.getOptionalBoolean('allowUserToken') ?? true,
+    allowedMethods: configuredList(http, 'allowedMethods'),
+    allowedHosts: configuredList(http, 'allowedHosts'),
+    allowedPlugins: configuredList(http, 'allowedPlugins'),
+    allowedPaths: configuredList(http, 'allowedPaths').map(prefix =>
+      prefix.replace(/^\/+/, ''),
+    ),
+  };
+}
+
+/** `snyk` matches `snyk` and `snyk/org/acme`, and does not match `snyk-evil`. */
+export function remainderMatchesPrefix(
+  remainder: string,
+  prefix: string,
+): boolean {
+  return remainder === prefix || remainder.startsWith(`${prefix}/`);
+}
