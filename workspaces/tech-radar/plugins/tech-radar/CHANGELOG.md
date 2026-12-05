@@ -1,5 +1,12 @@
 # @backstage-community/plugin-tech-radar
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [adbae2b]
+  - @backstage-community/plugin-tech-radar-common@1.24.1
+
 ## 2.0.0
 
 ### Major Changes
