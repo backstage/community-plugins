@@ -49,7 +49,7 @@ describe('TechRadarPage', () => {
     });
   });
 
-  it('renders without exploding', async () => {
+  const renderPage = () =>
     renderInTestApp(
       <TestApiProvider
         apis={[
@@ -63,11 +63,46 @@ describe('TechRadarPage', () => {
       </TestApiProvider>,
     );
 
+  it('renders without exploding', async () => {
+    renderPage();
+
     await expect(
       screen.findByText('Company Radar', undefined, { timeout: 15000 }),
     ).resolves.toBeInTheDocument();
 
     // The plugin doesn't render a second page header with its own title
     expect(screen.queryAllByText('Tech Radar').length).toBeLessThanOrEqual(1);
+  });
+
+  it('gives every button an accessible name', async () => {
+    renderPage();
+
+    await expect(
+      screen.findByText('adopt', undefined, { timeout: 15000 }),
+    ).resolves.toBeInTheDocument();
+
+    const buttons = screen.getAllByRole('button', { hidden: true });
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      expect(button).toHaveAccessibleName();
+    }
+  });
+
+  it('never skips a heading level', async () => {
+    renderPage();
+
+    await expect(
+      screen.findByText('adopt', undefined, { timeout: 15000 }),
+    ).resolves.toBeInTheDocument();
+
+    const levels = screen
+      .getAllByRole('heading', { hidden: true })
+      .map(heading => Number(heading.tagName.slice(1)));
+    expect(levels.length).toBeGreaterThan(1);
+    const skips = levels
+      .slice(1)
+      .map((level, i) => `h${levels[i]} -> h${level}`)
+      .filter((_, i) => levels[i + 1] > levels[i] + 1);
+    expect(skips).toEqual([]);
   });
 });
