@@ -131,6 +131,27 @@ describe('createGetApplicationAction', () => {
     });
   });
 
+  it('returns the destination cluster name when the destination has no server', async () => {
+    mockArgoCDService.getApplication.mockResolvedValue({
+      ...mockApplication,
+      spec: {
+        ...mockApplication.spec,
+        destination: { name: 'remote-cluster', namespace: 'production' },
+      },
+    } as any);
+    const reg = mockActionsRegistry.register.mock.calls[0][0];
+    const credentials = mockCredentials.user();
+
+    const result = await reg.action({
+      input: { instanceName: 'prod', appName: 'my-app' },
+      credentials,
+      logger: mockServices.logger.mock(),
+    });
+
+    expect(result.output.destination.name).toBe('remote-cluster');
+    expect(result.output.destination.server).toBeUndefined();
+  });
+
   it('returns zero counts when status arrays are absent', async () => {
     mockArgoCDService.getApplication.mockResolvedValue({
       ...mockApplication,
