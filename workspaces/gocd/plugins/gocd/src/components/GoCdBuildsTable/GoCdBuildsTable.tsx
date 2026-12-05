@@ -16,9 +16,6 @@
 import { useState, JSX } from 'react';
 import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import Alert from '@material-ui/lab/Alert';
-import Button from '@material-ui/core/Button';
-import GitHubIcon from '@material-ui/icons/GitHub';
 import {
   GoCdBuildResult,
   GoCdBuildResultStatus,
@@ -37,7 +34,8 @@ import {
   StatusRunning,
   StatusPending,
 } from '@backstage/core-components';
-import { Flex, Link, Text } from '@backstage/ui';
+import { RiGithubFill } from '@remixicon/react';
+import { Alert, ButtonLink, Flex, Link, Text } from '@backstage/ui';
 
 const SubvalueCell = ({
   value,
@@ -137,14 +135,15 @@ const renderStages = (build: GoCdBuildResult): React.ReactNode => {
 
 const renderSource = (build: GoCdBuildResult): React.ReactNode => {
   return (
-    <Button
+    <ButtonLink
       href={build.source}
       target="_blank"
       rel="noreferrer"
-      startIcon={<GitHubIcon />}
+      variant="tertiary"
+      iconStart={<RiGithubFill />}
     >
       {build.commitHash}
-    </Button>
+    </ButtonLink>
   );
 };
 
@@ -171,7 +170,7 @@ const renderId = (
 };
 
 const renderError = (error: Error): JSX.Element => {
-  return <Alert severity="error">{error.message}</Alert>;
+  return <Alert status="danger" title={error.message} />;
 };
 
 const toBuildResults = (
