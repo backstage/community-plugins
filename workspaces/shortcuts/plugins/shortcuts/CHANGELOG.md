@@ -1,5 +1,13 @@
 # @backstage-community/plugin-shortcuts
 
+## 0.27.1
+
+### Patch Changes
+
+- d88f164: Fix deprecated Backstage APIs in shortcuts plugin
+
+  Replaces the deprecated AlertApi with ToastApi in AddShortcut and EditShortcut, mapping display: 'transient' to a 5000ms timeout per the migration guide. Also replaces deprecated test utilities MockStorageApi and MockAnalyticsApi with mockApis.storage() and mockApis.analytics.mock() across the plugin's test suite.
+
 ## 0.27.0
 
 ### Minor Changes
