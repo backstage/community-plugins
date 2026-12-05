@@ -20,6 +20,7 @@ import {
 import { CatalogClient } from '@backstage/catalog-client';
 import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
 import { createKubernetesNamespaceAction } from './actions';
+import { readKubernetesNamespaceSettings } from './config';
 
 /**
  * @public
@@ -32,13 +33,22 @@ export const scaffolderModuleKubernetesAction = createBackendModule({
       deps: {
         scaffolder: scaffolderActionsExtensionPoint,
         discovery: coreServices.discovery,
+        auth: coreServices.auth,
+        config: coreServices.rootConfig,
+        logger: coreServices.logger,
       },
-      async init({ scaffolder, discovery }) {
+      async init({ scaffolder, discovery, auth, config, logger }) {
         const catalogClient = new CatalogClient({
           discoveryApi: discovery,
         });
+        const settings = readKubernetesNamespaceSettings(config);
+        if (settings.configError) {
+          logger.error(settings.configError);
+        }
 
-        scaffolder.addActions(createKubernetesNamespaceAction(catalogClient));
+        scaffolder.addActions(
+          createKubernetesNamespaceAction(catalogClient, { auth, settings }),
+        );
       },
     });
   },
