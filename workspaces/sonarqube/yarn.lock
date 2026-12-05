@@ -21118,20 +21118,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"memfs@npm:^4.28.0":
-  version: 4.37.0
-  resolution: "memfs@npm:4.37.0"
-  dependencies:
-    "@jsonjoy.com/json-pack": "npm:^1.11.0"
-    "@jsonjoy.com/util": "npm:^1.9.0"
-    thingies: "npm:^2.5.0"
-    tree-dump: "npm:^1.0.3"
-    tslib: "npm:^2.0.0"
-  checksum: 10/cb7b51bb7770376f3cec98a93b5bd958576955641e5a3f7e4d5ece391048f91dbd103827031798d551039f7d2ab187b2f1a069b3bd2f6ac47406d8fcdc4da653
-  languageName: node
-  linkType: hard
-
-"memfs@npm:^4.43.1":
+"memfs@npm:^4.28.0, memfs@npm:^4.43.1":
   version: 4.80.1
   resolution: "memfs@npm:4.80.1"
   dependencies:
@@ -28022,16 +28009,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tree-dump@npm:^1.0.3":
-  version: 1.0.3
-  resolution: "tree-dump@npm:1.0.3"
-  peerDependencies:
-    tslib: 2
-  checksum: 10/cf382e61cfb5e3ff8f03425b5bc1923e8f0e385b3a02f43d9d0a32d09da9984477e0f2a7698628662263d1d3f1af17e33486c77ff454978f0f9f07fb5d1fe9a2
-  languageName: node
-  linkType: hard
-
-"tree-dump@npm:^1.1.0":
+"tree-dump@npm:^1.0.3, tree-dump@npm:^1.1.0":
   version: 1.1.0
   resolution: "tree-dump@npm:1.1.0"
   peerDependencies:
