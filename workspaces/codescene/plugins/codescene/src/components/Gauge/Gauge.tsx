@@ -14,35 +14,10 @@
  * limitations under the License.
  */
 
-import { makeStyles, useTheme } from '@material-ui/core/styles';
-import { Palette } from '@material-ui/core/styles/createPalette';
-import Tooltip from '@material-ui/core/Tooltip';
+import { Tooltip, TooltipTrigger } from '@backstage/ui';
 import { Circle } from 'rc-progress';
-import { useEffect, useState } from 'react';
-
-const useStyles = makeStyles(
-  theme => ({
-    root: {
-      position: 'relative',
-      lineHeight: 0,
-    },
-    overlay: {
-      position: 'absolute',
-      top: '50%',
-      left: '60%',
-      transform: 'translate(-50%, -60%)',
-      fontSize: 30,
-      fontWeight: 'bold',
-      color: theme.palette.textContrast,
-    },
-    circle: {
-      width: '100%',
-      transform: 'translate(10%, 0)',
-    },
-    colorUnknown: {},
-  }),
-  { name: 'CodeSceneGauge' },
-);
+import { Focusable } from 'react-aria-components';
+import styles from './Gauge.module.css';
 
 export type GaugeProps = {
   value: number;
@@ -52,86 +27,56 @@ export type GaugeProps = {
 };
 
 export type GaugePropsGetColorOptions = {
-  palette: Palette;
   value: number;
   max: number;
 };
 
 export type GaugePropsGetColor = (args: GaugePropsGetColorOptions) => string;
 
-export const getProgressColor: GaugePropsGetColor = ({
-  palette,
-  value,
-  max,
-}) => {
+export const getProgressColor: GaugePropsGetColor = ({ value, max }) => {
   if (isNaN(value)) {
     return '#ddd';
   }
 
   if (value < max / 3) {
-    return palette.status.error;
+    return 'var(--bui-fg-negative)';
   } else if (value < max * (2 / 3)) {
-    return palette.status.warning;
+    return 'var(--bui-fg-warning)';
   }
 
-  return palette.status.ok;
+  return 'var(--bui-fg-positive)';
 };
 
 /**
  * Circular Progress Bar
  */
 export function Gauge(props: GaugeProps) {
-  const classes = useStyles(props);
-  const { palette } = useTheme();
-  const [hoverRef, setHoverRef] = useState<HTMLDivElement | null>(null);
-  const [open, setOpen] = useState(false);
   const { value, max, tooltipDelay, tooltipText } = {
     ...props,
   };
 
-  useEffect(() => {
-    const node = hoverRef;
-    const handleMouseOver = () => setOpen(true);
-    const handleMouseOut = () => setOpen(false);
-    if (node && tooltipText) {
-      node.addEventListener('mouseenter', handleMouseOver);
-      node.addEventListener('mouseleave', handleMouseOut);
-
-      return () => {
-        node.removeEventListener('mouseenter', handleMouseOver);
-        node.removeEventListener('mouseleave', handleMouseOut);
-      };
-    }
-    return () => {
-      setOpen(false);
-    };
-  }, [tooltipText, hoverRef]);
-
   const asPercentage = (value * 100) / max;
+  const displayValue = isNaN(value) ? 'N/A' : `${Math.round(value * 10) / 10}`;
   return (
-    <div ref={setHoverRef} className={classes.root}>
-      <Tooltip
-        id="gauge-tooltip"
-        title={tooltipText}
-        placement="top"
-        leaveDelay={tooltipDelay}
-        onClose={() => setOpen(false)}
-        open={open}
-      >
-        <div>
+    <TooltipTrigger delay={0} closeDelay={tooltipDelay ?? 0}>
+      <Focusable>
+        <div
+          className={styles.root}
+          role="img"
+          aria-label={`${displayValue} out of ${max}`}
+        >
           <Circle
             strokeLinecap="butt"
             percent={asPercentage}
             strokeWidth={12}
             trailWidth={12}
-            strokeColor={getProgressColor({ palette, value, max })}
-            className={classes.circle}
+            strokeColor={getProgressColor({ value, max })}
+            className={styles.circle}
           />
-          <div className={classes.overlay}>
-            {isNaN(value) ? 'N/A' : `${Math.round(value * 10) / 10}`}
-          </div>
+          <div className={styles.overlay}>{displayValue}</div>
         </div>
-      </Tooltip>
-    </div>
+      </Focusable>
+      <Tooltip placement="top">{tooltipText}</Tooltip>
+    </TooltipTrigger>
   );
 }

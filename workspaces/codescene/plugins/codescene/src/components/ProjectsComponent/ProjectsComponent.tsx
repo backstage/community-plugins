@@ -15,28 +15,24 @@
  */
 import { useState } from 'react';
 import { Progress } from '@backstage/core-components';
-import { Box, CardHeader, Flex, Text } from '@backstage/ui';
 import { useRouteRef, useApi } from '@backstage/core-plugin-api';
-import Alert from '@material-ui/lab/Alert';
 import useAsync from 'react-use/esm/useAsync';
-import { Link as RouterLink } from 'react-router-dom';
 import { rootRouteRef } from '../../routes';
 import { codesceneApiRef } from '../../api/api';
 import { Project, Analysis } from '../../api/types';
-import Grid from '@material-ui/core/Grid';
-import Card from '@material-ui/core/Card';
-import CardActionArea from '@material-ui/core/CardActionArea';
-import Input from '@material-ui/core/Input';
-import CardContent from '@material-ui/core/CardContent';
-import Chip from '@material-ui/core/Chip';
-import CardActions from '@material-ui/core/CardActions';
-import { makeStyles } from '@material-ui/core/styles';
-
-const useStyles = makeStyles(() => ({
-  overflowXScroll: {
-    overflowX: 'scroll',
-  },
-}));
+import {
+  Alert,
+  Box,
+  Card,
+  CardBody,
+  CardFooter,
+  CardHeader,
+  Flex,
+  Grid,
+  SearchField,
+  Text,
+} from '@backstage/ui';
+import styles from './ProjectsComponent.module.css';
 
 function matchFilter(filter?: string): (entry: Project) => boolean {
   const terms = filter
@@ -73,7 +69,6 @@ export const ProjectsComponent = () => {
   const routeRef = useRouteRef(rootRouteRef);
   const codesceneApi = useApi(codesceneApiRef);
 
-  const classes = useStyles();
   const [searchText, setSearchText] = useState('');
   const {
     value: projectsWithAnalyses,
@@ -113,12 +108,12 @@ export const ProjectsComponent = () => {
   if (loading) {
     return <Progress />;
   } else if (error) {
-    return <Alert severity="error">{error.message}</Alert>;
+    return <Alert status="danger" title={error.message} />;
   } else if (
     !projectsWithAnalyses ||
     Object.keys(projectsWithAnalyses).length === 0
   ) {
-    return <Alert severity="error">No projects found!</Alert>;
+    return <Alert status="danger" title="No projects found!" />;
   }
 
   const projects = Object.values(projectsWithAnalyses)
@@ -130,50 +125,48 @@ export const ProjectsComponent = () => {
     const subtitle = analysis
       ? `Last analysis: ${analysis.readable_analysis_time} · Score: ${analysis.high_level_metrics.current_score} · Active authors: ${analysis.high_level_metrics.active_developers}`
       : undefined;
-    const chips = analysis
-      ? topLanguages(analysis, 3).map(lang => (
-          <Chip label={lang} key={lang} size="small" />
-        ))
-      : undefined;
+    const languages = analysis ? topLanguages(analysis, 3) : [];
     return (
-      <Grid key={project.id} item xs={3}>
-        <Card>
-          <CardActionArea
-            style={{
-              height: '100%',
-              overflow: 'hidden',
-              width: '100%',
-            }}
-            component={RouterLink}
-            to={`${routeRef()}/${project.id}`}
-          >
-            <CardHeader>
-              <Text as="h3" variant="title-small">
-                {project.name}
+      <Grid.Item key={project.id} colSpan={{ sm: '6', md: '3' }}>
+        <Card
+          className={styles.projectCard}
+          href={`${routeRef()}/${project.id}`}
+          label={project.name}
+        >
+          <CardHeader>
+            <Text as="h3" variant="title-small">
+              {project.name}
+            </Text>
+          </CardHeader>
+          <CardBody>{subtitle}</CardBody>
+          {languages.length > 0 && (
+            <CardFooter>
+              <Text as="p" variant="body-small" color="secondary">
+                {languages.join(' · ')}
               </Text>
-            </CardHeader>
-            <CardContent>{subtitle}</CardContent>
-            <CardActions disableSpacing>{chips}</CardActions>
-          </CardActionArea>
+            </CardFooter>
+          )}
         </Card>
-      </Grid>
+      </Grid.Item>
     );
   });
 
   return (
-    <Box className={classes.overflowXScroll}>
+    <Box className={styles.overflowXScroll}>
       <Flex justify="between" align="center" mb="4">
         <Text as="h2" variant="title-medium">
           Projects
         </Text>
-        <Input
-          id="projects-filter"
-          type="search"
+        <SearchField
+          aria-label="Filter projects"
           placeholder="Filter"
-          onChange={e => setSearchText(e.target.value)}
+          value={searchText}
+          onChange={value => setSearchText(value)}
         />
       </Flex>
-      <Grid container>{cards}</Grid>
+      <Grid.Root columns={{ sm: '12' }} gap="4">
+        {cards}
+      </Grid.Root>
     </Box>
   );
 };
