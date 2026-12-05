@@ -6,11 +6,10 @@ The plugin now defaults to the V2 dashboard and the report-based GitHub Copilot 
 
 ## Plugins
 
-- [copilot](./plugins/copilot/README): Frontend plugin that provides the UI components and functionality.
-- [copilot-common](./plugins/copilot-common/README): A common library containing shared types, permissions, and constants.
-- [copilot-backend](./plugins/copilot-backend/README): Backend plugin that provides the API integration and database interactions.
+- [copilot](./plugins/copilot/README.md): Frontend plugin that provides the UI components and functionality.
+- [copilot-common](./plugins/copilot-common/README.md): A common library containing shared types, permissions, and constants.
+- [copilot-backend](./plugins/copilot-backend/README.md): Backend plugin that provides the API integration and database interactions.
 
 ## Migration Docs
 
 - [Copilot V2 migration guide](./docs/copilot-v2-migration-guide.md)
-- [V2 design and implementation plan](./docs/v2-design-and-implementation-plan.md)
