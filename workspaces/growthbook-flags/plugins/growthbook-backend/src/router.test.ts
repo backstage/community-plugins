@@ -15,8 +15,7 @@
  */
 import express from 'express';
 import request from 'supertest';
-import { mockServices } from '@backstage/backend-test-utils';
-import { MiddlewareFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import { mockErrorHandler, mockServices } from '@backstage/backend-test-utils';
 import { createManagementRouter, createSdkRouter } from './router';
 import { GrowthbookApiError } from './client';
 import type { GrowthbookClient } from './client';
@@ -56,12 +55,7 @@ function appFor(options: {
         })
       : createSdkRouter({ sdk: options.sdk! }),
   );
-  app.use(
-    MiddlewareFactory.create({
-      config: mockServices.rootConfig(),
-      logger: mockServices.rootLogger(),
-    }).error(),
-  );
+  app.use(mockErrorHandler());
   return app;
 }
 

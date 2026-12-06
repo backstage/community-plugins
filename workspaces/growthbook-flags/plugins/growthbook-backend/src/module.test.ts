@@ -13,7 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
+import {
+  mockServices,
+  registerMswTestHooks,
+  startTestBackend,
+} from '@backstage/backend-test-utils';
+import { rest } from 'msw';
+import { setupServer } from 'msw/node';
 import request from 'supertest';
 import growthbookFlagsPlugin from './module';
 
@@ -28,26 +34,29 @@ const backendFor = (growthbook: object) =>
   });
 
 describe('growthbookFlagsPlugin', () => {
+  const worker = setupServer();
+  registerMswTestHooks(worker);
+
+  beforeEach(() => {
+    // Requests from supertest to the in-process test backend must not be mocked.
+    worker.use(rest.all(/^http:\/\/127\.0\.0\.1:/, req => req.passthrough()));
+  });
+
   it('serves the management routes when secretKey is configured', async () => {
-    const fetchSpy = jest.spyOn(global, 'fetch').mockResolvedValue({
-      ok: true,
-      status: 200,
-      json: async () => ({ projects: [{ id: 'p1', name: 'Checkout' }] }),
-    } as Response);
-    try {
-      const { server } = await backendFor({
-        baseUrl: 'https://gb.example.com/',
-        secretKey: 'secret_abc',
-      });
-      const res = await request(server).get(`${BASE}/projects`);
-      expect(res.body).toEqual({ projects: ['Checkout'] });
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://gb.example.com/api/v1/projects?limit=100',
-        { headers: { Authorization: 'Bearer secret_abc' } },
-      );
-    } finally {
-      fetchSpy.mockRestore();
-    }
+    let authorization: string | null = null;
+    worker.use(
+      rest.get('https://gb.example.com/api/v1/projects', (req, res, ctx) => {
+        authorization = req.headers.get('authorization');
+        return res(ctx.json({ projects: [{ id: 'p1', name: 'Checkout' }] }));
+      }),
+    );
+    const { server } = await backendFor({
+      baseUrl: 'https://gb.example.com/',
+      secretKey: 'secret_abc',
+    });
+    const res = await request(server).get(`${BASE}/projects`);
+    expect(res.body).toEqual({ projects: ['Checkout'] });
+    expect(authorization).toBe('Bearer secret_abc');
   });
 
   it('serves the SDK router when only sdkKeys are configured', async () => {
