@@ -25,7 +25,7 @@ export const entityMaturitySummaryContent = EntityContentBlueprint.make({
   name: 'summary',
   params: {
     filter: { kind: { $in: ['System', 'Domain', 'Group'] } },
-    path: '/maturity-summary',
+    path: '/maturity',
     title: 'Maturity Summary',
     loader: () =>
       import('../SummaryRouter').then(m => compatWrapper(<m.SummaryRouter />)),

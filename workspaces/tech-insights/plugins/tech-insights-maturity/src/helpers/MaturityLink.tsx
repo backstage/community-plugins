@@ -33,8 +33,6 @@ const entityRouteRef = getOrCreateGlobalSingleton(
     }),
 );
 
-const SUMMARY_KINDS = new Set(['system', 'domain', 'group']);
-
 type Props = {
   entity: Entity | string;
 };
@@ -48,12 +46,9 @@ export const MaturityLink = ({
     typeof entity === 'string'
       ? parseEntityRef(entity)
       : getCompoundEntityRef(entity);
-  const subPath = SUMMARY_KINDS.has(compoundEntityRef.kind.toLowerCase())
-    ? 'maturity-summary'
-    : 'maturity';
 
   return (
-    <Link to={`${entityRoute(compoundEntityRef)}/${subPath}`}>
+    <Link to={`${entityRoute(compoundEntityRef)}/maturity`}>
       {children ?? <EntityDisplayName entityRef={compoundEntityRef} />}
     </Link>
   );

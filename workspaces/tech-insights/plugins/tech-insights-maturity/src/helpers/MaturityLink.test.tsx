@@ -27,7 +27,7 @@ const makeEntity = (kind: string, name = 'my-entity'): Entity => ({
 
 describe('MaturityLink', () => {
   it.each(['System', 'Domain', 'Group'])(
-    'links %s entities to /maturity-summary',
+    'links %s entities to /maturity',
     async kind => {
       await renderInTestApp(
         <MaturityLink entity={makeEntity(kind)}>Rank</MaturityLink>,
@@ -40,7 +40,7 @@ describe('MaturityLink', () => {
 
       expect(screen.getByRole('link', { name: 'Rank' })).toHaveAttribute(
         'href',
-        `/catalog/default/${kind}/my-entity/maturity-summary`,
+        `/catalog/default/${kind}/my-entity/maturity`,
       );
     },
   );
@@ -73,7 +73,7 @@ describe('MaturityLink', () => {
 
     expect(screen.getByRole('link', { name: 'Rank' })).toHaveAttribute(
       'href',
-      '/catalog/default/system/parent/maturity-summary',
+      '/catalog/default/system/parent/maturity',
     );
   });
 });
