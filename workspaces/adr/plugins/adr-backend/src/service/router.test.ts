@@ -25,12 +25,55 @@ import {
   UrlReaderServiceReadTreeResponseFile,
   UrlReaderServiceReadUrlResponse,
 } from '@backstage/backend-plugin-api';
+import { mockErrorHandler, mockServices } from '@backstage/backend-test-utils';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
+import { Entity } from '@backstage/catalog-model';
 import { NotModifiedError } from '@backstage/errors';
-import { AdrInfoParser } from '@backstage-community/plugin-adr-common';
+import {
+  ANNOTATION_ADR_LOCATION,
+  AdrInfoParser,
+} from '@backstage-community/plugin-adr-common';
 
 const listEndpointName = '/list';
 const fileEndpointName = '/file';
 const imageEndpointName = '/image';
+
+const repoUrl = 'https://github.com/org/service/tree/main';
+const adrsUrl = `${repoUrl}/docs/adrs`;
+
+const createEntity = (
+  name: string,
+  sourceLocation: string,
+  adrLocation?: string,
+): Entity => ({
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Component',
+  metadata: {
+    name,
+    namespace: 'default',
+    annotations: {
+      'backstage.io/source-location': `url:${sourceLocation}`,
+      ...(adrLocation ? { [ANNOTATION_ADR_LOCATION]: adrLocation } : {}),
+    },
+  },
+});
+
+const entities = [
+  createEntity('service', `${repoUrl}/`, 'docs/adrs'),
+  createEntity('no-adrs', `${repoUrl}/`),
+  createEntity(
+    'other-repo',
+    `${repoUrl}/`,
+    'https://github.com/org/other/tree/main/docs/adrs',
+  ),
+  createEntity(
+    'azure',
+    'https://dev.azure.com/organization/project/_git/my.beautiful.service',
+    'documentation/adrs',
+  ),
+];
+
+const serviceRef = 'component:default/service';
 
 const makeBufferFromString = (string: string) => async () =>
   Buffer.from(string);
@@ -68,18 +111,15 @@ const makeFileContent = async (fileContent: string) => {
 };
 
 const testFileOneContent = 'testFileOne content';
-const testFileTwoContent = 'testFileTwo content';
 const genericFileContent = 'file content';
 const testImageContent = 'image content';
 
 const mockUrlReader: UrlReaderService = {
   readUrl(url: string) {
     switch (url) {
-      case 'testFileOne':
+      case `${adrsUrl}/0001-test.md`:
         return makeFileContent(testFileOneContent);
-      case 'testFileTwo':
-        return makeFileContent(testFileTwoContent);
-      case 'testImage.png':
+      case `${adrsUrl}/images/testImage.png`:
         return makeFileContent(testImageContent);
       default:
         return makeFileContent(genericFileContent);
@@ -127,51 +167,97 @@ class MockCacheClient implements CacheService {
   withOptions = () => this;
 }
 
+const createApp = async (options: {
+  reader: UrlReaderService;
+  logger: LoggerService;
+  parser?: AdrInfoParser;
+}) => {
+  const router = await createRouter({
+    ...options,
+    cacheClient: new MockCacheClient(),
+    config: mockServices.rootConfig(),
+    catalog: catalogServiceMock({ entities }),
+    httpAuth: mockServices.httpAuth(),
+  });
+  return express().use(router).use(mockErrorHandler());
+};
+
+const query = (params: Record<string, string>) =>
+  `?${new URLSearchParams(params).toString()}`;
+
 describe('createRouter', () => {
   let app: express.Express;
   const routerErrorLoggerMock = jest.fn((message: string) => message);
 
   beforeEach(async () => {
-    jest.resetAllMocks();
+    jest.restoreAllMocks();
+    routerErrorLoggerMock.mockClear();
 
-    const router = await createRouter({
+    app = await createApp({
       reader: mockUrlReader,
-      cacheClient: new MockCacheClient(),
       logger: {
         error: routerErrorLoggerMock as unknown,
       } as LoggerService,
     });
-    app = express().use(router);
+  });
+
+  it('only serves ADRs of entities that have them in their own repository', async () => {
+    const readTreeSpy = jest.spyOn(mockUrlReader, 'readTree');
+    const readUrlSpy = jest.spyOn(mockUrlReader, 'readUrl');
+
+    for (const endpoint of [
+      listEndpointName,
+      fileEndpointName,
+      imageEndpointName,
+    ]) {
+      const missing = await request(app).get(endpoint);
+      expect(missing.status).toBe(400);
+      expect(missing.body.error.message).toBe(
+        'Missing or invalid entityRef parameter',
+      );
+
+      const unknown = await request(app).get(
+        `${endpoint}${query({ entityRef: 'component:default/unknown' })}`,
+      );
+      expect(unknown.status).toBe(404);
+
+      const noAdrs = await request(app).get(
+        `${endpoint}${query({ entityRef: 'component:default/no-adrs' })}`,
+      );
+      expect(noAdrs.status).toBe(404);
+    }
+
+    const otherRepoList = await request(app).get(
+      `${listEndpointName}${query({
+        entityRef: 'component:default/other-repo',
+      })}`,
+    );
+    expect(otherRepoList.status).toBe(403);
+
+    const otherRepoFile = await request(app).get(
+      `${fileEndpointName}${query({
+        entityRef: 'component:default/other-repo',
+        path: '0001-test.md',
+      })}`,
+    );
+    expect(otherRepoFile.status).toBe(403);
+
+    expect(readTreeSpy).not.toHaveBeenCalled();
+    expect(readUrlSpy).not.toHaveBeenCalled();
   });
 
   describe(`GET ${listEndpointName}`, () => {
-    it('returns bad request (400) when no url is provided', async () => {
-      const urlNotSpecifiedRequest = await request(app).get(listEndpointName);
-      const urlNotSpecifiedStatus = urlNotSpecifiedRequest.status;
-      const urlNotSpecifiedMessage = urlNotSpecifiedRequest.body.message;
-
-      const urlNotFilledRequest = await request(app).get(
-        `${listEndpointName}?url=`,
+    it('returns the listing of the entity ADR location', async () => {
+      const readTreeSpy = jest.spyOn(mockUrlReader, 'readTree');
+      const result = await request(app).get(
+        `${listEndpointName}${query({ entityRef: serviceRef })}`,
       );
-      const urlNotFilledStatus = urlNotFilledRequest.status;
-      const urlNotFilledMessage = urlNotFilledRequest.body.message;
-
-      const expectedStatusCode = 400;
-      const expectedErrorMessage = 'No URL provided';
-
-      expect(urlNotSpecifiedStatus).toBe(expectedStatusCode);
-      expect(urlNotSpecifiedMessage).toBe(expectedErrorMessage);
-
-      expect(urlNotFilledStatus).toBe(expectedStatusCode);
-      expect(urlNotFilledMessage).toBe(expectedErrorMessage);
-    });
-
-    it('returns the correct listing when reading a url', async () => {
-      const result = await request(app).get(`${listEndpointName}?url=testing`);
       const { status, body, error } = result;
 
-      const expectedStatusCode = 200;
-      const expectedBody = {
+      expect(error).toBeFalsy();
+      expect(status).toBe(200);
+      expect(readTreeSpy).toHaveBeenCalledWith(adrsUrl, { etag: undefined });
+      expect(body).toEqual({
         data: [
           {
             type: 'file',
@@ -189,11 +275,7 @@ describe('createRouter', () => {
             path: 'folder/testFile001.txt',
           },
         ],
-      };
-
-      expect(error).toBeFalsy();
-      expect(status).toBe(expectedStatusCode);
-      expect(body).toEqual(expectedBody);
+      });
       expect(routerErrorLoggerMock.mock.calls).toHaveLength(1);
       expect(routerErrorLoggerMock.mock.calls[0][0]).toBe(
         'Failed to parse .gitkeep: ADR has no content',
@@ -202,165 +284,140 @@ describe('createRouter', () => {
   });
 
   describe(`GET ${fileEndpointName}`, () => {
-    it('returns bad request (400) when no url is provided', async () => {
-      const urlNotSpecifiedRequest = await request(app).get(fileEndpointName);
-      const urlNotSpecifiedStatus = urlNotSpecifiedRequest.status;
-      const urlNotSpecifiedMessage = urlNotSpecifiedRequest.body.message;
+    it('returns the contents of files inside the entity ADR location', async () => {
+      const readUrlSpy = jest.spyOn(mockUrlReader, 'readUrl');
 
-      const urlNotFilledRequest = await request(app).get(
-        `${fileEndpointName}?url=`,
+      const missingPath = await request(app).get(
+        `${fileEndpointName}${query({ entityRef: serviceRef })}`,
       );
-      const urlNotFilledStatus = urlNotFilledRequest.status;
-      const urlNotFilledMessage = urlNotFilledRequest.body.message;
-
-      const expectedStatusCode = 400;
-      const expectedErrorMessage = 'No URL provided';
-
-      expect(urlNotSpecifiedStatus).toBe(expectedStatusCode);
-      expect(urlNotSpecifiedMessage).toBe(expectedErrorMessage);
-
-      expect(urlNotFilledStatus).toBe(expectedStatusCode);
-      expect(urlNotFilledMessage).toBe(expectedErrorMessage);
-    });
-
-    it('returns the correct file contents when reading a url', async () => {
-      const fileOneResponse = await request(app).get(
-        `${fileEndpointName}?url=testFileOne`,
+      expect(missingPath.status).toBe(400);
+      expect(missingPath.body.error.message).toBe(
+        'Missing or invalid path parameter',
       );
-      const fileOneStatus = fileOneResponse.status;
-      const fileOneBody = fileOneResponse.body;
-      const fileOneError = fileOneResponse.error;
 
-      const fileTwoResponse = await request(app).get(
-        `${fileEndpointName}?url=testFileTwo`,
+      for (const path of [
+        '../README.md',
+        '%2e%2e/README.md',
+        'https://github.com/org/other/blob/main/README.md',
+      ]) {
+        const outside = await request(app).get(
+          `${fileEndpointName}${query({ entityRef: serviceRef, path })}`,
+        );
+        expect(outside.status).toBe(403);
+      }
+      expect(readUrlSpy).not.toHaveBeenCalled();
+
+      const fileResponse = await request(app).get(
+        `${fileEndpointName}${query({
+          entityRef: serviceRef,
+          path: '0001-test.md',
+        })}`,
       );
-      const fileTwoStatus = fileTwoResponse.status;
-      const fileTwoBody = fileTwoResponse.body;
-      const fileTwoError = fileTwoResponse.error;
-
-      const expectedStatusCode = 200;
-
-      expect(fileOneError).toBeFalsy();
-      expect(fileOneStatus).toBe(expectedStatusCode);
-      expect(fileOneBody.data).toBe(testFileOneContent);
-
-      expect(fileTwoError).toBeFalsy();
-      expect(fileTwoStatus).toBe(expectedStatusCode);
-      expect(fileTwoBody.data).toBe(testFileTwoContent);
+      expect(fileResponse.error).toBeFalsy();
+      expect(fileResponse.status).toBe(200);
+      expect(fileResponse.body.data).toBe(testFileOneContent);
+      expect(readUrlSpy).toHaveBeenCalledWith(`${adrsUrl}/0001-test.md`, {
+        etag: undefined,
+      });
     });
   });
 
   describe(`GET ${imageEndpointName}`, () => {
-    it('returns bad request (400) when no url is provided', async () => {
-      const urlNotSpecifiedRequest = await request(app).get(imageEndpointName);
-      const urlNotSpecifiedStatus = urlNotSpecifiedRequest.status;
-      const urlNotSpecifiedMessage = urlNotSpecifiedRequest.body.message;
+    it('rejects invalid, unsupported and other repository images', async () => {
+      const readUrlSpy = jest.spyOn(mockUrlReader, 'readUrl');
 
-      const urlNotFilledRequest = await request(app).get(
-        `${imageEndpointName}?url=`,
+      const missingUrl = await request(app).get(
+        `${imageEndpointName}${query({ entityRef: serviceRef })}`,
       );
-      const urlNotFilledStatus = urlNotFilledRequest.status;
-      const urlNotFilledMessage = urlNotFilledRequest.body.message;
+      expect(missingUrl.status).toBe(400);
+      expect(missingUrl.body.error.message).toBe(
+        'Missing or invalid url parameter',
+      );
 
-      const expectedStatusCode = 400;
-      const expectedErrorMessage = 'No URL provided';
+      const invalidUrl = await request(app).get(
+        `${imageEndpointName}${query({ entityRef: serviceRef, url: 'a.png' })}`,
+      );
+      expect(invalidUrl.status).toBe(400);
 
-      expect(urlNotSpecifiedStatus).toBe(expectedStatusCode);
-      expect(urlNotSpecifiedMessage).toBe(expectedErrorMessage);
+      const unsupported = await request(app).get(
+        `${imageEndpointName}${query({
+          entityRef: serviceRef,
+          url: `${adrsUrl}/testImage.txt`,
+        })}`,
+      );
+      expect(unsupported.status).toBe(400);
+      expect(unsupported.body.message).toBe('Image type txt is not supported');
 
-      expect(urlNotFilledStatus).toBe(expectedStatusCode);
-      expect(urlNotFilledMessage).toBe(expectedErrorMessage);
+      for (const url of [
+        'https://github.com/org/other/tree/main/image.png',
+        `${repoUrl}/../../../other/tree/main/image.png`,
+        'https://example.com/org/service/tree/main/image.png',
+      ]) {
+        const otherRepo = await request(app).get(
+          `${imageEndpointName}${query({ entityRef: serviceRef, url })}`,
+        );
+        expect(otherRepo.status).toBe(403);
+      }
+
+      expect(readUrlSpy).not.toHaveBeenCalled();
     });
 
-    it('returns bad request (400) when unsupported image format is provided', async () => {
-      const urlNotFilledRequest = await request(app).get(
-        `${imageEndpointName}?url=testImage.txt`,
-      );
-      const urlNotFilledStatus = urlNotFilledRequest.status;
-      const urlNotFilledMessage = urlNotFilledRequest.body.message;
-
-      const expectedStatusCode = 400;
-      const expectedErrorMessage = 'Image type txt is not supported';
-
-      expect(urlNotFilledStatus).toBe(expectedStatusCode);
-      expect(urlNotFilledMessage).toBe(expectedErrorMessage);
-    });
-
-    it('returns the correct image when reading a url', async () => {
-      const urlToProcess = 'testImage.png';
+    it('returns images from the entity repository', async () => {
       const imageResponse = await request(app).get(
-        `${imageEndpointName}?url=${urlToProcess}`,
+        `${imageEndpointName}${query({
+          entityRef: serviceRef,
+          url: `${adrsUrl}/images/testImage.png`,
+        })}`,
       );
-      const imageStatus = imageResponse.status;
-      const imageData = imageResponse.body;
-      const imageError = imageResponse.error;
-      const responseBody = 'aW1hZ2UgY29udGVudA==';
-      const expectedStatusCode = 200;
-
-      expect(imageError).toBeFalsy();
-      expect(imageStatus).toBe(expectedStatusCode);
-      expect(imageData.toString('base64')).toBe(responseBody);
-    });
-
-    it('returns the correct image for an Azure DevOps url with a dotted repo name', async () => {
-      const urlToProcess = encodeURIComponent(
-        'https://dev.azure.com/organization/project/_git/my.beautiful.service?path=documentation/adr-attachments/image.png',
-      );
-      const imageResponse = await request(app).get(
-        `${imageEndpointName}?url=${urlToProcess}`,
-      );
-
       expect(imageResponse.error).toBeFalsy();
       expect(imageResponse.status).toBe(200);
       expect(imageResponse.body.toString('base64')).toBe(
-        Buffer.from(genericFileContent).toString('base64'),
-      );
-    });
-
-    it('returns the correct image for a GitHub url with a dotted repo name', async () => {
-      const urlToProcess = encodeURIComponent(
-        'https://github.com/org/my.beautiful.service/tree/main/documentation/adr-attachments/image.png',
-      );
-      const imageResponse = await request(app).get(
-        `${imageEndpointName}?url=${urlToProcess}`,
+        'aW1hZ2UgY29udGVudA==',
       );
 
-      expect(imageResponse.error).toBeFalsy();
-      expect(imageResponse.status).toBe(200);
-      expect(imageResponse.body.toString('base64')).toBe(
+      const otherFolder = await request(app).get(
+        `${imageEndpointName}${query({
+          entityRef: serviceRef,
+          url: `${repoUrl}/assets/image.png`,
+        })}`,
+      );
+      expect(otherFolder.status).toBe(200);
+
+      const azureResponse = await request(app).get(
+        `${imageEndpointName}${query({
+          entityRef: 'component:default/azure',
+          url: 'https://dev.azure.com/organization/project/_git/my.beautiful.service?path=documentation/adr-attachments/image.png',
+        })}`,
+      );
+      expect(azureResponse.error).toBeFalsy();
+      expect(azureResponse.status).toBe(200);
+      expect(azureResponse.body.toString('base64')).toBe(
         Buffer.from(genericFileContent).toString('base64'),
       );
     });
 
     it('returns the image from cache', async () => {
-      const urlToProcess = 'testImage.png';
+      const url = `${adrsUrl}/images/testImage.png`;
       const cacheSpy = jest.spyOn(MockCacheClient.prototype, 'get');
-      cacheSpy.mockImplementation(() => {
-        return new Promise(resolve => {
-          resolve({
-            data: 'aW1hZ2UgY29udGVudA==',
-            etag: 'd41d8cd98f00b204e9800998ecf8427e',
-          });
-        });
-      });
+      cacheSpy.mockImplementation(async () => ({
+        data: 'aW1hZ2UgY29udGVudA==',
+        etag: 'd41d8cd98f00b204e9800998ecf8427e',
+      }));
       jest.spyOn(mockUrlReader, 'readUrl').mockImplementation(() => {
         throw new NotModifiedError();
       });
 
       const imageResponse = await request(app).get(
-        `${imageEndpointName}?url=${urlToProcess}`,
+        `${imageEndpointName}${query({ entityRef: serviceRef, url })}`,
       );
-      const imageStatus = imageResponse.status;
-      const imageData = imageResponse.body;
-      const imageError = imageResponse.error;
-      const responseBody = 'aW1hZ2UgY29udGVudA==';
-      const expectedStatusCode = 200;
 
-      expect(imageError).toBeFalsy();
+      expect(imageResponse.error).toBeFalsy();
       expect(cacheSpy).toHaveBeenCalledTimes(1);
-      expect(cacheSpy).toHaveBeenCalledWith(urlToProcess);
-      expect(imageStatus).toBe(expectedStatusCode);
-      expect(imageData.toString('base64')).toBe(responseBody);
+      expect(cacheSpy).toHaveBeenCalledWith(url);
+      expect(imageResponse.status).toBe(200);
+      expect(imageResponse.body.toString('base64')).toBe(
+        'aW1hZ2UgY29udGVudA==',
+      );
     });
   });
 });
@@ -406,16 +463,16 @@ describe('createRouter with parsing', () => {
       },
     ];
     const parser = undefined;
-    const router = await createRouter({
+    const app = await createApp({
       reader: mockMinimalAdrUrlReader,
-      cacheClient: new MockCacheClient(),
       logger: jest.fn() as unknown as LoggerService,
       parser: parser,
     });
-    const app: express.Express = express().use(router);
 
     // when
-    const result = await request(app).get(`${listEndpointName}?url=testing`);
+    const result = await request(app).get(
+      `${listEndpointName}${query({ entityRef: serviceRef })}`,
+    );
     const { status, body, error } = result;
 
     // then
@@ -459,16 +516,16 @@ describe('createRouter with parsing', () => {
         date: lines[2].replace(/^Date: /, ''),
       };
     };
-    const router = await createRouter({
+    const app = await createApp({
       reader: mockMinimalAdrUrlReader,
-      cacheClient: new MockCacheClient(),
       logger: jest.fn() as unknown as LoggerService,
       parser: parser,
     });
-    const app: express.Express = express().use(router);
 
     // when
-    const result = await request(app).get(`${listEndpointName}?url=testing`);
+    const result = await request(app).get(
+      `${listEndpointName}${query({ entityRef: serviceRef })}`,
+    );
     const { status, body, error } = result;
 
     // then

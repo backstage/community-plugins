@@ -27,8 +27,7 @@ import { adrApiRef } from '../../api';
 import { rootRouteRef } from '../../routes';
 import { EntityAdrContent } from './EntityAdrContent';
 
-const adrDirectory =
-  'https://gitlab.example.com/team/service/-/blob/main/docs/adr';
+const entityRef = 'component:default/service';
 const firstAdr = '0001-first-decision.md';
 const secondAdr = '0002-second-decision.md';
 
@@ -90,10 +89,9 @@ describe('EntityAdrContent', () => {
       expect(
         await screen.findByText('Architecture decision content.'),
       ).toBeInTheDocument();
-      expect(listAdrs).toHaveBeenCalledWith(adrDirectory);
-      expect(readAdr).not.toHaveBeenCalledWith(adrDirectory);
+      expect(listAdrs).toHaveBeenCalledWith(entityRef);
       expect(readAdr).toHaveBeenCalledTimes(1);
-      expect(readAdr).toHaveBeenCalledWith(`${adrDirectory}/${selectedAdr}`);
+      expect(readAdr).toHaveBeenCalledWith(entityRef, selectedAdr);
     },
   );
 });

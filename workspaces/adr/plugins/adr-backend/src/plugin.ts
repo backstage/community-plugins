@@ -18,6 +18,7 @@ import {
   createBackendPlugin,
   createExtensionPoint,
 } from '@backstage/backend-plugin-api';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { createRouter } from './service/router';
 import { AdrInfoParser } from '@backstage-community/plugin-adr-common';
 
@@ -62,14 +63,28 @@ export const adrPlugin = createBackendPlugin({
         reader: coreServices.urlReader,
         cache: coreServices.cache,
         httpRouter: coreServices.httpRouter,
+        httpAuth: coreServices.httpAuth,
+        config: coreServices.rootConfig,
+        catalog: catalogServiceRef,
       },
-      async init({ httpRouter, logger, reader, cache }) {
+      async init({
+        httpRouter,
+        logger,
+        reader,
+        cache,
+        httpAuth,
+        config,
+        catalog,
+      }) {
         httpRouter.use(
           await createRouter({
             logger,
             reader,
             cacheClient: cache,
             parser,
+            config,
+            catalog,
+            httpAuth,
           }),
         );
 

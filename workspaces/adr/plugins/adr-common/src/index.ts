@@ -19,6 +19,7 @@
  */
 import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { ScmIntegrationRegistry } from '@backstage/integration';
+import parseGitUrl from 'git-url-parse';
 
 export * from './search';
 
@@ -76,9 +77,64 @@ const getSourceLocationBase = (
   return url.toString();
 };
 
+const getRepositoryKey = (url: string) => {
+  try {
+    const { host, href } = new URL(url);
+    const { full_name: fullName } = parseGitUrl(href);
+    if (!host || !fullName) {
+      return undefined;
+    }
+    return `${host}/${fullName}`.toLocaleLowerCase('en-US');
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Utility function to determine if a URL points at the same repository as
+ * the entity source location.
+ * @public
+ */
+export const isUrlInEntityRepository = (
+  entity: Entity,
+  scmIntegration: ScmIntegrationRegistry,
+  url: string,
+) => {
+  const entityRepository = getRepositoryKey(
+    getSourceLocationBase(entity, scmIntegration),
+  );
+  return (
+    entityRepository !== undefined && entityRepository === getRepositoryKey(url)
+  );
+};
+
+const isSafeRelativePath = (filePath: string) => {
+  let decoded = filePath;
+  let previous;
+  do {
+    previous = decoded;
+    try {
+      decoded = decodeURIComponent(decoded);
+    } catch {
+      return false;
+    }
+  } while (decoded !== previous);
+
+  if (/^[a-z][a-z\d+.-]*:/i.test(decoded) || /[\\?#]/.test(decoded)) {
+    return false;
+  }
+  return decoded
+    .split('/')
+    .every(segment => segment !== '..' && segment !== '.');
+};
+
 /**
  * Utility function to extract the ADR location URL from an entity based off
  * its ADR annotation and relative to the entity source location.
+ *
+ * The ADR location must be in the same repository as the entity source
+ * location, and the optional ADR file path must be a relative path inside
+ * the ADR location.
  * @public
  */
 export const getAdrLocationUrl = (
@@ -93,13 +149,25 @@ export const getAdrLocationUrl = (
   let url = getAdrLocationDir(entity)!.replace(/\/$/, '');
 
   if (adrFilePath) {
-    url = `${url}/${adrFilePath}`;
+    const filePath = adrFilePath.toString().replace(/^\/+/, '');
+    if (!filePath || !isSafeRelativePath(filePath)) {
+      throw new Error(`Invalid ADR file path: ${adrFilePath}`);
+    }
+    url = `${url}/${filePath}`;
   }
 
-  return scmIntegration.resolveUrl({
+  const resolvedUrl = scmIntegration.resolveUrl({
     url,
     base: getSourceLocationBase(entity, scmIntegration),
   });
+
+  if (!isUrlInEntityRepository(entity, scmIntegration, resolvedUrl)) {
+    throw new Error(
+      `The ${ANNOTATION_ADR_LOCATION} annotation must point to a location in the same repository as the entity source location`,
+    );
+  }
+
+  return resolvedUrl;
 };
 
 /**
