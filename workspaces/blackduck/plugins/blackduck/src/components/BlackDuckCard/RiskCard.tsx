@@ -102,12 +102,7 @@ const CardContent = ({
   const { entity } = useEntity();
   const entityRef = stringifyEntityRef(entity);
   const { value, loading, error } = useAsync(async () => {
-    const data: any = await blackduckApi.getRiskProfile(
-      hostKey,
-      projectName,
-      projectVersion,
-      entityRef,
-    );
+    const data: any = await blackduckApi.getRiskProfile(entityRef);
     return data;
   }, []);
 

@@ -30,69 +30,30 @@ export class BlackDuckClient implements BlackDuckApi {
   }
 
   public async getVulns(
-    hostKey: string,
-    projectName: string,
-    projectVersion: string,
     entityRef: string,
+    projectVersion?: string,
   ): Promise<any> {
-    const baseUrl = `${await this.discoveryApi.getBaseUrl('blackduck')}`;
-    const vulnURL = `${baseUrl}/vulns/${hostKey}/${projectName}/${projectVersion}`;
-    const { token: accessToken } = await this.identityApi.getCredentials();
-    const response = await fetch(vulnURL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
-      },
-      body: JSON.stringify({ entityRef }),
-    });
-    if (!response.ok) {
-      throw await ResponseError.fromResponse(response);
-    }
-
-    return response.json();
+    return this.post('vulns', { entityRef, projectVersion });
   }
 
-  public async getRiskProfile(
-    hostKey: string,
-    projectName: string,
-    projectVersion: string,
-    entityRef: string,
-  ): Promise<any> {
-    const baseUrl = `${await this.discoveryApi.getBaseUrl('blackduck')}`;
-    const vulnURL = `${baseUrl}/risk-profile/${hostKey}/${projectName}/${projectVersion}`;
-    const { token: idToken } = await this.identityApi.getCredentials();
-    const response = await fetch(vulnURL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(idToken && { Authorization: `Bearer ${idToken}` }),
-      },
-      body: JSON.stringify({ entityRef }),
-    });
-
-    if (!response.ok) {
-      throw await ResponseError.fromResponse(response);
-    }
-
-    return response.json();
+  public async getRiskProfile(entityRef: string): Promise<any> {
+    return this.post('risk-profile', { entityRef });
   }
 
-  public async getProjectVersions(
-    hostKey: string,
-    projectName: string,
-    entityRef: string,
-  ): Promise<any> {
-    const baseUrl = `${await this.discoveryApi.getBaseUrl('blackduck')}`;
-    const vulnURL = `${baseUrl}/project-versions/${hostKey}/${projectName}`;
-    const { token: idToken } = await this.identityApi.getCredentials();
-    const response = await fetch(vulnURL, {
+  public async getProjectVersions(entityRef: string): Promise<any> {
+    return this.post('project-versions', { entityRef });
+  }
+
+  private async post(path: string, body: object): Promise<any> {
+    const baseUrl = await this.discoveryApi.getBaseUrl('blackduck');
+    const { token } = await this.identityApi.getCredentials();
+    const response = await fetch(`${baseUrl}/${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(idToken && { Authorization: `Bearer ${idToken}` }),
+        ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: JSON.stringify({ entityRef }),
+      body: JSON.stringify(body),
     });
 
     if (!response.ok) {

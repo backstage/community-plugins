@@ -22,23 +22,21 @@ export const blackduckApiRef = createApiRef<BlackDuckApi>({
 
 /** @public */
 export interface BlackDuckApi {
-  getVulns(
-    hostKey: string,
-    projectName: string,
-    projectVersion: string,
-    entityRef: string,
-  ): Promise<any>;
+  /**
+   * Returns the vulnerable components of the Black Duck project bound to the
+   * entity. Defaults to the version in the entity annotation; another version
+   * of the same project can be requested.
+   */
+  getVulns(entityRef: string, projectVersion?: string): Promise<any>;
 
-  getRiskProfile(
-    hostKey: string,
-    projectName: string,
-    projectVersion: string,
-    entityRef: string,
-  ): Promise<any>;
+  /**
+   * Returns the risk profile of the Black Duck project version bound to the
+   * entity.
+   */
+  getRiskProfile(entityRef: string): Promise<any>;
 
-  getProjectVersions(
-    hostKey: string,
-    projectName: string,
-    entityRef: string,
-  ): Promise<any>;
+  /**
+   * Returns the versions of the Black Duck project bound to the entity.
+   */
+  getProjectVersions(entityRef: string): Promise<any>;
 }
