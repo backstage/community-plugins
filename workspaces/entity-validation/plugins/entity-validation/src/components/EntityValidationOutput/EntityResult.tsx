@@ -39,6 +39,8 @@ export const EntityResult = ({
 }: EntityResultProps) => {
   const app = useApp();
   const [expanded, setExpanded] = useState(isFirstError);
+  const displayName = safeEntityDisplayName(item.entity);
+  const toggleExpanded = () => setExpanded(current => !current);
 
   const Icon = app.getSystemIcon(`kind:${safeEntityKind(item.entity)}`) as
     | ComponentType<{ className?: string }>
@@ -54,7 +56,8 @@ export const EntityResult = ({
   return (
     <ListRow
       id={id}
-      textValue={safeEntityDisplayName(item.entity)}
+      textValue={displayName}
+      onAction={!item.response.valid ? toggleExpanded : undefined}
       icon={
         Icon ? (
           <Icon
@@ -67,8 +70,10 @@ export const EntityResult = ({
       customActions={
         !item.response.valid ? (
           <ButtonIcon
-            aria-label={expanded ? 'collapse' : 'expand'}
-            onPress={() => setExpanded(!expanded)}
+            aria-label={`${
+              expanded ? 'Collapse' : 'Expand'
+            } validation errors for ${displayName}`}
+            onPress={toggleExpanded}
             icon={
               expanded ? (
                 <RiArrowUpSLine size={20} />
