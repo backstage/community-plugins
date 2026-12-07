@@ -305,11 +305,17 @@ test.describe('RBAC plugin', () => {
     ) => {
       const action = page.getByTestId(testId);
       await expect(action).toBeVisible();
-      // Disabled ButtonIcon does not open React Aria tooltips on hover;
-      // focus the Focusable wrapper (tabIndex=0) instead.
-      await page.locator('span[tabindex="0"]', { has: action }).focus();
+      const trigger = page.locator('span[tabindex="0"]', { has: action });
+
+      // Immutable actions wrap the disabled control in a Focusable span with
+      await expect(trigger).toHaveCSS('cursor', 'not-allowed');
+
+      // React Aria does not open these tooltips on hover of the disabled
+      // ButtonIcon; focus the wrapper, then blur to dismiss (avoids pointer
+      // clicks that leave the page unable to open the next tooltip).
+      await trigger.focus();
       await expect(page.getByRole('tooltip')).toHaveText(tooltip);
-      await page.getByRole('textbox', { name: 'Search' }).click();
+      await trigger.blur();
       await expect(page.getByRole('tooltip')).toHaveCount(0);
     };
 
