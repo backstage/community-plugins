@@ -1,12 +1,8 @@
 # Overlay that loads CSV roles and App Config–sourced roles for local UI demos
-# of the Roles list Source column.
+# and for Playwright e2e (Source column / immutable actions).
 #
-# From workspaces/rbac:
-#   yarn start:role-sources
-#
-# Or manually (backend package cwd is plugins/rbac-backend):
-#   yarn workspace @backstage-community/plugin-rbac-backend start \
-#     --config app-config.yaml --config ../../app-config.role-sources.yaml
+# Loaded by plugins/rbac-backend `yarn start` together with app-config.yaml.
+# From workspaces/rbac: yarn start
 #
 # Expected Sources in the Roles list:
 #   - App Config  → role:default/rbac_admin (admin.users)
