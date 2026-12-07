@@ -1,5 +1,38 @@
 # @backstage-community/plugin-search-backend-module-github-discussions
 
+## 0.19.0
+
+### Minor Changes
+
+- 3605ff9: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [3605ff9]
+  - @backstage-community/plugin-github-discussions-common@0.19.0
+
+## 0.18.0
+
+### Minor Changes
+
+- ac2847a: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [ac2847a]
+  - @backstage-community/plugin-github-discussions-common@0.18.0
+
+## 0.17.0
+
+### Minor Changes
+
+- 5956bca: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [5956bca]
+  - @backstage-community/plugin-github-discussions-common@0.17.0
+
 ## 0.16.0
 
 ### Minor Changes

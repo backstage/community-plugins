@@ -1,5 +1,53 @@
 # @backstage-community/plugin-jfrog-artifactory
 
+## 2.2.1
+
+### Patch Changes
+
+- 23fcb6b: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
+## 2.2.0
+
+### Minor Changes
+
+- 2c18507: Corrected public API naming to use `JFrog` casing and removed the unused legacy plugin route.
+
+  - `isJfrogArtifactoryAvailable` → `isJFrogArtifactoryAvailable`
+  - `JfrogArtifactoryPage` → `JFrogArtifactoryEntityTab`
+
+  **BREAKING CHANGE**: The unused `root` route was removed from `jfrogArtifactoryPlugin`. It was never used by the plugin, but this is still a breaking change for any app that referenced `jfrogArtifactoryPlugin.routes.root`.
+
+- 2c18507: The JFrog Artifactory repository view now uses the catalog `EntityInfoCard` for its title and search controls, aligning the layout with other entity info cards.
+- 729d54f: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 6ff3c44: Updated dependency `@playwright/test` to `1.65.0`.
+- 980e204: Updated dependency `@playwright/test` to `1.65.1`.
+
+## 2.1.0
+
+### Minor Changes
+
+- 785e884: Backstage version bump to v1.56.3
+
+### Patch Changes
+
+- 509b6f0: Updated dependency `@playwright/test` to `1.64.1`.
+- 7fee512: Updated dependency `@playwright/test` to `1.64.0`.
+
+## 2.0.3
+
+### Patch Changes
+
+- 9eec65d: Updated included translations for Germany/Deutsch, Spain/Español, France/Français and Japan/日本語.
+
+## 2.0.2
+
+### Patch Changes
+
+- 1401bda: Assign the JFrog Artifactory entity content to the development group.
+
 ## 2.0.1
 
 ### Patch Changes

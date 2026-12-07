@@ -1,5 +1,47 @@
 # @backstage-community/plugin-flux
 
+## 0.3.10
+
+### Patch Changes
+
+- f6e9f72: Updated dependency `@types/node` to `22.20.7`.
+
+## 0.3.9
+
+### Patch Changes
+
+- 4155f28: Updated dependency `@types/node` to `22.20.6`.
+
+## 0.3.8
+
+### Patch Changes
+
+- c93cae1: Updated dependency `@types/node` to `22.20.5`.
+
+## 0.3.7
+
+### Patch Changes
+
+- e8cafd5: Updated dependency `@remixicon/react` to `<4.10.0`.
+
+## 0.3.6
+
+### Patch Changes
+
+- d5927ed: Updated dependency `@types/node` to `22.20.4`.
+
+## 0.3.5
+
+### Patch Changes
+
+- 47b9188: Limited `@remixicon/react` dependency to versions below 4.9.0 due to a license change in that release.
+
+## 0.3.4
+
+### Patch Changes
+
+- 54d0856: Updated dependency `@types/node` to `22.20.2`.
+
 ## 0.3.3
 
 ### Patch Changes

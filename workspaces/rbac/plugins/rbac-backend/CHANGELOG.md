@@ -1,5 +1,94 @@
 # @backstage-community/plugin-rbac-backend
 
+## 8.3.0
+
+### Minor Changes
+
+- a455e15: Added a read-only access check endpoint (`GET /access-check?userEntityRef=...`) that explains the decisions the permission policy makes for a user: the user's roles with how the user is connected to each, and per plugin permission whether the answer is allow, deny, or conditional, together with the roles each decision comes from. The endpoint requires unrestricted policy read access.
+
+### Patch Changes
+
+- Updated dependencies [a455e15]
+  - @backstage-community/plugin-rbac-common@2.3.0
+  - @backstage-community/plugin-rbac-node@2.2.1
+
+## 8.2.2
+
+### Patch Changes
+
+- 924f803: `getFilteredPolicy` and `getFilteredGroupingPolicy` now accept an array of filters and load matches in batches instead of one query per filter, avoiding database query limits when many filters are passed at once. This improves performance when several roles or members are checked together, including authorization, permission checks, policy listing, CSV policy cleanup, and applying roles and permissions from an RBAC provider.
+- 6b7de9a: Updated dependency `@types/node` to `22.20.7`.
+- fe04235: Updated dependency `@types/node` to `22.20.6`.
+
+## 8.2.1
+
+### Patch Changes
+
+- 37044ed: Fixed role updates that only change the owner being silently ignored.
+
+## 8.2.0
+
+### Minor Changes
+
+- 18e546f: Backstage version bump to v1.56.5
+
+### Patch Changes
+
+- 1c677d3: Updated dependency `supertest` to `7.3.2`.
+- Updated dependencies [18e546f]
+  - @backstage-community/plugin-rbac-common@2.2.0
+  - @backstage-community/plugin-rbac-node@2.2.0
+
+## 8.1.8
+
+### Patch Changes
+
+- 6419b9d: Updated dependency `qs` to `6.17.0`.
+- 98e7747: Updated dependency `qs` to `6.17.1`.
+
+## 8.1.7
+
+### Patch Changes
+
+- aadc86b: Creating or updating a conditional policy through the REST API now rejects rules that the target plugin does not declare (`400`), instead of storing a condition that makes every later permission check for that resource type fail. If the plugin's permission metadata cannot be retrieved to verify the rules, the request fails with `503`.
+- 1095c45: Updated dependency `qs` to `6.16.1`.
+  Updated dependency `@playwright/test` to `1.64.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.8`.
+
+## 8.1.6
+
+### Patch Changes
+
+- 9c491cd: Updated dependency `supertest` to `7.3.1`.
+- e52795d: Updated dependency `@types/node` to `22.20.5`.
+
+## 8.1.5
+
+### Patch Changes
+
+- 6175733: Updated dependency `supertest` to `7.3.0`.
+
+## 8.1.4
+
+### Patch Changes
+
+- cefe093: Updated dependency `@types/node` to `22.20.4`.
+
+## 8.1.3
+
+### Patch Changes
+
+- 1c6e97f: Bump `js-yaml` to v5
+- e0c6404: Updated dependency `@types/node` to `22.20.3`.
+
+## 8.1.2
+
+### Patch Changes
+
+- dd59b2d: Updated dependency `csv-parse` to `^7.0.0`.
+- 442f46e: Updated dependency `@types/node` to `22.20.2`.
+  Updated dependency `@playwright/test` to `1.63.0`.
+
 ## 8.1.1
 
 ### Patch Changes

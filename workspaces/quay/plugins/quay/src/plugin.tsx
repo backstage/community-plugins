@@ -15,11 +15,9 @@
  */
 import {
   ApiBlueprint,
-  configApiRef,
+  coreApis,
   createFrontendPlugin,
-  discoveryApiRef,
   FrontendPlugin,
-  identityApiRef,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
@@ -33,9 +31,9 @@ export const quayApi = ApiBlueprint.make({
     defineParams({
       api: quayApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        discoveryApi: coreApis.discovery,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
         QuayApiClient.fromConfig({ discoveryApi, configApi, identityApi }),
@@ -47,6 +45,7 @@ export const quayEntityContent = EntityContentBlueprint.make({
   params: {
     path: '/quay',
     title: 'Quay',
+    group: 'development',
     routeRef: rootRouteRef,
     filter: isQuayAvailable,
     loader: async () => import('./components/Router').then(m => <m.Router />),

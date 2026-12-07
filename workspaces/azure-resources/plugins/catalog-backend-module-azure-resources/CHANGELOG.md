@@ -1,5 +1,38 @@
 # @backstage-community/plugin-catalog-backend-module-azure-resources
 
+## 0.13.0
+
+### Minor Changes
+
+- 63d8b63: Backstage version bump to v1.56.2
+- 6db28cf: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [63d8b63]
+- Updated dependencies [6db28cf]
+  - @backstage-community/plugin-azure-resources-node@0.16.0
+
+## 0.12.1
+
+### Patch Changes
+
+- 02f6bd3: Updated dependency `@azure/arm-resourcegraph` to `^5.0.0`.
+  Updated dependency `uuid` to `^14.0.0`.
+- Updated dependencies [02f6bd3]
+  - @backstage-community/plugin-azure-resources-node@0.15.1
+
+## 0.12.0
+
+### Minor Changes
+
+- 1c0227b: Backstage version bump to v1.54.5
+
+### Patch Changes
+
+- Updated dependencies [1c0227b]
+  - @backstage-community/plugin-azure-resources-node@0.15.0
+
 ## 0.11.0
 
 ### Minor Changes

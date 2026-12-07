@@ -1,5 +1,150 @@
 # @backstage-community/plugin-copilot
 
+## 1.11.0
+
+### Minor Changes
+
+- 4b0ee82: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 96656ae: Align the metrics guidance link and stack dashboard filters on smaller screens.
+- Updated dependencies [4b0ee82]
+  - @backstage-community/plugin-copilot-common@1.7.0
+
+## 1.10.0
+
+### Minor Changes
+
+- 964f3c3: Add opt-in multi-organization Copilot reporting through
+  `copilot.ingestOrganizationTeamReports`. In enterprise dashboards, organization
+  teams can be filtered by organization and team; options use the selected date
+  range and remain available with partial report coverage. Organization-team
+  metrics preserve the five-user privacy threshold and leave unreported days
+  blank. Enterprise totals continue to fill missing days when all organizations
+  are selected. Selecting a team scopes results to its owning organization,
+  keeping same-slug teams distinct.
+  Failed team-option and dashboard requests can be retried.
+  Successful manual backfills no longer postpone the next scheduled organization
+  refresh.
+  Monthly active-user metrics remain unavailable when GitHub does not report
+  them, and selected organizations can still be cleared when team options fail
+  or become empty. Team weekly active-user charts leave unreported values blank.
+  Older organization discovery results can no longer overwrite a newer refresh,
+  and configured-organization dashboards can filter teams when
+  `copilot.ingestOrganizationTeamReports` is enabled without `copilot.ingestTeams`.
+
+### Patch Changes
+
+- f745727: Added a "How do I interpret these metrics?" documentation link to the Copilot plugin header, providing users with easy access to the official GitHub Copilot usage metrics documentation.This helps users better understand the metrics displayed in the plugin, including Agent Adoption, VS Code Agent Users, and Model Usage per Chat Mode.
+
+## 1.9.0
+
+### Minor Changes
+
+- f2b70cf: Enable organization-team filtering in the enterprise dashboard when
+  `copilot.enterprise`, `copilot.organization`, and `copilot.ingestTeams` are
+  configured. The enterprise view's Team filter is now labelled Enterprise team
+  to distinguish it from organization teams.
+
+## 1.8.0
+
+### Minor Changes
+
+- 55359b1: Add opt-in cost-center filtering and a separate **No cost center** dashboard scope. Incomplete GitHub membership snapshots are not applied, preventing partial rosters from skewing cost-center aggregates. Organization team data requires the GitHub App's Copilot metrics: read permission; 403/404 user-team reports are logged as errors and skipped. Backfills preserve existing totals and limit newly required user, team, and cost-center data to GitHub's rolling report window.
+
+### Patch Changes
+
+- d2e695b: Clear team selections when the dashboard scope changes and hide outdated options while teams load.
+- Updated dependencies [55359b1]
+  - @backstage-community/plugin-copilot-common@1.6.0
+
+## 1.7.0
+
+### Minor Changes
+
+- af4e2f3: Updated visualisation of Agent Harness view
+
+## 1.6.0
+
+### Minor Changes
+
+- 7e226cd: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [7e226cd]
+  - @backstage-community/plugin-copilot-common@1.5.0
+
+## 1.5.0
+
+### Minor Changes
+
+- e8a706e: Show named GitHub Copilot customization usage for skills, agents, MCP servers, commands, plugins, and future compatible categories.
+
+### Patch Changes
+
+- Updated dependencies [e8a706e]
+  - @backstage-community/plugin-copilot-common@1.4.0
+
+## 1.4.1
+
+### Patch Changes
+
+- e29f602: Moved `@mui/x-charts` back from v9 to v8, the newest major that still supports MUI v5. Version 9 requires `@mui/material` v7.3 or later, while this plugin and Backstage apps use MUI v5, so the dependency is now kept below v9. The charts keep the keyboard navigation and the look they had on v9.
+- 76b57ea: Updated dependency `react-router` to `^7.18.0`.
+
+## 1.4.0
+
+### Minor Changes
+
+- 2da17b5: Add support for the new GitHub Copilot "AI credits consumed per user" metric (`ai_credits_used`).
+
+  The per-user metric is now ingested into `copilot_user_metrics` and aggregated to team level
+  (`total_ai_credits_used` on `copilot_daily_totals`). A new **Consumption** tab is shown in the V2
+  dashboard when a team is selected, displaying the total AI credits used and a chart of consumption
+  over the selected timeframe. AI credits are only exposed by the user-level report, so the tab is only
+  available for team-scoped views.
+
+- 2da17b5: Added a privacy-scoped, individual ("my Copilot metrics") view showing only the signed-in user's own Copilot usage and consumption. It is mounted by default as a `/copilot/me` sub-page of the main Copilot Insights page, and can be re-attached elsewhere by overriding the `sub-page:copilot/me` extension in a frontend module.
+
+  This view reuses the same charts and controls as the main dashboard, scoped entirely to data returned by the backend's privacy-scoped `GET /v2/me/dashboard` endpoint — it has no way to request another user's or a team's metrics.
+
+  The plugin exports `myMetricsApiRef`, `MyMetricsApi`, `MyDashboardParams`, and
+  `MyMetricsContent` for consumers that customize where this view is mounted.
+
+### Patch Changes
+
+- 2da17b5: Fixed the Copilot dashboard and "My Metrics" per-day charts (active users, chat requests, code completions, model/language usage, lines of code, AI credits) to always render a linear, gap-free x-axis spanning every calendar day in the selected date range. Previously, days with no Copilot activity were silently omitted from the API response and therefore skipped on the x-axis, distorting the visual spacing between data points.
+- 2da17b5: Added a proper page header to the "My Copilot Metrics" personal view, showing the signed-in user's name/avatar via `HeaderMetadataUsers` alongside the page title and description. The header is now rendered by `MyMetricsContent` itself (using the signed-in user's identity) instead of a static header in `MyMetricsPage`.
+- 28fab21: Limit the Remix Icon dependency to versions below 4.9.0 due to a license change.
+- 319e6e1: Updated dependency `react-aria-components` to `~1.22.0`.
+- Updated dependencies [2da17b5]
+- Updated dependencies [2da17b5]
+  - @backstage-community/plugin-copilot-common@1.3.0
+
+## 1.3.1
+
+### Patch Changes
+
+- af1c9b2: Updated dependency `react-router-dom` to `^6.30.6`.
+- 4e5ab20: Updated dependency `react-aria-components` to `~1.21.0`.
+
+## 1.3.0
+
+### Minor Changes
+
+- 61c542e: Backstage version bump to v1.53.0
+- 23dd212: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- c9ad758: Updated dependency `@remixicon/react` to `<4.10.0`.
+  Updated dependency `react-aria-components` to `~1.20.0`.
+- Updated dependencies [61c542e]
+- Updated dependencies [23dd212]
+  - @backstage-community/plugin-copilot-common@1.2.0
+
 ## 1.2.0
 
 ### Minor Changes

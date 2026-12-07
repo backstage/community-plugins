@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { servicenowTranslationRef } from './ref';
 
 /**
@@ -50,7 +50,7 @@ const servicenowTranslationJa = createTranslationMessages({
     'table.columns.state': '状態',
     'table.columns.actions': 'アクション',
     'table.emptyContent': 'レコードが見つかりません',
-    'table.rowsPerPage': 'ページあたりの行数',
+    'table.rowsPerPage': '1 ページあたりの行数',
     'actions.openInServicenow': 'ServiceNow で開く',
   },
 });

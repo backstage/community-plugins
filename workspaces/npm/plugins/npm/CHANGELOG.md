@@ -1,5 +1,66 @@
 # @backstage-community/plugin-npm
 
+## 1.30.0
+
+### Minor Changes
+
+- aa1848f: Migrated all components to the latest Front-end system 1.0 and Backstage UI
+- aa1848f: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [aa1848f]
+  - @backstage-community/plugin-npm-common@1.30.0
+
+## 1.29.0
+
+### Patch Changes
+
+- @backstage-community/plugin-npm-common@1.29.0
+
+## 1.28.0
+
+### Minor Changes
+
+- a37be92: Cleanup and version alignment to prepare the migration from Material UI to Backstage UI.
+
+  - The minimum supported Backstage version is now 1.54.
+  - The frontend plugin uses the new frontend plugin APIs for translations and backend requests.
+  - The unused root route of the legacy frontend plugin was removed.
+
+### Patch Changes
+
+- @backstage-community/plugin-npm-common@1.28.0
+
+## 1.27.0
+
+### Minor Changes
+
+- 6927980: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [6927980]
+  - @backstage-community/plugin-npm-common@1.27.0
+
+## 1.26.0
+
+### Minor Changes
+
+- 6c24111: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [6c24111]
+  - @backstage-community/plugin-npm-common@1.26.0
+
+## 1.25.3
+
+### Patch Changes
+
+- 4eaa4a3: Assign the Npm Releases entity content to the development group.
+  - @backstage-community/plugin-npm-common@1.25.3
+
 ## 1.25.2
 
 ### Patch Changes

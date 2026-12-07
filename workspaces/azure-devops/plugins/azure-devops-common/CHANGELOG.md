@@ -1,5 +1,29 @@
 # @backstage-community/plugin-azure-devops-common
 
+## 0.29.1
+
+### Patch Changes
+
+- 582b156: Added `getReadmeLocation`, which resolves the README path and version for an entity from its annotations.
+
+## 0.29.0
+
+### Minor Changes
+
+- b508921: Backstage version bump to v1.57.1
+
+## 0.28.0
+
+### Minor Changes
+
+- 3e68cd4: Backstage version bump to v1.56.2
+
+## 0.27.0
+
+### Minor Changes
+
+- 9af3130: Backstage version bump to v1.55.1
+
 ## 0.26.0
 
 ### Minor Changes

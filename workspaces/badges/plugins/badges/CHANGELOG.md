@@ -1,5 +1,35 @@
 # @backstage-community/plugin-badges
 
+## 1.4.0
+
+### Minor Changes
+
+- 4095c8e: Added a new frontend system export at `@backstage-community/plugin-badges/alpha`. It registers the badges API and an entity context menu item that opens the badges dialog, so apps no longer need `convertLegacyPlugin` or a custom `EntityLayout` wrapper.
+
+## 1.3.0
+
+### Minor Changes
+
+- 7998f9b: Backstage version bump to v1.57.1
+
+## 1.2.0
+
+### Minor Changes
+
+- 9617b0d: Backstage version bump to v1.56.2
+
+## 1.1.0
+
+### Minor Changes
+
+- 8822578: Backstage version bump to v1.55.1
+
+## 1.0.0
+
+### Major Changes
+
+- 2d61817: Migrated from Material UI (MUI) to Backstage UI (BUI).
+
 ## 0.24.0
 
 ### Minor Changes

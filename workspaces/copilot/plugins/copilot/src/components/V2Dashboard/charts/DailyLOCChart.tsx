@@ -16,11 +16,17 @@
 
 import { BarChart } from '@mui/x-charts/BarChart';
 import { V2DailyTotal } from '@backstage-community/plugin-copilot-common';
-import { aggregateDailyTotals } from './aggregateDailyTotals';
+import {
+  aggregateDailyTotals,
+  fillDailyTotalsGaps,
+} from './aggregateDailyTotals';
 import { compactNumber, formatDay, DATE_TICK_LABEL_STYLE } from './chartUtils';
 
 interface Props {
   data: V2DailyTotal[];
+  from: string;
+  to: string;
+  fillMissingDays?: boolean;
 }
 
 const NO_DATA = (
@@ -29,14 +35,25 @@ const NO_DATA = (
   </div>
 );
 
-export function DailyLOCChart({ data }: Props) {
-  const aggregated = aggregateDailyTotals(data);
+export function DailyLOCChart({
+  data,
+  from,
+  to,
+  fillMissingDays = true,
+}: Props) {
+  const aggregated = fillDailyTotalsGaps(
+    aggregateDailyTotals(data),
+    from,
+    to,
+    fillMissingDays,
+  );
   if (aggregated.length === 0) return NO_DATA;
 
   const days = aggregated.map(d => d.day);
 
   return (
     <BarChart
+      enableKeyboardNavigation
       xAxis={[
         {
           data: days,

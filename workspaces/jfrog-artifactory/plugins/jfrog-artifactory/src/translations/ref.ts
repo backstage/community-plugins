@@ -13,17 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
-// CRITICAL: Export messages separately for testing
+// Note: Export messages separately for testing
 export const jfrogArtifactoryMessages = {
-  page: {
-    title: 'JFrog Artifactory repository: {{image}}',
+  tab: {
+    title: 'JFrog Artifactory',
   },
   table: {
+    title: 'JFrog Artifactory repository: {{image}}',
     searchPlaceholder: 'Filter',
     pagination: {
-      showResults: 'Show {{count}} results',
+      showResults: 'Show {{total}} results',
       rangeLabel: '{{start}} - {{end}} of {{total}}',
     },
     columns: {
@@ -41,7 +42,7 @@ export const jfrogArtifactoryMessages = {
   manifest: {
     sha256: 'sha256',
   },
-};
+} as const;
 
 /**
  * Translation reference for the JFrog Artifactory plugin.

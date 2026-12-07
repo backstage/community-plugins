@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { jfrogArtifactoryTranslationRef } from './ref';
 
 /**
@@ -23,11 +23,13 @@ import { jfrogArtifactoryTranslationRef } from './ref';
  */
 const jfrogArtifactoryTranslationDe = createTranslationMessages({
   ref: jfrogArtifactoryTranslationRef,
+  full: true,
   messages: {
-    'page.title': 'JFrog Artifactory-Repository: {{image}}',
+    'tab.title': 'JFrog Artifactory',
+    'table.title': 'JFrog Artifactory-Repository: {{image}}',
     'table.searchPlaceholder': 'Filter',
-    'table.pagination.showResults': '{{count}} Ergebnisse anzeigen',
-    'table.pagination.rangeLabel': '{{start}} - {{end}} von {{total}}',
+    'table.pagination.showResults': '{{total}} Ergebnisse anzeigen',
+    'table.pagination.rangeLabel': '{{start}} bis {{end}} von {{total}}',
     'table.columns.version': 'Version',
     'table.columns.repositories': 'Repositorys',
     'table.columns.manifest': 'Manifest',

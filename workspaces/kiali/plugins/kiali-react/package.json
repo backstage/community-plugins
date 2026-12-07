@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-kiali-react",
-  "version": "0.7.4",
+  "version": "0.9.0",
   "license": "Apache-2.0",
   "description": "Web library for the kiali plugin",
   "main": "src/index.ts",
@@ -25,7 +25,9 @@
       "@backstage-community/plugin-kiali-react"
     ]
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "start": "backstage-cli package start",
     "build": "backstage-cli package build",
@@ -37,7 +39,7 @@
   },
   "dependencies": {
     "@backstage-community/plugin-kiali-common": "workspace:^",
-    "@backstage/core-plugin-api": "^1.12.7",
+    "@backstage/core-plugin-api": "^1.12.9",
     "@material-ui/core": "^4.9.13",
     "@mui/icons-material": "^5.17.1",
     "@mui/material": "^5.17.1",
@@ -45,16 +47,16 @@
     "@patternfly/react-core": "^6.0.0",
     "@patternfly/react-icons": "^6.0.0",
     "@patternfly/react-tokens": "^6.0.0",
-    "@patternfly/react-topology": "6.4.0",
+    "@patternfly/react-topology": "6.7.0",
     "typestyle": "^2.4.0"
   },
   "peerDependencies": {
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.3",
-    "@backstage/dev-utils": "^1.1.24",
-    "@backstage/test-utils": "^1.7.19",
+    "@backstage/cli": "^0.36.5",
+    "@backstage/dev-utils": "^1.1.26",
+    "@backstage/test-utils": "^1.7.21",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^16.0.0",
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0"

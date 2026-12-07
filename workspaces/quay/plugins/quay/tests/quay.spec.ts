@@ -13,26 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { Common } from './quayHelper';
 
 test.describe('Quay plugin', () => {
-  let page: Page;
   let common: Common;
 
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext();
-    page = await context.newPage();
+  test.beforeEach(async ({ page }) => {
     common = new Common(page);
     await common.loginAsGuest();
     await common.navigateToQuay();
     await expect(
       page.getByRole('link', { name: 'backstage-test/test-images' }),
     ).toBeEnabled();
-  }, 120000);
+  });
 
-  test('All necessary elements are visible', async ({ browser }, testInfo) => {
+  test('All necessary elements are visible', async ({ page }, testInfo) => {
     const columns = [
       'Tag',
       'Last Modified',
@@ -54,7 +51,7 @@ test.describe('Quay plugin', () => {
     await common.a11yCheck(testInfo);
   });
 
-  test('Vulnerabilities are listed', async () => {
+  test('Vulnerabilities are listed', async ({ page }) => {
     const severity = ['High:', 'Medium:', 'Low:'];
     for (const lvl of severity) {
       const tagWithAllVulnerabilities = page.getByTestId(
@@ -64,7 +61,7 @@ test.describe('Quay plugin', () => {
     }
   });
 
-  test('Different scan results exist', async () => {
+  test('Different scan results exist', async ({ page }) => {
     await expect(page.getByRole('link', { name: 'Passed' })).toBeVisible();
     await expect(page.getByText('Queued')).toBeVisible();
     await expect(page.getByText('Unsupported')).toBeVisible();
@@ -75,7 +72,7 @@ test.describe('Quay plugin', () => {
 
     await table.getByPlaceholder('Filter').fill('v3');
     await expect(
-      table.getByRole('cell', { name: 'v3', exact: true }),
+      table.getByRole('rowheader', { name: 'v3', exact: true }),
     ).toHaveCount(1);
     await expect(table.getByText('Passed')).toBeVisible();
 
@@ -90,13 +87,11 @@ test.describe('Quay plugin', () => {
   });
 
   test.describe('Vulnerability details', () => {
-    test.beforeAll(async () => {
+    test.beforeEach(async ({ page }) => {
       await page.getByRole('link', { name: 'High' }).first().click();
     });
 
-    test('Vulnerability details are accessible', async ({
-      browser,
-    }, testInfo) => {
+    test('Vulnerability details are accessible', async ({ page }, testInfo) => {
       await expect(page.getByText('Vulnerabilities for')).toBeVisible();
       await expect(
         page.getByRole('heading', { name: `Vulnerabilities for` }),
@@ -105,7 +100,7 @@ test.describe('Quay plugin', () => {
       await common.a11yCheck(testInfo);
     });
 
-    test('Vulnerability columns are shown', async () => {
+    test('Vulnerability columns are shown', async ({ page }) => {
       const columns = [
         'Advisory',
         'Severity',
@@ -119,7 +114,7 @@ test.describe('Quay plugin', () => {
       }
     });
 
-    test('Vulnerability rows are shown', async () => {
+    test('Vulnerability rows are shown', async ({ page }) => {
       const tbody = page.locator('tbody');
       await expect(tbody.getByRole('row')).toHaveCount(5);
       await expect(tbody.getByText('High')).toHaveCount(2);
@@ -127,7 +122,7 @@ test.describe('Quay plugin', () => {
       await expect(tbody.getByText(/^Low$/)).toHaveCount(1);
     });
 
-    test('Filtering works', async () => {
+    test('Filtering works', async ({ page }) => {
       const tbody = page.locator('tbody');
       const rows = tbody.getByRole('row').filter({ hasText: 'RHSA' });
 
@@ -138,7 +133,7 @@ test.describe('Quay plugin', () => {
       await expect(rows).toHaveCount(5);
     });
 
-    test('Link back to repository works', async () => {
+    test('Link back to repository works', async ({ page }) => {
       await page.getByRole('link', { name: 'Back to repository' }).click();
       await expect(
         page.getByRole('link', { name: 'backstage-test/test-images' }),
@@ -159,7 +154,7 @@ test.describe('Quay plugin', () => {
     );
 
     await expect(
-      table.getByRole('cell', { name: 'v5-devel-only', exact: true }),
+      table.getByRole('rowheader', { name: 'v5-devel-only', exact: true }),
     ).toHaveCount(1);
     await expect(table.getByText('Unsupported')).toBeVisible();
   });

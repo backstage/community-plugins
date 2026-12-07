@@ -1,5 +1,29 @@
 # @backstage-community/plugin-cost-insights-common
 
+## 0.19.0
+
+### Minor Changes
+
+- b4bceb2: Backstage version bump to v1.57.1
+
+## 0.18.0
+
+### Minor Changes
+
+- 452d7bf: Backstage version bump to v1.56.2
+
+## 0.17.0
+
+### Minor Changes
+
+- 0494b7b: Backstage version bump to v1.55.1
+
+## 0.16.0
+
+### Minor Changes
+
+- f0eecaa: Backstage version bump to v1.54.5
+
 ## 0.15.0
 
 ### Minor Changes

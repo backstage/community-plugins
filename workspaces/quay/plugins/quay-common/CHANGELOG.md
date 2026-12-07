@@ -1,5 +1,21 @@
 # @backstage-community/plugin-quay-common
 
+## 1.25.0
+
+### Minor Changes
+
+- fa14d51: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 534f42d: Removed the unused `react` peer dependency, so backend packages that use this library no longer need to provide React.
+
+## 1.24.0
+
+### Minor Changes
+
+- c5dc2b0: Backstage version bump to v1.56.2
+
 ## 1.23.1
 
 ### Patch Changes

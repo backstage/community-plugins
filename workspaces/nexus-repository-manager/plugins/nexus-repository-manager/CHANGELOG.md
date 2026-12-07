@@ -1,5 +1,61 @@
 # @backstage-community/plugin-nexus-repository-manager
 
+## 1.29.1
+
+### Patch Changes
+
+- 6b015c6: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
+## 1.29.0
+
+### Minor Changes
+
+- a57bbc6: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- d13f40f: Updated dependency `@types/node` to `22.20.7`.
+- 0e866c4: Updated dependency `@testing-library/user-event` to `14.6.12`.
+- 08d3e1c: Updated dependency `@testing-library/user-event` to `14.6.13`.
+- 624ce1e: Updated dependency `@types/node` to `22.20.6`.
+
+## 1.28.0
+
+### Minor Changes
+
+- 1dba6bd: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- 41d7878: Updated dependency `@playwright/test` to `1.65.0`.
+- 1f3712b: Updated dependency `@playwright/test` to `1.65.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.10`.
+- e967dcf: Updated dependency `@testing-library/user-event` to `14.6.9`.
+
+## 1.27.5
+
+### Patch Changes
+
+- ed23859: Fix the artifact table's "Modified" column to sort chronologically and search by the displayed date, instead of sorting/searching the raw unformatted value. Also fixed column sorting so clicking any other column (e.g. Size, Checksum) for the first time sorts ascending, rather than inheriting the Modified column's descending order.
+- 79c8900: Updated dependency `@playwright/test` to `1.64.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.8`.
+- 3a51ce0: Updated dependency `@types/node` to `22.20.4`.
+- 569c1a6: Updated dependency `@types/node` to `22.20.5`.
+- f636552: Updated dependency `@playwright/test` to `1.64.0`.
+
+## 1.27.4
+
+### Patch Changes
+
+- 97d1969: Assign the Build Artifacts entity content to the development group.
+
+## 1.27.3
+
+### Patch Changes
+
+- 5833add: Updated dependency `@types/node` to `22.20.2`.
+- 31b965e: Updated dependency `@types/node` to `22.20.3`.
+
 ## 1.27.2
 
 ### Patch Changes
