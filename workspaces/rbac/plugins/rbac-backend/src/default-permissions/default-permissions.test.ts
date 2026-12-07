@@ -477,6 +477,21 @@ describe('DefaultPermissionsReader', () => {
         `Invalid default conditional permission at index 0 for role 'role:default/default-permissions': Conditional criteria depth exceeds maximum of 1`,
       );
     });
+
+    it('throws the limit error unwrapped when a condition validation limit is invalid', () => {
+      const reader = new DefaultPermissionsReader(
+        createConfig([hasSpecCondition], {
+          conditionalPolicies: { maxConditionDepth: 0 },
+        }),
+      );
+
+      expect(() => reader.readConditionalPolicies()).toThrow(InputError);
+      expect(() => reader.readConditionalPolicies()).toThrow(
+        new InputError(
+          `'maxConditionDepth' must be a positive integer for conditional policy validation`,
+        ),
+      );
+    });
   });
 });
 

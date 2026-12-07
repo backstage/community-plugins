@@ -154,8 +154,8 @@ permission:
     defaultPermissions:
       defaultRole: role:default/my-default-role
       basicPermissions:
-        - permission: catalog-entity
-          action: read
+        - permission: catalog.entity.create
+          action: create
       conditionalPermissions:
         - pluginId: catalog
           resourceType: catalog-entity

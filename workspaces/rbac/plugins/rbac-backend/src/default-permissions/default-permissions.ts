@@ -37,6 +37,7 @@ import {
 } from '../validation/policies-validation';
 import {
   readConditionValidationLimitsFromConfig,
+  resolveConditionValidationLimits,
   validateRoleCondition,
 } from '../validation/condition-validation';
 
@@ -134,7 +135,10 @@ export class DefaultPermissionsReader {
       return [];
     }
 
-    const limits = readConditionValidationLimitsFromConfig(this.config);
+    // Resolve limits outside the per-entry try/catch so invalid limits aren't reported as invalid entries.
+    const limits = resolveConditionValidationLimits(
+      readConditionValidationLimitsFromConfig(this.config),
+    );
 
     return conditionalPermissions.map((entry, index) => {
       // Only known fields are read, so the role and result can't be overridden from config.
