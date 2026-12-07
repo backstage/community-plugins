@@ -177,12 +177,12 @@ Failed events contain `error` information.
 
   **Condition Event meta for `condition-write`:**
 
-  - source?: string (source emitting the event, `rest`, external provider id from extension point sync, or omitted for conditions from the conditional policies YAML file)
+  - source?: string (source emitting the event, `rest`, `configuration` for the default role's conditional permissions, external provider id from extension point sync, or omitted for conditions from the conditional policies YAML file)
   - actionType: string (further specifies type of modify action, `create`, `update`, `delete`, `reconcile_abort`)
 
   **Condition Event fail/success meta for `condition-write`:**
 
-  - source?: string (source emitting the event, `rest`, external provider id from extension point sync, or omitted for conditions from the conditional policies YAML file)
+  - source?: string (source emitting the event, `rest`, `configuration` for the default role's conditional permissions, external provider id from extension point sync, or omitted for conditions from the conditional policies YAML file)
   - actionType: string (further specifies type of modify action, `create`, `update`, `delete`, `reconcile_abort`)
   - condition: RoleConditionalPolicyDecision<"create" | "read" | "update" | "delete" | "use"> (not present when `actionType` is `reconcile_abort`)
 

@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import type {
+  AuditorService,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
@@ -21,14 +25,25 @@ import {
   RoleBasedPolicy,
   type RoleConditionalPolicyDecision,
   isValidPermissionAction,
+  permissionMappingAction,
 } from '@backstage-community/plugin-rbac-common';
+import { isEqual } from 'lodash';
 
+import { ActionType, ConditionEvents } from '../auditor/auditor';
+import type { ConditionalStorage } from '../database/conditional-storage';
 import type {
   RoleMetadataDao,
   RoleMetadataStorage,
 } from '../database/role-metadata';
 import type { EnforcerDelegate } from '../service/enforcer-delegate';
-import { syncRolePolicies } from '../helper';
+import {
+  abortConditionalPolicyReconcile,
+  diffConditionalPolicies,
+  pendingDeleteIdsFromPlan,
+  planConditionalReconcile,
+  syncRolePolicies,
+  toError,
+} from '../helper';
 import { ADMIN_ROLE_AUTHOR } from '../admin-permissions/admin-creation';
 import {
   validateSource,
@@ -45,6 +60,21 @@ const DEFAULT_ROLE_DESCRIPTION =
   'Role with default permissions for all users and groups.';
 
 const DEFAULT_PERMISSIONS_CONF = 'permission.rbac.defaultPermissions';
+
+const DEFAULT_PERMISSIONS_SOURCE = 'configuration';
+
+function conditionalPolicyEquals(
+  stored: RoleConditionalPolicyDecision,
+  desired: RoleConditionalPolicyDecision,
+): boolean {
+  return (
+    stored.roleEntityRef === desired.roleEntityRef &&
+    stored.pluginId === desired.pluginId &&
+    stored.resourceType === desired.resourceType &&
+    isEqual(stored.permissionMapping, desired.permissionMapping) &&
+    isEqual(stored.conditions, desired.conditions)
+  );
+}
 
 export class DefaultPermissionsReader {
   constructor(private readonly config: Config) {}
@@ -84,10 +114,16 @@ export class DefaultPermissionsReader {
     let policies: RoleBasedPolicy[] = [];
     if (defPermissionsConfig) {
       const basicPermissions =
-        defPermissionsConfig.getOptionalConfigArray('basicPermissions');
-      if (!basicPermissions || basicPermissions.length === 0) {
+        defPermissionsConfig.getOptionalConfigArray('basicPermissions') ?? [];
+      const conditionalPermissions =
+        defPermissionsConfig.getOptionalConfigArray('conditionalPermissions') ??
+        [];
+      if (
+        basicPermissions.length === 0 &&
+        conditionalPermissions.length === 0
+      ) {
         throw new InputError(
-          `The default role '${role}' requires at least one entry in permission.rbac.defaultPermissions.basicPermissions.`,
+          `The default role '${role}' requires at least one entry in permission.rbac.defaultPermissions.basicPermissions or permission.rbac.defaultPermissions.conditionalPermissions.`,
         );
       }
 
@@ -120,6 +156,16 @@ export class DefaultPermissionsReader {
     }
 
     return policies;
+  }
+
+  /**
+   * Whether `conditionalPermissions` is set. Only then does the configuration
+   * manage the stored conditional policies of the default role.
+   */
+  hasConditionalPermissions(): boolean {
+    return this.config.has(
+      `${DEFAULT_PERMISSIONS_CONF}.conditionalPermissions`,
+    );
   }
 
   readConditionalPolicies(): RoleConditionalPolicyDecision[] {
@@ -169,13 +215,17 @@ export class DefaultPermissionsSyncher {
     private readonly roleMetadataStorage: RoleMetadataStorage,
     private readonly enforcer: EnforcerDelegate,
     private readonly defaultPermissionsReader: DefaultPermissionsReader,
+    private readonly conditionalStorage: ConditionalStorage,
+    private readonly auditor: AuditorService,
+    private readonly logger: LoggerService,
   ) {}
 
   public async sync() {
     const policies = this.defaultPermissionsReader.readPolicies();
     const roleEntityRef = this.defaultPermissionsReader.readRole();
-    // Validate conditional permissions at startup so invalid config fails early.
-    this.defaultPermissionsReader.readConditionalPolicies();
+    // Read conditional permissions before syncing anything so invalid config fails early.
+    const conditionalPolicies =
+      this.defaultPermissionsReader.readConditionalPolicies();
 
     const prevDefRole = await this.roleMetadataStorage.getDefaultRole();
 
@@ -195,6 +245,7 @@ export class DefaultPermissionsSyncher {
         if (pls.length > 0) {
           await this.enforcer.removePolicies(pls);
         }
+        await this.syncConditionalPolicies(prevDefRole.roleEntityRef, []);
         await this.roleMetadataStorage.removeRoleMetadata(
           prevDefRole.roleEntityRef,
         );
@@ -212,6 +263,7 @@ export class DefaultPermissionsSyncher {
       if (oldPolicies.length > 0) {
         await this.enforcer.removePolicies(oldPolicies);
       }
+      await this.syncConditionalPolicies(prevDefRole.roleEntityRef, []);
     }
 
     const casbinPolicies: string[][] = policies.map(p => [
@@ -223,6 +275,96 @@ export class DefaultPermissionsSyncher {
 
     await this.roleMetadataStorage.syncDefaultRoleMetadata(roleEntityRef);
     await syncRolePolicies(this.enforcer, roleEntityRef, casbinPolicies);
+    // Leave conditions created in other ways, such as the REST API, untouched
+    // unless the configuration manages them.
+    if (this.defaultPermissionsReader.hasConditionalPermissions()) {
+      await this.syncConditionalPolicies(roleEntityRef, conditionalPolicies);
+    }
+  }
+
+  /**
+   * Makes the stored conditional policies of a role match the desired ones.
+   * An empty list removes all stored conditional policies of the role.
+   */
+  private async syncConditionalPolicies(
+    roleEntityRef: string,
+    desired: RoleConditionalPolicyDecision[],
+  ): Promise<void> {
+    const stored =
+      await this.conditionalStorage.filterConditions(roleEntityRef);
+    const diff = diffConditionalPolicies(
+      stored,
+      desired,
+      conditionalPolicyEquals,
+    );
+
+    if (diff.toAdd.length === 0 && diff.toRemove.length === 0) {
+      return;
+    }
+
+    try {
+      const plan = planConditionalReconcile(diff.toAdd, diff.toRemove, item =>
+        item.permissionMapping.map(permissionMappingAction),
+      );
+      const pendingDeleteIds = pendingDeleteIdsFromPlan(plan);
+
+      for (const update of plan.updates) {
+        await this.persistConditionWrite(
+          ActionType.UPDATE,
+          update.desired,
+          () =>
+            this.conditionalStorage.updateCondition(
+              update.stored.id!,
+              update.desired,
+              undefined,
+              pendingDeleteIds,
+            ),
+        );
+      }
+
+      for (const condition of plan.creates) {
+        await this.persistConditionWrite(ActionType.CREATE, condition, () =>
+          this.conditionalStorage.createCondition(condition, pendingDeleteIds),
+        );
+      }
+
+      for (const condition of plan.deletes) {
+        await this.persistConditionWrite(ActionType.DELETE, condition, () =>
+          this.conditionalStorage.deleteCondition(condition.id!),
+        );
+      }
+    } catch (error) {
+      await abortConditionalPolicyReconcile({
+        logger: this.logger,
+        auditor: this.auditor,
+        source: DEFAULT_PERMISSIONS_SOURCE,
+        abortEventId: ConditionEvents.CONDITION_WRITE,
+        pendingAdds: diff.toAdd.length,
+        pendingRemoves: diff.toRemove.length,
+        pluginIds: [...new Set(diff.toAdd.map(c => c.pluginId))],
+        error: toError(error),
+      });
+    }
+  }
+
+  private async persistConditionWrite(
+    actionType: string,
+    condition: RoleConditionalPolicyDecision,
+    write: () => Promise<unknown>,
+  ): Promise<void> {
+    const auditorEvent = await this.auditor.createEvent({
+      eventId: ConditionEvents.CONDITION_WRITE,
+      severityLevel: 'medium',
+      meta: { actionType, source: DEFAULT_PERMISSIONS_SOURCE },
+    });
+
+    try {
+      await write();
+      await auditorEvent.success({ meta: { condition } });
+    } catch (error) {
+      await auditorEvent.fail({ error, meta: { condition } });
+      throw error;
+    }
   }
 }
 
