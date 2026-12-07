@@ -97,10 +97,46 @@ const mockRings = [
   { id: 'ring-2', name: 'Ring 2', color: '#00ff00' },
 ] as Ring[];
 
+const mockPrefersDark = (matches: boolean) => {
+  window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+    matches,
+    media: query,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+  }));
+};
+
 describe('RadarAccordion', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPrefersDark(false);
+    Element.prototype.scrollIntoView = jest.fn();
   });
+
+  it.each([
+    [false, 'rgb(153, 255, 153)'],
+    [true, 'rgb(20, 102, 20)'],
+  ])(
+    'should follow the OS color scheme when no theme is active (prefers dark: %s)',
+    (prefersDark, expectedBackground) => {
+      mockPrefersDark(prefersDark);
+      render(
+        <MemoryRouter>
+          <RadarFilterContext.Provider
+            value={{ ...mockRadarContext, selectedBlip: mockBlips[1] }}
+          >
+            <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />
+          </RadarFilterContext.Provider>
+        </MemoryRouter>,
+      );
+
+      expect(
+        screen.getByText('Entry 2').closest('[style*="background"]'),
+      ).toHaveStyle({ backgroundColor: expectedBackground });
+    },
+  );
 
   it('should render the accordion with the correct number of rings and entries', () => {
     render(

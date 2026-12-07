@@ -30,6 +30,7 @@ import color from 'color';
 import { coreApis } from '@backstage/frontend-plugin-api';
 import { useApi } from '@backstage/core-plugin-api';
 import useObservable from 'react-use/esm/useObservable';
+import useMedia from 'react-use/esm/useMedia';
 
 import styles from './RadarAccordion.module.css';
 import { cn } from '../../util/cn';
@@ -81,7 +82,9 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
   );
   const themeIds = appThemeApi.getInstalledThemes();
   const activeTheme = themeIds.find(t => t.id === themeId);
-  const isDarkMode = activeTheme?.variant === 'dark';
+  // Without an active theme (the "Auto" setting) the app follows the OS scheme
+  const prefersDark = useMedia('(prefers-color-scheme: dark)', false);
+  const isDarkMode = activeTheme ? activeTheme.variant === 'dark' : prefersDark;
 
   const {
     Accordion,
