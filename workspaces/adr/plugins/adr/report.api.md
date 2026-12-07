@@ -18,8 +18,8 @@ import { RouteRef } from '@backstage/core-plugin-api';
 
 // @public
 export interface AdrApi {
-  listAdrs(url: string): Promise<AdrListResult>;
-  readAdr(url: string): Promise<AdrReadResult>;
+  listAdrs(entityRef: string): Promise<AdrListResult>;
+  readAdr(entityRef: string, path: string): Promise<AdrReadResult>;
 }
 
 // @public
@@ -31,9 +31,9 @@ export const adrApiRef: ApiRef<AdrApi, 'plugin.adr.api'> & {
 export class AdrClient implements AdrApi {
   constructor(options: AdrClientOptions);
   // (undocumented)
-  listAdrs(url: string): Promise<AdrListResult>;
+  listAdrs(entityRef: string): Promise<AdrListResult>;
   // (undocumented)
-  readAdr(url: string): Promise<AdrReadResult>;
+  readAdr(entityRef: string, path: string): Promise<AdrReadResult>;
 }
 
 // @public

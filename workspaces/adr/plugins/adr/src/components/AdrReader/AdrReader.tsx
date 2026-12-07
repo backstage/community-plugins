@@ -25,6 +25,7 @@ import { discoveryApiRef, useApi } from '@backstage/core-plugin-api';
 import { scmIntegrationsApiRef } from '@backstage/integration-react';
 import { getAdrLocationUrl } from '@backstage-community/plugin-adr-common';
 import { useEntity } from '@backstage/plugin-catalog-react';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import { CookieAuthRefreshProvider } from '@backstage/plugin-auth-react';
 
 import { adrDecoratorFactories } from './decorators';
@@ -45,14 +46,16 @@ export const AdrReader = (props: {
   const { entity } = useEntity();
   const scmIntegrations = useApi(scmIntegrationsApiRef);
   const adrApi = useApi(adrApiRef);
-  const adrLocationUrl = getAdrLocationUrl(entity, scmIntegrations);
-  const adrFileLocationUrl = getAdrLocationUrl(entity, scmIntegrations, adr);
+  const entityRef = stringifyEntityRef(entity);
   const discoveryApi = useApi(discoveryApiRef);
 
-  const { value, loading, error } = useAsync(
-    async () => adrApi.readAdr(adrFileLocationUrl),
-    [adrFileLocationUrl],
-  );
+  const { value, loading, error } = useAsync(async () => {
+    const result = await adrApi.readAdr(entityRef, adr);
+    return {
+      ...result,
+      adrLocationUrl: getAdrLocationUrl(entity, scmIntegrations),
+    };
+  }, [entityRef, adr]);
 
   const {
     value: backendUrl,
@@ -63,6 +66,7 @@ export const AdrReader = (props: {
     if (!value?.data) {
       return '';
     }
+    const { adrLocationUrl } = value;
     const adrDecorators = decorators ?? [
       adrDecoratorFactories.createRewriteRelativeLinksDecorator(),
       adrDecoratorFactories.createRewriteRelativeEmbedsDecorator(),
@@ -74,7 +78,7 @@ export const AdrReader = (props: {
         decorator({ baseUrl: adrLocationUrl, content, filename: adr }).content,
       value.data,
     );
-  }, [adrLocationUrl, decorators, value, adr]);
+  }, [decorators, value, adr]);
 
   return (
     <CookieAuthRefreshProvider pluginId="adr">
@@ -101,7 +105,10 @@ export const AdrReader = (props: {
               content={adrContent}
               linkTarget="_blank"
               transformImageUri={href => {
-                return `${backendUrl}/image?url=${href}`;
+                return `${backendUrl}/image?${new URLSearchParams({
+                  entityRef,
+                  url: href,
+                }).toString()}`;
               }}
             />
           )}
