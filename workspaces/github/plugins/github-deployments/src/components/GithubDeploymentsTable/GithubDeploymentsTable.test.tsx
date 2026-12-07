@@ -32,7 +32,7 @@ jest.mock('@backstage/ui', () => {
   };
 });
 
-const createDeployment = (id: string): GithubDeployment => ({
+const createDeployment = (id?: string): GithubDeployment => ({
   environment: 'production',
   state: 'ACTIVE',
   updatedAt: '2026-12-02T00:00:00Z',
@@ -62,6 +62,20 @@ describe('GithubDeploymentsTable', () => {
     ).toBeInTheDocument();
     expect(
       await screen.findByText('production-deployment-2-release-bot'),
+    ).toBeInTheDocument();
+  });
+
+  it('uses the update time when the deployment ID is unavailable', async () => {
+    render(
+      <GithubDeploymentsTable
+        deployments={[createDeployment()]}
+        isLoading={false}
+        reload={jest.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText('production-2026-12-02T00:00:00Z-release-bot'),
     ).toBeInTheDocument();
   });
 });
