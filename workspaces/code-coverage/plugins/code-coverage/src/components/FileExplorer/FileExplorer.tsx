@@ -150,6 +150,11 @@ export const getObjectsAtPath = (
   return data;
 };
 
+// Exact match first: a bare suffix match would let `main.go` resolve to `bar/main.go`.
+export const findFileCoverage = (files: FileEntry[], path: string) =>
+  files.find(f => f.filename === path) ??
+  files.find(f => f.filename.endsWith(`/${path}`));
+
 export const FileExplorer = () => {
   const styles = useStyles();
   const { entity } = useEntity();
@@ -221,7 +226,7 @@ export const FileExplorer = () => {
               setCurPath(`${curPath}/${row.path}`);
               moveDownIntoPath(row.path);
             } else {
-              setCurFile(`${curPath.slice(1)}/${row.path}`);
+              setCurFile(`${curPath}/${row.path}`.slice(1));
               setModalOpen(true);
             }
           }}
@@ -256,13 +261,9 @@ export const FileExplorer = () => {
 
   const pathArray = curPath.split('/');
   const lastPathElementIndex = pathArray.length - 1;
-  const fileCoverage = value.files.find((f: FileEntry) =>
-    f.filename.endsWith(curFile),
-  );
-
-  if (!fileCoverage) {
-    return null;
-  }
+  const fileCoverage = curFile
+    ? findFileCoverage(value.files, curFile)
+    : undefined;
 
   return (
     <Box className={styles.container}>
@@ -307,7 +308,11 @@ export const FileExplorer = () => {
         onClose={() => setModalOpen(false)}
         style={{ overflow: 'scroll' }}
       >
-        <FileContent filename={curFile} coverage={fileCoverage} />
+        {fileCoverage ? (
+          <FileContent filename={curFile} coverage={fileCoverage} />
+        ) : (
+          <Alert severity="warning">No coverage data found for {curFile}</Alert>
+        )}
       </Modal>
     </Box>
   );
