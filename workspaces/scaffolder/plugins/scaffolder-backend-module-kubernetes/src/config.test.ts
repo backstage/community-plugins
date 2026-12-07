@@ -25,6 +25,7 @@ describe('readKubernetesNamespaceSettings', () => {
       allowedHosts: undefined,
       clusters: [],
       configError: undefined,
+      configWarning: undefined,
     });
   });
 
@@ -175,6 +176,69 @@ describe('readKubernetesNamespaceSettings', () => {
     );
     expect(settings.configError).toBe(
       'More than one serviceAccount cluster is configured for host api.prod.example.com',
+    );
+  });
+
+  it('warns about unusable serviceAccount clusters only when user tokens are disabled', () => {
+    const clusterLocatorMethods = [
+      {
+        type: 'config',
+        clusters: [
+          {
+            name: 'prod',
+            url: 'https://api.prod.example.com:6443',
+            authProvider: 'serviceAccount',
+            serviceAccountToken: 'platform-token',
+          },
+          {
+            name: 'google',
+            url: 'https://api.google.example.com',
+            authProvider: 'google',
+          },
+          {
+            name: 'kind-a',
+            url: 'https://api.kind-a.example.com',
+            authProvider: 'serviceAccount',
+          },
+          {
+            name: 'kind-b',
+            url: 'http://api.kind-b.example.com',
+            authProvider: 'serviceAccount',
+            serviceAccountToken: 'token',
+          },
+          {
+            name: 'kind-c',
+            url: 'not a url',
+            authProvider: 'serviceAccount',
+            serviceAccountToken: 'token',
+          },
+          {
+            authProvider: 'serviceAccount',
+          },
+        ],
+      },
+    ];
+
+    const open = readKubernetesNamespaceSettings(
+      new ConfigReader({
+        kubernetes: { clusterLocatorMethods },
+      }),
+    );
+    expect(open.configWarning).toBeUndefined();
+    expect(open.clusters).toHaveLength(1);
+
+    const locked = readKubernetesNamespaceSettings(
+      new ConfigReader({
+        scaffolder: { kubernetes: { allowUserToken: false } },
+        kubernetes: { clusterLocatorMethods },
+      }),
+    );
+    expect(locked.configError).toBeUndefined();
+    expect(locked.clusters.map(cluster => cluster.host)).toEqual([
+      'api.prod.example.com:6443',
+    ]);
+    expect(locked.configWarning).toBe(
+      "Ignoring 4 serviceAccount clusters from kubernetes.clusterLocatorMethods: 'kind-a' (missing serviceAccountToken), 'kind-b' (non-https url), 'kind-c' (invalid url), 'unnamed' (missing serviceAccountToken and url)",
     );
   });
 });

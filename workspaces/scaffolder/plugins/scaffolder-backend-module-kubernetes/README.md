@@ -63,7 +63,7 @@ input:
 | caData         | string  |    No    | Base64 encoded certificate data                                                                   |                                        |
 | labels         | string  |    No    | Labels that will be applied to the namespace                                                      | app.io/type=ns; app.io/managed-by=org; |
 
-\*Not required when the operator sets `scaffolder.kubernetes.allowUserToken: false`. In that mode the action uses the service-account token configured for the API host, and a template token is rejected.
+\*Not required when the operator sets `scaffolder.kubernetes.allowUserToken: false`. In that mode the action uses the service-account token configured for the API host. A template `token`, `caData`, or `skipTLSVerify: true` is rejected.
 
 Cluster references are resolved with the signed-in user's catalog credentials. The `kubernetes.io/api-server` annotation must be an `https` URL.
 
@@ -71,14 +71,14 @@ Cluster references are resolved with the signed-in user's catalog credentials. T
 
 All of these default to the historical behavior. They live under `scaffolder.kubernetes`:
 
-| Key                  | Default | Effect                                                                                                       |
-| -------------------- | ------- | ------------------------------------------------------------------------------------------------------------ |
-| `allowUrl`           | `true`  | `false` rejects a template `url`. The step must use `clusterRef`.                                            |
-| `allowSkipTlsVerify` | `true`  | `false` rejects template `skipTLSVerify: true`.                                                              |
-| `allowedHosts`       | unset   | Resolved API host must be listed. The host includes a non-default port. An empty list is treated as unset.   |
-| `allowUserToken`     | `true`  | `false` rejects a template token and uses a service-account cluster from `kubernetes.clusterLocatorMethods`. |
+| Key                  | Default | Effect                                                                                                                                  |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowUrl`           | `true`  | `false` rejects a template `url`. The step must use `clusterRef`.                                                                       |
+| `allowSkipTlsVerify` | `true`  | `false` rejects template `skipTLSVerify: true`.                                                                                         |
+| `allowedHosts`       | unset   | Resolved API host must be listed. The host includes a non-default port. An empty list is treated as unset.                              |
+| `allowUserToken`     | `true`  | `false` rejects a template token and template TLS settings, and uses a service-account cluster from `kubernetes.clusterLocatorMethods`. |
 
-Platform-token mode reads existing Kubernetes plugin config. Only `type: config` clusters with `authProvider: serviceAccount` and `serviceAccountToken` are used. The cluster entry supplies the token, CA, and TLS skip. Anyone who can run the template acts as that service account, so the account should only be allowed to create namespaces.
+Platform-token mode reads existing Kubernetes plugin config. Only `type: config` clusters with `authProvider: serviceAccount`, an `https` URL, and `serviceAccountToken` are used. A cluster reference only supplies the API URL from the catalog annotation. That host must match one of these clusters, which supplies the token, CA, and TLS settings. Anyone who can run the template acts as that service account, so the account should only be allowed to create namespaces. Service-account entries this action cannot use are reported once at startup.
 
 ```yaml
 scaffolder:

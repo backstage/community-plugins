@@ -40,10 +40,15 @@ export type KubernetesNamespaceSettings = {
   allowedHosts?: string[];
   clusters: ServiceAccountCluster[];
   /**
-   * Set when platform-token mode cannot run. The action fails each call
-   * with this message. Backend startup is left alone.
+   * Set when platform-token mode cannot run. Logged at startup and thrown
+   * for each action call.
    */
   configError?: string;
+  /**
+   * Set when platform-token mode skips service-account clusters it cannot
+   * use. Logged once at startup.
+   */
+  configWarning?: string;
 };
 
 export const DEFAULT_KUBERNETES_NAMESPACE_SETTINGS: KubernetesNamespaceSettings =
@@ -64,6 +69,8 @@ const NO_SERVICE_ACCOUNT_CLUSTERS =
  * do not keep a second list. Only `type: config` entries that authenticate
  * with a service account token are used. Other locator types are ignored.
  * This function does not throw. A lock that cannot run sets `configError`.
+ * Service-account entries that cannot be used set `configWarning` when
+ * user tokens are disabled.
  */
 export function readKubernetesNamespaceSettings(
   config: Config,
@@ -79,6 +86,7 @@ export function readKubernetesNamespaceSettings(
     configuredHosts && configuredHosts.length > 0 ? configuredHosts : undefined;
 
   const clusters: ServiceAccountCluster[] = [];
+  const ignored: IgnoredServiceAccountCluster[] = [];
   const seenHosts = new Set<string>();
   let duplicateHost: string | undefined;
 
@@ -89,10 +97,15 @@ export function readKubernetesNamespaceSettings(
       continue;
     }
     for (const entry of method.getOptionalConfigArray('clusters') ?? []) {
-      const cluster = readServiceAccountCluster(entry);
-      if (!cluster) {
+      const read = readServiceAccountCluster(entry);
+      if (!read) {
         continue;
       }
+      if ('ignored' in read) {
+        ignored.push(read.ignored);
+        continue;
+      }
+      const cluster = read.cluster;
       if (seenHosts.has(cluster.host)) {
         duplicateHost = cluster.host;
       }
@@ -102,7 +115,15 @@ export function readKubernetesNamespaceSettings(
   }
 
   let configError: string | undefined;
+  let configWarning: string | undefined;
   if (!allowUserToken) {
+    if (ignored.length > 0) {
+      const noun = ignored.length === 1 ? 'cluster' : 'clusters';
+      const details = ignored
+        .map(entry => `'${entry.name}' (${entry.reason})`)
+        .join(', ');
+      configWarning = `Ignoring ${ignored.length} serviceAccount ${noun} from kubernetes.clusterLocatorMethods: ${details}`;
+    }
     if (duplicateHost) {
       configError = `More than one serviceAccount cluster is configured for host ${duplicateHost}`;
     } else if (clusters.length === 0) {
@@ -123,34 +144,58 @@ export function readKubernetesNamespaceSettings(
     allowedHosts,
     clusters,
     configError,
+    configWarning,
   };
 }
 
+type IgnoredServiceAccountCluster = {
+  name: string;
+  reason: string;
+};
+
+type ServiceAccountClusterRead =
+  | { cluster: ServiceAccountCluster }
+  | { ignored: IgnoredServiceAccountCluster };
+
 function readServiceAccountCluster(
   entry: Config,
-): ServiceAccountCluster | undefined {
+): ServiceAccountClusterRead | undefined {
   if (entry.getOptionalString('authProvider') !== 'serviceAccount') {
     return undefined;
   }
+  const name =
+    entry.getOptionalString('name') ||
+    entry.getOptionalString('url') ||
+    'unnamed';
   const token = entry.getOptionalString('serviceAccountToken');
   const url = entry.getOptionalString('url');
-  if (!token || !url) {
-    return undefined;
+  if (!token && !url) {
+    return {
+      ignored: { name, reason: 'missing serviceAccountToken and url' },
+    };
+  }
+  if (!token) {
+    return { ignored: { name, reason: 'missing serviceAccountToken' } };
+  }
+  if (!url) {
+    return { ignored: { name, reason: 'missing url' } };
   }
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    return undefined;
+    return { ignored: { name, reason: 'invalid url' } };
   }
   if (parsed.protocol !== 'https:') {
-    return undefined;
+    return { ignored: { name, reason: 'non-https url' } };
   }
   return {
-    host: parsed.host,
-    token,
-    caData: entry.getOptionalString('caData'),
-    caFile: entry.getOptionalString('caFile'),
-    skipTLSVerify: entry.getOptionalBoolean('skipTLSVerify') ?? false,
+    cluster: {
+      host: parsed.host,
+      token,
+      caData: entry.getOptionalString('caData'),
+      caFile: entry.getOptionalString('caFile'),
+      skipTLSVerify: entry.getOptionalBoolean('skipTLSVerify') ?? false,
+    },
   };
 }

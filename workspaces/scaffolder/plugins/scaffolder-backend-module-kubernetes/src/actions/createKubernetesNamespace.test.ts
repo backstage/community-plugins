@@ -21,6 +21,7 @@
  */
 import type { AuthService, LoggerService } from '@backstage/backend-plugin-api';
 import type { CatalogClient } from '@backstage/catalog-client';
+import { InputError } from '@backstage/errors';
 import { createMockActionContext } from '@backstage/plugin-scaffolder-node-test-utils';
 import {
   KubeConfig,
@@ -321,21 +322,23 @@ describe('kubernetes:create-namespace', () => {
   });
 
   it('should throw if neither url nor clusterRef is provided', async () => {
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'foo',
           token: 'TOKEN',
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow('Cluster reference or url are required');
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe('Cluster reference or url are required');
   });
 
   it('should throw if url and clusterRef are provided', async () => {
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'foo',
@@ -344,8 +347,10 @@ describe('kubernetes:create-namespace', () => {
           token: 'TOKEN',
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe(
       "Cluster reference and url can't be specified at the same time",
     );
   });
@@ -642,7 +647,7 @@ describe('kubernetes:create-namespace', () => {
         input: {
           namespace: 'foo',
           url: LOCAL_ADDR,
-          caData: 'dGVtcGxhdGUtY2E=',
+          caData: '',
           skipTLSVerify: false,
         },
       });
@@ -662,6 +667,45 @@ describe('kubernetes:create-namespace', () => {
     } finally {
       loadFromOptions.mockRestore();
       makeApiClient.mockRestore();
+    }
+  });
+
+  it('should reject template TLS settings in platform-token mode', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          clusters: [
+            {
+              host: 'kube-api:5000',
+              token: 'platform-token',
+              skipTLSVerify: false,
+            },
+          ],
+        }),
+      },
+    );
+
+    for (const tlsInput of [
+      { caData: 'dGVtcGxhdGUtY2E=', skipTLSVerify: false as const },
+      { skipTLSVerify: true as const },
+    ]) {
+      const error = await captureHandlerError(() =>
+        locked.handler({
+          ...mockContext,
+          input: {
+            namespace: 'foo',
+            url: LOCAL_ADDR,
+            ...tlsInput,
+          },
+        }),
+      );
+      expect(error).toBeInstanceOf(InputError);
+      expect(error.message).toBe(
+        'Template-provided caData/skipTLSVerify is disabled; the operator cluster configuration controls TLS',
+      );
     }
   });
 
@@ -751,6 +795,62 @@ describe('kubernetes:create-namespace', () => {
         },
       });
     }).rejects.toThrow(/no config clusters with authProvider serviceAccount/);
+    expect(catalogClientFn).not.toHaveBeenCalled();
+  });
+
+  it('should require a cluster reference when urls are disabled and neither input is set', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({ allowUrl: false }),
+      },
+    );
+
+    const error = await captureHandlerError(() =>
+      locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe(
+      'A cluster reference is required; passing a Kubernetes API URL is disabled',
+    );
+  });
+
+  it('should report an input error before a platform-token config error', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          configError:
+            'scaffolder.kubernetes.allowUserToken is false, but kubernetes.clusterLocatorMethods has no config clusters with authProvider serviceAccount and a serviceAccountToken',
+        }),
+      },
+    );
+
+    const error = await captureHandlerError(() =>
+      locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          clusterRef: 'resource:foo',
+          skipTLSVerify: false,
+        },
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe(
+      "Cluster reference and url can't be specified at the same time",
+    );
     expect(catalogClientFn).not.toHaveBeenCalled();
   });
 

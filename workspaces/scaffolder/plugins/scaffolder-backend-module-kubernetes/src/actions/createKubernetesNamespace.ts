@@ -213,26 +213,30 @@ export function createKubernetesNamespaceAction(
       },
     },
     async handler(ctx) {
-      if (settings.configError) {
-        throw new InputError(settings.configError);
-      }
-
       const { namespace, clusterRef, url, labels } = ctx.input;
 
       if (clusterRef && url) {
-        throw new Error(
+        throw new InputError(
           "Cluster reference and url can't be specified at the same time",
         );
       }
 
       if (!clusterRef && !url) {
-        throw new Error('Cluster reference or url are required');
+        throw new InputError(
+          settings.allowUrl
+            ? 'Cluster reference or url are required'
+            : 'A cluster reference is required; passing a Kubernetes API URL is disabled',
+        );
       }
 
       if (url && !settings.allowUrl) {
         throw new InputError(
           'Passing a Kubernetes API URL is disabled. Use a cluster reference instead',
         );
+      }
+
+      if (settings.configError) {
+        throw new InputError(settings.configError);
       }
 
       const server = clusterRef
@@ -329,6 +333,11 @@ function resolveConnection(
     if (input.token !== undefined) {
       throw new InputError(
         'Passing a Kubernetes bearer token is disabled. The operator token for this cluster is used instead',
+      );
+    }
+    if (input.caData?.trim() || input.skipTLSVerify === true) {
+      throw new InputError(
+        'Template-provided caData/skipTLSVerify is disabled; the operator cluster configuration controls TLS',
       );
     }
     const cluster = settings.clusters.find(entry => entry.host === serverHost);

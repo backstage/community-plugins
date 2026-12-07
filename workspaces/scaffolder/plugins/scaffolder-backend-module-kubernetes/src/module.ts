@@ -45,6 +45,9 @@ export const scaffolderModuleKubernetesAction = createBackendModule({
         if (settings.configError) {
           logger.error(settings.configError);
         }
+        if (settings.configWarning) {
+          logger.warn(settings.configWarning);
+        }
 
         scaffolder.addActions(
           createKubernetesNamespaceAction(catalogClient, { auth, settings }),

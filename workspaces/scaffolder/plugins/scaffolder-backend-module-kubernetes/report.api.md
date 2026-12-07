@@ -42,6 +42,7 @@ export type KubernetesNamespaceSettings = {
   allowedHosts?: string[];
   clusters: ServiceAccountCluster[];
   configError?: string;
+  configWarning?: string;
 };
 
 // @public (undocumented)
