@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { TableColumn } from '@backstage/core-components';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 export const getPipelineRunColumnHeader = (

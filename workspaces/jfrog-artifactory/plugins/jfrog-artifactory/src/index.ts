@@ -21,4 +21,10 @@
  */
 
 export { default } from './plugin';
-export { isJfrogArtifactoryAvailable } from './isJfrogArtifactoryAvailable';
+export { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
+import { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
+/**
+ * @public
+ * @deprecated Please use `isJFrogArtifactoryAvailable` instead.
+ */
+export const isJfrogArtifactoryAvailable = isJFrogArtifactoryAvailable;

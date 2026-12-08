@@ -13,7 +13,6 @@
   "postUpdateOptions": ["yarnDedupeHighest"],
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "enabled": true,
     "labels": ["dependencies", "security"]
   },
   "npm": {
@@ -29,9 +28,6 @@
       "description": "Disable @backstage/* updates — these are managed by the Backstage version bump process",
       "matchManagers": ["npm"],
       "enabled": false,
-      "vulnerabilityAlerts": {
-        "enabled": false
-      },
       "matchPackageNames": ["/^@backstage//"]
     },
     {
@@ -39,6 +35,12 @@
       "enabled": false,
       "matchUpdateTypes": ["replacement"],
       "matchPackageNames": ["/^@material-ui//"]
+    },
+    {
+      "description": "Disable Yarn version updates — every workspace inherits the root yarnPath, so upgrades need a coordinated manual migration of all workspace lockfiles",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["yarn", "@yarnpkg/cli-dist"],
+      "enabled": false
     },
     {
       "description": "Group dependency updates per workspace so each workspace gets its own PR",
@@ -111,12 +113,10 @@
       "allowedVersions": "<5.0.0"
     },
     {
-      "description": "Block react-router v7 — Backstage does not yet support it. Vulnerability alerts disabled since the security fix is available on the v6 line",
+      "description": "Disable react-router updates — Backstage does not yet support v7, and security PRs would otherwise upgrade past the v6 line. Update react-router manually on the v6 line",
       "matchPackageNames": ["react-router", "react-router-dom"],
       "allowedVersions": "<7.0.0",
-      "vulnerabilityAlerts": {
-        "enabled": false
-      }
+      "enabled": false
     },
     {
       "description": "Limit @remixicon/react to versions below 4.9.0 due to a license change in that release",
@@ -124,9 +124,9 @@
       "allowedVersions": "<4.9.0"
     },
     {
-      "description": "Require manual approval on the Dependency Dashboard before creating major version update PRs",
+      "description": "Disable major version update PRs — grouped per-workspace major bumps are too large to land safely, so majors are upgraded manually",
       "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true
+      "enabled": false
     },
     {
       "description": "Disable lock file maintenance PRs — each workspace has its own yarn.lock and bulk lock file updates can cause issues",

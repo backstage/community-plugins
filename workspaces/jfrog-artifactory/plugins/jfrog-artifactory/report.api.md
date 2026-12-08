@@ -7,6 +7,9 @@ import { Entity } from '@backstage/catalog-model';
 import { FrontendPlugin } from '@backstage/frontend-plugin-api';
 
 // @public
+export const isJFrogArtifactoryAvailable: (entity: Entity) => boolean;
+
+// @public @deprecated (undocumented)
 export const isJfrogArtifactoryAvailable: (entity: Entity) => boolean;
 
 // @public

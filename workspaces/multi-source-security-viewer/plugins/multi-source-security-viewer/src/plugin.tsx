@@ -15,15 +15,12 @@
  */
 import {
   ApiBlueprint,
-  configApiRef,
+  coreApis,
   createFrontendPlugin,
-  discoveryApiRef,
-  fetchApiRef,
   FrontendPlugin,
-  identityApiRef,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
-import { gitlabAuthApiRef } from '@backstage/core-plugin-api';
+import { gitlabAuthApiRef } from '@backstage/frontend-plugin-api';
 import { scmAuthApiRef } from '@backstage/integration-react';
 
 import { MssvJenkinsClient, mssvJenkinsApiRef } from './api/jenkins';
@@ -46,8 +43,8 @@ const mssvJenkinsApi = ApiBlueprint.make({
     defineParams({
       api: mssvJenkinsApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        fetchApi: fetchApiRef,
+        discoveryApi: coreApis.discovery,
+        fetchApi: coreApis.fetch,
       },
       factory: ({ discoveryApi, fetchApi }) =>
         new MssvJenkinsClient({
@@ -65,7 +62,7 @@ const mssvGithubActionsApi = ApiBlueprint.make({
     defineParams({
       api: mssvGithubActionsApiRef,
       deps: {
-        configApi: configApiRef,
+        configApi: coreApis.config,
         scmAuthApi: scmAuthApiRef,
       },
       factory: ({ configApi, scmAuthApi }) =>
@@ -81,10 +78,10 @@ const mssvGitlabCIApi = ApiBlueprint.make({
     defineParams({
       api: mssvGitlabCIApiRef,
       deps: {
-        configApi: configApiRef,
-        discoveryApi: discoveryApiRef,
+        configApi: coreApis.config,
+        discoveryApi: coreApis.discovery,
         gitlabAuthApi: gitlabAuthApiRef,
-        identityApi: identityApiRef,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi, discoveryApi, gitlabAuthApi }) =>
         new MssvGitlabCIClient({
@@ -108,8 +105,8 @@ const mssvAzureDevopsApi = ApiBlueprint.make({
     defineParams({
       api: mssvAzureDevopsApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        fetchApi: fetchApiRef,
+        discoveryApi: coreApis.discovery,
+        fetchApi: coreApis.fetch,
       },
       factory: ({ discoveryApi, fetchApi }) =>
         new MssvAzureDevopsClient({

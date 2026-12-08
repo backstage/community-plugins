@@ -23,7 +23,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { appThemeApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import useObservable from 'react-use/esm/useObservable';
 import { Box, MenuItem, MenuSection, Popover } from '@backstage/ui';
 import { RiContrastLine } from '@remixicon/react';
@@ -69,7 +69,7 @@ function getThemeLabel(title: ReactNode, fallback: string): string {
 }
 
 function SidebarThemeSwitcher() {
-  const appThemeApi = useApi(appThemeApiRef);
+  const appThemeApi = useApi(coreApis.appTheme);
   const themeId = useObservable(
     appThemeApi.activeThemeId$(),
     appThemeApi.getActiveThemeId(),
