@@ -1,5 +1,11 @@
 # @backstage-community/plugin-apiiro-common
 
+## 1.2.0
+
+### Minor Changes
+
+- 5d0d2de: Backstage version bump to v1.56.2
+
 ## 1.1.0
 
 ### Minor Changes
