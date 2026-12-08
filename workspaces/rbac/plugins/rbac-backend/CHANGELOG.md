@@ -1,5 +1,11 @@
 # @backstage-community/plugin-rbac-backend
 
+## 8.4.0
+
+### Minor Changes
+
+- a80003b: Added `conditionalPermissions` to `permission.rbac.defaultPermissions` so conditional permission policies can be configured for the default role. Entries are validated when the backend starts; applying them to permission decisions will follow in an upcoming release.
+
 ## 8.3.0
 
 ### Minor Changes
