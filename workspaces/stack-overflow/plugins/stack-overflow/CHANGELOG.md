@@ -1,5 +1,11 @@
 # @backstage-community/plugin-stack-overflow
 
+## 0.24.1
+
+### Patch Changes
+
+- fee9ed3: Remove unused dependencies reported by Knip.
+
 ## 0.24.0
 
 ### Minor Changes
