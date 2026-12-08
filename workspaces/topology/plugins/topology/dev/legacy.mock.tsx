@@ -19,7 +19,7 @@
  */
 
 import { createDevApp } from '@backstage/dev-utils';
-import { Page, Header, TabbedLayout } from '@backstage/core-components';
+import { FullPage, PluginHeader } from '@backstage/ui';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { mockApis, TestApiProvider } from '@backstage/test-utils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
@@ -52,17 +52,15 @@ createDevApp()
         ]}
       >
         <EntityProvider entity={mockEntity}>
-          <Page themeId="service">
-            <Header
-              type="component — service"
+          <>
+            <PluginHeader
               title={mockEntity.metadata.name}
+              tabs={[{ id: 'topology', label: 'Topology', href: '/topology' }]}
             />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="Topology">
-                <TopologyPage />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+            <FullPage>
+              <TopologyPage />
+            </FullPage>
+          </>
         </EntityProvider>
       </TestApiProvider>
     ),
@@ -82,17 +80,21 @@ createDevApp()
         ]}
       >
         <EntityProvider entity={permissionDeniedMockEntity}>
-          <Page themeId="service">
-            <Header
-              type="component — service"
+          <>
+            <PluginHeader
               title={permissionDeniedMockEntity.metadata.name}
+              tabs={[
+                {
+                  id: 'topology',
+                  label: 'Topology',
+                  href: '/missing-permissions',
+                },
+              ]}
             />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="Topology">
-                <TopologyPage />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+            <FullPage>
+              <TopologyPage />
+            </FullPage>
+          </>
         </EntityProvider>
       </TestApiProvider>
     ),
