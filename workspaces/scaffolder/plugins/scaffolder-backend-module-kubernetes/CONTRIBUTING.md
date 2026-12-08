@@ -30,7 +30,7 @@ Export this variable in your shell before starting the harness. Use a local-only
 | ---------------------------- | --------------------------------------------------------------------- |
 | `BACKSTAGE_DEV_STATIC_TOKEN` | Static bearer token for authenticated `curl` calls to the dev backend |
 
-[`app-config.yaml`](./app-config.yaml) in this package is the **minimal** config required to run the dev harness (listen port and static auth). Prefer starting with `--config app-config.yaml` as shown above.
+[`app-config.yaml`](./app-config.yaml) in this package is the **minimal** config required to run the dev harness (listen port and static auth). Prefer starting with `--config app-config.yaml` as shown above. Optional `scaffolder.kubernetes` locks and `kubernetes.clusterLocatorMethods` are read when present. The harness does not need them.
 
 By default (without `--config`), `yarn start` may load a fuller workspace-root config if present. That path is not required for this harness. Optional overrides can go in an untracked `app-config.local.yaml` next to whichever config file you pass (or at the workspace root when relying on the default).
 
@@ -72,7 +72,7 @@ yarn tsc
 CI exercises:
 
 - **Module wiring** (`module.test.ts`) — scaffolder extension-point registration of `kubernetes:create-namespace`. This is the primary bump-trust signal for DI/extension-point breaks.
-- **Schema validation** — Zod → JSON Schema contract from `createTemplateAction` (required `namespace` / `token`); missing required fields are asserted against `action.schema.input` without calling the handler / MSW.
+- **Schema validation** — Zod → JSON Schema contract from `createTemplateAction` (required `namespace`). A bearer token is required at run time unless `allowUserToken` is false. Missing required fields are asserted against `action.schema.input` without calling the handler.
 - **Action handler** — catalog `clusterRef` resolution, `url: ''` contract, generic HTTP client errors, string-`body` Kubernetes Status JSON parsing, and one happy-path outbound `POST /api/v1/namespaces` body assert.
 
 Handler-only tests do **not** replace `module.test.ts` for bump trust.
