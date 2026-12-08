@@ -13,60 +13,70 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useContext, useState } from 'react';
+import { useContext, useState, useMemo } from 'react';
 
-import { Select, SelectedItems } from '@backstage/core-components';
-
-import Typography from '@mui/material/Typography';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { FieldLabel, Flex, IdentifiedOption, Key, Select } from '@backstage/ui';
 
 import { TektonResourcesContext } from '../../hooks/TektonResourcesContext';
-
-import './ClusterSelector.css';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations';
 
-const labelSx = {
-  color: 'text.primary',
-  fontSize: '1rem',
-  paddingRight: '10px',
-  fontWeight: 'bold',
-};
-
 export const ClusterSelector = () => {
+  const { t } = useTranslationRef(tektonTranslationRef);
+
   const {
     clusters: k8sClusters,
     selectedCluster,
     setSelectedCluster: setClusterContext,
   } = useContext(TektonResourcesContext);
-  const { t } = useTranslationRef(tektonTranslationRef);
-  const clusterOptions = k8sClusters.map(cluster => ({
-    value: cluster,
-    label: cluster,
-  }));
+
+  const clusterOptions = useMemo(
+    () =>
+      k8sClusters.map<IdentifiedOption>(cluster => ({
+        id: cluster,
+        label: cluster,
+      })),
+    [k8sClusters],
+  );
 
   const curCluster =
     selectedCluster && k8sClusters?.length > 0
       ? k8sClusters[selectedCluster]
       : k8sClusters?.[0];
 
-  const [clusterSelected, setClusterSelected] =
-    useState<SelectedItems>(curCluster);
+  const [clusterSelected, setClusterSelected] = useState<Key | null>(
+    curCluster,
+  );
 
-  const onClusterChange = (arg: SelectedItems) => {
-    const index = k8sClusters.findIndex(cluster => cluster === arg);
-    setClusterContext(index);
-    setClusterSelected(arg);
+  const onChange = (value: Key | Key[] | null) => {
+    if (typeof value === 'string') {
+      const index = k8sClusters.findIndex(cluster => cluster === value);
+      setClusterContext(index);
+      setClusterSelected(value);
+    } else if (!value) {
+      setClusterContext(-1);
+      setClusterSelected(null);
+    }
   };
   return (
-    <div className="bs-tkn-cluster-selector">
-      <Typography sx={labelSx}>{t('clusterSelector.label')}</Typography>
-      <Select
-        onChange={onClusterChange}
-        label=""
-        items={clusterOptions}
-        selected={clusterSelected}
-        margin="dense"
+    <Flex align="center" gap="2">
+      <FieldLabel
+        label={t('clusterSelector.label')}
+        htmlFor="tekton-cluster-selector"
+        style={
+          {
+            '--bui-font-size-2': '1rem',
+            '--bui-font-weight-regular': 'bold',
+            marginBottom: 0,
+          } as any
+        }
       />
-    </div>
+      <Select
+        id="tekton-cluster-selector"
+        options={clusterOptions}
+        value={clusterSelected}
+        onChange={onChange}
+      />
+    </Flex>
   );
 };

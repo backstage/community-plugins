@@ -1,5 +1,44 @@
 # @backstage-community/plugin-azure-devops
 
+## 0.38.1
+
+### Patch Changes
+
+- 582b156: The README card now supports `dev.azure.com/readme-path` values in dot folders such as `.github/README.md`, and shows an error when the annotation points to a file that is not Markdown.
+- Updated dependencies [582b156]
+  - @backstage-community/plugin-azure-devops-common@0.29.1
+
+## 0.38.0
+
+### Minor Changes
+
+- b508921: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [b508921]
+  - @backstage-community/plugin-azure-devops-common@0.29.0
+
+## 0.37.0
+
+### Minor Changes
+
+- 69705b7: **BREAKING** Removed the deprecated `AzurePullRequestsIcon`. If you use it in your sidebar, replace it with `RiGitPullRequestLine` from `@remixicon/react`. First add the dependency to your app:
+
+  ```sh
+  yarn --cwd packages/app add @remixicon/react
+  ```
+
+  Then update the import:
+
+  ```diff
+  - import { AzurePullRequestsIcon } from '@backstage-community/plugin-azure-devops';
+  + import { RiGitPullRequestLine } from '@remixicon/react';
+
+  - <SidebarItem icon={AzurePullRequestsIcon} to="azure-pull-requests" text="Azure PRs" />
+  + <SidebarItem icon={RiGitPullRequestLine} to="azure-pull-requests" text="Azure PRs" />
+  ```
+
 ## 0.36.0
 
 ### Minor Changes

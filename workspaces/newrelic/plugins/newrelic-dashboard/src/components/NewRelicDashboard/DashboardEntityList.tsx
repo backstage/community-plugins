@@ -24,9 +24,9 @@ import {
   Progress,
   InfoCard,
   InfoCardVariants,
-  Link,
   ErrorPanel,
 } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 import DesktopMac from '@material-ui/icons/DesktopMac';
 import { DashboardEntitySummary } from '../../api/NewRelicDashboardApi';
 import { ResultEntity } from '../../types/DashboardEntity';
@@ -88,7 +88,13 @@ export const DashboardPagesCard = (props: {
                 </Typography>
               </Box>
               <Box flexGrow="1">
-                <Link to={entityResult.permalink}>{entityResult.name}</Link>
+                <Link
+                  href={entityResult.permalink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {entityResult.name}
+                </Link>
               </Box>
             </Box>
           );

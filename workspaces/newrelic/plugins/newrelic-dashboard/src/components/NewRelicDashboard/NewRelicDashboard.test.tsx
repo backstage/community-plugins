@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { Entity } from '@backstage/catalog-model';
-import { storageApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import {
   mockApis,
@@ -71,7 +71,7 @@ const renderDashboard = (annotation: string) => {
     <TestApiProvider
       apis={[
         [newRelicDashboardApiRef, { getDashboardEntity, getDashboardSnapshot }],
-        [storageApiRef, mockApis.storage()],
+        [coreApis.storage, mockApis.storage()],
       ]}
     >
       <EntityProvider entity={entity}>

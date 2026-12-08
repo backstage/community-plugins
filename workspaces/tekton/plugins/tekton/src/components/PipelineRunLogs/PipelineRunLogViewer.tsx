@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 import { DismissableBanner, LogViewer } from '@backstage/core-components';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { V1Container, V1Pod } from '@kubernetes/client-node';
 import Paper from '@mui/material/Paper';
 import Skeleton from '@mui/material/Skeleton';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { usePodLogsOfPipelineRun } from '../../hooks/usePodLogsOfPipelineRun';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type PipelineRunLogViewerProps = { pod: V1Pod };

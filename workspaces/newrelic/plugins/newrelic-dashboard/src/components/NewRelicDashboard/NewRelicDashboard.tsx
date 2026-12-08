@@ -15,7 +15,7 @@
  */
 import { Fragment } from 'react';
 import Grid from '@material-ui/core/Grid';
-import { Page, Content } from '@backstage/core-components';
+import { Box } from '@backstage/ui';
 import { DashboardPagesCard } from './DashboardEntityList';
 import { DashboardSnapshotList } from './DashboardSnapshotList';
 import { useEntity } from '@backstage/plugin-catalog-react';
@@ -25,21 +25,19 @@ export const NewRelicDashboard = () => {
   const { entity } = useEntity();
   const guids = getDashboardGuids(entity);
   return (
-    <Page themeId="home">
-      <Content>
-        <Grid container spacing={6} direction="row" alignItems="stretch">
-          {guids.map(guid => (
-            <Fragment key={guid}>
-              <Grid item xs={12}>
-                <DashboardPagesCard guid={guid} variant="gridItem" />
-              </Grid>
-              <Grid item xs={12}>
-                <DashboardSnapshotList guid={guid} />
-              </Grid>
-            </Fragment>
-          ))}
-        </Grid>
-      </Content>
-    </Page>
+    <Box p="6">
+      <Grid container spacing={6} direction="row" alignItems="stretch">
+        {guids.map(guid => (
+          <Fragment key={guid}>
+            <Grid item xs={12}>
+              <DashboardPagesCard guid={guid} variant="gridItem" />
+            </Grid>
+            <Grid item xs={12}>
+              <DashboardSnapshotList guid={guid} />
+            </Grid>
+          </Fragment>
+        ))}
+      </Grid>
+    </Box>
   );
 };

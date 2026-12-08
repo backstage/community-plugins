@@ -60,9 +60,8 @@ const HEALERT_FEATURES = [
     path: '/healert',
     title: 'Healert Platform',
     loader: async () => {
-      const { EntityHealertContent } = await import(
-        './components/EntityHealertContent/EntityHealertContent'
-      );
+      const { EntityHealertContent } =
+        await import('./components/EntityHealertContent/EntityHealertContent');
       return React.createElement(EntityHealertContent);
     },
   },

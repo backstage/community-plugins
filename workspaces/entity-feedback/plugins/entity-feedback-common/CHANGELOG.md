@@ -1,5 +1,11 @@
 # @backstage-community/plugin-entity-feedback-common
 
+## 0.23.0
+
+### Minor Changes
+
+- 699b9e7: Backstage version bump to v1.57.1
+
 ## 0.22.0
 
 ### Minor Changes

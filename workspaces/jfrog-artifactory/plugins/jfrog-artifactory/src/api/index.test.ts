@@ -18,10 +18,10 @@ import {
   ConfigApi,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { Edge, TagsResponse } from '../types';
-import { JfrogArtifactoryApiClient } from './index';
+import { JFrogArtifactoryApiClient } from './index';
 
 const edge = (name: string) => ({ node: { name } } as Edge);
 
@@ -38,7 +38,7 @@ const page = (
   },
 });
 
-describe('JfrogArtifactoryApiClient', () => {
+describe('JFrogArtifactoryApiClient', () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
@@ -79,7 +79,7 @@ describe('JfrogArtifactoryApiClient', () => {
           ),
         ),
       );
-    const client = new JfrogArtifactoryApiClient({
+    const client = new JFrogArtifactoryApiClient({
       discoveryApi: {
         getBaseUrl: jest
           .fn()

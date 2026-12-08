@@ -1,5 +1,17 @@
 # @backstage-community/plugin-auth-backend-module-keycloak-provider
 
+## 0.7.0
+
+### Minor Changes
+
+- f70e3d2: Backstage version bump to v1.57.1
+
+## 0.6.1
+
+### Patch Changes
+
+- a25958d: Rename the Keycloak auth module source folder so it matches the published package name. Update the catalog module contributor docs that link to that folder.
+
 ## 0.6.0
 
 ### Minor Changes
