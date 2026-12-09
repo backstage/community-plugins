@@ -59,4 +59,44 @@ describe('GoCdArtifactsComponent', () => {
 
     expect(await rendered.findByText('Missing Annotation')).toBeInTheDocument();
   });
+
+  it('should keep the pipeline select compact inside the header row', async () => {
+    const entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: {
+        name: 'mock',
+        annotations: {
+          'gocd.org/pipelines': 'pipeline-a,pipeline-b',
+          'backstage.io/source-location':
+            'url:https://github.com/backstage/mock/tree/main/',
+        },
+      },
+    } as Entity;
+
+    const rendered = await renderInTestApp(
+      <TestApiProvider
+        apis={[
+          [gocdApiRef, mockApiClient],
+          [coreApis.config, configApi],
+        ]}
+      >
+        <EntityProvider entity={entity}>
+          <GoCdBuildsComponent />
+        </EntityProvider>
+      </TestApiProvider>,
+    );
+
+    const heading = await rendered.findByRole('heading', { name: 'mock' });
+    const header = heading.parentElement!;
+    const label = await rendered.findByText('Pipeline');
+    const headerChild = Array.from(header.children).find(child =>
+      child.contains(label),
+    ) as HTMLElement;
+
+    expect(headerChild).toBeDefined();
+    expect(headerChild).not.toBe(label);
+    expect(headerChild.style.minWidth).toBe('200px');
+    expect(headerChild.children).toHaveLength(1);
+  });
 });
