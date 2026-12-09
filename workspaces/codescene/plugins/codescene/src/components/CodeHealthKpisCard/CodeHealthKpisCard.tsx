@@ -111,7 +111,7 @@ export const CodeHealthKpisCard = ({
       <div key={kpi.name}>
         <Grid.Root columns={{ sm: '12' }} gap="4">
           <Grid.Item colSpan={{ sm: '4' }}>
-            <Box width="100px" height="100%" mt="3" ml="12">
+            <Box width="100%" maxWidth="100px" mt="3">
               <Gauge value={kpi.value} max={10} tooltipText={kpi.description} />
             </Box>
           </Grid.Item>

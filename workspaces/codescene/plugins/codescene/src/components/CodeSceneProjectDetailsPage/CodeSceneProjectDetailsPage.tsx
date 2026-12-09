@@ -122,17 +122,17 @@ export const CodeSceneProjectDetailsPage = () => {
               analysis={analysis}
             />
           </Grid.Item>
-          <Grid.Item colSpan={{ sm: '6', md: '2' }}>
-            <GaugeCard
-              title="System Mastery"
-              progress={analysis.high_level_metrics.system_mastery / 100}
-            />
-          </Grid.Item>
-          <Grid.Item colSpan={{ sm: '6', md: '2' }}>
-            <GaugeCard
-              title="Current Score"
-              progress={analysis.high_level_metrics.current_score / 10}
-            />
+          <Grid.Item colSpan={{ sm: '12', md: '4' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+              <GaugeCard
+                title="System Mastery"
+                progress={analysis.high_level_metrics.system_mastery / 100}
+              />
+              <GaugeCard
+                title="Current Score"
+                progress={analysis.high_level_metrics.current_score / 10}
+              />
+            </div>
           </Grid.Item>
           <Grid.Item colSpan={{ sm: '12', md: '3' }}>
             <InfoCard title="Analysis" deepLink={analysisLink}>
