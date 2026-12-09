@@ -1,5 +1,11 @@
 # @backstage-community/plugin-stack-overflow-backend
 
+## 0.25.1
+
+### Patch Changes
+
+- fee9ed3: Remove unused dependencies reported by Knip.
+
 ## 0.25.0
 
 ### Minor Changes
