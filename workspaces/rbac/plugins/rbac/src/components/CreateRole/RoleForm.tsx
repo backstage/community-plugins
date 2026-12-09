@@ -17,7 +17,7 @@ import { useState, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { SimpleStepper, SimpleStepperStep } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';

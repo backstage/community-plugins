@@ -17,7 +17,7 @@ import {
   ConfigApi,
   createApiRef,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 export type LicensedUsersAPI = {
   isLicensePluginEnabled(): Promise<boolean>;
@@ -25,7 +25,7 @@ export type LicensedUsersAPI = {
 };
 
 // @public
-export const licensedUsersApiRef = createApiRef<LicensedUsersAPI>({
+export const licensedUsersApiRef = createApiRef<LicensedUsersAPI>().with({
   id: 'plugin.licensed-users-info.service',
 });
 

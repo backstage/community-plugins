@@ -25,8 +25,8 @@ const configMock = {
   getOptionalBoolean: jest.fn(() => true),
 };
 
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
   useApi: jest.fn(() => configMock),
 }));
 

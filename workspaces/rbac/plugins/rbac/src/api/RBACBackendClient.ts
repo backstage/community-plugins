@@ -18,7 +18,7 @@ import {
   ConfigApi,
   createApiRef,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import {
   AccessCheckResponse,
@@ -146,7 +146,7 @@ export type Options = {
 /**
  * @public
  */
-export const rbacApiRef = createApiRef<RBACAPI>({
+export const rbacApiRef = createApiRef<RBACAPI>().with({
   id: 'plugin.rbac.service',
 });
 

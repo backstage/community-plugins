@@ -15,7 +15,7 @@
  */
 import { MemoryRouter, useSearchParams } from 'react-router-dom';
 
-import { translationApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { mockApis, TestApiProvider } from '@backstage/test-utils';
 
 import { render, screen } from '@testing-library/react';
@@ -40,7 +40,7 @@ const SearchParamsProbe = () => {
 
 const renderContent = (initialEntry: string) =>
   render(
-    <TestApiProvider apis={[[translationApiRef, mockApis.translation()]]}>
+    <TestApiProvider apis={[[coreApis.translation, mockApis.translation()]]}>
       <MemoryRouter initialEntries={[initialEntry]}>
         <RbacPageContent />
         <SearchParamsProbe />

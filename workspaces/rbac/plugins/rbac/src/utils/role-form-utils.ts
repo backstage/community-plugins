@@ -15,7 +15,7 @@
  */
 import { RoleBasedPolicy } from '@backstage-community/plugin-rbac-common';
 import { parseEntityRef } from '@backstage/catalog-model';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { RBACAPI } from '../api/RBACBackendClient';
 import {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { rbacTranslationRef } from '../../alpha/translations';
 import { MemberEntity } from '../../types';

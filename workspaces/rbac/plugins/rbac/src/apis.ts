@@ -16,8 +16,7 @@
 
 import {
   ApiBlueprint,
-  configApiRef,
-  identityApiRef,
+  coreApis,
 } from '@backstage/frontend-plugin-api';
 import { rbacApiRef, RBACBackendClient } from './api/RBACBackendClient';
 import {
@@ -34,8 +33,8 @@ export const rbacApi = ApiBlueprint.make({
     defineParams({
       api: rbacApiRef,
       deps: {
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi }) =>
         new RBACBackendClient({ configApi, identityApi }),
@@ -51,8 +50,8 @@ export const licensedUsersApi = ApiBlueprint.make({
     defineParams({
       api: licensedUsersApiRef,
       deps: {
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi }) =>
         new LicensedUsersAPIClient({ configApi, identityApi }),

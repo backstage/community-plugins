@@ -16,7 +16,7 @@
 import { Route, Routes } from 'react-router-dom';
 
 import { ErrorPage } from '@backstage/core-components';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 
 import { policyEntityCreatePermission } from '@backstage-community/plugin-rbac-common';
@@ -42,7 +42,7 @@ const RbacRoutes = ({
   useHeader: boolean;
   headerVariant: HeaderVariant;
 }) => {
-  const config = useApi(configApiRef);
+  const config = useApi(coreApis.config);
   const { t } = useTranslation();
   const isRBACPluginEnabled = config.getOptionalBoolean('permission.enabled');
 

@@ -20,7 +20,7 @@
 // eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
 import '@backstage/ui/css/styles.css';
 
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { createDevApp } from '@backstage/dev-utils';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { mockApis, TestApiProvider } from '@backstage/test-utils';
@@ -43,7 +43,7 @@ createDevApp()
         apis={[
           [permissionApiRef, mockApis.permission()],
           [rbacApiRef, mockRBACApi],
-          [configApiRef, mockConfigApi],
+          [coreApis.config, mockConfigApi],
         ]}
       >
         <RbacPage />

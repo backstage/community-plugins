@@ -17,7 +17,7 @@ import type { FocusEventHandler } from 'react';
 import { useAsync } from 'react-use';
 
 import { Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import FormHelperText from '@mui/material/FormHelperText';
 import { FormikErrors } from 'formik';

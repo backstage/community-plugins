@@ -22,8 +22,8 @@ import { render, screen } from '@testing-library/react';
 import { mockMembers } from '../../__fixtures__/mockMembers';
 import { CreateRolePage } from './CreateRolePage';
 
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
   useApi: jest.fn(),
 }));
 
@@ -54,8 +54,8 @@ const mockedContent = Content as jest.MockedFunction<typeof Content>;
 const useAsyncMock = useAsync as jest.MockedFunction<typeof useAsync>;
 
 beforeEach(() => {
-  jest.mock('@backstage/core-plugin-api', () => ({
-    ...jest.requireActual('@backstage/core-plugin-api'),
+  jest.mock('@backstage/frontend-plugin-api', () => ({
+    ...jest.requireActual('@backstage/frontend-plugin-api'),
     useApi: jest.fn().mockReturnValue({
       getMembers: jest.fn().mockReturnValue(mockMembers),
     }),

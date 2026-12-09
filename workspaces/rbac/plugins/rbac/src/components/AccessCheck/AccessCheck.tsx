@@ -17,7 +17,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useAsync } from 'react-use';
 
 import { Link, Progress, WarningPanel } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { type Key, SearchField, Select, Text } from '@backstage/ui';
 

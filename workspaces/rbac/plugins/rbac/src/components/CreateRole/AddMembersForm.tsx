@@ -17,7 +17,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useDebounce } from 'react-use';
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import Autocomplete, {
   AutocompleteRenderOptionState,

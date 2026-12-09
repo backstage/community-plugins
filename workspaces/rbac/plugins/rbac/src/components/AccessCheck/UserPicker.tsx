@@ -17,7 +17,7 @@ import { useDeferredValue, useState } from 'react';
 import { useAsync } from 'react-use';
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { Text } from '@backstage/ui';
 
 import Autocomplete from '@mui/material/Autocomplete';

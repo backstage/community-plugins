@@ -16,7 +16,7 @@
 import { useAsync } from 'react-use';
 
 import { SidebarItem } from '@backstage/core-components';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 
 import { default as RbacIcon } from '@mui/icons-material/VpnKeyOutlined';
 
@@ -29,7 +29,7 @@ export const Administration = () => {
     [],
   );
 
-  const config = useApi(configApiRef);
+  const config = useApi(coreApis.config);
   const isRBACPluginEnabled = config.getOptionalBoolean('permission.enabled');
 
   if (!isUserLoading && isRBACPluginEnabled) {
