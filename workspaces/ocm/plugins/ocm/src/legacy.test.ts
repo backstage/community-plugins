@@ -13,5 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { ClusterContextProvider, useCluster } from './ClusterContext';
-export type { ClusterContextType } from './ClusterContext';
+import { OcmApiClient } from './api';
+import { ocmPlugin } from './legacy';
+
+describe('ocm', () => {
+  it('should export plugin', () => {
+    expect(ocmPlugin).toBeDefined();
+  });
+
+  it('should have the OCM api', () => {
+    const apiFactories = Array.from(ocmPlugin.getApis());
+    expect(apiFactories.length).toBe(1);
+    expect(apiFactories[0].factory({})).toBeInstanceOf(OcmApiClient);
+  });
+});

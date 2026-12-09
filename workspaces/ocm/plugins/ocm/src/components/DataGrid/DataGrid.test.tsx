@@ -16,9 +16,9 @@
 import { renderInTestApp } from '@backstage/test-utils';
 
 import data from '../../../__fixtures__/cluster1.json';
-import { TableCardFromData } from './TableCardFromData';
+import { DataGrid } from './DataGrid';
 
-describe('TableCardFromData', () => {
+describe('DataGrid', () => {
   it('should render the cluster info', async () => {
     const clusterInfoNameMap = new Map<string, string>([
       ['name', 'Name'],
@@ -29,7 +29,7 @@ describe('TableCardFromData', () => {
     ]);
 
     const { getByText } = await renderInTestApp(
-      <TableCardFromData data={data} nameMap={clusterInfoNameMap} />,
+      <DataGrid data={data} nameMap={clusterInfoNameMap} />,
     );
 
     expect(getByText('foo')).toBeInTheDocument();
@@ -49,10 +49,7 @@ describe('TableCardFromData', () => {
     ]);
 
     const { getByText } = await renderInTestApp(
-      <TableCardFromData
-        data={data.availableResources}
-        nameMap={availableNameMap}
-      />,
+      <DataGrid data={data.availableResources} nameMap={availableNameMap} />,
     );
 
     expect(getByText('96')).toBeInTheDocument();
@@ -64,10 +61,7 @@ describe('TableCardFromData', () => {
     const availableNameMap = new Map<string, string>([]);
 
     const { queryByText } = await renderInTestApp(
-      <TableCardFromData
-        data={data.availableResources}
-        nameMap={availableNameMap}
-      />,
+      <DataGrid data={data.availableResources} nameMap={availableNameMap} />,
     );
 
     expect(queryByText('96')).toBeNull();
@@ -83,10 +77,7 @@ describe('TableCardFromData', () => {
     ]);
 
     const { queryByText } = await renderInTestApp(
-      <TableCardFromData
-        data={data.availableResources}
-        nameMap={availableNameMap}
-      />,
+      <DataGrid data={data.availableResources} nameMap={availableNameMap} />,
     );
 
     expect(queryByText('96')).toBeInTheDocument();

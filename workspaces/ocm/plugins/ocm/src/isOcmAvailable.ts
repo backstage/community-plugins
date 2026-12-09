@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,17 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { OcmApiClient } from './api';
-import { ocmPlugin } from './plugin';
+import { Entity } from '@backstage/catalog-model';
 
-describe('ocm', () => {
-  it('should export plugin', () => {
-    expect(ocmPlugin).toBeDefined();
-  });
+import { ANNOTATION_PROVIDER_ID } from '@backstage-community/plugin-ocm-common';
 
-  it('should have the OCM api', () => {
-    const apiFactories = Array.from(ocmPlugin.getApis());
-    expect(apiFactories.length).toBe(1);
-    expect(apiFactories[0].factory({})).toBeInstanceOf(OcmApiClient);
-  });
-});
+/**
+ * Returns true when the entity is an OCM-managed Kubernetes cluster.
+ *
+ * @public
+ */
+export function isOcmAvailable(entity: Entity): boolean {
+  return Boolean(
+    entity.kind.toLocaleLowerCase('en-US') === 'resource' &&
+      entity.spec?.type === 'kubernetes-cluster' &&
+      entity.metadata.annotations?.[ANNOTATION_PROVIDER_ID],
+  );
+}

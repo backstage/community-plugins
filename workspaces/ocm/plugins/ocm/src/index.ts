@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { ocmPlugin, OcmPage, OcmIcon } from './plugin';
-export { ClusterAvailableResourceCard } from './components/ClusterAvailableResourcesCard';
-export {
-  ClusterContextProvider,
-  useCluster,
-} from './components/ClusterContext';
-export type { ClusterContextType } from './components/ClusterContext';
-export { ClusterInfoCard } from './components/ClusterInfoCard';
+
+/**
+ * Open Cluster Management plugin for Backstage.
+ *
+ * @packageDocumentation
+ */
+
+export { default } from './plugin';
+export { isOcmAvailable } from './isOcmAvailable';

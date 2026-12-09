@@ -1,6 +1,6 @@
 # OCM Plugin for Backstage
 
-The Open Cluster Management (OCM) plugin integrates your [Backstage](https://backstage.io) instance with the `MultiClusterHub` and `MultiCluster` engines of OCM. It discovers managed clusters as catalog Resources and surfaces real-time cluster status, node health, versions, and compute capacity on entity pages.
+The Open Cluster Management (OCM) plugin integrates your [Backstage](https://backstage.io) instance with the `MultiClusterHub` and `MultiCluster` engines of OCM. It discovers managed clusters as catalog Resources and surfaces cluster status, node health, versions, and compute capacity on entity pages.
 
 ## Plugins
 
@@ -9,9 +9,20 @@ The Open Cluster Management (OCM) plugin integrates your [Backstage](https://bac
 
 ## Development
 
-To start the app, run:
+Configure an Open Cluster Management cluster via envvars or create a `app-config.local.yaml`.
+
+See `app-config.yaml` > `catalog.providers.ocm.env`.
+
+To start the New Frontend System dev app, run:
 
 ```sh
 yarn install
 yarn start
+```
+
+To start the legacy frontend system dev app, run:
+
+```sh
+yarn install
+yarn start:legacy
 ```

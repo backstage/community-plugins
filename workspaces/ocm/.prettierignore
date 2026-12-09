@@ -1,6 +1,8 @@
 dist
 dist-types
 coverage
+report-api.md
+report-legacy.api.md
 knip-report.md
 .vscode
 .eslintrc.js

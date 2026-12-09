@@ -13,19 +13,23 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ComponentType } from 'react';
-
 import {
+  createComponentExtension,
   createPlugin,
   createRoutableExtension,
+  createRouteRef,
 } from '@backstage/core-plugin-api';
 import { coreApis, createApiFactory } from '@backstage/frontend-plugin-api';
 
 import { OcmApiClient, OcmApiRef } from './api';
-import HubOutlinedIcon from './icons/HubOutlinedIcon';
-import { rootRouteRef } from './routes';
+
+const rootRouteRef = createRouteRef({
+  id: 'ocm',
+});
 
 /**
+ * Legacy OCM plugin for the old frontend system.
+ *
  * @public
  */
 export const ocmPlugin = createPlugin({
@@ -37,16 +41,16 @@ export const ocmPlugin = createPlugin({
     createApiFactory({
       api: OcmApiRef,
       deps: {
-        configApi: coreApis.config,
-        identityApi: coreApis.identity,
+        fetchApi: coreApis.fetch,
       },
-      factory: ({ configApi, identityApi }) =>
-        new OcmApiClient({ configApi, identityApi }),
+      factory: ({ fetchApi }) => new OcmApiClient({ fetchApi }),
     }),
   ],
 });
 
 /**
+ * Legacy OCM clusters page.
+ *
  * @public
  */
 export const OcmPage = ocmPlugin.provide(
@@ -59,8 +63,47 @@ export const OcmPage = ocmPlugin.provide(
 );
 
 /**
+ * Legacy OCM available resource card.
+ *
  * @public
  */
-export const OcmIcon = HubOutlinedIcon as ComponentType<{
-  fontSize?: 'medium' | 'large' | 'small' | 'inherit';
-}>;
+export const ClusterAvailableResourcesCard = ocmPlugin.provide(
+  createComponentExtension({
+    name: 'ClusterAvailableResourcesCard',
+    component: {
+      lazy: () =>
+        import('./components/ClusterAvailableResourcesCard').then(
+          m => m.ClusterAvailableResourcesCard,
+        ),
+    },
+  }),
+);
+
+/**
+ * Legacy OCM cluster info card.
+ *
+ * @public
+ */
+export const ClusterInfoCard = ocmPlugin.provide(
+  createComponentExtension({
+    name: 'ClusterInfoCard',
+    component: {
+      lazy: () =>
+        import('./components/ClusterInfoCard').then(m => m.ClusterInfoCard),
+    },
+  }),
+);
+
+/**
+ * Legacy OCM icon.
+ *
+ * @public
+ */
+export const OcmIcon: () => JSX.Element = ocmPlugin.provide(
+  createComponentExtension({
+    name: 'OcmIcon',
+    component: {
+      lazy: () => import('./icons/OcmIcon').then(m => m.OcmIcon),
+    },
+  }),
+);

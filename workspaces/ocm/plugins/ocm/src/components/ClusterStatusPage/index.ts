@@ -13,4 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { ClusterStatusPage } from './ClusterStatusPage';
+export {
+  ClusterStatusPage,
+  ClusterStatusPageContent,
+  NfsClusterStatusPage,
+} from './ClusterStatusPage';

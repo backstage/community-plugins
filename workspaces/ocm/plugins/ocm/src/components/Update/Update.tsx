@@ -14,11 +14,6 @@
  * limitations under the License.
  */
 import {
-  StatusAborted,
-  StatusError,
-  StatusOK,
-} from '@backstage/core-components';
-import {
   ButtonLink,
   Flex,
   FlexProps,
@@ -28,18 +23,7 @@ import {
 
 import { RiArrowUpCircleLine } from '@remixicon/react';
 
-import { ClusterStatus } from '@backstage-community/plugin-ocm-common';
-
-import { versionDetails } from '../types';
-
-export const Status = ({ status }: { status: ClusterStatus }) => {
-  if (!status) {
-    return <StatusAborted>Unknown</StatusAborted>;
-  } else if (status.available) {
-    return <StatusOK>Ready</StatusOK>;
-  }
-  return <StatusError>Not Ready</StatusError>;
-};
+import { versionDetails } from '../../types';
 
 export const Update = ({
   data,

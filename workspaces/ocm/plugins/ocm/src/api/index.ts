@@ -14,11 +14,7 @@
  * limitations under the License.
  */
 import { ErrorResponseBody } from '@backstage/errors';
-import {
-  ConfigApi,
-  createApiRef,
-  IdentityApi,
-} from '@backstage/frontend-plugin-api';
+import { createApiRef, FetchApi } from '@backstage/frontend-plugin-api';
 
 import { Cluster } from '@backstage-community/plugin-ocm-common';
 
@@ -31,8 +27,7 @@ export interface OcmApiV1 {
 }
 
 export type Options = {
-  configApi: ConfigApi;
-  identityApi: IdentityApi;
+  fetchApi: FetchApi;
 };
 
 export const OcmApiRef = createApiRef<OcmApiV1>().with({
@@ -40,24 +35,15 @@ export const OcmApiRef = createApiRef<OcmApiV1>().with({
 });
 
 export class OcmApiClient implements OcmApiV1 {
-  private readonly configApi: ConfigApi;
-  private readonly identityApi: IdentityApi;
+  private readonly fetchApi: FetchApi;
 
   constructor(options: Options) {
-    this.configApi = options.configApi;
-    this.identityApi = options.identityApi;
+    this.fetchApi = options.fetchApi;
   }
 
   private async clusterApiFetchCall(params?: string): Promise<any> {
-    const { token: idToken } = await this.identityApi.getCredentials();
-    const backendUrl = this.configApi.getString('backend.baseUrl');
-    const jsonResponse = await fetch(
-      `${backendUrl}/api/ocm/status${params || ''}`,
-      {
-        headers: {
-          ...(idToken && { Authorization: `Bearer ${idToken}` }),
-        },
-      },
+    const jsonResponse = await this.fetchApi.fetch(
+      `plugin://ocm/status${params || ''}`,
     );
     return jsonResponse.json();
   }

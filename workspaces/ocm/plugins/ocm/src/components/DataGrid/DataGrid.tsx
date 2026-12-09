@@ -34,7 +34,7 @@ const valueFormatter = (value: any): any => {
   return value;
 };
 
-export const TableCardFromData = ({
+export const DataGrid = ({
   data,
   nameMap,
 }: {

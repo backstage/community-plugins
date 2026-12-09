@@ -15,13 +15,49 @@
  */
 import { renderInTestApp } from '@backstage/test-utils';
 
+import { ANNOTATION_PROVIDER_ID } from '@backstage-community/plugin-ocm-common';
+
 import abortedCluster from '../../../__fixtures__/aborted-cluster.json';
 import clusterOne from '../../../__fixtures__/cluster1.json';
-import { useCluster } from '../ClusterContext';
-import { ClusterAvailableResourceCard } from './ClusterAvailableResourcesCard';
+import { ClusterAvailableResourcesCard } from './ClusterAvailableResourcesCard';
 
-jest.mock('../ClusterContext/', () => ({
-  useCluster: jest.fn().mockReturnValue({}),
+const mockEntity = {
+  apiVersion: 'backstage.io/v1beta1',
+  kind: 'Resource',
+  spec: { owner: 'unknown', type: 'kubernetes-cluster' },
+  metadata: {
+    name: 'foo',
+    namespace: 'default',
+    annotations: {
+      [ANNOTATION_PROVIDER_ID]: 'hub',
+    },
+  },
+};
+
+const getClusterByName = jest.fn();
+
+jest.mock('@backstage/plugin-catalog-react', () => ({
+  ...jest.requireActual('@backstage/plugin-catalog-react'),
+  useEntity: jest.fn(() => ({ entity: mockEntity })),
+  EntityInfoCard: ({
+    title,
+    children,
+  }: {
+    title: string;
+    children: React.ReactNode;
+  }) => (
+    <div>
+      <h3>{title}</h3>
+      {children}
+    </div>
+  ),
+}));
+
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
+  useApi: () => ({
+    getClusterByName,
+  }),
 }));
 
 jest.mock('@backstage/plugin-permission-react', () => ({
@@ -36,38 +72,44 @@ jest.mock('@backstage/plugin-permission-react', () => ({
 }));
 
 describe('ClusterAvailableResourceCard', () => {
+  beforeEach(() => {
+    getClusterByName.mockReset();
+  });
+
   afterAll(() => {
     jest.resetAllMocks();
   });
 
   it('should render the table', async () => {
-    (useCluster as jest.Mock).mockReturnValue({ data: clusterOne });
-    const { getByText } = await renderInTestApp(
-      <ClusterAvailableResourceCard />,
+    getClusterByName.mockResolvedValue(clusterOne);
+    const { findByText } = await renderInTestApp(
+      <ClusterAvailableResourcesCard />,
     );
 
-    expect(getByText('96')).toBeInTheDocument();
-    expect(getByText('503 Gi')).toBeInTheDocument();
-    expect(getByText('750')).toBeInTheDocument();
+    expect(await findByText('96')).toBeInTheDocument();
+    expect(await findByText('503 Gi')).toBeInTheDocument();
+    expect(await findByText('750')).toBeInTheDocument();
   });
 
   it('should render nothing when there is no cluster data', async () => {
-    (useCluster as jest.Mock).mockReturnValue({});
-    const { queryByText } = await renderInTestApp(
-      <ClusterAvailableResourceCard />,
+    getClusterByName.mockResolvedValue(null);
+    const { findByText, queryByText } = await renderInTestApp(
+      <ClusterAvailableResourcesCard />,
     );
 
+    expect(await findByText(/No cluster data available/)).toBeInTheDocument();
     expect(queryByText('96')).toBeNull();
     expect(queryByText('503 Gi')).toBeNull();
     expect(queryByText('750')).toBeNull();
   });
 
   it('should render nothing when available resources are missing', async () => {
-    (useCluster as jest.Mock).mockReturnValue({ data: abortedCluster });
-    const { queryByText } = await renderInTestApp(
-      <ClusterAvailableResourceCard />,
+    getClusterByName.mockResolvedValue(abortedCluster);
+    const { findByText, queryByText } = await renderInTestApp(
+      <ClusterAvailableResourcesCard />,
     );
 
+    expect(await findByText(/No cluster data available/)).toBeInTheDocument();
     expect(queryByText('96')).toBeNull();
     expect(queryByText('503 Gi')).toBeNull();
     expect(queryByText('750')).toBeNull();

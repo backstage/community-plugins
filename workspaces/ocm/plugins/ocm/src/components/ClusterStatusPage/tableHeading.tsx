@@ -13,56 +13,60 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { TableColumn } from '@backstage/core-components';
-
-import semver from 'semver';
+import { EntityRefLink } from '@backstage/plugin-catalog-react';
+import { Cell, CellText, type ColumnConfig } from '@backstage/ui';
 
 import { ClusterStatusRowData } from '../../types';
+import { Status } from '../Status';
+import { Update } from '../Update';
+import { NodeChips } from './NodeChips';
 
-export const columns: TableColumn<ClusterStatusRowData>[] = [
+export const columns: ColumnConfig<ClusterStatusRowData>[] = [
   {
-    title: 'Name',
-    field: 'name',
-    highlight: true,
-    customSort: (a, b) => {
-      // The children type here is actually a ReactNode, but we know it's a string
-      return (a.name.props.children as string).localeCompare(
-        b.name.props.children as string,
-        'en',
-      );
-    },
+    id: 'name',
+    label: 'Name',
+    isRowHeader: true,
+    isSortable: true,
+    cell: row => (
+      <Cell>
+        <EntityRefLink entityRef={row.entity}>{row.name}</EntityRefLink>
+      </Cell>
+    ),
   },
   {
-    title: 'Status',
-    field: 'status',
-    customSort: (a, b) => {
-      const availabilityA = a.status.props.status.available;
-      const availabilityB = b.status.props.status.available;
-      if (availabilityA === availabilityB) return 0;
-      return availabilityA ? -1 : 1;
-    },
+    id: 'status',
+    label: 'Status',
+    isSortable: true,
+    cell: row => (
+      <Cell>
+        <Status status={row.status} />
+      </Cell>
+    ),
   },
   {
-    title: 'Infrastructure',
-    field: 'infrastructure',
+    id: 'infrastructure',
+    label: 'Infrastructure',
+    isSortable: true,
+    cell: row => <CellText title={row.infrastructure || '-'} />,
   },
   {
-    title: 'Version',
-    field: 'version',
-    customSort: (a, b) => {
-      return semver.gt(
-        a.version.props.data.version,
-        b.version.props.data.version,
-      )
-        ? 1
-        : -1;
-    },
+    id: 'version',
+    label: 'Version',
+    isSortable: true,
+    cell: row => (
+      <Cell>
+        <Update data={{ version: row.version, update: row.update }} />
+      </Cell>
+    ),
   },
   {
-    title: 'Nodes',
-    field: 'nodes',
-    customSort: (a, b) => {
-      return a.nodes.props.nodes.length - b.nodes.props.nodes.length;
-    },
+    id: 'nodes',
+    label: 'Nodes',
+    isSortable: true,
+    cell: row => (
+      <Cell>
+        <NodeChips nodes={row.nodes} />
+      </Cell>
+    ),
   },
 ];
