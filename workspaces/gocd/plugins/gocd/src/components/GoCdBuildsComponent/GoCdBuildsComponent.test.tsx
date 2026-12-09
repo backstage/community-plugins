@@ -97,6 +97,7 @@ describe('GoCdArtifactsComponent', () => {
     expect(headerChild).toBeDefined();
     expect(headerChild).not.toBe(label);
     expect(headerChild.style.minWidth).toBe('200px');
-    expect(headerChild.children).toHaveLength(1);
+    expect(headerChild.querySelector('.bui-Select')).not.toBeNull();
+    expect(header.querySelector(':scope > .bui-Select')).toBeNull();
   });
 });
