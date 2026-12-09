@@ -2,8 +2,8 @@
 '@backstage-community/plugin-ocm': major
 ---
 
-Added New Frontend System support with a Clusters page, Status entity tab, and cluster info cards. Legacy APIs remain available from the package root and `@backstage-community/plugin-ocm/legacy`.
+Added New Frontend System support with a Clusters page, Status entity tab, and cluster info cards.
 
-Migrated the Clusters status table to Backstage UI (`Table` / `useTable`).
-
-**BREAKING:** Removed `ClusterContextProvider`, `useCluster`, and `ClusterContextType`. `ClusterInfoCard` and `ClusterAvailableResourceCard` now fetch cluster data from the OCM API directly using the current catalog entity, so you no longer wrap them in a context provider.
+**BREAKING:** For the old frontend system, the components are now exported under `@backstage-community/plugin-ocm/legacy` but there are some smaller changes:
+The export `ClusterAvailableResourceCard` got renamed to `ClusterAvailableResourcesCard`.
+`ClusterContextProvider`, `ClusterContextType`, and `useCluster` got removed because all cards and components fetches the API directly, so you no longer wrap them in a context provider.
