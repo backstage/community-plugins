@@ -22,7 +22,7 @@ import {
 import { EmptyState } from '@backstage/core-components';
 import { useApi } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
-import { Flex, Text } from '@backstage/ui';
+import { Box, Flex, Text } from '@backstage/ui';
 import useAsync from 'react-use/esm/useAsync';
 import { gocdApiRef } from '../../plugin';
 import { GoCdBuildsTable } from '../GoCdBuildsTable/GoCdBuildsTable';
@@ -111,16 +111,18 @@ export const GoCdBuildsComponent = (): JSX.Element => {
 
   return (
     <>
-      <Flex justify="between" align="center" mb="4">
+      <Flex justify="between" align="center" gap="4" mb="4">
         <Text as="h2" variant="title-medium">
           {entity.metadata.name}
         </Text>
-        <Select
-          value={selectedPipeline}
-          onChange={pipeline => onSelectedPipelineChanged(pipeline)}
-          label="Pipeline"
-          items={getSelectionItems(rawPipelines)}
-        />
+        <Box style={{ minWidth: 200 }}>
+          <Select
+            value={selectedPipeline}
+            onChange={pipeline => onSelectedPipelineChanged(pipeline)}
+            label="Pipeline"
+            items={getSelectionItems(rawPipelines)}
+          />
+        </Box>
       </Flex>
       <GoCdBuildsInsights
         pipelineHistory={pipelineHistory}
