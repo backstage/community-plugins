@@ -57,13 +57,12 @@ test.describe('ArgoCD plugin', () => {
     await context?.close();
   });
 
-  test.describe('Missing permissions page', () => {
-    test('handles missing argocd view read permission', async ({}, testInfo) => {
+  test.describe('Permission-denied entity page', () => {
+    // Full-stack e2e uses the allow-all permission policy, so argocd.view.read
+    // cannot be denied selectively here.
+    test('loads the permission-denied catalog entity', async ({}, testInfo) => {
       await common.navigateToMissingPermissions();
 
-      // Full-stack harness uses allow-all permission policy, so the tab cannot
-      // be denied selectively. Assert the permission-denied entity loads;
-      // start:mock still covers tab hiding.
       await expect(
         argocdPage.getByRole('heading', { name: 'permission-denied' }),
       ).toBeVisible({ timeout: 30000 });

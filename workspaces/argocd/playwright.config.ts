@@ -49,6 +49,8 @@ export default defineConfig({
           command: 'yarn start',
           cwd: 'plugins/argocd-dev-backend',
           wait: { stdout: /Plugin initialization complete/ },
+          stdout: 'pipe',
+          stderr: 'pipe',
           reuseExistingServer: false,
           timeout: 180_000,
         },

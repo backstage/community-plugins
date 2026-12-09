@@ -59,7 +59,7 @@
     "@backstage/frontend-plugin-api": "^0.18.2",
     "@backstage/plugin-app-react": "^0.2.8",
     "@backstage/plugin-catalog-react": "^3.3.0",
-    "@backstage/plugin-kubernetes-react": "0.6.1",
+    "@backstage/plugin-kubernetes-react": "^0.6.1",
     "@backstage/plugin-permission-react": "^0.5.6",
     "@backstage/theme": "^0.7.3",
     "@backstage/ui": "^0.19.0",
