@@ -15,13 +15,14 @@
  */
 import { useDeferredValue, useMemo, useState } from 'react';
 
-import { Link, Progress, WarningPanel } from '@backstage/core-components';
+import { Progress, WarningPanel } from '@backstage/core-components';
 import {
   Checkbox,
   CheckboxGroup,
   Flex,
   Focusable,
   type Key,
+  Link,
   SearchField,
   Select,
   Text,
@@ -133,7 +134,7 @@ const MatrixTable = ({
             <tr key={row.roleName}>
               <th scope="row" className={styles.roleCell}>
                 <Flex align="center" gap="1">
-                  <Link to={getRoleOverviewPath(row.roleName)}>
+                  <Link href={getRoleOverviewPath(row.roleName)}>
                     {row.roleName}
                   </Link>
                   {!row.editable && (

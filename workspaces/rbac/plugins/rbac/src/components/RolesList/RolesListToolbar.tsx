@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link, LinkButton } from '@backstage/core-components';
+import { ButtonLink, Link } from '@backstage/ui';
 
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
@@ -47,7 +47,7 @@ export const RolesListToolbar = ({
             params={{
               link: (
                 <Link
-                  to="https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac#prerequisites"
+                  href="https://github.com/backstage/community-plugins/tree/main/workspaces/rbac/plugins/rbac#prerequisites"
                   target="_blank"
                 >
                   {t('toolbar.warning.linkText')}
@@ -72,15 +72,13 @@ export const RolesListToolbar = ({
           marginBottom: '24px !important',
         }}
       >
-        <LinkButton
-          to="role/new"
-          color="primary"
-          variant="contained"
-          disabled={!createRoleAllowed}
+        <ButtonLink
+          href="role/new"
+          isDisabled={!createRoleAllowed}
           data-testid="create-role"
         >
           {t('toolbar.createButton')}
-        </LinkButton>
+        </ButtonLink>
       </Typography>
     </div>
   );

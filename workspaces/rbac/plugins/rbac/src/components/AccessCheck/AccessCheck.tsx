@@ -16,10 +16,10 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useAsync } from 'react-use';
 
-import { Link, Progress, WarningPanel } from '@backstage/core-components';
+import { Progress, WarningPanel } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { type Key, SearchField, Select, Text } from '@backstage/ui';
+import { type Key, Link, SearchField, Select, Text } from '@backstage/ui';
 
 import {
   AccessCheckDecision,
@@ -88,7 +88,7 @@ const decisionSources = (decision: AccessCheckDecision): string[] => {
 
 const SourceRef = ({ subject }: { subject: string }) =>
   subject.startsWith('role:') ? (
-    <Link to={getRoleOverviewPath(subject)} title={subject}>
+    <Link href={getRoleOverviewPath(subject)} title={subject}>
       {getShortRoleName(subject)}
     </Link>
   ) : (
@@ -222,7 +222,7 @@ export const AccessCheck = () => {
               {check.roles.map(membership => (
                 <li key={membership.roleEntityRef} className={styles.roleItem}>
                   <Link
-                    to={getRoleOverviewPath(membership.roleEntityRef)}
+                    href={getRoleOverviewPath(membership.roleEntityRef)}
                     title={membership.roleEntityRef}
                   >
                     {getShortRoleName(membership.roleEntityRef)}
