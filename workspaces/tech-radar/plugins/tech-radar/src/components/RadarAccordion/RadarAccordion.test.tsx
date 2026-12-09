@@ -17,15 +17,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RadarAccordion } from './RadarAccordion';
-
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
-  useApi: jest.fn().mockReturnValue({
-    activeThemeId$: () => ({ subscribe: () => ({ unsubscribe: () => {} }) }),
-    getActiveThemeId: () => undefined,
-    getInstalledThemes: () => [],
-  }),
-}));
 import {
   RadarFilterContext,
   RadarFilterContextType,
@@ -162,5 +153,27 @@ describe('RadarAccordion', () => {
     expect(
       await screen.findByText('entry 2', { selector: 'strong' }),
     ).toBeInTheDocument();
+  });
+
+  it('should pass the ring color to the expanded entry as a CSS variable', () => {
+    window.HTMLElement.prototype.scrollIntoView = jest.fn();
+
+    const { container } = render(
+      <MemoryRouter>
+        <RadarFilterContext.Provider
+          value={{ ...mockRadarContext, selectedBlip: mockBlips[1] }}
+        >
+          <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />
+        </RadarFilterContext.Provider>
+      </MemoryRouter>,
+    );
+
+    const expanded = container.querySelectorAll<HTMLElement>(
+      '[data-expanded="true"]',
+    );
+    expect(expanded).toHaveLength(1);
+    expect(expanded[0].style.getPropertyValue('--tech-radar-ring-color')).toBe(
+      '#00ff00',
+    );
   });
 });

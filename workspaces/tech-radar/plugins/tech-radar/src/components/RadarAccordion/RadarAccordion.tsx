@@ -13,7 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { RiInformationLine, RiTriangleFill } from '@remixicon/react';
 import { MarkdownContent } from '@backstage/core-components';
@@ -26,10 +33,6 @@ import { RingLegend } from '../Legend/RingLegend';
 import { RadarFilterContext } from '../RadarFilterContext';
 import { Blip, Quadrant, Ring } from '../../types';
 import { RadarBlipDetails } from '../RadarBlipDetails/RadarBlipDetails';
-import color from 'color';
-import { coreApis } from '@backstage/frontend-plugin-api';
-import { useApi } from '@backstage/core-plugin-api';
-import useObservable from 'react-use/esm/useObservable';
 
 import styles from './RadarAccordion.module.css';
 import { cn } from '../../util/cn';
@@ -73,15 +76,6 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
     selectedBlip,
     selectedFilters,
   } = useContext(RadarFilterContext);
-
-  const appThemeApi = useApi(coreApis.appTheme);
-  const themeId = useObservable(
-    appThemeApi.activeThemeId$(),
-    appThemeApi.getActiveThemeId(),
-  );
-  const themeIds = appThemeApi.getInstalledThemes();
-  const activeTheme = themeIds.find(t => t.id === themeId);
-  const isDarkMode = activeTheme?.variant === 'dark';
 
   const {
     Accordion,
@@ -184,15 +178,6 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
 
                     const isSelected = selectedBlip?.id === blip.id;
 
-                    const ringColor = color(ring.color).hsv();
-                    const backgroundColor = isSelected
-                      ? color({
-                          h: ringColor.hue(),
-                          s: isDarkMode ? 80 : 40,
-                          v: isDarkMode ? 40 : 100,
-                        }).string()
-                      : undefined;
-
                     return (
                       <Accordion
                         className={styles.accordion}
@@ -202,7 +187,11 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
                             isExpanded ? blip.id : undefined,
                           )
                         }
-                        style={{ backgroundColor }}
+                        style={
+                          {
+                            '--tech-radar-ring-color': ring.color,
+                          } as CSSProperties
+                        }
                         key={blip.id}
                         ref={isSelected ? activeItemRef : null}
                       >
