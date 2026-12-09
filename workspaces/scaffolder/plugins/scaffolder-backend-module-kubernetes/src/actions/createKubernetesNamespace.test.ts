@@ -19,11 +19,22 @@
  * Module wiring (extension-point registration) is covered in `../module.test.ts`
  * and is not replaced by these handler-level cases.
  */
+import type { AuthService, LoggerService } from '@backstage/backend-plugin-api';
 import type { CatalogClient } from '@backstage/catalog-client';
+import { InputError } from '@backstage/errors';
 import { createMockActionContext } from '@backstage/plugin-scaffolder-node-test-utils';
-import type { V1Namespace } from '@kubernetes/client-node';
-import { rest } from 'msw';
-import { setupServer } from 'msw/node';
+import {
+  KubeConfig,
+  type CoreV1Api,
+  type V1Namespace,
+} from '@kubernetes/client-node';
+import {
+  getGlobalDispatcher,
+  MockAgent,
+  setGlobalDispatcher,
+  type Dispatcher,
+} from 'undici';
+import type { KubernetesNamespaceSettings } from '../config';
 import {
   convertLabelsToObject,
   createKubernetesNamespaceAction,
@@ -31,6 +42,57 @@ import {
 
 const LOCAL_ADDR = 'https://kube-api:5000';
 const FIXTURES_DIR = `${__dirname}/../../__fixtures__/cluster-entities`;
+
+type NamespaceReply = {
+  statusCode: number;
+  data: string;
+  headers: Record<string, string>;
+};
+
+function readRequestBody(body: unknown): string {
+  if (typeof body === 'string') {
+    return body;
+  }
+  if (body instanceof Uint8Array) {
+    return Buffer.from(body).toString('utf8');
+  }
+  return '';
+}
+
+function defaultNamespaceReply(namespace: V1Namespace): NamespaceReply {
+  if (namespace.metadata?.name === 'error') {
+    return {
+      statusCode: 401,
+      data: JSON.stringify({
+        kind: 'Status',
+        apiVersion: 'v1',
+        metadata: {},
+        status: 'Failure',
+        message: 'Unauthorized',
+        reason: 'Unauthorized',
+        code: 401,
+      }),
+      headers: { 'content-type': 'application/json' },
+    };
+  }
+  return {
+    statusCode: 200,
+    data: JSON.stringify({}),
+    headers: { 'content-type': 'application/json' },
+  };
+}
+
+async function captureHandlerError(run: () => Promise<void>): Promise<Error> {
+  try {
+    await run();
+  } catch (error) {
+    if (error instanceof Error) {
+      return error;
+    }
+    throw error;
+  }
+  throw new Error('expected the handler to throw');
+}
 
 /** Minimal JSON Schema required-field check (no extra validator dependency). */
 function missingRequiredFields(
@@ -41,38 +103,42 @@ function missingRequiredFields(
   return required.filter(key => input[key] === undefined);
 }
 
-const handlers = [
-  rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, async (req, res, ctx) => {
-    const ns = (await req.json()) as V1Namespace;
-    if (ns.metadata?.name === 'error') {
-      const error = {
-        body: {
-          kind: 'Status',
-          apiVersion: 'v1',
-          metadata: {},
-          status: 'Failure',
-          message: 'Unauthorized',
-          reason: 'Unauthorized',
-          code: 401,
-        },
-        statusCode: 401,
-        message: 'Unauthorized',
-      };
-      return res(ctx.status(401), ctx.json(error));
-    }
-    return res(ctx.status(200), ctx.json({}));
-  }),
-];
-
-const server = setupServer(...handlers);
-
-beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
 describe('kubernetes:create-namespace', () => {
-  afterEach(() => {
+  let mockAgent: MockAgent;
+  let originalDispatcher: Dispatcher;
+  let postedBody: V1Namespace | undefined;
+  let replyOverride: ((namespace: V1Namespace) => NamespaceReply) | undefined;
+
+  beforeAll(() => {
+    originalDispatcher = getGlobalDispatcher();
+  });
+
+  beforeEach(() => {
+    postedBody = undefined;
+    replyOverride = undefined;
+    mockAgent = new MockAgent();
+    mockAgent.disableNetConnect();
+    setGlobalDispatcher(mockAgent);
+    mockAgent
+      .get(LOCAL_ADDR)
+      .intercept({ path: '/api/v1/namespaces', method: 'POST' })
+      .reply(opts => {
+        const namespace = JSON.parse(readRequestBody(opts.body)) as V1Namespace;
+        postedBody = namespace;
+        const reply = (replyOverride ?? defaultNamespaceReply)(namespace);
+        return {
+          statusCode: reply.statusCode,
+          data: reply.data,
+          responseOptions: { headers: reply.headers },
+        };
+      })
+      .persist();
+  });
+
+  afterEach(async () => {
     jest.clearAllMocks();
+    await mockAgent.close();
+    setGlobalDispatcher(originalDispatcher);
   });
 
   const catalogClientFn = jest.fn(async (entityRef: string) => {
@@ -83,34 +149,59 @@ describe('kubernetes:create-namespace', () => {
         return require(`${FIXTURES_DIR}/bar`);
       case 'resource:qux':
         return require(`${FIXTURES_DIR}/qux`);
+      case 'resource:http':
+        return {
+          apiVersion: 'backstage.io/v1beta1',
+          kind: 'Resource',
+          metadata: {
+            name: 'http',
+            annotations: {
+              'kubernetes.io/api-server': 'http://kube-api:5000',
+            },
+          },
+          spec: { type: 'kubernetes-cluster' },
+        };
       default:
         return undefined;
     }
   });
 
-  const action = createKubernetesNamespaceAction({
-    getEntityByRef: catalogClientFn,
-  } as unknown as CatalogClient);
+  const auth = {
+    getPluginRequestToken: jest.fn(async () => ({ token: 'catalog-token' })),
+  };
+
+  const action = createKubernetesNamespaceAction(
+    {
+      getEntityByRef: catalogClientFn,
+    } as unknown as CatalogClient,
+    { auth: auth as unknown as AuthService },
+  );
 
   const mockContext = createMockActionContext();
 
   describe('scaffolder-node input schema', () => {
-    it('requires namespace and token in the Zod → JSON Schema contract', () => {
+    it('requires namespace in the Zod → JSON Schema contract', () => {
       const inputSchema = action.schema?.input;
       expect(inputSchema).toEqual(
         expect.objectContaining({
           type: 'object',
-          required: expect.arrayContaining(['namespace', 'token']),
+          required: ['namespace'],
         }),
       );
+      expect(inputSchema?.required).not.toContain('token');
     });
 
-    it('rejects missing required token without invoking the handler', () => {
-      const missing = missingRequiredFields(action.schema?.input, {
-        namespace: 'foo',
-        url: LOCAL_ADDR,
-      });
-      expect(missing).toEqual(['token']);
+    it('requires a bearer token at run time when user tokens are allowed', async () => {
+      await expect(async () => {
+        await action.handler({
+          ...mockContext,
+          input: {
+            namespace: 'foo',
+            url: LOCAL_ADDR,
+            skipTLSVerify: false,
+          },
+        });
+      }).rejects.toThrow('A Kubernetes bearer token is required');
       expect(catalogClientFn).not.toHaveBeenCalled();
     });
 
@@ -136,18 +227,12 @@ describe('kubernetes:create-namespace', () => {
     });
 
     expect(catalogClientFn).toHaveBeenCalledTimes(1);
-    expect(catalogClientFn).toHaveBeenCalledWith('resource:foo');
+    expect(catalogClientFn).toHaveBeenCalledWith('resource:foo', {
+      token: 'catalog-token',
+    });
   });
 
   it('posts namespace name and labels on the happy path', async () => {
-    let postedBody: V1Namespace | undefined;
-    server.use(
-      rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, async (req, res, ctx) => {
-        postedBody = (await req.json()) as V1Namespace;
-        return res(ctx.status(200), ctx.json({}));
-      }),
-    );
-
     await action.handler({
       ...mockContext,
       input: {
@@ -167,34 +252,43 @@ describe('kubernetes:create-namespace', () => {
     expect(catalogClientFn).not.toHaveBeenCalled();
   });
 
-  it.each([
-    {
-      entityName: 'foo',
-      calledWith: 'resource:foo',
-      warnMsg: 'Cluster reference in the wrong format, attempting to fix it',
-      name: 'should warn and try to fix the entity name',
-    },
-    {
-      entityName: 'resource:bar',
-      calledWith: 'resource:bar',
-      warnMsg: 'Resource is not of kubernetes-cluster type',
-      name: 'should warn if the resource is not kubernetes-cluster',
-    },
-  ])('$name', async ({ entityName, calledWith, warnMsg }) => {
+  it('should warn and try to fix the entity name', async () => {
     const mockedWarn = jest.spyOn(mockContext.logger, 'warn');
     await action.handler({
       ...mockContext,
       input: {
-        namespace: entityName,
-        clusterRef: entityName,
+        namespace: 'foo',
+        clusterRef: 'foo',
         token: 'TOKEN',
         skipTLSVerify: false,
       },
     });
 
-    expect(mockedWarn).toHaveBeenCalledWith(warnMsg);
+    expect(mockedWarn).toHaveBeenCalledWith(
+      'Cluster reference in the wrong format, attempting to fix it',
+    );
     expect(catalogClientFn).toHaveBeenCalledTimes(1);
-    expect(catalogClientFn).toHaveBeenCalledWith(calledWith);
+    expect(catalogClientFn).toHaveBeenCalledWith('resource:foo', {
+      token: 'catalog-token',
+    });
+  });
+
+  it('should throw if the resource is not kubernetes-cluster', async () => {
+    await expect(async () => {
+      await action.handler({
+        ...mockContext,
+        input: {
+          namespace: 'bar',
+          clusterRef: 'resource:bar',
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow('Resource is not of kubernetes-cluster type');
+
+    expect(catalogClientFn).toHaveBeenCalledWith('resource:bar', {
+      token: 'catalog-token',
+    });
   });
 
   it.each([
@@ -222,25 +316,29 @@ describe('kubernetes:create-namespace', () => {
     }).rejects.toThrow(error);
 
     expect(catalogClientFn).toHaveBeenCalledTimes(1);
-    expect(catalogClientFn).toHaveBeenCalledWith(entityName);
+    expect(catalogClientFn).toHaveBeenCalledWith(entityName, {
+      token: 'catalog-token',
+    });
   });
 
   it('should throw if neither url nor clusterRef is provided', async () => {
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'foo',
           token: 'TOKEN',
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow('Cluster reference or url are required');
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe('Cluster reference or url are required');
   });
 
   it('should throw if url and clusterRef are provided', async () => {
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'foo',
@@ -249,29 +347,36 @@ describe('kubernetes:create-namespace', () => {
           token: 'TOKEN',
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe(
       "Cluster reference and url can't be specified at the same time",
     );
   });
 
   it('should surface a generic client HTTP error (no string body Status JSON)', async () => {
-    await expect(async () => {
-      await action.handler({
+    const token = 'TOKEN';
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'error',
           url: 'https://kube-api:5000',
-          token: 'TOKEN',
+          token,
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(
-      `Failed to create kubernetes namespace, HTTP-Code: 401\nMessage: Unauthorized\nBody: undefined\nHeaders: {"content-type":"application/json","x-powered-by":"msw"}`,
+      }),
     );
+
+    expect(error.message).toMatch(
+      /Failed to create kubernetes namespace, HTTP-Code: 401\nMessage: Unauthorized\nBody: undefined\nHeaders: /,
+    );
+    expect(error.message).not.toContain(token);
   });
 
   it('should parse string body Status JSON into an API code error message', async () => {
+    const token = 'test-token';
     const statusBody = {
       kind: 'Status',
       apiVersion: 'v1',
@@ -281,45 +386,52 @@ describe('kubernetes:create-namespace', () => {
       reason: 'Forbidden',
       code: 403,
     };
-    server.use(
-      rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, (_req, res, ctx) =>
-        res(ctx.status(403), ctx.text(JSON.stringify(statusBody))),
-      ),
-    );
+    replyOverride = () => ({
+      statusCode: 403,
+      data: JSON.stringify(statusBody),
+      headers: { 'content-type': 'text/plain' },
+    });
 
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'forbidden-ns',
           url: LOCAL_ADDR,
-          token: 'test-token',
+          token,
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(
+      }),
+    );
+
+    expect(error.message).toBe(
       'Failed to create kubernetes namespace, API code: 403 -- namespaces is forbidden',
     );
+    expect(error.message).not.toContain(token);
   });
 
   it('should fall back to the generic failure message for unparseable string body', async () => {
-    server.use(
-      rest.post(`${LOCAL_ADDR}/api/v1/namespaces`, (_req, res, ctx) =>
-        res(ctx.status(500), ctx.text('not-json')),
-      ),
-    );
+    const token = 'test-token';
+    replyOverride = () => ({
+      statusCode: 500,
+      data: 'not-json',
+      headers: { 'content-type': 'text/plain' },
+    });
 
-    await expect(async () => {
-      await action.handler({
+    const error = await captureHandlerError(() =>
+      action.handler({
         ...mockContext,
         input: {
           namespace: 'bad-body-ns',
           url: LOCAL_ADDR,
-          token: 'test-token',
+          token,
           skipTLSVerify: false,
         },
-      });
-    }).rejects.toThrow(/^Failed to create kubernetes namespace,/);
+      }),
+    );
+
+    expect(error.message).toMatch(/^Failed to create kubernetes namespace,/);
+    expect(error.message).not.toContain(token);
   });
 
   it('should throw an error while using an invalid api url', async () => {
@@ -350,6 +462,398 @@ describe('kubernetes:create-namespace', () => {
     }).rejects.toThrow('Cluster reference or url are required');
   });
 
+  it('should throw when catalog credentials are missing', async () => {
+    const unauthenticated = createKubernetesNamespaceAction({
+      getEntityByRef: catalogClientFn,
+    } as unknown as CatalogClient);
+
+    await expect(async () => {
+      await unauthenticated.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          clusterRef: 'resource:foo',
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow(
+      'Catalog credentials are required to resolve a cluster reference',
+    );
+    expect(catalogClientFn).not.toHaveBeenCalled();
+  });
+
+  it('should reject an http API url', async () => {
+    await expect(async () => {
+      await action.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: 'http://kube-api:5000',
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow('Kubernetes API URL must use https');
+  });
+
+  it('should reject an http API url from the catalog annotation', async () => {
+    await expect(async () => {
+      await action.handler({
+        ...mockContext,
+        input: {
+          namespace: 'http',
+          clusterRef: 'resource:http',
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow('Kubernetes API URL must use https');
+  });
+
+  it('should warn when TLS verification is skipped', async () => {
+    const mockedWarn = jest.spyOn(mockContext.logger, 'warn');
+    const makeApiClient = stubNamespaceClient();
+    try {
+      await action.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          token: 'TOKEN',
+          skipTLSVerify: true,
+        },
+      });
+
+      expect(mockedWarn).toHaveBeenCalledWith(
+        'Skipping TLS certificate verification for Kubernetes API host kube-api:5000',
+      );
+    } finally {
+      makeApiClient.mockRestore();
+    }
+  });
+
+  it('should not warn when TLS verification is left on', async () => {
+    const mockedWarn = jest.spyOn(mockContext.logger, 'warn');
+    await action.handler({
+      ...mockContext,
+      input: {
+        namespace: 'foo',
+        url: LOCAL_ADDR,
+        token: 'TOKEN',
+        skipTLSVerify: false,
+      },
+    });
+
+    expect(mockedWarn).not.toHaveBeenCalledWith(
+      expect.stringContaining('Skipping TLS certificate verification'),
+    );
+  });
+
+  it('should reject a template URL when allowUrl is false', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({ allowUrl: false }),
+      },
+    );
+
+    await expect(async () => {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow('Passing a Kubernetes API URL is disabled');
+  });
+
+  it('should reject a host that is not in allowedHosts', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({ allowedHosts: ['api.example.com'] }),
+      },
+    );
+
+    await expect(async () => {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow(
+      'Kubernetes API host kube-api:5000 is not in scaffolder.kubernetes.allowedHosts',
+    );
+  });
+
+  it('should reject skipTLSVerify when the operator disables it', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({ allowSkipTlsVerify: false }),
+      },
+    );
+
+    await expect(async () => {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          token: 'TOKEN',
+          skipTLSVerify: true,
+        },
+      });
+    }).rejects.toThrow(
+      'Skipping TLS certificate verification is disabled by scaffolder.kubernetes.allowSkipTlsVerify',
+    );
+  });
+
+  it('should use the platform token, CA, and TLS skip for a matching host', async () => {
+    const loadFromOptions = jest.spyOn(KubeConfig.prototype, 'loadFromOptions');
+    const makeApiClient = stubNamespaceClient();
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          clusters: [
+            {
+              host: 'kube-api:5000',
+              token: 'platform-token',
+              caData: 'Y2EtZGF0YQ==',
+              skipTLSVerify: true,
+            },
+          ],
+        }),
+      },
+    );
+
+    try {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          caData: '',
+          skipTLSVerify: false,
+        },
+      });
+
+      expect(loadFromOptions).toHaveBeenCalledWith(
+        expect.objectContaining({
+          clusters: [
+            expect.objectContaining({
+              server: LOCAL_ADDR,
+              caData: 'Y2EtZGF0YQ==',
+              skipTLSVerify: true,
+            }),
+          ],
+          users: [expect.objectContaining({ token: 'platform-token' })],
+        }),
+      );
+    } finally {
+      loadFromOptions.mockRestore();
+      makeApiClient.mockRestore();
+    }
+  });
+
+  it('should reject template TLS settings in platform-token mode', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          clusters: [
+            {
+              host: 'kube-api:5000',
+              token: 'platform-token',
+              skipTLSVerify: false,
+            },
+          ],
+        }),
+      },
+    );
+
+    for (const tlsInput of [
+      { caData: 'dGVtcGxhdGUtY2E=', skipTLSVerify: false as const },
+      { skipTLSVerify: true as const },
+    ]) {
+      const error = await captureHandlerError(() =>
+        locked.handler({
+          ...mockContext,
+          input: {
+            namespace: 'foo',
+            url: LOCAL_ADDR,
+            ...tlsInput,
+          },
+        }),
+      );
+      expect(error).toBeInstanceOf(InputError);
+      expect(error.message).toBe(
+        'Template-provided caData/skipTLSVerify is disabled; the operator cluster configuration controls TLS',
+      );
+    }
+  });
+
+  it('should reject a template token when user tokens are disabled', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          clusters: [
+            {
+              host: 'kube-api:5000',
+              token: 'platform-token',
+              skipTLSVerify: false,
+            },
+          ],
+        }),
+      },
+    );
+
+    await expect(async () => {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          token: 'user-token',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow('Passing a Kubernetes bearer token is disabled');
+  });
+
+  it('should reject an unknown host in platform-token mode', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          clusters: [
+            {
+              host: 'api.example.com',
+              token: 'platform-token',
+              skipTLSVerify: false,
+            },
+          ],
+        }),
+      },
+    );
+
+    await expect(async () => {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow(
+      'No serviceAccount cluster is configured for Kubernetes API host kube-api:5000',
+    );
+  });
+
+  it('should fail before calling the catalog when platform-token config is unusable', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          configError:
+            'scaffolder.kubernetes.allowUserToken is false, but kubernetes.clusterLocatorMethods has no config clusters with authProvider serviceAccount and a serviceAccountToken',
+        }),
+      },
+    );
+
+    await expect(async () => {
+      await locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          clusterRef: 'resource:foo',
+          skipTLSVerify: false,
+        },
+      });
+    }).rejects.toThrow(/no config clusters with authProvider serviceAccount/);
+    expect(catalogClientFn).not.toHaveBeenCalled();
+  });
+
+  it('should require a cluster reference when urls are disabled and neither input is set', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({ allowUrl: false }),
+      },
+    );
+
+    const error = await captureHandlerError(() =>
+      locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          token: 'TOKEN',
+          skipTLSVerify: false,
+        },
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe(
+      'A cluster reference is required; passing a Kubernetes API URL is disabled',
+    );
+  });
+
+  it('should report an input error before a platform-token config error', async () => {
+    const locked = createKubernetesNamespaceAction(
+      { getEntityByRef: catalogClientFn } as unknown as CatalogClient,
+      {
+        auth: auth as unknown as AuthService,
+        settings: settings({
+          allowUserToken: false,
+          configError:
+            'scaffolder.kubernetes.allowUserToken is false, but kubernetes.clusterLocatorMethods has no config clusters with authProvider serviceAccount and a serviceAccountToken',
+        }),
+      },
+    );
+
+    const error = await captureHandlerError(() =>
+      locked.handler({
+        ...mockContext,
+        input: {
+          namespace: 'foo',
+          url: LOCAL_ADDR,
+          clusterRef: 'resource:foo',
+          skipTLSVerify: false,
+        },
+      }),
+    );
+    expect(error).toBeInstanceOf(InputError);
+    expect(error.message).toBe(
+      "Cluster reference and url can't be specified at the same time",
+    );
+    expect(catalogClientFn).not.toHaveBeenCalled();
+  });
+
   it('should throw if undefined is provided as api url', async () => {
     await expect(async () => {
       await action.handler({
@@ -365,7 +869,33 @@ describe('kubernetes:create-namespace', () => {
   });
 });
 
+function stubNamespaceClient() {
+  return jest.spyOn(KubeConfig.prototype, 'makeApiClient').mockReturnValue({
+    createNamespace: jest.fn(async () => ({})),
+  } as unknown as CoreV1Api);
+}
+
+function settings(
+  overrides: Partial<KubernetesNamespaceSettings> = {},
+): KubernetesNamespaceSettings {
+  return {
+    allowUrl: true,
+    allowSkipTlsVerify: true,
+    allowUserToken: true,
+    clusters: [],
+    ...overrides,
+  };
+}
+
 describe('convertLabelsToObject', () => {
+  const logger = {
+    warn: jest.fn(),
+  } as unknown as LoggerService & { warn: jest.Mock };
+
+  beforeEach(() => {
+    logger.warn.mockClear();
+  });
+
   test('converts labels string to object', () => {
     const labelsString = 'key1=value1;key2=value2;key3=value3';
     const expectedObject = {
@@ -373,22 +903,30 @@ describe('convertLabelsToObject', () => {
       key2: 'value2',
       key3: 'value3',
     };
-    expect(convertLabelsToObject(labelsString)).toEqual(expectedObject);
+    expect(convertLabelsToObject(labelsString, logger)).toEqual(expectedObject);
   });
 
   test('handles empty string', () => {
-    expect(convertLabelsToObject('')).toEqual({});
+    expect(convertLabelsToObject('', logger)).toEqual({});
+    expect(logger.warn).toHaveBeenCalled();
   });
 
   test('handles invalid input', () => {
-    // No '=' in the string
-    expect(convertLabelsToObject('key1value1;')).toEqual({});
+    const consoleError = jest.spyOn(console, 'error').mockImplementation();
+    expect(convertLabelsToObject('key1value1;', logger)).toEqual({});
+    expect(logger.warn).toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 
   test('handles invalid labels', () => {
-    // Label without '='
-    expect(convertLabelsToObject('key1value1;key2=value2;=value3')).toEqual({
+    expect(
+      convertLabelsToObject('key1value1;key2=value2;=value3', logger),
+    ).toEqual({
       key2: 'value2',
     });
+    expect(logger.warn).toHaveBeenCalledWith(
+      "Invalid label: 'key1value1'. Label must contain at least one '=' character.",
+    );
   });
 });

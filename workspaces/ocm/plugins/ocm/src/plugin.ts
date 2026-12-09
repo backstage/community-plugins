@@ -16,16 +16,13 @@
 import { ComponentType } from 'react';
 
 import {
-  configApiRef,
-  createApiFactory,
   createPlugin,
   createRoutableExtension,
-  identityApiRef,
 } from '@backstage/core-plugin-api';
-
-import HubOutlinedIcon from '@mui/icons-material/HubOutlined';
+import { coreApis, createApiFactory } from '@backstage/frontend-plugin-api';
 
 import { OcmApiClient, OcmApiRef } from './api';
+import HubOutlinedIcon from './icons/HubOutlinedIcon';
 import { rootRouteRef } from './routes';
 
 /**
@@ -40,8 +37,8 @@ export const ocmPlugin = createPlugin({
     createApiFactory({
       api: OcmApiRef,
       deps: {
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi }) =>
         new OcmApiClient({ configApi, identityApi }),

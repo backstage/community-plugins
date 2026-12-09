@@ -1,5 +1,11 @@
 # @backstage-community/plugin-microsoft-calendar
 
+## 0.25.1
+
+### Patch Changes
+
+- 2f20415: Removed unused `@testing-library/dom`, `@testing-library/react` and `@types/dompurify` dependencies.
+
 ## 0.25.0
 
 ### Minor Changes

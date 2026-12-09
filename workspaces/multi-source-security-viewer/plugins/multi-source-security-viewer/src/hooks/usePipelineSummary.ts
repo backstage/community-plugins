@@ -15,7 +15,7 @@
  */
 import { useMemo } from 'react';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { ApiRef, errorApiRef, useApi } from '@backstage/core-plugin-api';
+import { ApiRef, coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { useQuery } from '@tanstack/react-query';
 import { PipelineRunResult } from '../models/pipelineRunResult';
 import { MssvApi, MssvApiResponse } from '../api/mssv';
@@ -29,7 +29,7 @@ export const usePipelineSummary = (
   const { entity } = useEntity();
   const api = useApi(apiRef);
   const location = useLocation();
-  const errorApi = useApi(errorApiRef);
+  const errorApi = useApi(coreApis.error);
 
   const queryFn = async () => {
     try {

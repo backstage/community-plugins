@@ -80,21 +80,25 @@ test.describe('Tekton plugin', () => {
       ).toBeVisible();
     });
 
-    test('Control elements are shown', async ({ browser }, testInfo) => {
-      const clusterSelect = page.locator('.bs-tkn-cluster-selector');
+    test('Control elements are shown', async ({}, testInfo) => {
+      const toolbar = page.locator('.bui-CardHeader');
       await expect(
-        clusterSelect.getByText(translations.clusterSelector.label, {
+        toolbar.getByText(translations.clusterSelector.label, {
           exact: true,
         }),
       ).toBeVisible();
-      await expect(clusterSelect.getByText('mock-cluster')).toBeVisible();
-
-      const statusSelect = page.locator('.bs-tkn-status-selector');
       await expect(
-        statusSelect.getByText(translations.statusSelector.label),
+        toolbar.getByRole('button', { name: 'mock-cluster' }),
+      ).toBeVisible();
+
+      await expect(
+        toolbar.getByText(translations.statusSelector.label),
       ).toBeVisible();
       await expect(
-        statusSelect.getByText(translations.pipelineRunStatus.All),
+        toolbar.getByRole('button', {
+          name: translations.pipelineRunStatus.All,
+          exact: true,
+        }),
       ).toBeVisible();
 
       const th = translations.pipelineRunList.tableHeaderTitle;
@@ -291,7 +295,7 @@ test.describe('Tekton plugin', () => {
         await checkCards(card, cards, 'deployment-check-table', policyColumns);
       });
 
-      test('Check other output', async ({ browser }, testInfo) => {
+      test('Check other output', async ({}, testInfo) => {
         await ensureOutputDialogOpen();
         const card = await expandOutputSection(page, 'others');
 
@@ -310,9 +314,7 @@ test.describe('Tekton plugin', () => {
       });
     });
 
-    test('Pipeline with sbom has the show sbom action', async ({
-      browser,
-    }, testInfo) => {
+    test('Pipeline with sbom has the show sbom action', async ({}, testInfo) => {
       const row = page.getByRole('row', { name: 'pipelinerun-with-sbom-task' });
       await expect(row.getByRole('cell').nth(2)).toHaveText('-');
 
@@ -364,7 +366,7 @@ test.describe('Tekton plugin', () => {
         );
       });
 
-      test('View output action is enabled', async ({ browser }, testInfo) => {
+      test('View output action is enabled', async ({}, testInfo) => {
         const viewOutput = row.getByTestId('view-output-icon');
         await expect(viewOutput).toBeEnabled();
 

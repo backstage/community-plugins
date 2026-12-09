@@ -83,8 +83,8 @@ export const mockTags = {
         {
           node: {
             name: '3.1.1',
-            created: new Date('2025-04-03T09:56:45.683Z'),
-            modified: new Date('2025-04-03T09:56:45.546Z'),
+            created: new Date('2025-04-02T09:56:45.683Z'),
+            modified: new Date('2025-04-02T09:56:45.546Z'),
             package: {
               id: 'docker://hello-world',
             },
@@ -145,9 +145,9 @@ export const mockTags = {
         },
         {
           node: {
-            name: '2.1.1',
-            created: new Date('2025-04-03T09:56:17.413Z'),
-            modified: new Date('2025-04-03T09:56:17.307Z'),
+            name: '2.11.0',
+            created: new Date('2025-04-01T09:56:17.413Z'),
+            modified: new Date('2025-04-01T09:56:17.307Z'),
             package: {
               id: 'docker://hello-world',
             },
@@ -155,7 +155,7 @@ export const mockTags = {
               {
                 name: 'xyz-docker-local',
                 type: 'local',
-                leadFilePath: 'hello-world/2.1.1/manifest.json',
+                leadFilePath: 'hello-world/2.11.0/manifest.json',
               },
             ],
             licenses: [],
@@ -208,9 +208,9 @@ export const mockTags = {
         },
         {
           node: {
-            name: '2.0.1',
-            created: new Date('2025-04-03T09:55:55.919Z'),
-            modified: new Date('2025-04-03T09:55:55.8Z'),
+            name: '2.2.0',
+            created: new Date('2025-03-31T09:55:55.919Z'),
+            modified: new Date('2025-03-31T09:55:55.8Z'),
             package: {
               id: 'docker://hello-world',
             },
@@ -218,7 +218,7 @@ export const mockTags = {
               {
                 name: 'xyz-docker-local',
                 type: 'local',
-                leadFilePath: 'hello-world/2.0.1/manifest.json',
+                leadFilePath: 'hello-world/2.2.0/manifest.json',
               },
             ],
             licenses: [],
@@ -272,8 +272,8 @@ export const mockTags = {
         {
           node: {
             name: '2.0.0',
-            created: new Date('2025-04-03T09:44:23.259Z'),
-            modified: new Date('2025-04-03T09:44:23.101Z'),
+            created: new Date('2025-02-30T09:44:23.259Z'),
+            modified: new Date('2025-02-30T09:44:23.101Z'),
             package: {
               id: 'docker://hello-world',
             },
@@ -335,8 +335,8 @@ export const mockTags = {
         {
           node: {
             name: '1.0.0',
-            created: new Date('2025-04-02T14:23:17.356Z'),
-            modified: new Date('2025-04-02T14:23:17.175Z'),
+            created: new Date('2025-01-02T14:23:17.356Z'),
+            modified: new Date('2025-01-02T14:23:17.175Z'),
             package: {
               id: 'docker://hello-world',
             },

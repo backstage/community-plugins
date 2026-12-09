@@ -16,7 +16,26 @@
 import { useEffect, useState } from 'react';
 import DataTable from 'react-data-table-component';
 import { useTheme } from '@material-ui/core/styles';
-import { Box, Chip, Grid, Typography } from '@material-ui/core';
+import { Box, Chip, Typography } from '@material-ui/core';
+
+function DetailChip({ label }: { label: string }) {
+  return (
+    <Chip
+      size="small"
+      variant="outlined"
+      style={{ height: 'auto', minHeight: 24, maxWidth: '100%' }}
+      label={
+        <Typography
+          component="span"
+          variant="inherit"
+          style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+        >
+          {label}
+        </Typography>
+      }
+    />
+  );
+}
 
 export const CVEEntityDetailsComponent = ({
   data,
@@ -94,25 +113,15 @@ export const CVEEntityDetailsComponent = ({
 
   const CVEDetails = () => {
     return (
-      <Box component="section" sx={{ p: 2 }}>
+      <Box component="section" p={2}>
         <Typography>
           <b>{cveDetails}</b>
         </Typography>
-        <Grid container direction="row">
-          <Chip label={severityLabel} size="small" variant="outlined" />
-          <Chip
-            label={firstDiscoveredLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={publishedLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-        </Grid>
+        <Box display="flex" flexWrap="wrap" gridGap={theme.spacing(1)} mt={1}>
+          <DetailChip label={severityLabel} />
+          <DetailChip label={firstDiscoveredLabel} />
+          <DetailChip label={publishedLabel} />
+        </Box>
         <Typography>{data.expandedData.summary}</Typography>
       </Box>
     );
@@ -120,37 +129,17 @@ export const CVEEntityDetailsComponent = ({
 
   const EntityDetails = () => {
     return (
-      <Box component="section" sx={{ p: 2 }}>
+      <Box component="section" p={2}>
         <Typography>
           <b>{entityDetails}</b>
         </Typography>
-        <Grid container direction="row">
-          <Chip
-            label={workloadLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={namespaceLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-          <Chip
-            label={clusterLabel}
-            color="default"
-            size="small"
-            variant="outlined"
-          />
-        </Grid>
+        <Box display="flex" flexWrap="wrap" gridGap={theme.spacing(1)} mt={1}>
+          <DetailChip label={workloadLabel} />
+          <DetailChip label={namespaceLabel} />
+          <DetailChip label={clusterLabel} />
+        </Box>
 
-        <Box
-          component="section"
-          border={1}
-          borderColor="grey.500"
-          sx={{ p: 2, marginTop: '10px' }}
-        >
+        <Box component="section" border={1} borderColor="grey.500" p={2} mt={2}>
           <DataTable
             data={dataRows}
             columns={columns}
@@ -167,9 +156,9 @@ export const CVEEntityDetailsComponent = ({
   }, []);
 
   return (
-    <Grid container direction="column" justifyContent="space-between">
+    <div>
       <CVEDetails />
       <EntityDetails />
-    </Grid>
+    </div>
   );
 };

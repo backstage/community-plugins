@@ -110,147 +110,141 @@ This section describes how to run the project locally using the Backstage local 
 
 ## Setting up the OpenShift development environment
 
-The Kiali plugin will be also published in the [Red Hat plugin exports overlay](https://github.com/redhat-developer/rhdh-plugin-export-overlays), for which is important to also test the changes in an OpenShift instance.
-The easiest way to test the changes is using [rhdh-local](https://github.com/redhat-developer/rhdh-local), the steps are provided here:
+The Kiali plugin is also published in the [Red Hat plugin exports overlay](https://github.com/redhat-developer/rhdh-plugin-export-overlays). Test against OpenShift when you can; the fastest loop is [rhdh-local](https://github.com/redhat-developer/rhdh-local).
 
-Create the needed directories for the plugin in `rhdh/local-plugins`:
+### RHDH version
+
+Use **RHDH 2.1** (Backstage 1.54.x) for the new frontend system (`./alpha`). In `rhdh-local/.env`, set:
 
 ```bash
-rhdh-local$ mkdir local-plugins/kiali-frontend
-rhdh-local$ mkdir local-plugins/kiali-backend
+RHDH_IMAGE=quay.io/rhdh-community/rhdh:2.1.0
 ```
 
-Install and export the frontend plugin from this repository:
+The frontend package exports `./alpha` as a `@backstage/FrontendPlugin` feature. It registers the standalone page plus the catalog tab (`EntityKialiContent`) and the traffic graph card (`EntityKialiGraphCard`) as extensions, so new-frontend apps (RHDH 2.1+) get them without extra mount-point configuration. Legacy app integrations that import `KialiPage` from the main entry still work unchanged.
+
+### Export dynamic plugins
+
+From this repository (workspace install first):
 
 ```bash
-community-plugins/workspaces/kiali/plugins/kiali$ yarn install
-community-plugins/workspaces/kiali/plugins/kiali$ npx @red-hat-developer-hub/cli plugin export
+cd workspaces/kiali
+yarn install
+
+cd plugins/kiali
+rm -rf dist-dynamic
+npx @red-hat-developer-hub/cli@2.1.0 plugin export
+
+cd ../kiali-backend
+rm -rf dist-dynamic
+npx @red-hat-developer-hub/cli@2.1.0 plugin export
 ```
 
-Copy the generated files in RHDH:
+Create rhdh-local directories if needed, then copy artifacts (replace the target folder after each export). The paths below are relative to the workspace root, so return there first:
 
 ```bash
-cp -r dist-dynamic/* rhdh-local/local-plugins/kiali-frontend/
+cd ../..
+
+mkdir -p ~/dev/rhdh-local/local-plugins/kiali-frontend
+mkdir -p ~/dev/rhdh-local/local-plugins/kiali-backend
+
+rm -rf ~/dev/rhdh-local/local-plugins/kiali-frontend
+cp -a plugins/kiali/dist-dynamic ~/dev/rhdh-local/local-plugins/kiali-frontend
+
+rm -rf ~/dev/rhdh-local/local-plugins/kiali-backend
+cp -a plugins/kiali-backend/dist-dynamic ~/dev/rhdh-local/local-plugins/kiali-backend
 ```
 
-Proceed with the same steps for the backend:
+In `mf-manifest.json`, the `./alpha` expose should list large PatternFly CSS assets (~4MB). If only a small CSS chunk is listed, PatternFly base styles were tree-shaken from the export; ensure `alpha.tsx` and `Router.tsx` import PatternFly CSS before exporting.
 
-```bash
-community-plugins/workspaces/kiali/plugins/kiali-backend$ npx @red-hat-developer-hub/cli@latest plugin export
-cp -r dist-dynamic/* rhdh-local/local-plugins/kiali-backend/
-```
+### Kiali backend URL (rhdh-local)
 
-Create the configuration in:
+In `rhdh-local/configs/app-config/app-config.local.yaml`:
 
-```bash
-rhdh-local/configs/app-config/app-config.local.yaml
-```
-
-With the content:
-
-```bash
+```yaml
 kiali:
   providers:
-  - name: Kubernetes
-    url: 'http://kiali-istio-system.apps-crc.testing/kiali'
-    skipTLSVerify: true
+    - name: Kubernetes
+      # Base URL only; omit a trailing /kiali unless your install serves the API there
+      url: 'http://localhost:3001/'
+      skipTLSVerify: true
 ```
 
-Create the plugins config in:
+Use a cluster URL when testing against CRC/OpenShift (for example `https://kiali-istio-system.apps-crc.testing`).
 
-```bash
-rhdh-local/configs/dynamic-plugins/dynamic-plugins.override.yaml
-```
+### Dynamic plugins override (RHDH 2.1)
 
-With the content:
+In `rhdh-local/configs/dynamic-plugins/dynamic-plugins.override.yaml`:
 
-```bash
+- Put **frontend** `pluginConfig` (routes) on **`kiali-frontend`**, not on the backend package.
+- The catalog tab and traffic graph card are registered by the plugin itself; no `mountPoints` entry is needed for them.
+- Enable **guest auth** when using this override (RHDH 2+ does not bundle it in the image).
+- Set **`forceDownload: true`** on local Kiali packages so the installer recopies `local-plugins/` instead of skipping.
+
+```yaml
 includes:
   - dynamic-plugins.default.yaml
 
 plugins:
+  - package: ref://backstage-plugin-auth-backend-module-guest-provider
+    enabled: true
+
   - package: ./local-plugins/kiali-frontend
     disabled: false
-
-  - package: ./local-plugins/kiali-backend
-    disabled: false
+    forceDownload: true
     pluginConfig:
-      mountPoints:
-        - mountPoint: entity.page.kiali
-          importName: EntityKialiContent
-        - mountPoint: entity.page/overview/cards
-          importName: EntityKialiGraphCard
-          config:
-            layouts:
-              lg: 'span 4'
-              md: 'span 6'
-              xs: 'span 12'
       dynamicPlugins:
         frontend:
           backstage-community.plugin-kiali:
-            appIcons:
-              - importName: KialiIcon
-                name: kialiIcon
             dynamicRoutes:
-              - importName: KialiPage
-                menuItem:
-                  icon: kialiIcon
-                  text: Kiali
-                path: /kiali
+              - path: /kiali
+
+  - package: ./local-plugins/kiali-backend
+    disabled: false
+    forceDownload: true
 ```
 
-In order for docker compose to have access to Kiali in crc, we can update;
+After changing `local-plugins/` or the override, reinstall plugins (Docker example):
 
 ```bash
-~/dev/rhdh-local$ nano compose.yaml
+cd ~/dev/rhdh-local
+docker compose run --rm install-dynamic-plugins
+docker compose up -d rhdh
 ```
 
-And add the network_mode:
+Prefer `docker compose up -d` (without naming a service) after plugin changes: Compose runs `install-dynamic-plugins` to completion, then starts `rhdh`.
 
-```bash
-rhdh:
-  container_name: rhdh
-  image: ${RHDH_IMAGE:-quay.io/rhdh-community/rhdh:next}
-  network_mode: host
-```
+Do **not** use only `docker compose start rhdh` after refreshing plugins. `rhdh` depends on `install-dynamic-plugins` with `service_completed_successfully`; if the installer has not finished in the current Compose project state, you may see **missing dependency install-dynamic-plugins**.
 
-Mount (docker or podman):
+Use `podman compose` instead of `docker compose` if that is your runtime, but use one CLI consistently (do not mix `podman compose` with the Docker socket unless Docker is actually running).
 
-```bash
-docker compose up -d
-```
+### CRC / host networking (optional)
 
-Useful commands to restart/debug:
+To let containers reach Kiali on CRC, add `network_mode: host` to the `rhdh` service in `rhdh-local/compose.yaml` (see rhdh-local docs).
+
+### Debugging
 
 ```bash
 docker logs rhdh-plugins-installer
-docker compose down
-docker compose start
-docker compose stop
+docker logs rhdh
 docker compose ps
 ```
 
-If the installer is working but there is no process running, we can check it here:
-
-```bash
-docker logs rhdh
-```
-
-We can check if everything is working on:
-
-http://localhost:7007/
+Open http://localhost:7007/ and hard-refresh the browser after plugin reinstall.
 
 ## Red Hat Developer Hub compatibility
 
 This workspace tracks the Backstage version bundled with [Red Hat Developer Hub (RHDH)](https://developers.redhat.com/products/rhdh). The canonical compatibility matrix for all dynamic plugins is maintained in [rhdh-plugin-export-overlays](https://github.com/redhat-developer/rhdh-plugin-export-overlays?tab=readme-ov-file#backstage-compatibility).
 
-| RHDH version | Backstage version | Kiali workspace status |
-| ------------ | ----------------- | ---------------------- |
-| 1.9          | 1.45.3            | Previous baseline      |
-| 1.10         | 1.49.4            | Previous baseline      |
-| ~1.11        | 1.52.0            | Current target         |
+| RHDH version | Backstage version | Kiali workspace status     |
+| ------------ | ----------------- | -------------------------- |
+| 1.9          | 1.45.3            | Previous baseline          |
+| 1.10         | 1.49.4            | Previous baseline          |
+| ~1.11        | 1.52.0            | Previous baseline          |
+| 2.1          | 1.54.x            | Current target (`./alpha`) |
 
-When validating changes for RHDH, use [rhdh-local](https://github.com/redhat-developer/rhdh-local) with `RHDH_IMAGE=quay.io/rhdh-community/rhdh:next` and export the dynamic plugins with `@red-hat-developer-hub/cli`.
+When validating changes for RHDH 2.1, use [rhdh-local](https://github.com/redhat-developer/rhdh-local) with `RHDH_IMAGE=quay.io/rhdh-community/rhdh:2.1.0` and export with `npx @red-hat-developer-hub/cli@2.1.0 plugin export`.
+
+Older RHDH releases that load the legacy `KialiPage` export remain supported for app-style integrations; NFS features require RHDH 2.1+.
 
 After merging a Backstage bump, open a PR in [rhdh-plugin-export-overlays](https://github.com/redhat-developer/rhdh-plugin-export-overlays) to update `workspaces/kiali/source.json` with the new commit and `repo-backstage-version`.
 
@@ -263,7 +257,7 @@ Once checked, follow the steps:
 ```bash
 # 1. Run the version bump (use the target Backstage version for your RHDH release)
 cd workspaces/kiali
-yarn backstage-cli versions:bump --release 1.52.0
+yarn backstage-cli versions:bump --release 1.54.9
 
 # 2. Clean duplicate dependencies
 yarn dedupe

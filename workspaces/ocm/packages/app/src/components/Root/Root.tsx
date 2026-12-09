@@ -15,7 +15,6 @@
  */
 import { OcmIcon } from '@backstage-community/plugin-ocm';
 import {
-  Link,
   Sidebar,
   sidebarConfig,
   SidebarDivider,
@@ -32,6 +31,7 @@ import {
   Settings as SidebarSettings,
   UserSettingsSignInAvatar,
 } from '@backstage/plugin-user-settings';
+import { Link } from '@backstage/ui';
 import { makeStyles } from '@material-ui/core';
 import CreateComponentIcon from '@material-ui/icons/AddCircleOutline';
 import ExtensionIcon from '@material-ui/icons/Extension';
@@ -65,7 +65,7 @@ const SidebarLogo = () => {
 
   return (
     <div className={classes.root}>
-      <Link to="/" underline="none" className={classes.link} aria-label="Home">
+      <Link href="/" className={classes.link} aria-label="Home">
         {isOpen ? <LogoFull /> : <LogoIcon />}
       </Link>
     </div>

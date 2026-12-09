@@ -1,5 +1,30 @@
 # @backstage-community/plugin-rbac
 
+## 2.7.0
+
+### Minor Changes
+
+- a455e15: Added an **Access check** tab to the RBAC page. Pick a user to see their roles, how each role is granted (directly or through a group), and the decision the permission policy makes for every plugin permission, with the role or group each decision comes from. Conditional results list the stored conditions without evaluating them against a resource.
+
+### Patch Changes
+
+- Updated dependencies [a455e15]
+  - @backstage-community/plugin-rbac-common@2.3.0
+
+## 2.6.0
+
+### Minor Changes
+
+- 640b33b: Added a read-only "Permissions by plugin" view to the RBAC page. It shows every role against the permissions of each plugin as Allow, Deny or Conditional, can be narrowed down by role, plugin and policy decision to compare a few roles side by side, and marks roles that are managed outside the UI (for example from app-config or a CSV file) as view-only.
+
+  The RBAC API gained a `getAllRoleConditions` method that lists the conditional policies of every role; `getRoleConditions` still takes the role reference it always did.
+
+### Patch Changes
+
+- f30348d: Fixed the permissions matrix showing "No roles found" when the role search hid a checked role. Checked roles outside the search results are now ignored, and the selection applies again once the search is cleared.
+- 6b7de9a: Updated dependency `@types/node` to `22.20.7`.
+- fe04235: Updated dependency `@types/node` to `22.20.6`.
+
 ## 2.5.0
 
 ### Minor Changes
