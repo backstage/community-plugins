@@ -493,6 +493,75 @@ describe('DefaultPermissionsReader', () => {
         ),
       );
     });
+
+    it('rejects entries that overlap and could not be stored together', () => {
+      const hasLabelCondition = {
+        ...hasSpecCondition,
+        conditions: {
+          rule: 'HAS_LABEL',
+          resourceType: 'catalog-entity',
+          params: { label: 'admin' },
+        },
+      };
+
+      expect(() =>
+        new DefaultPermissionsReader(
+          createConfig([hasSpecCondition, hasLabelCondition]),
+        ).readConditionalPolicies(),
+      ).toThrow(
+        new InputError(
+          `Default conditional permissions at index 0 and 1 for role 'role:default/default-permissions' overlap: both apply to action 'read' for plugin 'catalog' and resource type 'catalog-entity'. Combine them into one entry, for example with 'anyOf'.`,
+        ),
+      );
+
+      expect(() =>
+        new DefaultPermissionsReader(
+          createConfig([
+            { ...hasSpecCondition, permissionMapping: ['delete'] },
+            hasSpecCondition,
+            {
+              ...hasLabelCondition,
+              permissionMapping: [
+                { name: 'catalog.entity.read', action: 'read' },
+              ],
+            },
+          ]),
+        ).readConditionalPolicies(),
+      ).toThrow(
+        new InputError(
+          `Default conditional permissions at index 1 and 2 for role 'role:default/default-permissions' overlap: both apply to action 'read' for plugin 'catalog' and resource type 'catalog-entity'. Combine them into one entry, for example with 'anyOf'.`,
+        ),
+      );
+
+      expect(
+        new DefaultPermissionsReader(
+          createConfig([
+            hasSpecCondition,
+            { ...hasLabelCondition, permissionMapping: ['delete'] },
+            {
+              ...hasSpecCondition,
+              permissionMapping: [
+                { name: 'catalog.entity.read', action: 'update' },
+              ],
+            },
+            {
+              ...hasLabelCondition,
+              permissionMapping: [
+                { name: 'catalog.location.read', action: 'update' },
+              ],
+            },
+            {
+              ...hasSpecCondition,
+              resourceType: 'scaffolder-template',
+              conditions: {
+                ...hasSpecCondition.conditions,
+                resourceType: 'scaffolder-template',
+              },
+            },
+          ]),
+        ).readConditionalPolicies(),
+      ).toHaveLength(5);
+    });
   });
 });
 

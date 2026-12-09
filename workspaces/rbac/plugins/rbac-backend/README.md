@@ -170,6 +170,7 @@ permission:
 ```
 
 Conditional permissions are validated when the backend starts, using the same rules and limits as other conditional policies, and the backend fails to start if an entry is invalid.
+Two entries for the same plugin and resource type can't cover the same permission (for example, both `read`). Combine their conditions into one entry with `anyOf` or `allOf` instead.
 
 When the backend starts, it stores the configured conditional permissions and keeps the default role's conditional permissions in sync with them. Entries that you change or remove are updated or deleted, and conditional permissions added to the default role in other ways, such as through the REST API, are replaced. To remove all of them, set `conditionalPermissions: []`. If `conditionalPermissions` is not set, the default role's stored conditional permissions are left unchanged.
 

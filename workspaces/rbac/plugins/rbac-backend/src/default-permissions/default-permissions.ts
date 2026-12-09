@@ -30,7 +30,10 @@ import {
 import { isEqual } from 'lodash';
 
 import { ActionType, ConditionEvents } from '../auditor/auditor';
-import type { ConditionalStorage } from '../database/conditional-storage';
+import {
+  type ConditionalStorage,
+  mappingEntriesConflict,
+} from '../database/conditional-storage';
 import type {
   RoleMetadataDao,
   RoleMetadataStorage,
@@ -62,6 +65,36 @@ const DEFAULT_ROLE_DESCRIPTION =
 const DEFAULT_PERMISSIONS_CONF = 'permission.rbac.defaultPermissions';
 
 const DEFAULT_PERMISSIONS_SOURCE = 'configuration';
+
+/**
+ * Rejects entries that could never be stored together: the same plugin and
+ * resource type with overlapping permission mappings, as conditional storage
+ * would refuse the second one.
+ */
+function assertNoOverlappingConditionalPolicies(
+  policies: RoleConditionalPolicyDecision[],
+  role: string,
+): void {
+  for (let i = 0; i < policies.length; i++) {
+    for (let j = i + 1; j < policies.length; j++) {
+      const a = policies[i];
+      const b = policies[j];
+      if (a.pluginId !== b.pluginId || a.resourceType !== b.resourceType) {
+        continue;
+      }
+      const overlap = a.permissionMapping.find(entryA =>
+        b.permissionMapping.some(entryB =>
+          mappingEntriesConflict(entryA, entryB),
+        ),
+      );
+      if (overlap !== undefined) {
+        throw new InputError(
+          `Default conditional permissions at index ${i} and ${j} for role '${role}' overlap: both apply to action '${permissionMappingAction(overlap)}' for plugin '${a.pluginId}' and resource type '${a.resourceType}'. Combine them into one entry, for example with 'anyOf'.`,
+        );
+      }
+    }
+  }
+}
 
 function conditionalPolicyEquals(
   stored: RoleConditionalPolicyDecision,
@@ -186,7 +219,7 @@ export class DefaultPermissionsReader {
       readConditionValidationLimitsFromConfig(this.config),
     );
 
-    return conditionalPermissions.map((entry, index) => {
+    const conditionalPolicies = conditionalPermissions.map((entry, index) => {
       // Only known fields are read, so the role and result can't be overridden from config.
       const condition = {
         result: AuthorizeResult.CONDITIONAL,
@@ -207,6 +240,10 @@ export class DefaultPermissionsReader {
 
       return condition;
     });
+
+    assertNoOverlappingConditionalPolicies(conditionalPolicies, role);
+
+    return conditionalPolicies;
   }
 }
 
