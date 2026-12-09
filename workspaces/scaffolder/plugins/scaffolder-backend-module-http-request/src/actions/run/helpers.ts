@@ -34,9 +34,6 @@ export const splitBackstagePath = (
   return { pluginId, remainder: rest.join('/') };
 };
 
-export const getPluginId = (path: string): string =>
-  splitBackstagePath(path).pluginId;
-
 export const generateBackstageUrl = async (
   discovery: DiscoveryApi,
   path: string,

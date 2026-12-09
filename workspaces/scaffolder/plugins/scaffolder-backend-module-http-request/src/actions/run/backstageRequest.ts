@@ -28,6 +28,7 @@ import {
   splitBackstagePath,
 } from './helpers';
 import {
+  comparableHost,
   HttpActionSettings,
   readHttpActionSettings,
   remainderMatchesPrefix,
@@ -54,7 +55,7 @@ export function createHttpBackstageAction(options: {
   return createTemplateAction({
     id: actionId,
     description:
-      'Sends a HTTP request to the Backstage API. It uses the token of the user who triggers the task to authenticate requests.',
+      'Sends an HTTP request to the Backstage API. By default it authenticates with an on-behalf-of plugin token for the caller. A template Authorization header is sent unchanged.',
     supportsDryRun: true,
     schema: {
       input: z =>
@@ -132,24 +133,41 @@ export function createHttpBackstageAction(options: {
       const { input } = ctx;
       const { method, params } = input;
       const logRequestPath = input.logRequestPath ?? true;
-      const { pluginId, remainder } = splitBackstagePath(input.path);
+      const { pluginId } = splitBackstagePath(input.path);
 
       assertMethodAllowed(settings, method);
       assertPluginAllowed(settings, pluginId);
-      assertPathAllowed(settings, remainder);
 
       const continueOnBadResponse = input.continueOnBadResponse || false;
       const url = await generateBackstageUrl(discovery, input.path);
+      if (
+        settings.allowedPlugins.length > 0 ||
+        settings.allowedPaths.length > 0
+      ) {
+        const normalizedRemainder = remainderUnderPlugin(
+          url,
+          await discovery.getBaseUrl(pluginId),
+          pluginId,
+          input.path,
+        );
+        assertPathAllowed(settings, normalizedRemainder);
+      }
       assertHostAllowed(settings, url);
 
-      const token = await resolveRequestToken({
-        settings,
-        useBackstageToken: input.useBackstageToken,
-        backstageToken: ctx.secrets?.backstageToken,
-        auth,
-        pluginId,
-        getInitiatorCredentials: () => ctx.getInitiatorCredentials(),
-      });
+      const templateAuthorization = getObjFieldCaseInsensitively(
+        input.headers,
+        'authorization',
+      );
+      const token = templateAuthorization
+        ? undefined
+        : await resolveRequestToken({
+            settings,
+            useBackstageToken: input.useBackstageToken,
+            backstageToken: ctx.secrets?.backstageToken,
+            auth,
+            pluginId,
+            getInitiatorCredentials: () => ctx.getInitiatorCredentials(),
+          });
       if (logRequestPath) {
         ctx.logger.info(
           `Creating ${method} request with ${actionId} scaffolder action against ${input.path}`,
@@ -191,12 +209,7 @@ export function createHttpBackstageAction(options: {
         body: inputBody,
       };
 
-      const authToken = getObjFieldCaseInsensitively(
-        input.headers,
-        'authorization',
-      );
-
-      if (token && !authToken) {
+      if (token) {
         ctx.logger.info(`Token is defined. Setting authorization header.`);
         httpOptions.headers.authorization = `Bearer ${token}`;
       }
@@ -293,11 +306,44 @@ function assertHostAllowed(
       `Resolved URL '${resolvedUrl}' cannot be checked against 'scaffolder.http.allowedHosts'.`,
     );
   }
-  if (!settings.allowedHosts.includes(host)) {
+  const target = comparableHost(host);
+  if (!settings.allowedHosts.some(entry => comparableHost(entry) === target)) {
     throw new InputError(
       `Target host '${host}' is not permitted by 'scaffolder.http.allowedHosts'.`,
     );
   }
+}
+
+function remainderUnderPlugin(
+  resolvedUrl: string,
+  baseUrl: string,
+  pluginId: string,
+  requestedPath: string,
+): string {
+  let resolved: URL;
+  let base: URL;
+  try {
+    resolved = new URL(resolvedUrl);
+    base = new URL(baseUrl);
+  } catch {
+    throw new InputError(
+      `Path '${requestedPath}' cannot be checked against 'scaffolder.http.allowedPlugins'.`,
+    );
+  }
+  const basePath = base.pathname.replace(/\/+$/, '') || '/';
+  const path = resolved.pathname.replace(/\/+$/, '') || '/';
+  const inside =
+    resolved.origin === base.origin &&
+    (path === basePath || path.startsWith(`${basePath}/`));
+  if (!inside) {
+    throw new InputError(
+      `Path '${requestedPath}' resolves outside plugin '${pluginId}' and is not permitted.`,
+    );
+  }
+  if (path === basePath) {
+    return '';
+  }
+  return path.slice(basePath.length).replace(/^\/+/, '');
 }
 
 async function resolveRequestToken(options: {

@@ -35,7 +35,8 @@ export interface Config {
       allowedMethods?: string[];
       /**
        * `URL.host` values of the resolved Discovery URL this action may call.
-       * A non-default port is part of the match. An empty list allows every host.
+       * A non-default port is part of the match. Case and a trailing dot on the
+       * hostname are ignored. An empty list allows every host.
        * This is the Backstage discovery host, not a proxy upstream.
        * @visibility backend
        */

@@ -783,6 +783,22 @@ describe('http:backstage:request', () => {
         logger,
         false,
       );
+
+      const localDiscovery = UrlPatternDiscovery.compile(
+        'http://localhost:7007/{{pluginId}}',
+      );
+      const cased = createHttpBackstageAction({
+        discovery: localDiscovery,
+        config: httpConfig({ allowedHosts: ['LocalHost.:7007'] }),
+      });
+      await run(cased, { path: '/catalog/entities', method: 'GET' });
+      expect(http).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: 'http://localhost:7007/catalog/entities',
+        }),
+        logger,
+        false,
+      );
     });
 
     it('rejects methods outside allowedMethods and ignores an empty list', async () => {
@@ -853,6 +869,58 @@ describe('http:backstage:request', () => {
       );
     });
 
+    it('rejects a resolved path that leaves the plugin or the allowed prefix', async () => {
+      const getPluginRequestToken = jest.fn();
+      const locked = createHttpBackstageAction({
+        discovery,
+        auth: { getPluginRequestToken } as any,
+        config: httpConfig({
+          allowedPlugins: ['proxy'],
+          allowedPaths: ['snyk'],
+        }),
+      });
+      for (const path of [
+        '/proxy/snyk/a/../../../catalog/entities',
+        '/proxy/snyk/a/%2e%2e/%2e%2e/%2e%2e/catalog/entities',
+        '/proxy/snyk/../other',
+      ]) {
+        await expect(run(locked, { path, method: 'GET' })).rejects.toThrow(
+          InputError,
+        );
+      }
+      await expect(
+        run(locked, { path: '/proxy/snyk/../other', method: 'GET' }),
+      ).rejects.toThrow(
+        "Path 'other' is not permitted by 'scaffolder.http.allowedPaths'.",
+      );
+      await expect(
+        run(locked, {
+          path: '/proxy/snyk/a/../../../catalog/entities',
+          method: 'GET',
+        }),
+      ).rejects.toThrow(/resolves outside plugin 'proxy'/);
+      expect(getPluginRequestToken).not.toHaveBeenCalled();
+      expect(http).not.toHaveBeenCalled();
+
+      await run(
+        locked,
+        { path: '/proxy/snyk/org/acme', method: 'GET' },
+        { getInitiatorCredentials: jest.fn().mockResolvedValue({}) },
+      );
+      expect(http).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a path prefix that is only a slash', () => {
+      expect(() =>
+        createHttpBackstageAction({
+          discovery,
+          config: httpConfig({ allowedPaths: ['/'] }),
+        }),
+      ).toThrow(
+        "A scaffolder.http.allowedPaths entry must not be empty or only '/'.",
+      );
+    });
+
     it('treats empty plugin and path lists as unset, and ignores one leading slash on the path', async () => {
       const locked = createHttpBackstageAction({
         discovery,
@@ -870,44 +938,49 @@ describe('http:backstage:request', () => {
       expect(http).toHaveBeenCalledTimes(4);
     });
 
-    it('rejects useBackstageToken when user tokens are disabled', async () => {
+    it('rejects raw user tokens when user tokens are disabled', async () => {
       const getPluginRequestToken = jest.fn();
       const locked = createHttpBackstageAction({
         discovery,
         auth: { getPluginRequestToken } as any,
         config: httpConfig({ allowUserToken: false }),
       });
+      const credentials = {
+        secrets: { backstageToken: 'caller-token' },
+        getInitiatorCredentials: jest.fn().mockResolvedValue({}),
+      };
+
       await expect(
         run(
           locked,
           { path: '/catalog/entities', method: 'GET', useBackstageToken: true },
-          { secrets: { backstageToken: 'caller-token' } },
+          credentials,
         ),
       ).rejects.toThrow(
         "useBackstageToken is not permitted by 'scaffolder.http.allowUserToken'.",
       );
       expect(getPluginRequestToken).not.toHaveBeenCalled();
-      expect(http).not.toHaveBeenCalled();
-    });
 
-    it('rejects the user-token fallback when user tokens are disabled and auth is missing', async () => {
-      const locked = createHttpBackstageAction({
+      const noAuth = createHttpBackstageAction({
         discovery,
         config: httpConfig({ allowUserToken: false }),
       });
       await expect(
-        run(
-          locked,
-          { path: '/catalog/entities', method: 'GET' },
-          { secrets: { backstageToken: 'caller-token' } },
-        ),
+        run(noAuth, { path: '/catalog/entities', method: 'GET' }, credentials),
       ).rejects.toThrow(
         "Authentication is required when 'scaffolder.http.allowUserToken' is false.",
+      );
+
+      getPluginRequestToken.mockResolvedValue({});
+      await expect(
+        run(locked, { path: '/catalog/entities', method: 'GET' }, credentials),
+      ).rejects.toThrow(
+        "A plugin request token is required when 'scaffolder.http.allowUserToken' is false.",
       );
       expect(http).not.toHaveBeenCalled();
     });
 
-    it('sends the plugin token when user tokens are disabled', async () => {
+    it('sends the plugin token unless the template sets Authorization', async () => {
       const getPluginRequestToken = jest
         .fn()
         .mockResolvedValue({ token: 'plugin-token' });
@@ -916,15 +989,17 @@ describe('http:backstage:request', () => {
         auth: { getPluginRequestToken } as any,
         config: httpConfig({ allowUserToken: false }),
       });
+      const credentials = {
+        secrets: { backstageToken: 'caller-token' },
+        getInitiatorCredentials: jest.fn().mockResolvedValue({}),
+      };
+
       await run(
         locked,
         { path: '/catalog/entities', method: 'GET' },
-        {
-          secrets: { backstageToken: 'caller-token' },
-          getInitiatorCredentials: jest.fn().mockResolvedValue({}),
-        },
+        credentials,
       );
-      expect(getPluginRequestToken).toHaveBeenCalled();
+      expect(getPluginRequestToken).toHaveBeenCalledTimes(1);
       expect(http).toHaveBeenCalledWith(
         expect.objectContaining({
           headers: { authorization: 'Bearer plugin-token' },
@@ -932,39 +1007,7 @@ describe('http:backstage:request', () => {
         logger,
         false,
       );
-    });
 
-    it('rejects a missing plugin token when user tokens are disabled', async () => {
-      const getPluginRequestToken = jest.fn().mockResolvedValue({});
-      const locked = createHttpBackstageAction({
-        discovery,
-        auth: { getPluginRequestToken } as any,
-        config: httpConfig({ allowUserToken: false }),
-      });
-      await expect(
-        run(
-          locked,
-          { path: '/catalog/entities', method: 'GET' },
-          {
-            getInitiatorCredentials: jest.fn().mockResolvedValue({}),
-            secrets: { backstageToken: 'caller-token' },
-          },
-        ),
-      ).rejects.toThrow(
-        "A plugin request token is required when 'scaffolder.http.allowUserToken' is false.",
-      );
-      expect(http).not.toHaveBeenCalled();
-    });
-
-    it('keeps a template Authorization header when user tokens are disabled', async () => {
-      const getPluginRequestToken = jest
-        .fn()
-        .mockResolvedValue({ token: 'plugin-token' });
-      const locked = createHttpBackstageAction({
-        discovery,
-        auth: { getPluginRequestToken } as any,
-        config: httpConfig({ allowUserToken: false }),
-      });
       await run(
         locked,
         {
@@ -972,8 +1015,9 @@ describe('http:backstage:request', () => {
           method: 'GET',
           headers: { Authorization: 'Bearer template-token' },
         },
-        { getInitiatorCredentials: jest.fn().mockResolvedValue({}) },
+        credentials,
       );
+      expect(getPluginRequestToken).toHaveBeenCalledTimes(1);
       expect(http).toHaveBeenCalledWith(
         expect.objectContaining({
           headers: { Authorization: 'Bearer template-token' },
@@ -981,6 +1025,17 @@ describe('http:backstage:request', () => {
         logger,
         false,
       );
+
+      const noAuth = createHttpBackstageAction({
+        discovery,
+        config: httpConfig({ allowUserToken: false }),
+      });
+      await run(noAuth, {
+        path: '/catalog/entities',
+        method: 'GET',
+        headers: { Authorization: 'Bearer template-token' },
+      });
+      expect(http).toHaveBeenCalledTimes(3);
     });
   });
 });

@@ -15,6 +15,7 @@
  */
 
 import { Config } from '@backstage/config';
+import { InputError } from '@backstage/errors';
 
 /**
  * Operator locks for `http:backstage:request`.
@@ -50,15 +51,43 @@ export function readHttpActionSettings(config?: Config): HttpActionSettings {
   if (!http) {
     return emptySettings();
   }
+  const allowedPaths = configuredList(http, 'allowedPaths').map(prefix =>
+    prefix.replace(/^\/+/, ''),
+  );
+  if (allowedPaths.some(prefix => prefix.length === 0)) {
+    throw new InputError(
+      "A scaffolder.http.allowedPaths entry must not be empty or only '/'.",
+    );
+  }
   return {
     allowUserToken: http.getOptionalBoolean('allowUserToken') ?? true,
     allowedMethods: configuredList(http, 'allowedMethods'),
     allowedHosts: configuredList(http, 'allowedHosts'),
     allowedPlugins: configuredList(http, 'allowedPlugins'),
-    allowedPaths: configuredList(http, 'allowedPaths').map(prefix =>
-      prefix.replace(/^\/+/, ''),
-    ),
+    allowedPaths,
   };
+}
+
+/**
+ * Host form used for `allowedHosts`. Case and a trailing dot on the hostname
+ * are ignored, and a non-default port is kept.
+ */
+export function comparableHost(host: string): string {
+  const value = host.trim().toLowerCase();
+  if (value.startsWith('[')) {
+    const end = value.indexOf(']');
+    if (end === -1) {
+      return value;
+    }
+    const name = value.slice(1, end).replace(/\.+$/, '');
+    return `[${name}]${value.slice(end + 1)}`;
+  }
+  const portAt = value.lastIndexOf(':');
+  if (portAt > -1 && /^\d+$/.test(value.slice(portAt + 1))) {
+    const name = value.slice(0, portAt).replace(/\.+$/, '');
+    return `${name}${value.slice(portAt)}`;
+  }
+  return value.replace(/\.+$/, '');
 }
 
 /** `snyk` matches `snyk` and `snyk/org/acme`, and does not match `snyk-evil`. */

@@ -58,6 +58,7 @@
     "dist",
     "config.d.ts"
   ],
+  "configSchema": "config.d.ts",
   "repository": {
     "type": "git",
     "url": "https://github.com/backstage/community-plugins",
