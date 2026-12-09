@@ -23,10 +23,7 @@ import {
 } from '@backstage/core-components';
 import { useApi, useApp } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
-import { Container, Header } from '@backstage/ui';
-import Grid from '@material-ui/core/Grid';
-import Typography from '@material-ui/core/Typography';
-import Alert from '@material-ui/lab/Alert';
+import { Alert, Container, Grid, Header, Text } from '@backstage/ui';
 import { useParams } from 'react-router-dom';
 import { CodeHealthKpisCard } from '../CodeHealthKpisCard/CodeHealthKpisCard';
 import { useAnalyses } from '../../hooks/useAnalyses';
@@ -76,7 +73,7 @@ export const CodeSceneProjectDetailsPage = () => {
   if (loading) {
     return <Progress />;
   } else if (error) {
-    return <Alert severity="error">{error.message}</Alert>;
+    return <Alert status="danger" title={error.message} />;
   } else if (!analysis) {
     return (
       <EmptyState
@@ -93,15 +90,15 @@ export const CodeSceneProjectDetailsPage = () => {
 
   const analysisBody = (
     <>
-      <Typography variant="body1">
+      <Text as="p" variant="body-medium">
         <b>Active authors</b>: {analysis.summary.active_authors_count}
-      </Typography>
-      <Typography variant="body1">
+      </Text>
+      <Text as="p" variant="body-medium">
         <b>Total authors</b>: {analysis.summary.authors_count}
-      </Typography>
-      <Typography variant="body1">
+      </Text>
+      <Text as="p" variant="body-medium">
         <b>Commits</b>: {analysis.summary.commits}
-      </Typography>
+      </Text>
     </>
   );
 
@@ -118,36 +115,36 @@ export const CodeSceneProjectDetailsPage = () => {
         }
       />
       <Container>
-        <Grid container spacing={2}>
-          <Grid item xs sm md>
+        <Grid.Root columns={{ sm: '12' }} gap="4">
+          <Grid.Item colSpan={{ sm: '12', md: '5' }}>
             <CodeHealthKpisCard
               codesceneHost={codesceneHost}
               analysis={analysis}
             />
-          </Grid>
-          <Grid item>
-            <GaugeCard
-              title="System Mastery"
-              progress={analysis.high_level_metrics.system_mastery / 100}
-            />
-          </Grid>
-          <Grid item>
-            <GaugeCard
-              title="Current Score"
-              progress={analysis.high_level_metrics.current_score / 10}
-            />
-          </Grid>
-          <Grid item style={{ minWidth: '460px' }}>
+          </Grid.Item>
+          <Grid.Item colSpan={{ sm: '12', md: '4' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+              <GaugeCard
+                title="System Mastery"
+                progress={analysis.high_level_metrics.system_mastery / 100}
+              />
+              <GaugeCard
+                title="Current Score"
+                progress={analysis.high_level_metrics.current_score / 10}
+              />
+            </div>
+          </Grid.Item>
+          <Grid.Item colSpan={{ sm: '12', md: '3' }}>
             <InfoCard title="Analysis" deepLink={analysisLink}>
               {analysisBody}
             </InfoCard>
-          </Grid>
-        </Grid>
-        <Grid container spacing={2} direction="column">
-          <Grid item>
+          </Grid.Item>
+        </Grid.Root>
+        <Grid.Root columns={{ sm: '12' }} gap="4">
+          <Grid.Item colSpan={{ sm: '12' }}>
             <CodeSceneFileSummary {...analysis} />
-          </Grid>
-        </Grid>
+          </Grid.Item>
+        </Grid.Root>
       </Container>
     </>
   );

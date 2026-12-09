@@ -1,0 +1,19 @@
+.root {
+  position: relative;
+  line-height: 0;
+}
+
+.overlay {
+  position: absolute;
+  top: 50%;
+  left: 60%;
+  transform: translate(-50%, -60%);
+  font-size: 30px;
+  font-weight: bold;
+  color: var(--bui-fg-primary);
+}
+
+.circle {
+  width: 100%;
+  transform: translate(10%, 0);
+}

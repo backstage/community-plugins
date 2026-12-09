@@ -26,6 +26,7 @@ import { ApiProvider } from '@backstage/core-app-api';
 import { Analysis } from '../../api/types';
 import { ConfigReader } from '@backstage/config';
 import { coreApis } from '@backstage/frontend-plugin-api';
+import { screen } from '@testing-library/react';
 
 describe('CodeSceneProjectDetailsPage', () => {
   const server = setupServer();
@@ -71,6 +72,12 @@ describe('CodeSceneProjectDetailsPage', () => {
         active_developers: 0,
         lines_of_code: 0,
         system_mastery: 0,
+        hotspots_code_health_now_weighted_average: 7,
+        hotspots_code_health_month_weighted_average: 6,
+        code_health_weighted_average_current: 8,
+        code_health_weighted_average_last_month: 7,
+        code_health_now_worst_performer: 3,
+        code_health_month_worst_performer: 2,
       },
     };
     apis = TestApiRegistry.from(
@@ -91,5 +98,18 @@ describe('CodeSceneProjectDetailsPage', () => {
       </ApiProvider>,
     );
     expect(rendered.getByText('CodeScene: test-project')).toBeInTheDocument();
+    expect(screen.getByText('Hotspot Code Health').tagName).toBe('P');
+    expect(
+      screen.getByRole('heading', { level: 6, name: /7.*from 6 last month/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Active authors/).closest('p')).toHaveTextContent(
+      'Active authors: 0',
+    );
+    expect(screen.getByText(/Total authors/).closest('p')).toHaveTextContent(
+      'Total authors: 0',
+    );
+    expect(screen.getByText(/Commits/).closest('p')).toHaveTextContent(
+      'Commits: 0',
+    );
   });
 });

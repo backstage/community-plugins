@@ -8,6 +8,11 @@ The CodeScene Backstage Plugin provides a page component that displays a list of
 
 ## Setup
 
+This plugin requires React 18, React Router 6.30.2 or newer within version 6,
+and Backstage UI. Before adding the plugin, follow the
+[Backstage UI installation documentation](https://ui.backstage.io/get-started/installation)
+to install Backstage UI and load its stylesheet in your app.
+
 1. Install the plugin by running:
 
 ```bash
