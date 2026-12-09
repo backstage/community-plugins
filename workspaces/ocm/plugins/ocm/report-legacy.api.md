@@ -16,7 +16,7 @@ export const ClusterAvailableResourcesCard: () => JSX_2.Element;
 export const ClusterInfoCard: () => JSX_2.Element;
 
 // @public
-export const OcmIcon: () => JSX.Element;
+export const OcmIcon: () => JSX_2.Element;
 
 // @public
 export const OcmPage: (input: {

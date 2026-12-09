@@ -99,7 +99,7 @@ export const ClusterInfoCard = ocmPlugin.provide(
  *
  * @public
  */
-export const OcmIcon: () => JSX.Element = ocmPlugin.provide(
+export const OcmIcon = ocmPlugin.provide(
   createComponentExtension({
     name: 'OcmIcon',
     component: {

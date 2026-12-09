@@ -104,7 +104,7 @@ filter?: string | FilterPredicate | undefined;
 group?: string | false | undefined;
 icon?: string | undefined;
 };
-output: ExtensionDataRef<string, "core.routing.path", {}> | ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
+output: ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<string, "core.routing.path", {}> | ExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
 optional: true;
 }> | ExtensionDataRef<TranslationRefTuple<undefined>, "core.titleTranslation", {
 optional: true;
@@ -142,9 +142,9 @@ configInput: {
 path?: string | undefined;
 title?: string | undefined;
 };
-output: ExtensionDataRef<string, "core.routing.path", {}> | ExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
+output: ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<string, "core.routing.path", {}> | ExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
 optional: true;
-}> | ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<string, "core.title", {
+}> | ExtensionDataRef<string, "core.title", {
 optional: true;
 }> | ExtensionDataRef<TranslationRefTuple<undefined>, "core.titleTranslation", {
 optional: true;
