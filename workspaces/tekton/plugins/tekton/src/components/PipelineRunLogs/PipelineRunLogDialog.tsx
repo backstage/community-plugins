@@ -16,6 +16,7 @@
 import { useState, useEffect, memo } from 'react';
 
 import { ErrorBoundary } from '@backstage/core-components';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 
 import { V1Pod } from '@kubernetes/client-node';
 import Box from '@mui/material/Box';
@@ -35,7 +36,6 @@ import { tektonGroupColor } from '../../types/types';
 import ResourceBadge from '../PipelineRunList/ResourceBadge';
 import PipelineRunLogDownloader from './PipelineRunLogDownloader';
 import PipelineRunLogs from './PipelineRunLogs';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 const titleContainerSx = {

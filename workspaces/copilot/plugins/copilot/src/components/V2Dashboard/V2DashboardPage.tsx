@@ -24,12 +24,14 @@ import {
 } from 'react';
 import {
   Alert,
+  Button,
   DateRangePicker,
   Flex,
   Grid,
   Select,
   Tabs,
   TabList,
+  ButtonLink,
   Tab,
   TabPanel,
   Text,
@@ -48,9 +50,15 @@ import { parseDate } from '@internationalized/date';
 import { DateTime } from 'luxon';
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import { CopilotPage } from '../Pages/CopilotPage';
-import { useV2CostCenters, useV2DashboardData, useV2Teams } from './hooks';
+import {
+  useV2CostCenters,
+  useV2DashboardData,
+  useV2OrganizationTeamOptions,
+  useV2Teams,
+} from './hooks';
 import { CopilotUsageSummary } from './CopilotUsageSummary';
 import { CodeGenerationSummary } from './CodeGenerationSummary';
+import { RiExternalLinkLine } from '@remixicon/react';
 import {
   IDEActiveUsersChart,
   AvgChatRequestsChart,
@@ -76,6 +84,9 @@ import { ConsumptionSummary } from './ConsumptionSummary';
 import { CustomizationMetrics } from './CustomizationMetrics';
 import { MetricsScope } from '@backstage-community/plugin-copilot-common';
 
+const DOCS_URL =
+  'https://docs.github.com/en/copilot/reference/copilot-usage-metrics/interpret-copilot-metrics';
+
 function ChartCard({
   title,
   children,
@@ -90,18 +101,69 @@ function ChartCard({
   );
 }
 
-type FilterTarget = 'costCenter' | 'team';
+type FilterTarget =
+  | 'costCenter'
+  | 'team'
+  | 'enterpriseTeam'
+  | 'organizationTeam';
+type TeamFilterTarget = Exclude<FilterTarget, 'costCenter'>;
+type FilterTargetToggleProps = {
+  id: FilterTarget;
+  label: string;
+  description?: string;
+  emptyDescription?: string;
+  isEmpty: boolean;
+};
 type CostCenterSelection =
   | { kind: 'all' }
   | { kind: 'costCenter'; id: string }
   | { kind: 'noCostCenter' };
+type OrganizationTeamSelection =
+  | {
+      target: 'organizationTeam';
+      organization: undefined;
+      team: undefined;
+    }
+  | {
+      target: 'organizationTeam';
+      organization: string;
+      team: string | undefined;
+    };
+type FilterSelection =
+  | { target: 'team' | 'enterpriseTeam'; team: string | undefined }
+  | OrganizationTeamSelection
+  | { target: 'costCenter'; costCenter: CostCenterSelection };
+type ScopedFilterSelection = {
+  scopeKey: string;
+  value: FilterSelection;
+};
 
 const ALL_COST_CENTERS_OPTION = 'all';
+const ALL_ORGANIZATIONS_OPTION = 'all-organizations';
 const UNASSIGNED_OPTION = 'no-cost-center';
 const COST_CENTER_OPTION_PREFIX = 'cost-center:';
+const ORGANIZATION_OPTION_PREFIX = 'organization:';
+const TEAM_TARGET_LABELS: Record<TeamFilterTarget, string> = {
+  team: 'Team',
+  enterpriseTeam: 'Enterprise team',
+  organizationTeam: 'Organization team',
+};
 
 const getCostCenterOptionValue = (id: string) =>
   `${COST_CENTER_OPTION_PREFIX}${id}`;
+
+const createEmptyFilterSelection = (target: FilterTarget): FilterSelection => {
+  if (target === 'costCenter') {
+    return { target, costCenter: { kind: 'all' } };
+  }
+  if (target === 'organizationTeam') {
+    return { target, organization: undefined, team: undefined };
+  }
+  return { target, team: undefined };
+};
+
+const getOrganizationTeamOptionValue = (organization: string, team: string) =>
+  `${organization}/${team}`;
 
 const getCostCenterSelectionOptionValue = (
   selection: CostCenterSelection,
@@ -115,6 +177,81 @@ const getCostCenterSelectionOptionValue = (
   return getCostCenterOptionValue(selection.id);
 };
 
+const getListAvailability = (result: {
+  loading: boolean;
+  error?: Error;
+  items: unknown[];
+}) => {
+  const isLoaded = !result.loading && !result.error;
+  return {
+    knownEmpty: isLoaded && result.items.length === 0,
+    hasOptions: isLoaded && result.items.length > 0,
+  };
+};
+
+function FilterTargetToggle({
+  id,
+  label,
+  description,
+  emptyDescription,
+  isEmpty,
+}: FilterTargetToggleProps) {
+  const tooltipRef = useRef<HTMLElement | null>(null);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+  const descriptionId = useId();
+  const tooltipText = [description, isEmpty ? emptyDescription : undefined]
+    .filter(Boolean)
+    .join(' ');
+
+  if (!tooltipText) {
+    return <ToggleButton id={id}>{label}</ToggleButton>;
+  }
+
+  return (
+    <>
+      <TooltipTrigger
+        delay={0}
+        isOpen={tooltipOpen}
+        onOpenChange={setTooltipOpen}
+      >
+        {isEmpty ? (
+          <Flex
+            direction="row"
+            ref={node => {
+              tooltipRef.current = node;
+            }}
+            aria-describedby={descriptionId}
+            onMouseEnter={() => setTooltipOpen(true)}
+            onMouseLeave={() => setTooltipOpen(false)}
+          >
+            <ToggleButton id={id} isDisabled aria-describedby={descriptionId}>
+              {label}
+            </ToggleButton>
+          </Flex>
+        ) : (
+          <ToggleButton
+            id={id}
+            ref={node => {
+              tooltipRef.current = node;
+            }}
+            aria-describedby={descriptionId}
+            onMouseEnter={() => setTooltipOpen(true)}
+            onMouseLeave={() => setTooltipOpen(false)}
+            onFocus={() => setTooltipOpen(true)}
+            onBlur={() => setTooltipOpen(false)}
+          >
+            {label}
+          </ToggleButton>
+        )}
+        <Tooltip placement="top" shouldFlip={false} triggerRef={tooltipRef}>
+          {tooltipText}
+        </Tooltip>
+      </TooltipTrigger>
+      <VisuallyHidden id={descriptionId}>{tooltipText}</VisuallyHidden>
+    </>
+  );
+}
+
 /** @public */
 export const V2DashboardPage = () => {
   const configApi = useApi(configApiRef);
@@ -124,6 +261,9 @@ export const V2DashboardPage = () => {
     configApi.getOptionalBoolean('copilot.ingestTeams') ?? false;
   const ingestCostCenters =
     configApi.getOptionalBoolean('copilot.ingestCostCenters') ?? false;
+  const ingestOrganizationTeamReports =
+    configApi.getOptionalBoolean('copilot.ingestOrganizationTeamReports') ??
+    false;
   const defaultView = configApi.getOptionalString('copilot.defaultView') as
     | 'enterprise'
     | 'organization'
@@ -149,53 +289,86 @@ export const V2DashboardPage = () => {
   const costCenterScopeEnabled =
     ingestCostCenters &&
     (type === 'enterprise' || Boolean(enterprise && organization));
-  const teamScopeEnabled = ingestTeams;
-  const bothFilterTargetsAvailable = costCenterScopeEnabled && teamScopeEnabled;
+  const organizationTeamScopeEnabled =
+    type === 'enterprise' &&
+    Boolean(
+      enterprise &&
+        (ingestOrganizationTeamReports || (organization && ingestTeams)),
+    );
+  const configuredOrganizationTeamScopeEnabled =
+    type === 'organization' &&
+    Boolean(enterprise && organization && ingestOrganizationTeamReports);
+  const defaultTeamTarget: FilterTarget =
+    type === 'enterprise' ? 'enterpriseTeam' : 'team';
+  const teamTargets = useMemo<FilterTarget[]>(
+    () => [
+      ...(ingestTeams || configuredOrganizationTeamScopeEnabled
+        ? [defaultTeamTarget]
+        : []),
+      ...(organizationTeamScopeEnabled ? ['organizationTeam' as const] : []),
+    ],
+    [
+      defaultTeamTarget,
+      ingestTeams,
+      organizationTeamScopeEnabled,
+      configuredOrganizationTeamScopeEnabled,
+    ],
+  );
+  const filterTargets = useMemo<FilterTarget[]>(
+    () => [
+      ...(costCenterScopeEnabled ? ['costCenter' as const] : []),
+      ...teamTargets,
+    ],
+    [costCenterScopeEnabled, teamTargets],
+  );
+  const filterTargetToggleAvailable = filterTargets.length > 1;
 
   const [from, setFrom] = useState(
     DateTime.now().minus({ days: 30 }).toFormat('yyyy-MM-dd'),
   );
   const [to, setTo] = useState(DateTime.now().toFormat('yyyy-MM-dd'));
   const scopeKey = JSON.stringify([type, entityId]);
-  const [filterTargetSelection, setFilterTargetSelection] = useState<{
-    scopeKey: string;
-    value: FilterTarget;
-  }>({ scopeKey, value: 'team' });
-  const selectedFilterTarget =
-    filterTargetSelection.scopeKey === scopeKey
-      ? filterTargetSelection.value
-      : 'team';
-  let filterTarget: FilterTarget | undefined;
-  if (bothFilterTargetsAvailable) {
-    filterTarget = selectedFilterTarget;
-  } else if (costCenterScopeEnabled) {
-    filterTarget = 'costCenter';
-  } else if (teamScopeEnabled) {
-    filterTarget = 'team';
-  }
-  const [teamSelection, setTeamSelection] = useState<{
-    scopeKey: string;
-    value: string | undefined;
-  }>({ scopeKey, value: undefined });
-  const [costCenterSelection, setCostCenterSelection] = useState<{
-    scopeKey: string;
-    value: CostCenterSelection;
-  }>({ scopeKey, value: { kind: 'all' } });
+  const [filterSelection, setFilterSelection] = useState<ScopedFilterSelection>(
+    {
+      scopeKey,
+      value: createEmptyFilterSelection(defaultTeamTarget),
+    },
+  );
+  const currentFilterSelection =
+    filterSelection.scopeKey === scopeKey &&
+    filterTargets.includes(filterSelection.value.target)
+      ? filterSelection.value
+      : undefined;
+  const filterTarget: FilterTarget | undefined =
+    currentFilterSelection?.target ?? teamTargets[0] ?? filterTargets[0];
+  const activeFilterSelection =
+    currentFilterSelection?.target === filterTarget
+      ? currentFilterSelection
+      : undefined;
+  const selectedOrganizationTeamOrganization =
+    activeFilterSelection?.target === 'organizationTeam'
+      ? activeFilterSelection.organization
+      : undefined;
+  const isPartialOrganizationTeamMode =
+    (filterTarget === 'organizationTeam' &&
+      selectedOrganizationTeamOrganization !== undefined) ||
+    (type === 'organization' && filterTarget === 'team');
   const selectedTeam =
-    teamSelection.scopeKey === scopeKey ? teamSelection.value : undefined;
+    activeFilterSelection && activeFilterSelection.target !== 'costCenter'
+      ? activeFilterSelection.team
+      : undefined;
   const selectedCostCenter = useMemo<CostCenterSelection>(
     () =>
-      costCenterScopeEnabled && costCenterSelection.scopeKey === scopeKey
-        ? costCenterSelection.value
+      costCenterScopeEnabled && activeFilterSelection?.target === 'costCenter'
+        ? activeFilterSelection.costCenter
         : { kind: 'all' },
-    [
-      costCenterScopeEnabled,
-      costCenterSelection.scopeKey,
-      costCenterSelection.value,
-      scopeKey,
-    ],
+    [activeFilterSelection, costCenterScopeEnabled],
   );
-  const activeTeam = filterTarget === 'team' ? selectedTeam : undefined;
+  const isTeamTarget =
+    filterTarget === 'team' ||
+    filterTarget === 'enterpriseTeam' ||
+    filterTarget === 'organizationTeam';
+  const activeTeam = isTeamTarget ? selectedTeam : undefined;
   const activeCostCenter =
     filterTarget === 'costCenter' && selectedCostCenter.kind === 'costCenter'
       ? selectedCostCenter.id
@@ -204,76 +377,183 @@ export const V2DashboardPage = () => {
     filterTarget === 'costCenter' && selectedCostCenter.kind === 'noCostCenter';
   const setSelectedTeam = useCallback(
     (value: string | undefined) => {
-      setTeamSelection({ scopeKey, value });
-      setCostCenterSelection({ scopeKey, value: { kind: 'all' } });
+      if (filterTarget === 'organizationTeam') {
+        setFilterSelection({
+          scopeKey,
+          value:
+            selectedOrganizationTeamOrganization === undefined
+              ? {
+                  target: 'organizationTeam',
+                  organization: undefined,
+                  team: undefined,
+                }
+              : {
+                  target: 'organizationTeam',
+                  organization: selectedOrganizationTeamOrganization,
+                  team: value,
+                },
+        });
+      } else if (filterTarget === 'team' || filterTarget === 'enterpriseTeam') {
+        setFilterSelection({
+          scopeKey,
+          value: { target: filterTarget, team: value },
+        });
+      }
     },
-    [scopeKey],
+    [filterTarget, scopeKey, selectedOrganizationTeamOrganization],
   );
   const setSelectedCostCenter = useCallback(
     (value: CostCenterSelection) => {
-      setCostCenterSelection({ scopeKey, value });
-      setTeamSelection({ scopeKey, value: undefined });
+      setFilterSelection({
+        scopeKey,
+        value: { target: 'costCenter', costCenter: value },
+      });
+    },
+    [scopeKey],
+  );
+  const setSelectedOrganizationTeamOrganization = useCallback(
+    (value: string | undefined, team?: string) => {
+      setFilterSelection({
+        scopeKey,
+        value:
+          value === undefined
+            ? {
+                target: 'organizationTeam',
+                organization: undefined,
+                team: undefined,
+              }
+            : { target: 'organizationTeam', organization: value, team },
+      });
     },
     [scopeKey],
   );
   const selectFilterTarget = useCallback(
     (value: FilterTarget) => {
-      setFilterTargetSelection({ scopeKey, value });
-      if (value === 'costCenter') {
-        setTeamSelection({ scopeKey, value: undefined });
-      } else {
-        setCostCenterSelection({ scopeKey, value: { kind: 'all' } });
+      if (value === filterTarget) {
+        return;
       }
+      setFilterSelection({
+        scopeKey,
+        value: createEmptyFilterSelection(value),
+      });
     },
-    [scopeKey],
+    [scopeKey, filterTarget],
   );
 
+  let dashboardType = type;
+  if (filterTarget === 'organizationTeam') {
+    dashboardType = selectedOrganizationTeamOrganization
+      ? 'organization'
+      : 'enterprise';
+  }
+  const dashboardEntityId =
+    filterTarget === 'organizationTeam'
+      ? selectedOrganizationTeamOrganization ?? entityId
+      : entityId;
   const params = useMemo(
     () => ({
-      type,
-      entityId,
+      type: dashboardType,
+      entityId: dashboardEntityId,
       from,
       to,
       team: activeTeam,
       costCenter: activeCostCenter,
     }),
-    [type, entityId, from, to, activeTeam, activeCostCenter],
+    [dashboardType, dashboardEntityId, from, to, activeTeam, activeCostCenter],
   );
 
-  const { data } = useV2DashboardData(params, activeNoCostCenter);
+  const dashboard = useV2DashboardData(params, activeNoCostCenter);
+  const data = dashboard.data;
   const costCenters = useV2CostCenters(type, entityId, from, to);
-  const teams = useV2Teams(type, entityId, from, to);
-  const costCentersKnownEmpty =
-    !costCenters.loading &&
-    !costCenters.error &&
-    costCenters.items.length === 0 &&
-    !costCenters.hasUsersWithoutCostCenter;
-  const teamsKnownEmpty =
-    !teams.loading && !teams.error && teams.items.length === 0;
+  const enterpriseTeams = useV2Teams(type, entityId, from, to);
+  const organizationTeamOptions = useV2OrganizationTeamOptions(
+    selectedOrganizationTeamOrganization,
+    from,
+    to,
+    organizationTeamScopeEnabled,
+  );
+  const teamOptionsLoading =
+    filterTarget === 'organizationTeam'
+      ? organizationTeamOptions.loading
+      : enterpriseTeams.loading;
+  const teamOptionsError =
+    filterTarget === 'organizationTeam'
+      ? organizationTeamOptions.error
+      : enterpriseTeams.error;
+  const costCenterAvailability = getListAvailability(costCenters);
   const costCentersHaveOptions =
-    !costCenters.loading &&
-    !costCenters.error &&
-    (costCenters.items.length > 0 || costCenters.hasUsersWithoutCostCenter);
-  const teamsHaveOptions =
-    !teams.loading && !teams.error && teams.items.length > 0;
-  const filterDescriptionId = useId();
-  const costCentersTooltipRef = useRef<HTMLDivElement>(null);
-  const teamsTooltipRef = useRef<HTMLDivElement>(null);
-  const [costCentersTooltipOpen, setCostCentersTooltipOpen] = useState(false);
-  const [teamsTooltipOpen, setTeamsTooltipOpen] = useState(false);
+    costCenterAvailability.hasOptions ||
+    (!costCenters.loading &&
+      !costCenters.error &&
+      costCenters.hasUsersWithoutCostCenter);
+  const enterpriseTeamAvailability = getListAvailability(enterpriseTeams);
+  const organizationTeamAvailability = {
+    knownEmpty:
+      !organizationTeamOptions.loading &&
+      !organizationTeamOptions.error &&
+      !organizationTeamOptions.hasPendingOrganizations &&
+      organizationTeamOptions.organizations.length === 0,
+    hasOptions:
+      !organizationTeamOptions.loading &&
+      !organizationTeamOptions.error &&
+      organizationTeamOptions.organizations.length > 0,
+  };
+  const targetAvailability: Record<
+    FilterTarget,
+    ReturnType<typeof getListAvailability>
+  > = {
+    costCenter: {
+      knownEmpty:
+        costCenterAvailability.knownEmpty &&
+        !costCenters.hasUsersWithoutCostCenter,
+      hasOptions: costCentersHaveOptions,
+    },
+    team: enterpriseTeamAvailability,
+    enterpriseTeam: enterpriseTeamAvailability,
+    organizationTeam: organizationTeamAvailability,
+  };
+  const selectedTargetKnownEmpty = filterTarget
+    ? targetAvailability[filterTarget].knownEmpty
+    : false;
+  const targetWithOptions = filterTargets.find(
+    target => targetAvailability[target].hasOptions,
+  );
+  const allTargetsKnownEmpty = filterTargets.every(
+    target => targetAvailability[target].knownEmpty,
+  );
   const costCentersEmptyDescription =
     'No cost centers with enough Copilot users in the selected date range';
   const teamsEmptyDescription =
     'No teams with Copilot data in the selected date range';
+  const enterpriseTeamDescription =
+    'Teams defined at the enterprise level in GitHub. They can include members from any organization in the enterprise.';
+  const organizationTeamDescription =
+    'Teams defined in an organization. Each team is listed with its owning organization.';
+  const teamTargetDescriptions: Partial<Record<TeamFilterTarget, string>> = {
+    enterpriseTeam: enterpriseTeamDescription,
+    organizationTeam: organizationTeamDescription,
+  };
+  const filterTargetToggles = filterTargets.map(
+    (target): FilterTargetToggleProps => {
+      if (target === 'costCenter') {
+        return {
+          id: target,
+          label: 'Cost center',
+          emptyDescription: costCentersEmptyDescription,
+          isEmpty: targetAvailability[target].knownEmpty,
+        };
+      }
 
-  useEffect(() => {
-    if (!costCentersKnownEmpty) {
-      setCostCentersTooltipOpen(false);
-    }
-    if (!teamsKnownEmpty) {
-      setTeamsTooltipOpen(false);
-    }
-  }, [costCentersKnownEmpty, teamsKnownEmpty]);
+      return {
+        id: target,
+        label: TEAM_TARGET_LABELS[target],
+        description:
+          type === 'enterprise' ? teamTargetDescriptions[target] : undefined,
+        emptyDescription: teamsEmptyDescription,
+        isEmpty: targetAvailability[target].knownEmpty,
+      };
+    },
+  );
 
   const costCenterOptions = useMemo(() => {
     const options = [...costCenters.items]
@@ -295,31 +575,37 @@ export const V2DashboardPage = () => {
   }, [costCenters.hasUsersWithoutCostCenter, costCenters.items]);
 
   useEffect(() => {
-    if (teamSelection.scopeKey !== scopeKey) {
-      setTeamSelection({ scopeKey, value: undefined });
+    if (filterSelection.scopeKey !== scopeKey) {
+      setFilterSelection({
+        scopeKey,
+        value: createEmptyFilterSelection(defaultTeamTarget),
+      });
     }
-    if (costCenterSelection.scopeKey !== scopeKey) {
-      setCostCenterSelection({ scopeKey, value: { kind: 'all' } });
-    }
-    if (filterTargetSelection.scopeKey !== scopeKey) {
-      setFilterTargetSelection({ scopeKey, value: 'team' });
-    }
-  }, [
-    scopeKey,
-    teamSelection.scopeKey,
-    costCenterSelection.scopeKey,
-    filterTargetSelection.scopeKey,
-  ]);
+  }, [scopeKey, defaultTeamTarget, filterSelection.scopeKey]);
 
   useEffect(() => {
-    if (
-      selectedTeam &&
-      !teams.loading &&
-      (teams.error || !teams.items.includes(selectedTeam))
-    ) {
+    if (!selectedTeam || teamOptionsLoading) {
+      return;
+    }
+
+    const teamExists =
+      filterTarget === 'organizationTeam'
+        ? organizationTeamOptions.teams.some(
+            ({ team }) => team === selectedTeam,
+          )
+        : enterpriseTeams.items.includes(selectedTeam);
+    if (teamOptionsError || !teamExists) {
       setSelectedTeam(undefined);
     }
-  }, [selectedTeam, setSelectedTeam, teams.error, teams.items, teams.loading]);
+  }, [
+    enterpriseTeams.items,
+    filterTarget,
+    organizationTeamOptions.teams,
+    selectedTeam,
+    setSelectedTeam,
+    teamOptionsError,
+    teamOptionsLoading,
+  ]);
 
   useEffect(() => {
     if (
@@ -346,46 +632,70 @@ export const V2DashboardPage = () => {
   ]);
 
   useEffect(() => {
-    if (!bothFilterTargetsAvailable) {
+    if (
+      !filterTargetToggleAvailable ||
+      (filterTarget === 'organizationTeam' &&
+        selectedOrganizationTeamOrganization !== undefined)
+    ) {
       return;
     }
 
-    if (costCentersKnownEmpty && teamsKnownEmpty) {
-      if (selectedFilterTarget !== 'costCenter') {
-        selectFilterTarget('costCenter');
+    if (allTargetsKnownEmpty) {
+      const emptyFallbackTarget = costCenterScopeEnabled
+        ? 'costCenter'
+        : defaultTeamTarget;
+      if (filterTarget !== emptyFallbackTarget) {
+        selectFilterTarget(emptyFallbackTarget);
       }
       return;
     }
 
-    if (
-      selectedFilterTarget === 'costCenter' &&
-      costCentersKnownEmpty &&
-      teamsHaveOptions
-    ) {
-      selectFilterTarget('team');
-    } else if (
-      selectedFilterTarget === 'team' &&
-      teamsKnownEmpty &&
-      costCentersHaveOptions
-    ) {
-      selectFilterTarget('costCenter');
+    if (selectedTargetKnownEmpty && targetWithOptions) {
+      selectFilterTarget(targetWithOptions);
     }
   }, [
-    bothFilterTargetsAvailable,
-    costCentersHaveOptions,
-    costCentersKnownEmpty,
-    selectedFilterTarget,
+    defaultTeamTarget,
+    allTargetsKnownEmpty,
+    costCenterScopeEnabled,
+    filterTarget,
+    filterTargetToggleAvailable,
+    selectedOrganizationTeamOrganization,
+    selectedTargetKnownEmpty,
+    targetWithOptions,
     selectFilterTarget,
-    teamsHaveOptions,
-    teamsKnownEmpty,
   ]);
 
+  const teamSelectorLabel =
+    filterTarget && filterTarget !== 'costCenter'
+      ? TEAM_TARGET_LABELS[filterTarget]
+      : 'Team';
+  const teamOptions =
+    filterTarget === 'organizationTeam'
+      ? organizationTeamOptions.teams.map(
+          ({ organization: teamOrganization, team }) => ({
+            value: getOrganizationTeamOptionValue(teamOrganization, team),
+            label: selectedOrganizationTeamOrganization
+              ? team
+              : `${teamOrganization} / ${team}`,
+          }),
+        )
+      : enterpriseTeams.items.map(team => ({ value: team, label: team }));
+  const filterTargetHasOptions =
+    filterTarget === 'organizationTeam'
+      ? organizationTeamOptions.organizations.length > 0 ||
+        organizationTeamOptions.loading ||
+        selectedOrganizationTeamOrganization !== undefined
+      : filterTarget !== undefined &&
+        targetAvailability[filterTarget].hasOptions;
   const showFilter =
     filterTarget !== undefined &&
-    (bothFilterTargetsAvailable ||
-      (filterTarget === 'costCenter'
-        ? costCentersHaveOptions
-        : teams.items.length > 0));
+    (filterTargetToggleAvailable || filterTargetHasOptions);
+  const organizationTeamAlertTitle = organizationTeamOptions.error
+    ? 'Unable to load organization team options.'
+    : 'Unable to load organization team dashboard.';
+  const organizationTeamAlertDescription = organizationTeamOptions.error
+    ? 'The organization team options request failed. Try again, or contact your Backstage administrator if the problem persists.'
+    : 'The organization team dashboard request failed. Try again, or contact your Backstage administrator if the problem persists.';
 
   const onDateRangeChange = useCallback(
     (value: RangeValue<DateValue> | null) => {
@@ -416,161 +726,187 @@ export const V2DashboardPage = () => {
           {/* Filters row */}
 
           <Flex direction="row" gap="4" style={{ flexWrap: 'wrap' }}>
-            <DateRangePicker
-              label="Date range"
-              size="medium"
-              value={{ start: parseDate(from), end: parseDate(to) }}
-              onChange={onDateRangeChange}
-            />
-            {showFilter && (
-              <Flex
-                direction="column"
-                style={{
-                  minWidth: 200,
-                  flex: 1,
-                  gap: 'var(--bui-space-4, 16px)',
-                }}
-              >
-                {bothFilterTargetsAvailable && (
-                  <>
-                    <Flex direction="row" align="center" gap="2">
-                      <Text variant="body-small">Filter by</Text>
-                      <ToggleButtonGroup
-                        aria-label="Filter by"
-                        selectionMode="single"
-                        disallowEmptySelection
-                        selectedKeys={[selectedFilterTarget]}
-                        onSelectionChange={keys => {
-                          const [value] = Array.from(keys);
-                          if (value === 'costCenter' || value === 'team') {
-                            selectFilterTarget(value);
-                          }
-                        }}
-                        orientation="horizontal"
-                      >
-                        {costCentersKnownEmpty ? (
-                          <TooltipTrigger
-                            delay={0}
-                            isOpen={costCentersTooltipOpen}
-                            onOpenChange={setCostCentersTooltipOpen}
-                          >
-                            <Flex
-                              direction="row"
-                              ref={costCentersTooltipRef}
-                              aria-describedby={`${filterDescriptionId}-cost-centers`}
-                              onMouseEnter={() =>
-                                setCostCentersTooltipOpen(true)
-                              }
-                              onMouseLeave={() =>
-                                setCostCentersTooltipOpen(false)
-                              }
-                            >
-                              <ToggleButton
-                                id="costCenter"
-                                isDisabled
-                                aria-describedby={`${filterDescriptionId}-cost-centers`}
-                              >
-                                Cost center
-                              </ToggleButton>
-                            </Flex>
-                            <Tooltip
-                              placement="top"
-                              triggerRef={costCentersTooltipRef}
-                            >
-                              {costCentersEmptyDescription}
-                            </Tooltip>
-                          </TooltipTrigger>
-                        ) : (
-                          <ToggleButton id="costCenter">
-                            Cost center
-                          </ToggleButton>
-                        )}
-                        {teamsKnownEmpty ? (
-                          <TooltipTrigger
-                            delay={0}
-                            isOpen={teamsTooltipOpen}
-                            onOpenChange={setTeamsTooltipOpen}
-                          >
-                            <Flex
-                              direction="row"
-                              ref={teamsTooltipRef}
-                              aria-describedby={`${filterDescriptionId}-teams`}
-                              onMouseEnter={() => setTeamsTooltipOpen(true)}
-                              onMouseLeave={() => setTeamsTooltipOpen(false)}
-                            >
-                              <ToggleButton
-                                id="team"
-                                isDisabled
-                                aria-describedby={`${filterDescriptionId}-teams`}
-                              >
-                                Team
-                              </ToggleButton>
-                            </Flex>
-                            <Tooltip
-                              placement="right"
-                              triggerRef={teamsTooltipRef}
-                            >
-                              {teamsEmptyDescription}
-                            </Tooltip>
-                          </TooltipTrigger>
-                        ) : (
-                          <ToggleButton id="team">Team</ToggleButton>
-                        )}
-                      </ToggleButtonGroup>
-                    </Flex>
-                    <VisuallyHidden id={`${filterDescriptionId}-cost-centers`}>
-                      {costCentersEmptyDescription}
-                    </VisuallyHidden>
-                    <VisuallyHidden id={`${filterDescriptionId}-teams`}>
-                      {teamsEmptyDescription}
-                    </VisuallyHidden>
-                  </>
-                )}
-                {filterTarget === 'costCenter' && (
-                  <Select
-                    searchable
-                    isDisabled={costCenters.loading}
-                    label="Cost center"
-                    selectedKey={getCostCenterSelectionOptionValue(
-                      selectedCostCenter,
-                    )}
-                    onChange={key => {
-                      const value = key ? String(key) : ALL_COST_CENTERS_OPTION;
-                      if (value === UNASSIGNED_OPTION) {
-                        setSelectedCostCenter({ kind: 'noCostCenter' });
-                      } else if (value === ALL_COST_CENTERS_OPTION) {
-                        setSelectedCostCenter({ kind: 'all' });
-                      } else if (value.startsWith(COST_CENTER_OPTION_PREFIX)) {
-                        setSelectedCostCenter({
-                          kind: 'costCenter',
-                          id: value.slice(COST_CENTER_OPTION_PREFIX.length),
-                        });
+            <Flex
+              direction={{ initial: 'column', lg: 'row' }}
+              gap="4"
+              grow={1}
+              style={{ minWidth: 0 }}
+            >
+              <DateRangePicker
+                label="Date range"
+                size="medium"
+                value={{ start: parseDate(from), end: parseDate(to) }}
+                onChange={onDateRangeChange}
+              />
+              {showFilter && (
+                <Flex
+                  direction="column"
+                  style={{
+                    minWidth: 200,
+                    flex: 1,
+                    gap: 'var(--bui-space-4, 16px)',
+                  }}
+                >
+                  {filterTargetToggleAvailable && (
+                    <>
+                      <Flex direction="row" align="center" gap="2">
+                        <Text variant="body-small">Filter by</Text>
+                        <ToggleButtonGroup
+                          aria-label="Filter by"
+                          selectionMode="single"
+                          disallowEmptySelection
+                          selectedKeys={filterTarget ? [filterTarget] : []}
+                          onSelectionChange={keys => {
+                            const [selected] = Array.from(keys);
+                            if (
+                              typeof selected === 'string' &&
+                              filterTargets.includes(selected as FilterTarget)
+                            ) {
+                              selectFilterTarget(selected as FilterTarget);
+                            }
+                          }}
+                          orientation="horizontal"
+                        >
+                          {filterTargetToggles.map(toggle => (
+                            <FilterTargetToggle key={toggle.id} {...toggle} />
+                          ))}
+                        </ToggleButtonGroup>
+                      </Flex>
+                    </>
+                  )}
+                  {filterTarget === 'costCenter' && (
+                    <Select
+                      searchable
+                      isDisabled={costCenters.loading}
+                      label="Cost center"
+                      selectedKey={getCostCenterSelectionOptionValue(
+                        selectedCostCenter,
+                      )}
+                      onChange={key => {
+                        const value = key
+                          ? String(key)
+                          : ALL_COST_CENTERS_OPTION;
+                        if (value === UNASSIGNED_OPTION) {
+                          setSelectedCostCenter({ kind: 'noCostCenter' });
+                        } else if (value === ALL_COST_CENTERS_OPTION) {
+                          setSelectedCostCenter({ kind: 'all' });
+                        } else if (
+                          value.startsWith(COST_CENTER_OPTION_PREFIX)
+                        ) {
+                          setSelectedCostCenter({
+                            kind: 'costCenter',
+                            id: value.slice(COST_CENTER_OPTION_PREFIX.length),
+                          });
+                        }
+                      }}
+                      options={costCenterOptions}
+                    />
+                  )}
+                  {filterTarget === 'organizationTeam' && (
+                    <Select
+                      searchable
+                      isDisabled={organizationTeamOptions.loading}
+                      label="Organization"
+                      selectedKey={
+                        selectedOrganizationTeamOrganization
+                          ? `${ORGANIZATION_OPTION_PREFIX}${selectedOrganizationTeamOrganization}`
+                          : ALL_ORGANIZATIONS_OPTION
+                      }
+                      onChange={key => {
+                        const value = key
+                          ? String(key)
+                          : ALL_ORGANIZATIONS_OPTION;
+                        setSelectedOrganizationTeamOrganization(
+                          value.startsWith(ORGANIZATION_OPTION_PREFIX)
+                            ? value.slice(ORGANIZATION_OPTION_PREFIX.length)
+                            : undefined,
+                        );
+                      }}
+                      options={[
+                        {
+                          value: ALL_ORGANIZATIONS_OPTION,
+                          label: 'All organizations',
+                        },
+                        ...organizationTeamOptions.organizations.map(org => ({
+                          value: `${ORGANIZATION_OPTION_PREFIX}${org}`,
+                          label: org,
+                        })),
+                      ]}
+                    />
+                  )}
+                  {isTeamTarget && (
+                    <Select
+                      searchable
+                      isDisabled={
+                        teamOptionsLoading || Boolean(teamOptionsError)
+                      }
+                      label={teamSelectorLabel}
+                      selectedKey={
+                        filterTarget === 'organizationTeam' &&
+                        selectedOrganizationTeamOrganization &&
+                        activeTeam
+                          ? getOrganizationTeamOptionValue(
+                              selectedOrganizationTeamOrganization,
+                              activeTeam,
+                            )
+                          : activeTeam ?? ''
+                      }
+                      onChange={key => {
+                        const value = key ? String(key) : undefined;
+                        if (filterTarget === 'organizationTeam' && value) {
+                          const separator = value.indexOf('/');
+                          setSelectedOrganizationTeamOrganization(
+                            value.slice(0, separator),
+                            value.slice(separator + 1),
+                          );
+                        } else {
+                          setSelectedTeam(value);
+                        }
+                      }}
+                      options={[
+                        { value: '', label: 'All teams' },
+                        ...teamOptions,
+                      ]}
+                    />
+                  )}
+                </Flex>
+              )}
+            </Flex>
+            <ButtonLink
+              variant="tertiary"
+              href={DOCS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              iconEnd={<RiExternalLinkLine />}
+              style={{ alignSelf: 'flex-start', marginInlineStart: 'auto' }}
+            >
+              How do I interpret these metrics?
+            </ButtonLink>
+          </Flex>
+          {filterTarget === 'organizationTeam' &&
+            (organizationTeamOptions.error || dashboard.error) && (
+              <Alert
+                status="danger"
+                title={organizationTeamAlertTitle}
+                description={organizationTeamAlertDescription}
+                customActions={
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    onPress={() => {
+                      if (organizationTeamOptions.error) {
+                        organizationTeamOptions.retry();
+                      }
+                      if (dashboard.error) {
+                        dashboard.retry();
                       }
                     }}
-                    options={costCenterOptions}
-                  />
-                )}
-                {filterTarget === 'team' && (
-                  <Select
-                    searchable
-                    isDisabled={teams.loading}
-                    label="Team"
-                    selectedKey={activeTeam ?? ''}
-                    onChange={key =>
-                      setSelectedTeam(key ? String(key) : undefined)
-                    }
-                    options={[
-                      { value: '', label: 'All teams' },
-                      ...teams.items.map(team => ({
-                        value: team,
-                        label: team,
-                      })),
-                    ]}
-                  />
-                )}
-              </Flex>
+                  >
+                    Retry
+                  </Button>
+                }
+              />
             )}
-          </Flex>
 
           <Tabs defaultSelectedKey="copilot-usage">
             <TabList>
@@ -605,6 +941,7 @@ export const V2DashboardPage = () => {
                         variant="daily"
                         from={from}
                         to={to}
+                        fillMissingDays={!isPartialOrganizationTeamMode}
                       />
                     </ChartCard>
                   </Grid.Item>
@@ -615,6 +952,7 @@ export const V2DashboardPage = () => {
                         variant="weekly"
                         from={from}
                         to={to}
+                        fillMissingDays={!isPartialOrganizationTeamMode}
                       />
                     </ChartCard>
                   </Grid.Item>
@@ -622,7 +960,12 @@ export const V2DashboardPage = () => {
 
                 {/* Average Chat Requests per Active User */}
                 <ChartCard title="Average Chat Requests per Active User">
-                  <AvgChatRequestsChart data={data.daily} from={from} to={to} />
+                  <AvgChatRequestsChart
+                    data={data.daily}
+                    from={from}
+                    to={to}
+                    fillMissingDays={!isPartialOrganizationTeamMode}
+                  />
                 </ChartCard>
 
                 {/* Requests per Chat Mode */}
@@ -631,6 +974,7 @@ export const V2DashboardPage = () => {
                     data={data.byFeature}
                     from={from}
                     to={to}
+                    fillMissingDays={!isPartialOrganizationTeamMode}
                   />
                 </ChartCard>
 
@@ -642,6 +986,7 @@ export const V2DashboardPage = () => {
                         data={data.byFeature}
                         from={from}
                         to={to}
+                        fillMissingDays={!isPartialOrganizationTeamMode}
                       />
                     </ChartCard>
                   </Grid.Item>
@@ -651,6 +996,7 @@ export const V2DashboardPage = () => {
                         data={data.byFeature}
                         from={from}
                         to={to}
+                        fillMissingDays={!isPartialOrganizationTeamMode}
                       />
                     </ChartCard>
                   </Grid.Item>
@@ -662,6 +1008,7 @@ export const V2DashboardPage = () => {
                     data={data.byModelFeature}
                     from={from}
                     to={to}
+                    fillMissingDays={!isPartialOrganizationTeamMode}
                   />
                 </ChartCard>
 
@@ -685,6 +1032,7 @@ export const V2DashboardPage = () => {
                     data={data.byLanguage}
                     from={from}
                     to={to}
+                    fillMissingDays={!isPartialOrganizationTeamMode}
                   />
                 </ChartCard>
 
@@ -721,6 +1069,7 @@ export const V2DashboardPage = () => {
                   summaries={data.customizationSummaries}
                   from={from}
                   to={to}
+                  fillMissingDays={!isPartialOrganizationTeamMode}
                 />
               </Flex>
             </TabPanel>
@@ -749,7 +1098,12 @@ export const V2DashboardPage = () => {
                     Total lines of code added and deleted from the codebase
                     across all modes
                   </Text>
-                  <DailyLOCChart data={data.daily} from={from} to={to} />
+                  <DailyLOCChart
+                    data={data.daily}
+                    from={from}
+                    to={to}
+                    fillMissingDays={!isPartialOrganizationTeamMode}
+                  />
                 </ChartCard>
 
                 {/* Row 3: User-initiated vs Agent-initiated by feature */}
@@ -867,6 +1221,7 @@ export const V2DashboardPage = () => {
                       data={data.daily}
                       from={from}
                       to={to}
+                      fillMissingDays={!isPartialOrganizationTeamMode}
                     />
                   </ChartCard>
                 </Flex>

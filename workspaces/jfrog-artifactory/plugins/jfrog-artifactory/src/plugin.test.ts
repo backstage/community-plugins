@@ -16,7 +16,7 @@
 import { Entity } from '@backstage/catalog-model';
 
 import jfrogArtifactoryPlugin from './plugin';
-import { isJfrogArtifactoryAvailable } from './isJfrogArtifactoryAvailable';
+import { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
 
 describe('jfrog artifactory', () => {
   it('should export the new frontend system plugin', () => {
@@ -24,9 +24,9 @@ describe('jfrog artifactory', () => {
     expect(jfrogArtifactoryPlugin.pluginId).toBe('jfrog-artifactory');
   });
 
-  it('isJfrogArtifactoryAvailable is true when the image-name annotation is set', () => {
+  it('isJFrogArtifactoryAvailable is true when the image-name annotation is set', () => {
     expect(
-      isJfrogArtifactoryAvailable({
+      isJFrogArtifactoryAvailable({
         apiVersion: 'backstage.io/v1alpha1',
         kind: 'Component',
         metadata: {
@@ -36,7 +36,7 @@ describe('jfrog artifactory', () => {
       } as Entity),
     ).toBe(true);
     expect(
-      isJfrogArtifactoryAvailable({
+      isJFrogArtifactoryAvailable({
         apiVersion: 'backstage.io/v1alpha1',
         kind: 'Component',
         metadata: { name: 'example' },

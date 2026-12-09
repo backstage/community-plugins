@@ -13,60 +13,65 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
 
-import { Select, SelectedItems } from '@backstage/core-components';
-
-import Typography from '@mui/material/Typography';
-
-import './StatusSelector.css';
+import { FieldLabel, Flex, IdentifiedOption, Key, Select } from '@backstage/ui';
 
 import { ComputedStatus } from '@backstage-community/plugin-tekton-react';
 
 import { TektonResourcesContext } from '../../hooks/TektonResourcesContext';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
-const labelSx = {
-  color: 'text.primary',
-  fontSize: '1rem',
-  paddingRight: '10px',
-  fontWeight: 'bold',
-};
-
 export const StatusSelector = () => {
+  const { t } = useTranslationRef(tektonTranslationRef);
+
   const { selectedStatus, setSelectedStatus } = useContext(
     TektonResourcesContext,
   );
 
-  const onStatusChange = (status: SelectedItems) => {
-    setSelectedStatus(status as ComputedStatus);
+  const onStatusChange = (status: Key | Key[] | null) => {
+    if (typeof status === 'string') {
+      setSelectedStatus(status as ComputedStatus);
+    }
   };
-  const { t } = useTranslationRef(tektonTranslationRef);
-  const statusOptions = Object.entries(ComputedStatus)
-    .sort(([keyA], [keyB]) => {
-      if (keyA === keyB) {
-        return 0;
-      } else if (keyA < keyB) {
-        return -1;
-      }
-      return 1;
-    })
-    .map(([key, value]) => ({
-      value: key,
-      label: t(`pipelineRunStatus.${key}` as any, { defaultValue: value }),
-    }));
+  const options = useMemo(
+    () =>
+      Object.entries(ComputedStatus)
+        .sort(([keyA], [keyB]) => {
+          if (keyA === keyB) {
+            return 0;
+          } else if (keyA < keyB) {
+            return -1;
+          }
+          return 1;
+        })
+        .map<IdentifiedOption>(([key, _value]) => ({
+          id: key,
+          label: t(`pipelineRunStatus.${key as ComputedStatus}`),
+        })),
+    [t],
+  );
 
   return (
-    <div className="bs-tkn-status-selector">
-      <Typography sx={labelSx}>{t('statusSelector.label')}</Typography>
-      <Select
-        onChange={onStatusChange}
-        label=""
-        items={statusOptions}
-        selected={selectedStatus}
-        margin="dense"
+    <Flex align="center" gap="2">
+      <FieldLabel
+        label={t('statusSelector.label')}
+        htmlFor="tekton-status-selector"
+        style={
+          {
+            '--bui-font-size-2': '1rem',
+            '--bui-font-weight-regular': 'bold',
+            marginBottom: 0,
+          } as any
+        }
       />
-    </div>
+      <Select
+        id="tekton-status-selector"
+        options={options}
+        value={selectedStatus}
+        onChange={onStatusChange}
+      />
+    </Flex>
   );
 };

@@ -24,11 +24,11 @@ import jfrogTranslationIt from '../../src/translations/it.js';
 import jfrogTranslationJa from '../../src/translations/ja.js';
 /* eslint-enable @backstage/no-relative-monorepo-imports */
 
-export type JfrogMessages = typeof jfrogArtifactoryMessages;
+export type JFrogMessages = typeof jfrogArtifactoryMessages;
 
 type FlatMessages = Record<string, string>;
 
-function transform(messages: FlatMessages): JfrogMessages {
+function transform(messages: FlatMessages): JFrogMessages {
   const result = Object.keys(messages).reduce((res, key) => {
     const path = key.split('.');
     const lastIndex = path.length - 1;
@@ -40,10 +40,10 @@ function transform(messages: FlatMessages): JfrogMessages {
     return res;
   }, {} as Record<string, unknown>);
 
-  return result as JfrogMessages;
+  return result as JFrogMessages;
 }
 
-export function getTranslations(locale: string): JfrogMessages {
+export function getTranslations(locale: string): JFrogMessages {
   switch (locale) {
     case 'en':
       return jfrogArtifactoryMessages;

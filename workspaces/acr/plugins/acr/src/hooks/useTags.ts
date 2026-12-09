@@ -15,7 +15,7 @@
  */
 import useAsync from 'react-use/esm/useAsync';
 
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import { AzureContainerRegistryApiRef } from '../api';
 
