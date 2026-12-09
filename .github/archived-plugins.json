@@ -51,7 +51,7 @@
       "workspace": "mta",
       "plugin": "catalog-backend-module-mta-entity-provider",
       "gitTag": "@backstage-community/backstage-plugin-catalog-backend-module-mta-entity-provider@0.4.1",
-      "reason": "No longer maintained; a replacement MTA plugin is in development",
+      "reason": "No longer maintained",
       "archivedDate": "2026-12-07"
     },
     {
@@ -60,7 +60,7 @@
       "workspace": "mta",
       "plugin": "mta-backend",
       "gitTag": "@backstage-community/backstage-plugin-mta-backend@0.5.3",
-      "reason": "No longer maintained; a replacement MTA plugin is in development",
+      "reason": "No longer maintained",
       "archivedDate": "2026-12-07"
     },
     {
@@ -69,7 +69,7 @@
       "workspace": "mta",
       "plugin": "mta-frontend",
       "gitTag": "@backstage-community/backstage-plugin-mta-frontend@0.4.2",
-      "reason": "No longer maintained; a replacement MTA plugin is in development",
+      "reason": "No longer maintained",
       "archivedDate": "2026-12-07"
     },
     {
@@ -78,7 +78,7 @@
       "workspace": "mta",
       "plugin": "scaffolder-backend-module-mta",
       "gitTag": "@backstage-community/backstage-plugin-scaffolder-backend-module-mta@0.5.1",
-      "reason": "No longer maintained; a replacement MTA plugin is in development",
+      "reason": "No longer maintained",
       "archivedDate": "2026-12-07"
     }
   ]
