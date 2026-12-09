@@ -111,7 +111,7 @@ export const AddMembersForm = ({
           setSearchResults(result.items);
         } else {
           setSearchError(
-            t('common.errorFetchingUserGroups' as any, {
+            t('common.errorFetchingUserGroups', {
               error: (result as Response).statusText || '',
             }),
           );
@@ -231,7 +231,7 @@ export const AddMembersForm = ({
         />
         {membersData.error?.message && (
           <FormHelperText error={!!membersData.error}>
-            {t('common.errorFetchingUserGroups' as any, {
+            {t('common.errorFetchingUserGroups', {
               error: membersData.error.message,
             })}
           </FormHelperText>
@@ -306,7 +306,7 @@ export const AddMembersForm = ({
       {searchError && <FormHelperText error>{searchError}</FormHelperText>}
       {membersData.error?.message && (
         <FormHelperText error={!!membersData.error}>
-          {t('common.errorFetchingUserGroups' as any, {
+          {t('common.errorFetchingUserGroups', {
             error: membersData.error.message,
           })}
         </FormHelperText>

@@ -108,8 +108,8 @@ export const RolesList = () => {
       <Table
         title={
           !loading && data?.length
-            ? t('table.titleWithCount' as any, {
-                count: filteredRoles.length.toString(),
+            ? t('table.titleWithCount', {
+                count: filteredRoles.length,
               })
             : t('table.title')
         }

@@ -19,9 +19,7 @@ import {
   createPlugin,
   createRoutableExtension,
 } from '@backstage/core-plugin-api';
-import {
-  coreApis,
-} from '@backstage/frontend-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 import {
   LicensedUsersAPIClient,

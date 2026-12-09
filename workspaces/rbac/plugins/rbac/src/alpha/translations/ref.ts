@@ -363,7 +363,7 @@ export const rbacMessages = {
       checkAccess: 'Something went wrong while checking the access',
     },
   },
-};
+} as const;
 
 /**
  * Translation reference for RBAC plugin

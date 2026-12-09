@@ -14,10 +14,7 @@
  * limitations under the License.
  */
 
-import {
-  ApiBlueprint,
-  coreApis,
-} from '@backstage/frontend-plugin-api';
+import { ApiBlueprint, coreApis } from '@backstage/frontend-plugin-api';
 import { rbacApiRef, RBACBackendClient } from './api/RBACBackendClient';
 import {
   LicensedUsersAPIClient,

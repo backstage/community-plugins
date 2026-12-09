@@ -122,7 +122,7 @@ export const PermissionsCard = ({
     },
   ];
 
-  let title = t('permissionPolicies.permissionPolicies');
+  let title: string = t('permissionPolicies.permissionPolicies');
   if (!loading && data.length > 0) {
     title = capitalizeFirstLetter(
       `${numberOfPolicies} ${numberOfPolicies !== 1 ? t('permissionPolicies.permissions') : t('permissionPolicies.permission')}`,

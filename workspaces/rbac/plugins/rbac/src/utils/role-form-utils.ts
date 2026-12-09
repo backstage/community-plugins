@@ -150,7 +150,7 @@ export const navigateTo = (
     currentRoleName && action
       ? {
           state: {
-            toastMessage: t('common.roleActionSuccessfully' as any, {
+            toastMessage: t('common.roleActionSuccessfully', {
               roleName: currentRoleName,
               action,
             }),

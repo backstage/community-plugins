@@ -90,7 +90,7 @@ const DeleteRoleDialog = ({
 
       const response = await rbacApi.deleteRole(roleName);
       if (response.status === 200 || response.status === 204) {
-        setToastMessage(t('deleteDialog.successMessage' as any, { roleName }));
+        setToastMessage(t('deleteDialog.successMessage', { roleName }));
         closeDialog();
       } else {
         setError(`${t('errors.deleteRole')} ${response.statusText}`);
@@ -111,7 +111,7 @@ const DeleteRoleDialog = ({
     }
   };
 
-  const content = t('deleteDialog.confirmation' as any, {
+  const content = t('deleteDialog.confirmation', {
     roleName,
     members: getMembers(propOptions.memberRefs, t).toLocaleLowerCase(
       locale ?? 'en',
