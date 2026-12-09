@@ -6,7 +6,7 @@
     "node": "22 || 24"
   },
   "scripts": {
-    "start": "backstage-cli repo start",
+    "start": "yarn workspaces foreach -A --include @backstage-community/plugin-ocm --include @backstage-community/plugin-ocm-backend --parallel -v -i run start",
     "tsc": "tsc",
     "tsc:full": "tsc --skipLibCheck true --incremental false",
     "build:all": "backstage-cli repo build --all",
@@ -49,6 +49,14 @@
     "@remixicon/react": ">=4.6.0 <4.9.0",
     "@types/react": "^18",
     "@types/react-dom": "^18"
+  },
+  "dependenciesMeta": {
+    "better-sqlite3": {
+      "built": true
+    },
+    "isolated-vm": {
+      "built": true
+    }
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

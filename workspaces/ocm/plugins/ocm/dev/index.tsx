@@ -13,18 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { JSX } from 'react';
-
-import { Entity } from '@backstage/catalog-model';
 import { createDevApp } from '@backstage/dev-utils';
-import { createApiFactory } from '@backstage/frontend-plugin-api';
-import { CatalogEntityPage } from '@backstage/plugin-catalog';
 import {
-  CatalogApi,
-  catalogApiRef,
-  EntityProvider,
-} from '@backstage/plugin-catalog-react';
-import { SearchApi, searchApiRef } from '@backstage/plugin-search-react';
+  CatalogEntityPage,
+  CatalogIndexPage,
+  catalogPlugin,
+  EntityAboutCard,
+  EntityLayout,
+  EntityLinksCard,
+  EntitySwitch,
+  isKind,
+  isResourceType,
+} from '@backstage/plugin-catalog';
 import { Grid } from '@backstage/ui';
 
 import {
@@ -34,89 +34,77 @@ import {
 } from '../src';
 import { OcmIcon, OcmPage, ocmPlugin } from '../src/plugin';
 
-const clusterEntity = (name: string): Entity => ({
-  apiVersion: 'backstage.io/v1beta1',
-  kind: 'Resource',
-  spec: { owner: 'unknown', type: 'kubernetes-cluster' },
-  metadata: {
-    name,
-    namespace: 'default',
-    annotations: {
-      'backstage-community.io/ocm-provider-id': 'hub',
-    },
-  },
-});
-
-const clusterEntityPage = (name: string): JSX.Element => (
-  <EntityProvider entity={clusterEntity(name)}>
-    <ClusterContextProvider>
-      <Grid.Root>
-        <Grid.Item>
-          <ClusterInfoCard />
-        </Grid.Item>
-        <Grid.Item>
-          <ClusterAvailableResourceCard />
-        </Grid.Item>
-      </Grid.Root>
-    </ClusterContextProvider>
-  </EntityProvider>
+const overviewContent = (
+  <Grid.Root>
+    <Grid.Item>
+      <EntityAboutCard />
+    </Grid.Item>
+    <Grid.Item>
+      <EntityLinksCard />
+    </Grid.Item>
+  </Grid.Root>
 );
 
-const clusters = [
-  clusterEntity('foo'),
-  clusterEntity('cluster1'),
-  clusterEntity('offline-cluster'),
-];
+const clusterStatusContent = (
+  <EntitySwitch>
+    <EntitySwitch.Case if={isResourceType('kubernetes-cluster')}>
+      <ClusterContextProvider>
+        <Grid.Root>
+          <Grid.Item>
+            <ClusterInfoCard />
+          </Grid.Item>
+          <Grid.Item>
+            <ClusterAvailableResourceCard />
+          </Grid.Item>
+        </Grid.Root>
+      </ClusterContextProvider>
+    </EntitySwitch.Case>
+  </EntitySwitch>
+);
+
+const resourcePage = (
+  <EntityLayout>
+    <EntityLayout.Route path="/" title="Overview">
+      {overviewContent}
+    </EntityLayout.Route>
+    <EntityLayout.Route path="/status" title="Status">
+      {clusterStatusContent}
+    </EntityLayout.Route>
+  </EntityLayout>
+);
+
+const defaultEntityPage = (
+  <EntityLayout>
+    <EntityLayout.Route path="/" title="Overview">
+      {overviewContent}
+    </EntityLayout.Route>
+  </EntityLayout>
+);
+
+const entityPage = (
+  <EntitySwitch>
+    <EntitySwitch.Case if={isKind('resource')} children={resourcePage} />
+    <EntitySwitch.Case>{defaultEntityPage}</EntitySwitch.Case>
+  </EntitySwitch>
+);
 
 createDevApp()
-  .registerApi({
-    api: catalogApiRef,
-    deps: {},
-    factory: () =>
-      ({
-        async getEntities() {
-          return {
-            items: clusters,
-          };
-        },
-        async getEntityByRef(ref: string) {
-          return clusters.find(e => e.metadata.name === ref);
-        },
-      } as CatalogApi),
-  })
-  .registerApi(
-    createApiFactory({
-      api: searchApiRef,
-      deps: {},
-      factory: () =>
-        ({
-          async query() {
-            return new Promise(() => {});
-          },
-        } as SearchApi),
-    }),
-  )
+  .registerPlugin(catalogPlugin)
   .registerPlugin(ocmPlugin)
+  .addPage({
+    element: <CatalogIndexPage />,
+    title: 'Catalog',
+    path: '/catalog',
+  })
+  .addPage({
+    path: '/catalog/:kind/:namespace/:name',
+    element: <CatalogEntityPage />,
+    children: entityPage,
+  })
   .addPage({
     element: <OcmPage />,
     title: 'Clusters',
     path: '/ocm',
     icon: OcmIcon,
-  })
-  .addPage({
-    path: '/catalog/:kind/:namespace/:name',
-    element: <CatalogEntityPage />,
-  })
-  .addPage({
-    path: '/catalog/resource/default/foo',
-    element: clusterEntityPage('foo'),
-  })
-  .addPage({
-    path: '/catalog/resource/default/cluster1',
-    element: clusterEntityPage('cluster1'),
-  })
-  .addPage({
-    path: '/catalog/resource/default/offline-cluster',
-    element: clusterEntityPage('offline-cluster'),
   })
   .render();

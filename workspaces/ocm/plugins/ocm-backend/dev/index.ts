@@ -14,13 +14,16 @@
  * limitations under the License.
  */
 import { createBackend } from '@backstage/backend-defaults';
+import { mockServices } from '@backstage/backend-test-utils';
 
-import { catalogModuleOCMEntityProvider, ocmPlugin } from '../src/';
+import { catalogModuleOCMEntityProvider, ocmPlugin } from '../src';
 
 const backend = createBackend();
 
-// api endpoints from here: https://github.com/backstage/backstage/blob/master/plugins/catalog-backend/src/service/createRouter.ts
+backend.add(mockServices.auth.factory());
+backend.add(mockServices.httpAuth.factory());
 backend.add(import('@backstage/plugin-catalog-backend'));
+
 backend.add(catalogModuleOCMEntityProvider);
 backend.add(ocmPlugin);
 
