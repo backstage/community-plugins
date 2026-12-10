@@ -18,6 +18,7 @@ import { useParams } from 'react-router-dom';
 import { Breadcrumbs } from '@backstage/core-components';
 import { Link } from '@backstage/ui';
 import { makeStyles } from '@material-ui/core/styles';
+import type { CSSProperties } from '@material-ui/core/styles/withStyles';
 import { useRouteRef } from '@backstage/core-plugin-api';
 import { puppetDbRouteRef } from '../../routes';
 import { useState } from 'react';
@@ -41,7 +42,7 @@ const useStyles = makeStyles(theme => ({
   },
   default: {
     padding: theme.spacing(2),
-    fontWeight: theme.typography.fontWeightBold,
+    fontWeight: theme.typography.fontWeightBold as CSSProperties['fontWeight'],
     color: theme.palette.text.secondary,
     textTransform: 'uppercase',
   },
