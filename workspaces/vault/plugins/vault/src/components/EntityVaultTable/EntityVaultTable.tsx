@@ -130,6 +130,7 @@ export const EntityVaultTable = ({ entity }: { entity: Entity }) => {
   if (error) {
     return (
       <Alert
+        role="alert"
         status="danger"
         title={`Unexpected error while fetching secrets from path(s) '${secretPaths.join(
           ', ',
