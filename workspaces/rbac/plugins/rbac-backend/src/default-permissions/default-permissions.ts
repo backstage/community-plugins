@@ -312,8 +312,8 @@ export class DefaultPermissionsSyncher {
 
     await this.roleMetadataStorage.syncDefaultRoleMetadata(roleEntityRef);
     await syncRolePolicies(this.enforcer, roleEntityRef, casbinPolicies);
-    // Leave conditions created in other ways, such as the REST API, untouched
-    // unless the configuration manages them.
+    // Leave stored conditions, such as ones added earlier through the REST API,
+    // untouched unless the configuration manages them.
     if (this.defaultPermissionsReader.hasConditionalPermissions()) {
       await this.syncConditionalPolicies(roleEntityRef, conditionalPolicies);
     }
@@ -371,6 +371,7 @@ export class DefaultPermissionsSyncher {
         );
       }
     } catch (error) {
+      const err = toError(error);
       await abortConditionalPolicyReconcile({
         logger: this.logger,
         auditor: this.auditor,
@@ -379,8 +380,11 @@ export class DefaultPermissionsSyncher {
         pendingAdds: diff.toAdd.length,
         pendingRemoves: diff.toRemove.length,
         pluginIds: [...new Set(diff.toAdd.map(c => c.pluginId))],
-        error: toError(error),
+        error: err,
       });
+      // Stop the startup instead of running with the new basic permissions and
+      // the old conditional permissions.
+      throw err;
     }
   }
 

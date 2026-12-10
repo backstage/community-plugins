@@ -1005,7 +1005,7 @@ describe('DefaultPermissionsSyncher', () => {
       expect(auditor.createEvent).not.toHaveBeenCalled();
     });
 
-    it('keeps stored conditions and logs an error when a write fails', async () => {
+    it('keeps stored conditions, logs an error and fails the sync when a write fails', async () => {
       const { syncher, conditionalStorage, auditor, logger } = createSyncher([
         stored(2, { ...productionEntities, permissionMapping: ['delete'] }),
       ]);
@@ -1013,7 +1013,7 @@ describe('DefaultPermissionsSyncher', () => {
         new Error('database unavailable'),
       );
 
-      await syncher.sync();
+      await expect(syncher.sync()).rejects.toThrow('database unavailable');
 
       expect(conditionalStorage.deleteCondition).not.toHaveBeenCalled();
       expect(logger.error).toHaveBeenCalledWith(
