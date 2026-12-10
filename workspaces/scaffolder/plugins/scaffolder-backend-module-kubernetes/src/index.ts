@@ -21,4 +21,8 @@
  */
 
 export * from './actions';
+export type {
+  KubernetesNamespaceSettings,
+  ServiceAccountCluster,
+} from './config';
 export { scaffolderModuleKubernetesAction as default } from './module';

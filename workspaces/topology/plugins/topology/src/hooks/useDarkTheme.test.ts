@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { appThemeApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { act, renderHook } from '@testing-library/react';
 
 import { useDarkTheme } from './useDarkTheme';
@@ -56,7 +57,7 @@ const createAppThemeApi = (initialThemeId: string | undefined) => {
 
 const mockAppThemeApi = (themeId: string | undefined) => {
   useApiMock.mockImplementation(apiRef => {
-    if (apiRef === appThemeApiRef) {
+    if (apiRef === coreApis.appTheme) {
       return createAppThemeApi(themeId);
     }
     throw new Error('Unexpected api ref');
@@ -96,7 +97,7 @@ describe('useDarkTheme', () => {
   beforeEach(() => {
     document.documentElement.classList.remove('pf-v6-theme-dark');
     useApiMock.mockImplementation(apiRef => {
-      if (apiRef === appThemeApiRef) {
+      if (apiRef === coreApis.appTheme) {
         return createAppThemeApi('light');
       }
       throw new Error('Unexpected api ref');
@@ -105,7 +106,7 @@ describe('useDarkTheme', () => {
 
   it('should add dark theme class to html tag', () => {
     useApiMock.mockImplementation(apiRef => {
-      if (apiRef === appThemeApiRef) {
+      if (apiRef === coreApis.appTheme) {
         return createAppThemeApi('dark');
       }
       throw new Error('Unexpected api ref');
@@ -118,7 +119,7 @@ describe('useDarkTheme', () => {
 
   it('should remove dark theme class from html tag', () => {
     useApiMock.mockImplementation(apiRef => {
-      if (apiRef === appThemeApiRef) {
+      if (apiRef === coreApis.appTheme) {
         return createAppThemeApi('light');
       }
       throw new Error('Unexpected api ref');
@@ -131,7 +132,7 @@ describe('useDarkTheme', () => {
 
   it('should remove dark theme class from html tag on unmount', () => {
     useApiMock.mockImplementation(apiRef => {
-      if (apiRef === appThemeApiRef) {
+      if (apiRef === coreApis.appTheme) {
         return createAppThemeApi('dark');
       }
       throw new Error('Unexpected api ref');
