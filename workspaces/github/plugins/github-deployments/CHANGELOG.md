@@ -1,5 +1,12 @@
 # @backstage-community/plugin-github-deployments
 
+## 1.7.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+- 4401b0d: Fixed a duplicate key error in the GitHub deployments table when two deployments had the same update time. Rows are now keyed by the deployment ID.
+
 ## 1.7.0
 
 ### Minor Changes
