@@ -34,7 +34,13 @@ const Item = (props: ItemProps) => {
   return (
     <TooltipTrigger delay={150}>
       <Focusable>
-        <Flex align="center" gap="1.5" className={styles.item}>
+        <Flex
+          align="center"
+          gap="1.5"
+          className={styles.item}
+          role="img"
+          aria-label={props.text}
+        >
           {props.icon}
           <Text as="span" className="capitalize">
             {props.text}
