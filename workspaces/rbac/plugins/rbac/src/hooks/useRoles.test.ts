@@ -15,8 +15,14 @@
  */
 import { renderHook, waitFor } from '@testing-library/react';
 
+import { usePermission } from '@backstage/plugin-permission-react';
+
 import { mockPolicies } from '../__fixtures__/mockPolicies';
 import { useRoles } from './useRoles';
+
+const mockUsePermission = usePermission as jest.MockedFunction<
+  typeof usePermission
+>;
 
 jest.mock('@backstage/frontend-plugin-api', () => ({
   ...jest.requireActual('@backstage/frontend-plugin-api'),
@@ -84,8 +90,14 @@ jest.mock('@backstage/frontend-plugin-api', () => ({
   }),
 }));
 
+jest.mock('@backstage/plugin-permission-react', () => ({
+  usePermission: jest.fn(),
+}));
+
 describe('useRoles', () => {
   it('should return all roles irrespective of permission policies', async () => {
+    mockUsePermission.mockReturnValue({ loading: false, allowed: true });
+
     const { result } = renderHook(() => useRoles());
     await waitFor(() => {
       expect(result.current.loading).toBeFalsy();
@@ -94,6 +106,8 @@ describe('useRoles', () => {
   });
 
   it('should return roles', async () => {
+    mockUsePermission.mockReturnValue({ loading: false, allowed: true });
+
     const { result } = renderHook(() => useRoles());
     await waitFor(() => {
       expect(result.current.loading).toBeFalsy();

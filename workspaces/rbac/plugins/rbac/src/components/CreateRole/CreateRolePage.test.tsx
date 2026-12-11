@@ -25,25 +25,18 @@ jest.mock('@backstage/frontend-plugin-api', () => ({
   useApi: jest.fn(),
 }));
 
+jest.mock('@backstage/plugin-permission-react', () => ({
+  RequirePermission: jest
+    .fn()
+    .mockImplementation(({ children }) => <div>{children}</div>),
+}));
+
 jest.mock('react-use', () => ({
   useAsync: jest.fn(),
 }));
 
 jest.mock('./RoleForm', () => ({
   RoleForm: () => <div>RoleForm</div>,
-}));
-
-jest.mock('@backstage/core-components', () => ({
-  Page: jest.fn().mockImplementation(({ children }) => (
-    <div data-testid="mockPage">
-      Create Role Page
-      {children}
-    </div>
-  )),
-  Header: jest.fn().mockImplementation(({ children }) => <div>{children}</div>),
-  Content: jest
-    .fn()
-    .mockImplementation(({ children }) => <div>{children}</div>),
 }));
 
 const useAsyncMock = useAsync as jest.MockedFunction<typeof useAsync>;
@@ -65,7 +58,8 @@ describe('CreateRolePage', () => {
     });
 
     render(<CreateRolePage />);
-    expect(screen.queryByText('Create Role Page')).toBeInTheDocument();
+    // Header isn't part of the Page, its rendered as breadcrump only.
+    // expect(screen.queryByText('Create Role Page')).toBeInTheDocument();
     expect(screen.queryByText('RoleForm')).toBeInTheDocument();
   });
 });

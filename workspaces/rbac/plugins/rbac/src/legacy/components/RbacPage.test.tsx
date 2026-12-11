@@ -21,18 +21,20 @@ import { RBACAPI, rbacApiRef } from '../../api/RBACBackendClient';
 import { useCheckIfLicensePluginEnabled } from '../../hooks/useCheckIfLicensePluginEnabled';
 import { useRoles } from '../../hooks/useRoles';
 import { RbacPage } from './RbacPage';
+import { coreApis } from '@backstage/frontend-plugin-api';
+import { mockApis } from '@backstage/frontend-test-utils';
 
 jest.mock('@backstage/plugin-permission-react', () => ({
   usePermission: jest.fn(),
   RequirePermission: jest.fn(),
 }));
 
-jest.mock('../hooks/useRoles', () => ({
-  useRoles: jest.fn(),
+jest.mock('../../hooks/useCheckIfLicensePluginEnabled', () => ({
+  useCheckIfLicensePluginEnabled: jest.fn(),
 }));
 
-jest.mock('../hooks/useCheckIfLicensePluginEnabled', () => ({
-  useCheckIfLicensePluginEnabled: jest.fn(),
+jest.mock('../../hooks/useRoles', () => ({
+  useRoles: jest.fn(),
 }));
 
 const mockUseRoles = useRoles as jest.MockedFunction<typeof useRoles>;
@@ -84,11 +86,23 @@ describe('RbacPage', () => {
     });
 
     await renderInTestApp(
-      <TestApiProvider apis={[[rbacApiRef, mockRbacApi]]}>
+      <TestApiProvider
+        apis={[
+          [
+            coreApis.config,
+            mockApis.config({ data: { permission: { enabled: true } } }),
+          ],
+          [rbacApiRef, mockRbacApi],
+        ]}
+      >
         <RbacPage />
       </TestApiProvider>,
     );
-    expect(screen.getByText('RBAC')).toBeInTheDocument();
+
+    // PluginHeader
+    // Breadcrump
+    expect(screen.getByRole('link', { name: 'RBAC' })).toBeInTheDocument();
+
     // Both views are offered; switching and the URL behavior are covered by
     // RbacPageContent.test.tsx.
     expect(screen.getByRole('tab', { name: 'Roles' })).toHaveAttribute(
@@ -107,7 +121,15 @@ describe('RbacPage', () => {
     };
 
     await renderInTestApp(
-      <TestApiProvider apis={[[rbacApiRef, mockRbacApi]]}>
+      <TestApiProvider
+        apis={[
+          [
+            coreApis.config,
+            mockApis.config({ data: { permission: { enabled: true } } }),
+          ],
+          [rbacApiRef, mockRbacApi],
+        ]}
+      >
         <RbacPage />
       </TestApiProvider>,
     );
@@ -129,7 +151,10 @@ describe('RbacPage', () => {
         <RbacPage />
       </TestApiProvider>,
     );
+    // The PluginHeader is always shown
+    expect(queryByText('RBAC')).toBeInTheDocument();
+    // But the tabs are not
+    expect(queryByText('Roles')).not.toBeInTheDocument();
     expect(queryByText('Not Found')).not.toBeInTheDocument();
-    expect(queryByText('RBAC')).not.toBeInTheDocument();
   });
 });

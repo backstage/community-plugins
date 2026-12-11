@@ -113,6 +113,6 @@ describe('EditRole', () => {
     const button = screen.getByRole('button', { name: /update/i });
     fireEvent.click(button);
 
-    expect(mockNavigate).toHaveBeenCalledWith('../role/Role/default/roleName');
+    expect(mockNavigate).toHaveBeenCalledWith('Role/default/roleName/edit');
   });
 });

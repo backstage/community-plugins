@@ -13,9 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { MemoryRouter } from 'react-router-dom';
-
-import { RequirePermission } from '@backstage/plugin-permission-react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { render, screen } from '@testing-library/react';
 
@@ -30,145 +28,69 @@ jest.mock('@backstage/frontend-plugin-api', () => ({
   useApi: jest.fn(() => configMock),
 }));
 
-jest.mock('./RbacPage', () => ({
-  RbacPage: ({ useHeader }: { useHeader?: boolean }) => (
-    <div data-use-header={String(useHeader)}>RBAC</div>
-  ),
-}));
-
-jest.mock('./RoleOverview/RoleOverviewPage', () => ({
-  RoleOverviewPage: ({ headerVariant }: { headerVariant?: string }) => (
-    <div data-header-variant={headerVariant}>Role</div>
-  ),
-}));
-
-jest.mock('./CreateRole/CreateRolePage', () => ({
-  CreateRolePage: ({ headerVariant }: { headerVariant?: string }) => (
-    <div data-header-variant={headerVariant}>CreateRole</div>
-  ),
-}));
-
-jest.mock('./CreateRole/EditRolePage', () => ({
-  EditRolePage: ({ headerVariant }: { headerVariant?: string }) => (
-    <div data-header-variant={headerVariant}>EditRole</div>
-  ),
-}));
-
 jest.mock('@backstage/core-components', () => ({
   ErrorPage: jest.fn().mockImplementation(() => <div>Mocked ErrorPage</div>),
 }));
 
-jest.mock('@backstage/plugin-permission-react', () => ({
-  RequirePermission: jest
-    .fn()
-    .mockImplementation(({ permission, resourceRef, children }) => (
-      <div>
-        {`${permission} ${resourceRef}`}
-        {children}
-      </div>
-    )),
+jest.mock('../RolesList/RolesList', () => ({
+  RolesList: () => <div>RolesList</div>,
 }));
 
-const mockedPrequirePermission = RequirePermission as jest.MockedFunction<
-  typeof RequirePermission
->;
+jest.mock('../RoleOverview/RoleOverviewPage', () => ({
+  RoleOverviewPage: () => <div>RoleOverview</div>,
+}));
 
-describe('Router component', () => {
-  it('renders RbacPage when path is "/"', () => {
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-    expect(screen.queryByText('RBAC')).toBeInTheDocument();
+jest.mock('../CreateRole/CreateRolePage', () => ({
+  CreateRolePage: () => <div>CreateRole</div>,
+}));
+
+jest.mock('../CreateRole/EditRolePage', () => ({
+  EditRolePage: () => <div>EditRole</div>,
+}));
+
+// The router is mounted as the "roles" sub page, so mount it the same way here.
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/roles/*" element={<RolesSubPageRouter />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+const routes = [
+  { path: '/roles', page: 'RolesList' },
+  { path: '/roles/new', page: 'CreateRole' },
+  { path: '/roles/user/testns/testname', page: 'RoleOverview' },
+  { path: '/roles/user/testns/testname/edit', page: 'EditRole' },
+];
+
+describe('RolesSubPageRouter', () => {
+  beforeEach(() => {
+    configMock.getOptionalBoolean.mockReturnValue(true);
   });
 
-  it(`should not render RbacPage when path is "/", when plugin is disabled`, () => {
-    configMock.getOptionalBoolean.mockReturnValueOnce(false);
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
+  it.each(routes)('renders $page when path is $path', ({ path, page }) => {
+    renderAt(path);
+
+    expect(screen.getByText(page)).toBeInTheDocument();
+    for (const other of routes.filter(r => r.page !== page)) {
+      expect(screen.queryByText(other.page)).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText('Mocked ErrorPage')).not.toBeInTheDocument();
+    expect(configMock.getOptionalBoolean).toHaveBeenCalledWith(
+      'permission.enabled',
     );
-    expect(screen.queryByText('RBAC')).not.toBeInTheDocument();
   });
 
-  it('should render ErrorPage when rbac-backend plugin is disabled', () => {
-    configMock.getOptionalBoolean.mockReturnValueOnce(false);
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
+  it.each(routes)(
+    'renders ErrorPage instead of $page when permission framework is disabled',
+    ({ path, page }) => {
+      configMock.getOptionalBoolean.mockReturnValue(false);
+      renderAt(path);
 
-    expect(screen.queryByText('Mocked ErrorPage')).toBeInTheDocument();
-  });
-
-  it('renders RoleOverviewPage when path matches roleRouteRef', () => {
-    render(
-      <MemoryRouter initialEntries={['/roles/user/testns/testname']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-
-    expect(screen.queryByText('Role')).toBeInTheDocument();
-  });
-
-  it('should not render RoleOverviewPage when path matches roleRouteRef, when plugin is disabled', () => {
-    configMock.getOptionalBoolean.mockReturnValueOnce(false);
-    render(
-      <MemoryRouter initialEntries={['/roles/user/testns/testname']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-
-    expect(screen.queryByText('Role')).not.toBeInTheDocument();
-  });
-
-  it('renders CreateRolePage with the right permissions when path matches createRoleRouteRef', () => {
-    render(
-      <MemoryRouter initialEntries={['/role/new']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-    expect(mockedPrequirePermission).toHaveBeenCalledWith(
-      expect.objectContaining({
-        permission: expect.objectContaining({ name: 'policy.entity.create' }),
-      }),
-      expect.anything(),
-    );
-    expect(screen.queryByText('CreateRole')).toBeInTheDocument();
-  });
-
-  it('should not render CreateRolePage with the right permissions when path matches createRoleRouteRef, when plugin is disabled', () => {
-    configMock.getOptionalBoolean.mockReturnValueOnce(false);
-    render(
-      <MemoryRouter initialEntries={['/role/new']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-
-    expect(screen.queryByText('CreateRole')).not.toBeInTheDocument();
-  });
-
-  it('renders EditRolePage with the right permissions when path matches editRoleRouteRef', () => {
-    render(
-      <MemoryRouter initialEntries={['/role/user/testns/testname']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-
-    expect(screen.queryByText('EditRole')).toBeInTheDocument();
-  });
-
-  it('should not render EditRolePage with the right permissions when path matches editRoleRouteRef, when plugin is disabled', () => {
-    configMock.getOptionalBoolean.mockReturnValueOnce(false);
-    render(
-      <MemoryRouter initialEntries={['/role/user/testns/testname']}>
-        <RolesSubPageRouter />
-      </MemoryRouter>,
-    );
-
-    expect(screen.queryByText('EditRole')).not.toBeInTheDocument();
-  });
+      expect(screen.getByText('Mocked ErrorPage')).toBeInTheDocument();
+      expect(screen.queryByText(page)).not.toBeInTheDocument();
+    },
+  );
 });

@@ -124,7 +124,7 @@ describe('PermissionsMatrix', () => {
 
     expect(
       screen.getByRole('link', { name: 'role:default/developers' }),
-    ).toHaveAttribute('href', '/roles/role/default/developers');
+    ).toHaveAttribute('href', '/role/default/developers');
     expect(
       within(developersRow)
         .getAllByRole('img')
