@@ -1,5 +1,29 @@
 # @backstage-community/plugin-announcements
 
+## 2.16.0
+
+### Minor Changes
+
+- 86c85af: Announcement banners can now be dismissed individually. Previously, dismissing one banner could also hide older announcements the user had not yet seen; each announcement is now tracked separately so dismissing one no longer affects the others.
+
+  **BREAKING**: The `AnnouncementsApi` interface now requires two additional methods for tracking dismissed announcements. Consumers that provide their own implementation of `AnnouncementsApi` (for example, custom clients or test mocks) must implement these new methods. Consumers that use the built-in client require no changes. Previously seen announcements continue to be respected through the existing last-seen fallback.
+
+- b24724d: Announcement dismiss state is now stored through the Backstage storage API instead of browser storage directly. On Backstage instances with a user-settings backend, dismiss state is persisted per user and stays consistent across browsers and devices.
+
+  **BREAKING**: The built-in announcements client now requires a storage API to be provided and no longer accepts an unused `errorApi`. Consumers that construct the client directly must supply `storageApi`; consumers using the standard plugin wiring require no changes.
+
+### Patch Changes
+
+- 2b85159: Replaced the remaining Material UI components with Backstage UI: the search result item, Markdown editor styling, announcements pagination, error alerts on the announcement page, and the start/until date pickers in the announcement form.
+
+  The announcements card now always shows the megaphone icon, dimmed for announcements you have already seen or dismissed, instead of leaving an empty grey square.
+
+- adae1c4: Dropped React 17 from the supported peer dependency range. React 18 is now required.
+- Updated dependencies [adae1c4]
+- Updated dependencies [86c85af]
+- Updated dependencies [b24724d]
+  - @backstage-community/plugin-announcements-react@0.32.0
+
 ## 2.15.0
 
 ### Minor Changes
