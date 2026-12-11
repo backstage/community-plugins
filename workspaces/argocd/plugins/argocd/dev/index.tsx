@@ -47,6 +47,7 @@ import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 
 import argocdPlugin from '../src/plugin';
 import argocdTranslationsModule from '../src/translations';
+import { devSidebarContent } from './shared';
 
 const signInPage = SignInPageBlueprint.make({
   params: {
@@ -65,7 +66,6 @@ const signInPage = SignInPageBlueprint.make({
 const appDevModule = createFrontendModule({
   pluginId: 'app',
   extensions: [
-    signInPage,
     ApiBlueprint.make({
       name: 'permission',
       params: defineParams =>
@@ -94,8 +94,14 @@ const appDevModule = createFrontendModule({
   ],
 });
 
+const devNavModule = createFrontendModule({
+  pluginId: 'app',
+  extensions: [devSidebarContent, signInPage],
+});
+
 const app = createApp({
   features: [
+    devNavModule,
     appDevModule,
     catalogPlugin,
     kubernetesPlugin,

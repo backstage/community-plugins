@@ -4,8 +4,9 @@
 app:
   title: ArgoCD Dev
   baseUrl: http://localhost:3000
-  experimental:
-    packages: 'all'
+  # Do not set experimental.packages: 'all' — explicit createApp features in
+  # dev/index.tsx own the harness (same as Tekton). 'all' can fight custom
+  # SignInPage / NavContent in CI and leave guest login without a sidebar.
   extensions:
     - api:app/app-language:
         config:

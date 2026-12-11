@@ -41,6 +41,8 @@ export default defineConfig({
           command: 'yarn start',
           cwd: 'plugins/argocd',
           url: 'http://localhost:3000',
+          stdout: 'pipe',
+          stderr: 'pipe',
           reuseExistingServer: false,
           timeout: 180_000,
         },
