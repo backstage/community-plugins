@@ -1,5 +1,11 @@
 # @backstage-community/plugin-analytics-provider-segment
 
+## 2.2.1
+
+### Patch Changes
+
+- 6c7ebf0: Updated dependency `@types/react` to `18.3.32`.
+
 ## 2.2.0
 
 ### Minor Changes
