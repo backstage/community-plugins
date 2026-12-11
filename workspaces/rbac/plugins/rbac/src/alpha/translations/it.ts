@@ -278,6 +278,62 @@ const rbacTranslationIt = createTranslationMessages({
     'common.defaultResourceTypeVisible':
       'Per impostazione predefinita, il tipo di risorsa selezionato è visibile a tutti gli utenti aggiunti. Per limitare o concedere autorizzazioni a regole specifiche del plugin, selezionarle e aggiungere i parametri.',
     'common.tableAction': 'Azione tabella',
+    'permissionsMatrix.tabs.label': 'Viste RBAC',
+    'permissionsMatrix.tabs.roles': 'Ruoli',
+    'permissionsMatrix.tabs.permissionsByPlugin': 'Autorizzazioni per plugin',
+    'permissionsMatrix.title': 'Autorizzazioni per plugin',
+    'permissionsMatrix.description':
+      'Panoramica in sola lettura delle autorizzazioni concesse a ciascun ruolo, raggruppate per plugin.',
+    'permissionsMatrix.roleColumn': 'Ruolo',
+    'permissionsMatrix.filterRoles': 'Filtra ruoli',
+    'permissionsMatrix.roles': 'Ruoli',
+    'permissionsMatrix.plugin': 'Plugin',
+    'permissionsMatrix.allPlugins': 'Tutti i plugin',
+    'permissionsMatrix.policy': 'Politica',
+    'permissionsMatrix.allPolicies': 'Tutte le politiche',
+    'permissionsMatrix.legend': 'Legenda',
+    'permissionsMatrix.viewOnlyRole': 'Ruolo in sola lettura',
+    'permissionsMatrix.conditionalRules': 'Regole di accesso condizionale',
+    'permissionsMatrix.emptyRoles': 'Nessun ruolo trovato',
+    'permissionsMatrix.noMatches':
+      'Nessuna autorizzazione corrisponde ai filtri attuali',
+    'permissionsMatrix.emptyPermissions':
+      'Nessuna autorizzazione dei plugin trovata',
+    'permissionsMatrix.decisions.allow': 'Consenti',
+    'permissionsMatrix.decisions.deny': 'Nega',
+    'permissionsMatrix.decisions.conditional': 'Condizionale',
+    'permissionsMatrix.decisions.none': 'Non impostato',
+    'permissionsMatrix.errors.fetchPermissions':
+      'Si è verificato un errore durante il recupero delle autorizzazioni dei plugin',
+    'accessCheck.tab': 'Verifica degli accessi',
+    'accessCheck.description':
+      'Verifica quali autorizzazioni ha un utente e da quale ruolo o gruppo proviene ogni decisione.',
+    'accessCheck.selectUser': 'Utente',
+    'accessCheck.selectUserPrompt':
+      'Seleziona un utente per vedere le sue autorizzazioni.',
+    'accessCheck.rolesTitle': 'Ruoli',
+    'accessCheck.noRoles': "L'utente non ha ruoli.",
+    'accessCheck.directAssignment': 'assegnazione diretta',
+    'accessCheck.viaGroup': 'tramite {{ref}}',
+    'accessCheck.appliesToEveryUser': 'si applica a tutti gli utenti',
+    'accessCheck.superUser':
+      'Questo utente è configurato come super utente: tutte le autorizzazioni sono consentite.',
+    'accessCheck.permissionsTitle': 'Autorizzazioni',
+    'accessCheck.conditionalNote':
+      'I risultati condizionali vengono valutati dal plugin competente rispetto alla risorsa al momento della richiesta; non sono una risposta definitiva.',
+    'accessCheck.plugin': 'Plugin',
+    'accessCheck.permission': 'Autorizzazione',
+    'accessCheck.action': 'Azione',
+    'accessCheck.access': 'Accesso',
+    'accessCheck.source': 'Concesso o negato da',
+    'accessCheck.noMatchingPolicy': 'Nessuna politica corrispondente',
+    'accessCheck.superUserSource': 'Super utente',
+    'accessCheck.filterPermissions': 'Filtra le autorizzazioni',
+    'accessCheck.allResults': 'Tutti i risultati',
+    'accessCheck.noMatches':
+      'Nessuna autorizzazione corrisponde ai filtri attuali',
+    'accessCheck.errors.checkAccess':
+      'Si è verificato un errore durante la verifica degli accessi',
   },
 });
 

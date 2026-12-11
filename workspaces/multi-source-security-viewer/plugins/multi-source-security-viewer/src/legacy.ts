@@ -17,15 +17,15 @@ import '@patternfly/patternfly/utilities/Accessibility/accessibility.css';
 import '@patternfly/react-core/dist/styles/base-no-reset.css';
 
 import {
-  configApiRef,
-  createApiFactory,
   createPlugin,
-  discoveryApiRef,
-  fetchApiRef,
-  identityApiRef,
-  gitlabAuthApiRef,
   createRoutableExtension,
 } from '@backstage/core-plugin-api';
+
+import {
+  coreApis,
+  createApiFactory,
+  gitlabAuthApiRef,
+} from '@backstage/frontend-plugin-api';
 
 import { rootRouteRef } from './routes';
 import { MssvJenkinsClient, mssvJenkinsApiRef } from './api/jenkins';
@@ -53,8 +53,8 @@ export const multiSourceSecurityViewerPlugin = createPlugin({
     createApiFactory({
       api: mssvJenkinsApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        fetchApi: fetchApiRef,
+        discoveryApi: coreApis.discovery,
+        fetchApi: coreApis.fetch,
       },
       factory: ({ discoveryApi, fetchApi }) => {
         return new MssvJenkinsClient({
@@ -68,7 +68,7 @@ export const multiSourceSecurityViewerPlugin = createPlugin({
     createApiFactory({
       api: mssvGithubActionsApiRef,
       deps: {
-        configApi: configApiRef,
+        configApi: coreApis.config,
         scmAuthApi: scmAuthApiRef,
       },
       factory: ({ configApi, scmAuthApi }) => {
@@ -80,10 +80,10 @@ export const multiSourceSecurityViewerPlugin = createPlugin({
     createApiFactory({
       api: mssvGitlabCIApiRef,
       deps: {
-        configApi: configApiRef,
-        discoveryApi: discoveryApiRef,
+        configApi: coreApis.config,
+        discoveryApi: coreApis.discovery,
         gitlabAuthApi: gitlabAuthApiRef,
-        identityApi: identityApiRef,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi, discoveryApi, gitlabAuthApi }) => {
         return new MssvGitlabCIClient({
@@ -103,8 +103,8 @@ export const multiSourceSecurityViewerPlugin = createPlugin({
     createApiFactory({
       api: mssvAzureDevopsApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        fetchApi: fetchApiRef,
+        discoveryApi: coreApis.discovery,
+        fetchApi: coreApis.fetch,
       },
       factory: ({ discoveryApi, fetchApi }) => {
         return new MssvAzureDevopsClient({

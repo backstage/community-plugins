@@ -1,5 +1,21 @@
 # @backstage-community/plugin-gocd
 
+## 0.25.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.25.0
+
+### Minor Changes
+
+- a36aed7: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- a36aed7: Replaced deprecated Backstage core components with their Backstage UI equivalents. The GoCD builds heading, build links and two-line table cells now use Backstage UI styling.
+
 ## 0.24.0
 
 ### Minor Changes

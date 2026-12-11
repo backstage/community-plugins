@@ -1,5 +1,23 @@
 # @backstage-community/plugin-jenkins
 
+## 0.37.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.37.0
+
+### Minor Changes
+
+- 6081244: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 6081244: Replaced deprecated Backstage core components with their Backstage UI equivalents. Links to builds, sources and test results now use Backstage UI styling, and links to Jenkins and GitHub open in a new tab.
+- Updated dependencies [6081244]
+  - @backstage-community/plugin-jenkins-common@0.25.0
+
 ## 0.36.0
 
 ### Minor Changes

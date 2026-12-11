@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import {
   ComputedStatus,
   TerminatedReasons,
@@ -20,7 +21,6 @@ import {
 
 import { StepStatus, TaskStatus, TaskStatusStep } from '../types/taskRun';
 import { calculateDuration } from './tekton-utils';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../translations/index.ts';
 
 const getMatchingStepDuration = (

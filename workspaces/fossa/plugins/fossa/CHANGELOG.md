@@ -1,5 +1,23 @@
 # @backstage-community/plugin-fossa
 
+## 0.14.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.14.0
+
+### Minor Changes
+
+- 438ded7: Backstage version bump to v1.57.1
+
+## 0.13.0
+
+### Minor Changes
+
+- dff52be: Backstage version bump to v1.56.2
+
 ## 0.12.1
 
 ### Patch Changes

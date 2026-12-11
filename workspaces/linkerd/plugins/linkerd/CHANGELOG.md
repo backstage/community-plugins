@@ -1,5 +1,23 @@
 # @backstage-community/plugin-linkerd
 
+## 0.26.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 from the supported peer dependency ranges. React 18 is now required.
+
+## 0.26.0
+
+### Minor Changes
+
+- 35a1fea: Backstage version bump to v1.57.1
+
+## 0.25.1
+
+### Patch Changes
+
+- d241500: Remove unused dependencies from the Linkerd backend and unused test dependencies from the frontend.
+
 ## 0.25.0
 
 ### Minor Changes

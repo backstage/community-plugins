@@ -157,6 +157,75 @@ test.describe('RBAC plugin', () => {
     await verifyCellsInTable(cellIdentifier, page);
   });
 
+  test('Permissions by plugin matrix lists the roles and narrows to a checked one', async () => {
+    await page
+      .getByRole('tab', {
+        name: translations.permissionsMatrix.tabs.permissionsByPlugin,
+      })
+      .click();
+    await common.verifyHeading(translations.permissionsMatrix.title);
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.guests }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.rbacAdmin }),
+    ).toBeVisible();
+    await runAccessibilityTests(page);
+
+    // The checkbox input is visually hidden, so click its label.
+    const guestsCheckbox = page
+      .locator('label')
+      .filter({ hasText: e2eRoles.guestsName })
+      .first();
+    await guestsCheckbox.click();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.rbacAdmin }),
+    ).toBeHidden();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.guests }),
+    ).toBeVisible();
+    await guestsCheckbox.click();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.rbacAdmin }),
+    ).toBeVisible();
+
+    await page
+      .getByRole('tab', { name: translations.permissionsMatrix.tabs.roles })
+      .click();
+  });
+
+  test('Access check explains the decisions for the guest user', async () => {
+    await page.getByRole('tab', { name: translations.accessCheck.tab }).click();
+    await expect(
+      page.getByText(translations.accessCheck.selectUserPrompt),
+    ).toBeVisible();
+
+    const userBox = page.getByRole('combobox', {
+      name: translations.accessCheck.selectUser,
+    });
+    await userBox.click();
+    await userBox.fill('guest');
+    await page
+      .getByRole('option', { name: /user:default\/guest/ })
+      .first()
+      .click();
+
+    // the guest user is a direct member of the seeded guests role
+    await expect(
+      page.getByRole('link', { name: e2eRoles.guestsName }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText(translations.accessCheck.directAssignment).first(),
+    ).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    await runAccessibilityTests(page);
+
+    await page
+      .getByRole('tab', { name: translations.permissionsMatrix.tabs.roles })
+      .click();
+  });
+
   test('View details of role', async ({}, testInfo) => {
     // Skipping Japanese tests due to https://issues.redhat.com/browse/RHDHBUGS-2598
     test.fixme(testInfo.project.name === 'ja', 'Skip Japanese test');

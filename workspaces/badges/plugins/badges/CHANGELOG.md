@@ -1,5 +1,23 @@
 # @backstage-community/plugin-badges
 
+## 1.4.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 1.4.0
+
+### Minor Changes
+
+- 4095c8e: Added a new frontend system export at `@backstage-community/plugin-badges/alpha`. It registers the badges API and an entity context menu item that opens the badges dialog, so apps no longer need `convertLegacyPlugin` or a custom `EntityLayout` wrapper.
+
+## 1.3.0
+
+### Minor Changes
+
+- 7998f9b: Backstage version bump to v1.57.1
+
 ## 1.2.0
 
 ### Minor Changes

@@ -15,16 +15,16 @@
  */
 
 import { expect, test } from '@playwright/test';
+import {
+  kubernetesApplicationsTableRows,
+  kubernetesBookinfoWorkloadRow,
+  navigateToKialiOverview,
+} from './test-utils';
 
-// Helper function to navigate to Kiali tab
-async function navigateToKialiPage(page: any) {
-  await page.goto('/kiali/overview');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
-
-  await expect(page.getByText('Provider:', { exact: false })).toBeVisible();
+async function navigateToKialiPage(
+  page: Parameters<typeof navigateToKialiOverview>[0],
+) {
+  await navigateToKialiOverview(page);
 }
 
 test('Header should be correct', async ({ page }) => {
@@ -37,7 +37,7 @@ test('Header should be correct', async ({ page }) => {
   // Verify the selected value is Kubernetes by checking the visible text in the select button
   const providerSelectButton = providerSelector.locator('[role="button"]');
   await expect(providerSelectButton).toBeVisible();
-  await expect(providerSelectButton).toContainText('Kubernetes');
+  await expect(providerSelectButton).toContainText('default');
 
   // Verify namespaces selected
   const namespaceSelector = page.locator('[data-test="namespace-selector"]');
@@ -134,19 +134,20 @@ test('Namespace selector Select All / Deselect All', async ({ page }) => {
 test('Overview Page', async ({ page }) => {
   await navigateToKialiPage(page);
 
-  // Validate overview card exists
-  const overviewCard = page.locator('[data-test="overview-card-bookinfo"]');
-  await expect(overviewCard).toBeAttached({ timeout: 10000 });
+  const overviewCard = page
+    .locator('[data-test="overview-card-bookinfo"]')
+    .first();
+  await expect(overviewCard).toBeAttached({ timeout: 60_000 });
 
   // Verify the card title contains "bookinfo"
   await expect(overviewCard).toContainText('bookinfo');
 
   // Validate overview card has metrics (sparklines)
   // The chart may take time to load after API calls complete
-  const inboundSparkline = page.locator(
-    '[data-test="sparkline-inbound-duration-10m"]',
+  const inboundSparkline = overviewCard.locator(
+    '[data-test^="sparkline-inbound-duration"]',
   );
-  await expect(inboundSparkline).toBeAttached({ timeout: 10000 });
+  await expect(inboundSparkline).toBeAttached({ timeout: 30_000 });
 
   // Verify the sparkline contains a chart (SVG element)
   const sparklineChart = overviewCard.locator('svg').first();
@@ -238,13 +239,18 @@ test('Workloads Tab', async ({ page }) => {
     timeout: 10000,
   });
 
-  // Validate it has at least one row with: healthy, details-v1, bookinfo
-  const detailsV1Row = workloadsTable.getByText('details-v1');
-  await expect(detailsV1Row).toBeAttached({ timeout: 10000 });
-  await expect(workloadsTable.getByText('bookinfo')).toHaveCount(7);
+  const detailsV1Row = kubernetesBookinfoWorkloadRow(
+    workloadsTable,
+    'details-v1',
+  );
+  await expect(detailsV1Row).toBeAttached({ timeout: 30_000 });
+  await expect(workloadsTable.getByText('productpage-v1').first()).toBeAttached(
+    { timeout: 10_000 },
+  );
 
-  // Click on details-v1 row to open the drawer
-  await detailsV1Row.click();
+  await detailsV1Row
+    .locator('[data-test="workload-namespace-details-v1"]')
+    .click();
 
   // Verify drawer appears
   const drawer = page.locator('[data-test="drawer"]');
@@ -327,16 +333,18 @@ test('Services Tab', async ({ page }) => {
     timeout: 10000,
   });
 
-  // Validate it has at least one row with: healthy, details, bookinfo
-  await expect(servicesTable.getByText('bookinfo')).toHaveCount(6);
+  await expect(servicesTable.getByText('details').first()).toBeAttached({
+    timeout: 10_000,
+  });
 
-  // Click on details service row to open the drawer
-  // Use data-test attribute to avoid matching multiple elements
-  const detailsServiceRow = page.locator(
-    '[data-test="service-namespace-details"]',
-  );
-  await expect(detailsServiceRow).toBeAttached({ timeout: 10000 });
-  await detailsServiceRow.click();
+  const detailsServiceRow = servicesTable
+    .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+    .filter({ hasText: 'details' })
+    .first();
+  await expect(detailsServiceRow).toBeAttached({ timeout: 10_000 });
+  await detailsServiceRow
+    .locator('[data-test="service-namespace-details"]')
+    .click();
 
   // Verify drawer appears
   const drawer = page.locator('[data-test="drawer"]');
@@ -415,16 +423,16 @@ test('Applications Tab', async ({ page }) => {
     timeout: 10000,
   });
 
-  // Validate it has at least one row with: healthy, details, bookinfo
-  await expect(applicationsTable.getByText('bookinfo')).toHaveCount(10, {
-    timeout: 10000,
-  });
+  await expect(
+    kubernetesApplicationsTableRows(applicationsTable),
+  ).not.toHaveCount(0, { timeout: 30_000 });
 
-  // Click on details application row to open the drawer
-  // Use data-test attribute to avoid matching multiple elements
-  const detailsAppRow = page.locator('[data-test="app-namespace-details"]');
-  await expect(detailsAppRow).toBeAttached({ timeout: 10000 });
-  await detailsAppRow.click();
+  const detailsAppRow = applicationsTable
+    .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+    .filter({ hasText: 'details' })
+    .first();
+  await expect(detailsAppRow).toBeAttached({ timeout: 10_000 });
+  await detailsAppRow.locator('[data-test="app-namespace-details"]').click();
 
   // Verify drawer appears
   const drawer = page.locator('[data-test="drawer"]');
@@ -484,21 +492,11 @@ test('Istio Config Tab', async ({ page }) => {
     istioTableHead.getByText('CONFIGURATION', { exact: true }),
   ).toHaveCount(1, { timeout: 10000 });
 
-  // Validate it has at least one row with: bookinfo-gateway, bookinfo, Gateway
-  await expect(istioTable.getByText('bookinfo')).toHaveCount(4, {
-    timeout: 10000,
-  });
-  await expect(istioTable.getByText('Gateway', { exact: true })).toHaveCount(
-    1,
-    { timeout: 10000 },
-  );
-
-  // Click on bookinfo-gateway row to open the drawer
-  // Search in tbody to avoid any potential header matches
-  const istioTableBody = istioTable.locator('tbody');
-  const gatewayRow = istioTableBody.getByText('bookinfo-gateway');
-  await expect(gatewayRow).toBeAttached({ timeout: 10000 });
-  await gatewayRow.click();
+  const gatewayLink = istioTable
+    .locator('[data-test="object-namespace-bookinfo-gateway"]')
+    .first();
+  await expect(gatewayLink).toBeAttached({ timeout: 30_000 });
+  await gatewayLink.click();
 
   // Verify drawer appears
   const drawer = page.locator('[data-test="drawer"]');

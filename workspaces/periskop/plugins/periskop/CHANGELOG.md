@@ -1,5 +1,21 @@
 # @backstage-community/plugin-periskop
 
+## 0.24.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.24.0
+
+### Minor Changes
+
+- be32277: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- be32277: The Periskop errors card heading, instance picker and error links now use Backstage UI components. Error links open in a new tab.
+
 ## 0.23.1
 
 ### Patch Changes

@@ -15,11 +15,11 @@
  */
 import { WarningPanel } from '@backstage/core-components';
 import { useEntity } from '@backstage/plugin-catalog-react';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 
 import Typography from '@mui/material/Typography';
 
 import { ClusterError, ClusterErrors } from '../../types/types';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type ErrorPanelProps = { allErrors: ClusterErrors };

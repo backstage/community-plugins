@@ -1,5 +1,33 @@
 # @backstage-community/plugin-explore-react
 
+## 0.16.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.16.0
+
+### Minor Changes
+
+- 1489ee2: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [1489ee2]
+  - @backstage-community/plugin-explore-common@0.16.0
+
+## 0.15.0
+
+### Minor Changes
+
+- 52ba30b: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [52ba30b]
+  - @backstage-community/plugin-explore-common@0.15.0
+
 ## 0.14.0
 
 ### Minor Changes

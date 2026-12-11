@@ -1,5 +1,24 @@
 # @backstage-community/plugin-topology
 
+## 3.2.0
+
+### Minor Changes
+
+- c49f7d1: Backstage version bump to v1.57.4
+
+## 3.1.2
+
+### Patch Changes
+
+- 2147578: Use the PatternFly dark theme for every dark Backstage theme, not only the one with the id `dark`. The plugin now checks the active theme's `variant`, and follows the system color scheme when no theme is selected ("auto").
+- 7963098: Added the missing `mobx` dependency that `mobx-react` requires as a peer, and removed the unused `@backstage/theme` dependency, which required `@material-ui/core` as a peer. This fixes missing peer dependencies with package managers that don't hoist dependencies, such as pnpm.
+
+## 3.1.1
+
+### Patch Changes
+
+- af5ae7d: Updated dependency `@kubernetes/client-node` to `2.0.2`.
+
 ## 3.1.0
 
 ### Minor Changes

@@ -1,5 +1,38 @@
 # @backstage-community/plugin-explore
 
+## 1.2.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+- Updated dependencies [935dace]
+  - @backstage-community/plugin-explore-react@0.16.1
+
+## 1.2.0
+
+### Minor Changes
+
+- 1489ee2: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [1489ee2]
+  - @backstage-community/plugin-explore-common@0.16.0
+  - @backstage-community/plugin-explore-react@0.16.0
+
+## 1.1.0
+
+### Minor Changes
+
+- 52ba30b: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- 606ec49: Limited `@remixicon/react` dependency to versions below 4.9.0 due to a license change in that release.
+- Updated dependencies [52ba30b]
+  - @backstage-community/plugin-explore-common@0.15.0
+  - @backstage-community/plugin-explore-react@0.15.0
+
 ## 1.0.1
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @backstage-community/plugin-npm-backend
 
+## 1.30.1
+
+### Patch Changes
+
+- 5f685f1: - Updated Backstage to v1.57.4
+  - Updated also `express`, `express-promise-router`, `luxon` and `react-use` to their latest versions.
+- Updated dependencies [5f685f1]
+  - @backstage-community/plugin-npm-common@1.30.1
+
 ## 1.30.0
 
 ### Minor Changes

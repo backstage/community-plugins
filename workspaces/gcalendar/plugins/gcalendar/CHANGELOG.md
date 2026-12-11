@@ -1,5 +1,27 @@
 # @backstage-community/plugin-gcalendar
 
+## 0.27.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.27.0
+
+### Minor Changes
+
+- c600965: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- c600965: Replaced deprecated Backstage core links with Backstage UI links for the Zoom and "Open in Calendar" links.
+
+## 0.26.0
+
+### Minor Changes
+
+- 502b7a7: Migrated the Google Calendar plugin from Material-UI to Backstage UI.
+
 ## 0.25.0
 
 ### Minor Changes

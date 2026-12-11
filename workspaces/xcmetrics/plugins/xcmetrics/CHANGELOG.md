@@ -1,5 +1,21 @@
 # @backstage-community/plugin-xcmetrics
 
+## 0.23.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.23.0
+
+### Minor Changes
+
+- 7d43159: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 7d43159: The XCMetrics header, tabs, dashboard heading and filter pickers now use Backstage UI components.
+
 ## 0.22.0
 
 ### Minor Changes

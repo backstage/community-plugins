@@ -300,6 +300,69 @@ export const rbacMessages = {
       'By default, the selected resource type is visible to all added users. If you want to restrict or grant permission to specific plugin rules, select them and add the parameters.',
     tableAction: 'Table action',
   },
+  permissionsMatrix: {
+    tabs: {
+      label: 'RBAC views',
+      roles: 'Roles',
+      permissionsByPlugin: 'Permissions by plugin',
+    },
+    title: 'Permissions by plugin',
+    description:
+      'Read-only overview of the permissions granted to each role, grouped by plugin.',
+    roleColumn: 'Role',
+    filterRoles: 'Filter roles',
+    roles: 'Roles',
+    plugin: 'Plugin',
+    allPlugins: 'All plugins',
+    policy: 'Policy',
+    allPolicies: 'All policies',
+    legend: 'Legend',
+    viewOnlyRole: 'View-only role',
+    conditionalRules: 'Conditional access rules',
+    emptyRoles: 'No roles found',
+    emptyPermissions: 'No plugin permissions found',
+    noMatches: 'No permissions match the current filters',
+    decisions: {
+      allow: 'Allow',
+      deny: 'Deny',
+      conditional: 'Conditional',
+      none: 'Not set',
+    },
+    errors: {
+      fetchPermissions:
+        'Something went wrong while fetching the plugin permissions',
+    },
+  },
+  accessCheck: {
+    tab: 'Access check',
+    description:
+      'Check which permissions a user is granted and which role or group each decision comes from.',
+    selectUser: 'User',
+    selectUserPrompt: 'Select a user to see their permissions.',
+    rolesTitle: 'Roles',
+    noRoles: 'The user has no roles.',
+    directAssignment: 'direct assignment',
+    viaGroup: 'via {{ref}}' as const,
+    appliesToEveryUser: 'applies to every user',
+    superUser:
+      'This user is configured as a super user: every permission is allowed.',
+    permissionsTitle: 'Permissions',
+    conditionalNote:
+      'Conditional results are evaluated against the resource by the owning plugin at request time; they are not a final answer.',
+    plugin: 'Plugin',
+    permission: 'Permission',
+    action: 'Action',
+    access: 'Access',
+    source: 'Granted or denied by',
+    noMatchingPolicy: 'No matching policy',
+    superUserSource: 'Super user',
+    filterPermissions: 'Filter permissions',
+    allResults: 'All results',
+    noMatches: 'No permissions match the current filters',
+    errors: {
+      checkAccess: 'Something went wrong while checking the access',
+    },
+  },
 };
 
 /**

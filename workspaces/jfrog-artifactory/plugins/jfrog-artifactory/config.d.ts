@@ -14,25 +14,25 @@
  * limitations under the License.
  */
 export interface Config {
-  /** Configurations for the Jfrog Artifactory plugin */
+  /** Configurations for the JFrog Artifactory plugin */
   jfrogArtifactory?: {
     /**
-     * The base url of the Jfrog Artifactory instance.
+     * The base url of the JFrog Artifactory instance.
      * @visibility frontend
      */
     proxyPath?: string;
     /**
-     * The sort field for the Jfrog Artifactory instance.
+     * The sort field for the JFrog Artifactory instance.
      * @visibility frontend
      */
     sortField?: string;
     /**
-     * The repository filter of the Jfrog Artifactory instance.
+     * The repository filter of the JFrog Artifactory instance.
      * @visibility frontend
      */
     repoFilter?: string;
     /**
-     * The page limit of the Jfrog Artifactory instance.
+     * The page limit of the JFrog Artifactory instance.
      * @visibility frontend
      */
     pageLimit?: number;

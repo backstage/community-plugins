@@ -1,5 +1,21 @@
 # @backstage-community/plugin-bazaar
 
+## 0.29.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.29.0
+
+### Minor Changes
+
+- f2e39d6: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- f2e39d6: Replaced deprecated Backstage core components with their Backstage UI equivalents. The Bazaar page header, tabs, project cards, member avatars, links and project action buttons now use Backstage UI styling.
+
 ## 0.28.0
 
 ### Minor Changes

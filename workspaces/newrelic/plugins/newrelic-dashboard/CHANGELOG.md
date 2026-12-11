@@ -1,5 +1,21 @@
 # @backstage-community/plugin-newrelic-dashboard
 
+## 0.30.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.30.0
+
+### Minor Changes
+
+- ecafca1: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- ecafca1: The dashboard links now use the Backstage UI `Link` component and open in a new tab, and the dashboard tab uses the Backstage UI layout.
+
 ## 0.29.0
 
 ### Minor Changes

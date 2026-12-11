@@ -1,5 +1,18 @@
 # @backstage-community/plugin-catalog-backend-module-keycloak
 
+## 3.25.1
+
+### Patch Changes
+
+- 07dc58d: Updated dependency `@keycloak/keycloak-admin-client` to `26.8.2`.
+  Updated dependency `@types/lodash` to `4.17.28`.
+
+## 3.25.0
+
+### Minor Changes
+
+- f70e3d2: Backstage version bump to v1.57.1
+
 ## 3.24.0
 
 ### Minor Changes
