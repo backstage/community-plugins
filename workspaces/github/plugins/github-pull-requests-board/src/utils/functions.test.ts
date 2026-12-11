@@ -13,11 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { filterSameUser } from './functions';
+import { filterSameUser, shouldDisplayCard } from './functions';
 
-import { Author } from './types';
+import { Author, Repository } from './types';
 
-const users = [
+const users: (Author | null)[] = [
   null,
   {
     login: 'myuserlogin',
@@ -40,7 +40,7 @@ const users = [
     email: '',
     name: '',
   },
-] as Author[];
+];
 
 describe('filterSameUser', () => {
   it('should return distinct users', () => {
@@ -50,5 +50,37 @@ describe('filterSameUser', () => {
   // null users a.k.a. Ghost users are accounts that have been deleted
   it('should contain null user', () => {
     expect(filterSameUser(users)).not.toContain(null);
+  });
+});
+
+describe('shouldDisplayCard', () => {
+  const repository: Repository = {
+    name: 'team-repo',
+    owner: { login: 'team-login' },
+    isArchived: false,
+  };
+
+  it('handles ghost users with null author', () => {
+    expect(
+      shouldDisplayCard(
+        repository,
+        null,
+        ['team-login/team-repo'],
+        ['team-member'],
+        [],
+        false,
+      ),
+    ).toBe(true);
+
+    expect(
+      shouldDisplayCard(
+        repository,
+        null,
+        ['team-login/team-repo'],
+        ['team-member'],
+        ['team'],
+        false,
+      ),
+    ).toBe(false);
   });
 });

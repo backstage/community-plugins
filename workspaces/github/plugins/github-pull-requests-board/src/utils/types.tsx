@@ -55,7 +55,7 @@ export type Review = {
     | 'APPROVED'
     | 'CHANGES_REQUESTED'
     | 'DISMISSED';
-  author: Author;
+  author: Author | null;
 };
 
 export type Reviews = Review[];
@@ -109,7 +109,7 @@ export type PullRequest = {
     nodes: Label[];
   };
   createdAt: string;
-  author: Author;
+  author: Author | null;
 };
 
 export type PullRequests = PullRequest[];
