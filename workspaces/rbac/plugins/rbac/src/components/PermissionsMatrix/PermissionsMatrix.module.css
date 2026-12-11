@@ -75,7 +75,6 @@
   padding: var(--bui-space-2) var(--bui-space-3);
   border-bottom: 1px solid var(--bui-border-1);
   white-space: nowrap;
-  background: var(--bui-bg-app);
 }
 
 .table thead th {
@@ -93,10 +92,6 @@
 
 .table thead tr:nth-child(2) th {
   top: var(--matrix-plugin-row-height);
-}
-
-.pluginHeader {
-  border-left: 1px solid var(--bui-border-1);
 }
 
 .permissionAction {

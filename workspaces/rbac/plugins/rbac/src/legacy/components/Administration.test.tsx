@@ -18,7 +18,7 @@ import { ApiRef, coreApis } from '@backstage/frontend-plugin-api';
 
 import { render, screen } from '@testing-library/react';
 
-import { rbacApiRef } from '../api/RBACBackendClient';
+import { rbacApiRef } from '../../api/RBACBackendClient';
 import { Administration } from './Administration';
 
 let useAsyncMockResult: { loading: boolean; value?: { status: string } } = {

@@ -66,7 +66,7 @@ export const rbacPlugin = createPlugin({
 export const RbacPage = rbacPlugin.provide(
   createRoutableExtension({
     name: 'RbacPage',
-    component: () => import('../components').then(m => m.Router),
+    component: () => import('./components/RbacPage').then(m => m.RbacPage),
     mountPoint: rootRouteRef,
   }),
 );
@@ -78,7 +78,8 @@ export const Administration = rbacPlugin.provide(
   createComponentExtension({
     name: 'Administration',
     component: {
-      lazy: () => import('../components').then(m => m.Administration),
+      lazy: () =>
+        import('./components/Administration').then(m => m.Administration),
     },
   }),
 );

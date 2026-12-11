@@ -17,11 +17,10 @@ import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 
 import { screen } from '@testing-library/react';
 
-import { useCheckIfLicensePluginEnabled } from '../hooks/useCheckIfLicensePluginEnabled';
-import { useRoles } from '../hooks/useRoles';
+import { RBACAPI, rbacApiRef } from '../../api/RBACBackendClient';
+import { useCheckIfLicensePluginEnabled } from '../../hooks/useCheckIfLicensePluginEnabled';
+import { useRoles } from '../../hooks/useRoles';
 import { RbacPage } from './RbacPage';
-
-import { RBACAPI, rbacApiRef } from '../api/RBACBackendClient';
 
 jest.mock('@backstage/plugin-permission-react', () => ({
   usePermission: jest.fn(),

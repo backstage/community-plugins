@@ -15,8 +15,6 @@
  */
 import { useAsync } from 'react-use';
 
-import { Content, Header, Page } from '@backstage/core-components';
-
 import { render, screen } from '@testing-library/react';
 
 import { mockMembers } from '../../__fixtures__/mockMembers';
@@ -47,9 +45,6 @@ jest.mock('@backstage/core-components', () => ({
     .fn()
     .mockImplementation(({ children }) => <div>{children}</div>),
 }));
-const mockedPage = Page as jest.MockedFunction<typeof Page>;
-const mockedHeader = Header as jest.MockedFunction<typeof Header>;
-const mockedContent = Content as jest.MockedFunction<typeof Content>;
 
 const useAsyncMock = useAsync as jest.MockedFunction<typeof useAsync>;
 
@@ -70,9 +65,6 @@ describe('CreateRolePage', () => {
     });
 
     render(<CreateRolePage />);
-    expect(mockedPage).toHaveBeenCalled();
-    expect(mockedHeader).toHaveBeenCalled();
-    expect(mockedContent).toHaveBeenCalled();
     expect(screen.queryByText('Create Role Page')).toBeInTheDocument();
     expect(screen.queryByText('RoleForm')).toBeInTheDocument();
   });

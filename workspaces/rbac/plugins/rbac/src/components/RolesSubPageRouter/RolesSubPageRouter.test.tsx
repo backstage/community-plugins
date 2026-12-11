@@ -19,7 +19,7 @@ import { RequirePermission } from '@backstage/plugin-permission-react';
 
 import { render, screen } from '@testing-library/react';
 
-import { NfsRouter, Router } from './Router';
+import { RolesSubPageRouter } from './RolesSubPageRouter';
 
 const configMock = {
   getOptionalBoolean: jest.fn(() => true),
@@ -77,7 +77,7 @@ describe('Router component', () => {
   it('renders RbacPage when path is "/"', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
     expect(screen.queryByText('RBAC')).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('Router component', () => {
     configMock.getOptionalBoolean.mockReturnValueOnce(false);
     render(
       <MemoryRouter initialEntries={['/']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
     expect(screen.queryByText('RBAC')).not.toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('Router component', () => {
     configMock.getOptionalBoolean.mockReturnValueOnce(false);
     render(
       <MemoryRouter initialEntries={['/']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
 
@@ -107,7 +107,7 @@ describe('Router component', () => {
   it('renders RoleOverviewPage when path matches roleRouteRef', () => {
     render(
       <MemoryRouter initialEntries={['/roles/user/testns/testname']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
 
@@ -118,7 +118,7 @@ describe('Router component', () => {
     configMock.getOptionalBoolean.mockReturnValueOnce(false);
     render(
       <MemoryRouter initialEntries={['/roles/user/testns/testname']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
 
@@ -128,7 +128,7 @@ describe('Router component', () => {
   it('renders CreateRolePage with the right permissions when path matches createRoleRouteRef', () => {
     render(
       <MemoryRouter initialEntries={['/role/new']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
     expect(mockedPrequirePermission).toHaveBeenCalledWith(
@@ -144,7 +144,7 @@ describe('Router component', () => {
     configMock.getOptionalBoolean.mockReturnValueOnce(false);
     render(
       <MemoryRouter initialEntries={['/role/new']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
 
@@ -154,7 +154,7 @@ describe('Router component', () => {
   it('renders EditRolePage with the right permissions when path matches editRoleRouteRef', () => {
     render(
       <MemoryRouter initialEntries={['/role/user/testns/testname']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
 
@@ -165,60 +165,10 @@ describe('Router component', () => {
     configMock.getOptionalBoolean.mockReturnValueOnce(false);
     render(
       <MemoryRouter initialEntries={['/role/user/testns/testname']}>
-        <Router />
+        <RolesSubPageRouter />
       </MemoryRouter>,
     );
 
     expect(screen.queryByText('EditRole')).not.toBeInTheDocument();
-  });
-
-  it.each([
-    ['/roles/user/testns/testname', 'Role'],
-    ['/role/new', 'CreateRole'],
-    ['/role/user/testns/testname', 'EditRole'],
-  ])(
-    'renders %s with the header for the frontend system in use',
-    (path, page) => {
-      const { unmount } = render(
-        <MemoryRouter initialEntries={[path]}>
-          <Router />
-        </MemoryRouter>,
-      );
-      expect(screen.getByText(page)).toHaveAttribute(
-        'data-header-variant',
-        'legacy',
-      );
-      unmount();
-
-      render(
-        <MemoryRouter initialEntries={[path]}>
-          <NfsRouter />
-        </MemoryRouter>,
-      );
-      expect(screen.getByText(page)).toHaveAttribute(
-        'data-header-variant',
-        'bui',
-      );
-    },
-  );
-
-  it('leaves the header of the roles list to the app in the new frontend system', () => {
-    const { unmount } = render(
-      <MemoryRouter initialEntries={['/']}>
-        <Router />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText('RBAC')).toHaveAttribute('data-use-header', 'true');
-    unmount();
-
-    render(
-      <MemoryRouter initialEntries={['/']}>
-        <NfsRouter />
-      </MemoryRouter>,
-    );
-    expect(screen.getByText('RBAC')).toHaveAttribute(
-      'data-use-header',
-      'false',
-    );
   });
 });

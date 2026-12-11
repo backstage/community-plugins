@@ -34,7 +34,12 @@ export const RolesListToolbar = ({
   return (
     <div>
       {!createRoleLoading && !createRoleAllowed && (
-        <Alert severity="warning" data-testid="create-role-warning">
+        <Alert
+          severity="warning"
+          data-testid="create-role-warning"
+          // TODO: migrate marginBottom to Alert pb when migrating this to BUI
+          style={{ marginBottom: 'var(--bui-space-4)' }}
+        >
           <AlertTitle
             sx={{
               fontWeight: 'bold',
@@ -63,17 +68,15 @@ export const RolesListToolbar = ({
           </Typography>
         </Alert>
       )}
-      <br />
       <Typography
-        component="span"
         sx={{
           display: 'flex',
           justifyContent: 'end',
-          marginBottom: '24px !important',
+          marginBottom: 'var(--bui-space-4)',
         }}
       >
         <ButtonLink
-          href="role/new"
+          href="new"
           isDisabled={!createRoleAllowed}
           data-testid="create-role"
         >

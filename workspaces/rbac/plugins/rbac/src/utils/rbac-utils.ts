@@ -59,11 +59,11 @@ import {
 } from '../types';
 import { getMembersCount } from './create-role-utils';
 
-/** Path of a role's overview page, relative to the RBAC root page. */
+/** A relative path of a role's overview page. */
 export const getRoleOverviewPath = (roleRef: string): string => {
   try {
     const { kind, namespace, name } = parseEntityRef(roleRef);
-    return `roles/${kind}/${namespace}/${name}`;
+    return `${kind}/${namespace}/${name}`;
   } catch {
     // Like getShortRoleName, degrade instead of crashing the render: an
     // empty path keeps the link on the RBAC page itself.

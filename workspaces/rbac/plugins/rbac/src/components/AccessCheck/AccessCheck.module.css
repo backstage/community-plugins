@@ -52,7 +52,6 @@
   border-bottom: 1px solid var(--bui-border-1);
   white-space: nowrap;
   text-align: left;
-  background: var(--bui-bg-app);
 }
 
 .table thead th {

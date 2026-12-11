@@ -20,7 +20,7 @@ import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 
 import { default as RbacIcon } from '@mui/icons-material/VpnKeyOutlined';
 
-import { rbacApiRef } from '../api/RBACBackendClient';
+import { rbacApiRef } from '../../api/RBACBackendClient';
 
 export const Administration = () => {
   const rbacApi = useApi(rbacApiRef);

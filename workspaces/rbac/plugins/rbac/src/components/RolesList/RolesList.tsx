@@ -16,6 +16,7 @@
 import { useState, useMemo } from 'react';
 
 import { Progress, Table, WarningPanel } from '@backstage/core-components';
+import { Container } from '@backstage/ui';
 
 import Box from '@mui/material/Box';
 
@@ -90,7 +91,7 @@ export const RolesList = () => {
   }
 
   return (
-    <>
+    <Container>
       <SnackbarAlert toastMessage={toastMessage} onAlertClose={onAlertClose} />
       <RolesListToolbar
         createRoleAllowed={createRoleAllowed}
@@ -161,6 +162,6 @@ export const RolesList = () => {
           }}
         />
       )}
-    </>
+    </Container>
   );
 };
