@@ -44,8 +44,7 @@
     "@backstage/errors": "backstage:^",
     "@backstage/plugin-catalog-node": "backstage:^",
     "express": "^4.17.1",
-    "express-promise-router": "^4.1.0",
-    "zod": "^3.25.76"
+    "express-promise-router": "^4.1.0"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "backstage:^",
