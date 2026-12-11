@@ -19,7 +19,8 @@ import buiPackageJson from '@backstage/ui/package.json';
 
 describe('@backstage/ui semver alignment', () => {
   it('react-aria-components matches the range declared by the installed @backstage/ui', () => {
-    const pluginRange = pluginPackageJson.devDependencies['react-aria-components'];
+    const pluginRange =
+      pluginPackageJson.devDependencies['react-aria-components'];
     const uiRange = buiPackageJson.dependencies['react-aria-components'];
 
     expect(pluginRange).toBe(uiRange);
