@@ -44,6 +44,8 @@ export const SidebarComponent = () => (
 );
 ```
 
+Place `<Shortcuts />` directly inside `<Sidebar>`, not inside a `SidebarScrollWrapper`. The sidebar already scrolls on its own, and a wrapper around the shortcuts adds a second, hidden scroll area, so shortcuts lower in the list can't be reached.
+
 To allow external links to be added as shortcut, you can add `allowExternalLinks` property to the `<Shortcuts />` component.
 
 The plugin exports a `shortcutApiRef` but the plugin includes a default implementation of the `ShortcutApi` that uses `localStorage` to store each user's shortcuts.
