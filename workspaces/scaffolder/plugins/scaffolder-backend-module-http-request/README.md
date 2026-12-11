@@ -33,7 +33,10 @@ Configure the action:
 // Legacy backend registration (the new backend system below is recommended)
 // packages/backend/src/plugins/scaffolder.ts
 const actions = [
-  createHttpBackstageAction({ discovery }),
+  // Pass `auth` and `config` from the backend environment. `config` applies
+  // the scaffolder.http locks. Without `auth`, every request falls back to
+  // the caller's token.
+  createHttpBackstageAction({ discovery, auth, config }),
   ...createBuiltinActions({
     containerRunner,
     integrations,
@@ -76,6 +79,38 @@ backend.add(
 );
 backend.start();
 ```
+
+### Operator locks
+
+`scaffolder.http` is read from app-config. Every key is optional. An empty list does not block anything, so a default install behaves as before.
+
+| Key              | Default | Effect when set                                                                                                                                                                                                                                                                    |
+| ---------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowUserToken` | `true`  | `false` rejects `useBackstageToken` and the fallback to the caller's raw token. The action still sends an on-behalf-of plugin token, which requires `auth`.                                                                                                                        |
+| `allowedMethods` | unset   | Only the listed methods are sent. Values match the action schema (`GET`, `POST`, and the rest).                                                                                                                                                                                    |
+| `allowedHosts`   | unset   | `URL.host` of the resolved Discovery URL must be listed. A non-default port is part of the match, so `127.0.0.1:7007` does not match `127.0.0.1`. Case and a trailing dot on the hostname are ignored. This is the Backstage discovery host, not the upstream of a proxy endpoint. |
+| `allowedPlugins` | unset   | The first path segment must be listed (`catalog`, `proxy`, `permission`).                                                                                                                                                                                                          |
+| `allowedPaths`   | unset   | The resolved path after the plugin id must equal a prefix or continue with `/`. `snyk` matches `/proxy/snyk/org/acme` and does not match `/proxy/snyk-evil`. An entry that is only `/` is rejected.                                                                                |
+
+`allowedPlugins: [proxy]` still allows every proxy endpoint that is configured. Set `allowedPaths` as well to limit which of those endpoints a template can call. If `allowedHosts` was set against absolute URLs in `path`, replace those entries with the Discovery host this action actually calls.
+
+```yaml
+scaffolder:
+  http:
+    allowUserToken: false
+    allowedPlugins:
+      - catalog
+      - proxy
+    allowedPaths:
+      - entities
+      - snyk
+    allowedHosts:
+      - backstage.example.com
+```
+
+`allowedPaths` applies to every listed plugin, so a catalog call such as `/catalog/entities` needs its own prefix. `..` and `%2e%2e` are judged after the URL is resolved, and a path that leaves its plugin is rejected.
+
+The action follows redirects. `allowedHosts` is checked on the discovery URL only. A bearer token is still sent when a redirect stays on that host or a subdomain of it.
 
 ### Supported methods
 

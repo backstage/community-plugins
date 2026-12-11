@@ -23,8 +23,8 @@ import { createLogger, transports } from 'winston';
 import {
   generateBackstageUrl,
   getObjFieldCaseInsensitively,
-  getPluginId,
   http,
+  splitBackstagePath,
 } from './helpers';
 import { HttpOptions } from './types';
 
@@ -96,12 +96,15 @@ describe('http', () => {
     });
   });
 
-  describe('#getPluginId', () => {
-    describe('with happy path proxy configuration', () => {
-      describe('with valid path', () => {
-        it('returns the plugin Id as passed in', async () => {
-          expect(getPluginId(proxyPath)).toEqual(`proxy`);
-        });
+  describe('#splitBackstagePath', () => {
+    it('splits the plugin id and remainder, ignoring one leading slash', () => {
+      expect(splitBackstagePath('/proxy/foo')).toEqual({
+        pluginId: 'proxy',
+        remainder: 'foo',
+      });
+      expect(splitBackstagePath('catalog/entities')).toEqual({
+        pluginId: 'catalog',
+        remainder: 'entities',
       });
     });
   });
