@@ -924,6 +924,16 @@ export class PoliciesServer {
         validateNamedPermissionMapping(roleConditionPolicy.permissionMapping);
         await this.validateConditionRules(roleConditionPolicy);
 
+        const roleMetadata = await this.roleMetadata.findRoleMetadata(
+          roleConditionPolicy.roleEntityRef,
+        );
+        const err = await validateSource('rest', roleMetadata);
+        if (err) {
+          throw new NotAllowedError(
+            `Unable to create conditional policy: ${err.message}`,
+          );
+        }
+
         const id =
           await this.conditionalStorage.createCondition(roleConditionPolicy);
 
@@ -1010,6 +1020,13 @@ export class PoliciesServer {
           throw new NotAllowedError(); // 403
         }
 
+        const err = await validateSource('rest', roleMetadata);
+        if (err) {
+          throw new NotAllowedError(
+            `Unable to delete conditional policy: ${err.message}`,
+          );
+        }
+
         await this.conditionalStorage.deleteCondition(id);
         response.locals.meta = { condition }; // auditor
 
@@ -1054,6 +1071,13 @@ export class PoliciesServer {
           throw new NotAllowedError(); // 403
         }
 
+        let err = await validateSource('rest', roleMetadata);
+        if (err) {
+          throw new NotAllowedError(
+            `Unable to update conditional policy: ${err.message}`,
+          );
+        }
+
         const roleConditionPolicy: RoleConditionalPolicyDecision = request.body;
 
         validateRoleCondition(
@@ -1062,6 +1086,20 @@ export class PoliciesServer {
         );
         validateNamedPermissionMapping(roleConditionPolicy.permissionMapping);
         await this.validateConditionRules(roleConditionPolicy);
+
+        // The update can move the condition to another role, so check that
+        // role's source too.
+        if (roleConditionPolicy.roleEntityRef !== condition.roleEntityRef) {
+          const newRoleMetadata = await this.roleMetadata.findRoleMetadata(
+            roleConditionPolicy.roleEntityRef,
+          );
+          err = await validateSource('rest', newRoleMetadata);
+          if (err) {
+            throw new NotAllowedError(
+              `Unable to update conditional policy: ${err.message}`,
+            );
+          }
+        }
 
         await this.conditionalStorage.updateCondition(id, roleConditionPolicy);
 
