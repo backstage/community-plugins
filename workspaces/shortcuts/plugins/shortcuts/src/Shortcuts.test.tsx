@@ -43,4 +43,44 @@ describe('Shortcuts', () => {
     await waitFor(() => !screen.queryByTestId('progress'));
     expect(screen.getByText('Add Shortcuts')).toBeInTheDocument();
   });
+
+  it('renders saved shortcuts directly in the sidebar, without their own scroll container', async () => {
+    const storage = mockApis.storage();
+    await storage.set('items', [
+      { id: 'one', url: '/one', title: 'First shortcut' },
+      { id: 'two', url: '/two', title: 'Second shortcut' },
+    ]);
+    await renderInTestApp(
+      <SidebarOpenStateProvider value={{ isOpen: true, setOpen: _open => {} }}>
+        <TestApiProvider
+          apis={[
+            [coreApis.toast, { post: jest.fn() }],
+            [shortcutsApiRef, new DefaultShortcutsApi(storage)],
+          ]}
+        >
+          <nav aria-label="sidebar">
+            <Shortcuts />
+          </nav>
+        </TestApiProvider>
+      </SidebarOpenStateProvider>,
+    );
+
+    const sidebar = screen.getByRole('navigation', { name: 'sidebar' });
+    const itemRoot = (element: HTMLElement) => {
+      let node = element;
+      while (node.parentElement !== sidebar) {
+        node = node.parentElement!;
+      }
+      return node;
+    };
+
+    const roots = [
+      itemRoot(screen.getByText('Add Shortcuts')),
+      itemRoot(await screen.findByText('First shortcut')),
+      itemRoot(screen.getByText('Second shortcut')),
+    ];
+    // Each item is its own child of the sidebar. A scroll wrapper around the
+    // items would make them share one root and scroll on their own.
+    expect(new Set(roots).size).toBe(3);
+  });
 });
