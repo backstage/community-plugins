@@ -70,12 +70,10 @@ const renderTestComponent = (props: {
 describe('useCatalogEntities', () => {
   describe('when refs is undefined', () => {
     it('should return empty results without making API call', async () => {
-      renderTestComponent({ refs: undefined });
+      await renderTestComponent({ refs: undefined });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('total-items')).toHaveTextContent('0');
-        expect(screen.getByTestId('entities-count')).toHaveTextContent('0');
-      });
+      expect(await screen.findByTestId('total-items')).toHaveTextContent('0');
+      expect(screen.getByTestId('entities-count')).toHaveTextContent('0');
 
       expect(mockCatalogApi.getEntitiesByRefs).not.toHaveBeenCalled();
     });
@@ -83,12 +81,10 @@ describe('useCatalogEntities', () => {
 
   describe('when refs is empty array', () => {
     it('should return empty results without making API call', async () => {
-      renderTestComponent({ refs: [] });
+      await renderTestComponent({ refs: [] });
 
-      await waitFor(() => {
-        expect(screen.getByTestId('total-items')).toHaveTextContent('0');
-        expect(screen.getByTestId('entities-count')).toHaveTextContent('0');
-      });
+      expect(await screen.findByTestId('total-items')).toHaveTextContent('0');
+      expect(screen.getByTestId('entities-count')).toHaveTextContent('0');
 
       expect(mockCatalogApi.getEntitiesByRefs).not.toHaveBeenCalled();
     });
