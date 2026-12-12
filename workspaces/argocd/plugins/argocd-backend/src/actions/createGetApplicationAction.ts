@@ -70,6 +70,7 @@ export function createGetApplicationAction(options: {
           destination: z.object({
             server: z.string().optional(),
             namespace: z.string().optional(),
+            name: z.string().optional(),
           }),
           resourcesCount: z.number().describe('Number of managed resources'),
           historyCount: z.number().describe('Number of deploy history entries'),
@@ -109,6 +110,7 @@ export function createGetApplicationAction(options: {
           destination: {
             server: app.spec?.destination?.server,
             namespace: app.spec?.destination?.namespace,
+            name: app.spec?.destination?.name,
           },
           resourcesCount: app.status?.resources?.length ?? 0,
           historyCount: app.status?.history?.length ?? 0,

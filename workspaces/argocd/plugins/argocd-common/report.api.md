@@ -40,6 +40,8 @@ export const argocdViewPermission: BasicPermission;
 // @public (undocumented)
 export interface Destination {
   // (undocumented)
+  name?: string;
+  // (undocumented)
   namespace: string;
   // (undocumented)
   server: string;
