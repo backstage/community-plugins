@@ -6,9 +6,10 @@
     "node": "22 || 24"
   },
   "scripts": {
-    "start": "backstage-cli repo start",
+    "start": "yarn workspaces foreach -A --include @backstage-community/plugin-argocd --include @internal/plugin-argocd-dev-backend --parallel -v -i run start",
     "start:backstage": "backstage-cli repo start",
     "start:argocd": "./scripts/start-argocd.sh",
+    "start:mock": "yarn workspace @backstage-community/plugin-argocd start:mock",
     "start:dev": "yarn start",
     "tsc": "tsc",
     "tsc:full": "tsc --skipLibCheck true --incremental false",
@@ -19,6 +20,9 @@
     "clean": "backstage-cli repo clean",
     "test": "backstage-cli repo test",
     "test:all": "backstage-cli repo test --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ci": "playwright test",
+    "playwright": "playwright",
     "fix": "backstage-cli repo fix",
     "lint": "backstage-cli repo lint --since origin/main",
     "lint:all": "backstage-cli repo lint",
@@ -58,7 +62,8 @@
   },
   "resolutions": {
     "@types/react": "^18",
-    "@types/react-dom": "^18"
+    "@types/react-dom": "^18",
+    "@backstage/backend-openapi-utils": "0.7.3"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

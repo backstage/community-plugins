@@ -63,7 +63,13 @@ export class Common {
   }
 
   async waitForSideBarVisible() {
-    await this.page.waitForSelector('nav a', { timeout: 120000 });
+    // Prefer the explicit Catalog link from the NFS sidebar; fall back to any
+    // nav anchor (Tekton-compatible).
+    await this.page
+      .getByRole('link', { name: 'Catalog' })
+      .or(this.page.locator('nav a'))
+      .first()
+      .waitFor({ state: 'visible', timeout: 120000 });
   }
 
   async loginAsGuest() {
@@ -73,10 +79,9 @@ export class Common {
       await dialog.accept();
     });
 
-    await expect(
-      this.page.getByText('Enter as a Guest User. You'),
-    ).toBeVisible();
-    await this.clickButton('Enter');
+    const enter = this.page.getByRole('button', { name: 'Enter' });
+    await enter.waitFor({ state: 'visible', timeout: 60000 });
+    await enter.click();
     await this.waitForSideBarVisible();
   }
 

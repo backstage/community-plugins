@@ -1,0 +1,39 @@
+# Config for the Argo CD frontend package harness (`yarn start`).
+# Backend lives in argocd-dev-backend on :7007 (fixture-backed).
+
+app:
+  title: ArgoCD Dev
+  baseUrl: http://localhost:3000
+  # Do not set experimental.packages: 'all' — explicit createApp features in
+  # dev/index.tsx own the harness (same as Tekton). 'all' can fight custom
+  # SignInPage / NavContent in CI and leave guest login without a sidebar.
+  extensions:
+    - api:app/app-language:
+        config:
+          availableLanguages: ['en', 'de', 'es', 'fr', 'it', 'ja']
+          defaultLanguage: 'en'
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+
+auth:
+  environment: development
+  providers:
+    guest: {}
+
+argocd:
+  baseUrl: https://test-openshift-gitops.apps.test.devcluster.openshift.com
+  appLocatorMethods:
+    - type: config
+      instances:
+        - name: main
+          url: https://test-openshift-gitops.apps.test.devcluster.openshift.com
+          token: fake-jwt-token
+        - name: argoInstance1
+          url: https://test1-openshift-gitops.apps.test.devcluster.openshift.com
+          token: fake-jwt-token1
+        - name: argoInstance2
+          url: https://test2-openshift-gitops.apps.test.devcluster.openshift.com
+          token: fake-jwt-token2

@@ -28,12 +28,30 @@ argocd:
           password: ${ARGOCD_PASSWORD}
 ```
 
-To start the app, run:
+### Full-stack local development / Playwright
 
 ```sh
 yarn install
-yarn start
+yarn start          # FE (dev/index.tsx) + argocd-dev-backend on :3000 / :7007
+yarn test:e2e --project=en
 ```
+
+Argo CD application payloads and Kubernetes rollouts are **fixture-backed** in `plugins/argocd-dev-backend` (no live Argo CD or cluster). Remaining fixture mocks are the same `dev/__data__` payloads previously used by `start:mock`.
+
+For frontend-only UI work without the backend:
+
+```sh
+yarn start:mock
+```
+
+Ensure `:3000` and `:7007` are free before e2e / `--ui`.
+
+`yarn start` always uses the fixture-backed `argocd-dev-backend`. To exercise a
+live Argo CD instance (for example after `yarn start:argocd`), point the
+published `@backstage-community/plugin-argocd-backend` at that instance via
+`app-config.yaml` and start the backend package directly, or use
+`yarn start:backstage` which runs `backstage-cli repo start` across the
+workspace packages (there is no `packages/app` in this workspace).
 
 ## Actions API
 
