@@ -13,17 +13,49 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import useAsyncFn from 'react-use/lib/useAsyncFn';
+import useDebounce from 'react-use/lib/useDebounce';
+
 import { ErrorPanel, Progress, WarningPanel } from '@backstage/core-components';
-import { EntityInfoCard } from '@backstage/plugin-catalog-react';
+import { ErrorResponseBody } from '@backstage/errors';
+import { useApi } from '@backstage/frontend-plugin-api';
+import { EntityInfoCard, useEntity } from '@backstage/plugin-catalog-react';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 
-import { ocmEntityReadPermission } from '@backstage-community/plugin-ocm-common';
+import {
+  ANNOTATION_PROVIDER_ID,
+  Cluster,
+  ocmEntityReadPermission,
+} from '@backstage-community/plugin-ocm-common';
 
-import { useCluster } from '../ClusterContext';
-import { TableCardFromData } from '../TableCardFromData';
+import { OcmApiRef } from '../../api';
+import { DataGrid } from '../DataGrid';
 
-const ClusterAvailableResourceCardContent = () => {
-  const { loading, data, error } = useCluster();
+const ClusterAvailableResourcesCardContent = () => {
+  const { entity } = useEntity();
+  const ocmApi = useApi(OcmApiRef);
+  const providerId = entity.metadata.annotations?.[ANNOTATION_PROVIDER_ID];
+
+  const [{ value: cluster, loading, error: asyncError }, refresh] = useAsyncFn(
+    async () => {
+      if (!providerId) {
+        return null;
+      }
+      return ocmApi.getClusterByName(providerId, entity.metadata.name);
+    },
+    [ocmApi, providerId, entity.metadata.name],
+    { loading: true },
+  );
+  useDebounce(refresh, 10);
+
+  const isError = Boolean(asyncError || (cluster && 'error' in cluster));
+  const error = isError
+    ? asyncError ||
+      Object.assign(new Error((cluster as ErrorResponseBody)?.error?.message), {
+        ...(cluster as ErrorResponseBody)?.error,
+      })
+    : null;
+  const data = isError || loading ? null : (cluster as Cluster | null);
 
   if (loading) {
     return <Progress />;
@@ -43,7 +75,7 @@ const ClusterAvailableResourceCardContent = () => {
   ]);
   return (
     <RequirePermission permission={ocmEntityReadPermission}>
-      <TableCardFromData data={data.availableResources} nameMap={nameMap} />
+      <DataGrid data={data.availableResources} nameMap={nameMap} />
     </RequirePermission>
   );
 };
@@ -51,10 +83,10 @@ const ClusterAvailableResourceCardContent = () => {
 /**
  * @public
  */
-export const ClusterAvailableResourceCard = () => {
+export const ClusterAvailableResourcesCard = () => {
   return (
     <EntityInfoCard title="Available">
-      <ClusterAvailableResourceCardContent />
+      <ClusterAvailableResourcesCardContent />
     </EntityInfoCard>
   );
 };

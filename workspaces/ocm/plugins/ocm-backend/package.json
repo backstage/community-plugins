@@ -35,6 +35,7 @@
     "postpack": "backstage-cli package postpack",
     "prepack": "backstage-cli package prepack",
     "start": "backstage-cli package start",
+    "start:legacy": "backstage-cli package start",
     "test": "backstage-cli package test --coverage",
     "tsc": "tsc",
     "prettier:check": "prettier --ignore-unknown --check .",
@@ -57,7 +58,6 @@
     "semver": "^7.5.4"
   },
   "devDependencies": {
-    "@backstage/backend-dynamic-feature-service": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
     "@backstage/config": "backstage:^",

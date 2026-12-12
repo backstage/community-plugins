@@ -13,85 +13,39 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import useDebounce from 'react-use/lib/useDebounce';
 
 import { Entity } from '@backstage/catalog-model';
-import { ErrorPanel, Progress, Table } from '@backstage/core-components';
+import { ErrorPanel, Progress } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
-import { catalogApiRef, EntityRefLink } from '@backstage/plugin-catalog-react';
+import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { RequirePermission } from '@backstage/plugin-permission-react';
-import { Box, Container, Header, Tag, TagGroup } from '@backstage/ui';
+import {
+  Box,
+  Card,
+  CardBody,
+  CardHeader,
+  Container,
+  Flex,
+  Header,
+  SearchField,
+  Table,
+  Text,
+  useTable,
+} from '@backstage/ui';
+
+import semver from 'semver';
 
 import {
-  RiAlertLine,
-  RiCheckLine,
-  RiErrorWarningLine,
-  type RemixiconComponentType,
-} from '@remixicon/react';
-
-import {
-  ClusterNodesStatus,
   ClusterOverview,
   ocmClusterReadPermission,
 } from '@backstage-community/plugin-ocm-common';
 
 import { OcmApiRef } from '../../api';
 import { ClusterStatusRowData } from '../../types';
-import { Status, Update } from '../common';
 import { columns } from './tableHeading';
-
-const NodeChip = ({
-  status,
-  Icon,
-  count,
-}: {
-  status: 'success' | 'warning' | 'error';
-  Icon: RemixiconComponentType;
-  count: number;
-}) => {
-  if (!count) {
-    return null;
-  }
-  return (
-    <Tag
-      icon={<Icon aria-hidden="true" />}
-      size="medium"
-      style={{
-        color: `var(--bui-fg-${status}-on-bg)`,
-        backgroundColor: `var(--bui-bg-${status})`,
-        borderColor: `--bui-border-${status}`,
-      }}
-    >
-      {count}
-    </Tag>
-  );
-};
-
-const NodeChips = ({ nodes }: { nodes: ClusterNodesStatus[] }) => {
-  const readyChipsNodes = nodes.filter(node => node.status === 'True').length;
-  // TODO: Check if not ready correctly
-  const notReadyNodesCount = nodes.filter(
-    node => node.status === 'False',
-  ).length;
-
-  if (nodes.length === 0) {
-    return <>-</>;
-  }
-
-  return (
-    <TagGroup>
-      <NodeChip status="success" Icon={RiCheckLine} count={readyChipsNodes} />
-      <NodeChip status="error" Icon={RiAlertLine} count={notReadyNodesCount} />
-      <NodeChip
-        status="warning"
-        Icon={RiErrorWarningLine}
-        count={nodes.length - readyChipsNodes - notReadyNodesCount}
-      />
-    </TagGroup>
-  );
-};
 
 const CatalogClusters = () => {
   const catalogApi = useApi(catalogApiRef);
@@ -131,6 +85,82 @@ const CatalogClusters = () => {
   );
   useDebounce(refresh, 10);
 
+  const tableData = useMemo<ClusterStatusRowData[]>(
+    () =>
+      (clusterEntities ?? []).map(({ cluster, entity }) => ({
+        id:
+          entity.metadata.uid ??
+          `${entity.metadata.namespace}/${entity.metadata.name}`,
+        name: cluster.name,
+        entity,
+        status: cluster.status,
+        infrastructure: cluster.platform,
+        version: cluster.openshiftVersion,
+        update: cluster.update,
+        nodes: cluster.nodes,
+      })),
+    [clusterEntities],
+  );
+
+  const { tableProps, search } = useTable({
+    mode: 'complete',
+    data: loading ? undefined : tableData,
+    paginationOptions: { type: 'none' },
+    searchFn: (data, query) => {
+      if (!query) {
+        return data;
+      }
+      const lowerQuery = query.toLocaleLowerCase('en-US');
+      return data.filter(
+        row =>
+          row.name.toLocaleLowerCase('en-US').includes(lowerQuery) ||
+          row.infrastructure.toLocaleLowerCase('en-US').includes(lowerQuery) ||
+          row.version.toLocaleLowerCase('en-US').includes(lowerQuery),
+      );
+    },
+    sortFn: (data, sort) => {
+      if (!sort) {
+        return data;
+      }
+
+      return [...data].sort((a, b) => {
+        let comparison = 0;
+
+        switch (sort.column) {
+          case 'name':
+          case 'infrastructure':
+            comparison = a[sort.column].localeCompare(b[sort.column], 'en');
+            break;
+          case 'status': {
+            const availabilityA = a.status?.available;
+            const availabilityB = b.status?.available;
+            if (availabilityA === availabilityB) {
+              comparison = 0;
+            } else {
+              comparison = availabilityA ? -1 : 1;
+            }
+            break;
+          }
+          case 'version':
+            if (semver.valid(a.version) && semver.valid(b.version)) {
+              comparison = semver.gt(a.version, b.version) ? 1 : -1;
+            } else {
+              comparison = a.version.localeCompare(b.version, 'en');
+            }
+            break;
+          case 'nodes':
+            comparison = a.nodes.length - b.nodes.length;
+            break;
+          default:
+            comparison = 0;
+        }
+
+        return sort.direction === 'ascending' ? comparison : -comparison;
+      });
+    },
+    initialSort: { column: 'name', direction: 'ascending' },
+  });
+
   if (error) {
     return (
       <ErrorPanel
@@ -141,7 +171,7 @@ const CatalogClusters = () => {
     );
   }
 
-  if (loading) {
+  if (loading && !clusterEntities) {
     return (
       <div style={{ textAlign: 'center' }}>
         <Progress />
@@ -149,55 +179,63 @@ const CatalogClusters = () => {
     );
   }
 
-  const data: ClusterStatusRowData[] = clusterEntities
-    ? clusterEntities.map(ce => {
-        return {
-          name: (
-            <EntityRefLink entityRef={ce.entity}>
-              {ce.cluster.name}
-            </EntityRefLink>
-          ),
-          status: <Status status={ce.cluster.status} />,
-          infrastructure: ce.cluster.platform,
-          version: (
-            <Update
-              data={{
-                version: ce.cluster.openshiftVersion,
-                update: ce.cluster.update,
-              }}
-            />
-          ),
-          nodes: <NodeChips nodes={ce.cluster.nodes} />,
-        };
-      })
-    : [];
-
   return (
-    <Table
-      options={{ paging: false }}
-      data={data}
-      columns={columns}
-      title="All"
-    />
+    <Card>
+      <CardHeader>
+        <Flex align="center" justify="between" gap="3">
+          <Text variant="title-small" weight="bold">
+            All ({tableData.length})
+          </Text>
+          <SearchField
+            placeholder="Filter"
+            value={search.value}
+            onChange={search.onChange}
+            aria-label="Filter clusters"
+            style={{ maxWidth: 280 }}
+          />
+        </Flex>
+      </CardHeader>
+      <CardBody>
+        <Table columnConfig={columns} {...tableProps} />
+      </CardBody>
+    </Card>
   );
 };
 
-export const ClusterStatusPage = ({ logo }: { logo?: ReactNode }) => {
+export const ClusterStatusPageContent = ({ logo }: { logo?: ReactNode }) => {
   return (
     <RequirePermission permission={ocmClusterReadPermission}>
-      <>
-        <Header title="Your Managed Clusters" />
-        <Container>
-          {logo && (
-            <Box mt="5" mb="5" style={{ textAlign: 'center', maxHeight: 150 }}>
-              {logo}
-            </Box>
-          )}
-          <CatalogClusters />
-        </Container>
-      </>
+      <Container>
+        {logo && (
+          <Box mt="5" mb="5" style={{ textAlign: 'center', maxHeight: 150 }}>
+            {logo}
+          </Box>
+        )}
+        <CatalogClusters />
+      </Container>
     </RequirePermission>
   );
 };
+
+/**
+ * Legacy frontend system clusters page (includes page header).
+ *
+ * @public
+ */
+export const ClusterStatusPage = ({ logo }: { logo?: ReactNode }) => {
+  return (
+    <>
+      <Header title="Your Managed Clusters" />
+      <ClusterStatusPageContent logo={logo} />
+    </>
+  );
+};
+
+/**
+ * New Frontend System clusters page content (framework provides the page header).
+ *
+ * @public
+ */
+export const NfsClusterStatusPage = ClusterStatusPageContent;
 
 export default ClusterStatusPage;

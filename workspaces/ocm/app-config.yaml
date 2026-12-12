@@ -1,6 +1,9 @@
 app:
   title: Scaffolded Backstage App
   baseUrl: http://localhost:3000
+  extensions:
+    - entity-card:ocm/cluster-info: true
+    - entity-card:ocm/cluster-available-resources: true
 
 organization:
   name: My Company
@@ -79,28 +82,13 @@ catalog:
         name: ${K8S_CLUSTER_NAME}
         url: ${K8S_CLUSTER_API_URL}
         serviceAccountToken: ${K8S_SERVICE_ACCOUNT_TOKEN}
-        skipTLSVerify: true
+        skipTLSVerify: false
   import:
     entityFilename: catalog-info.yaml
     pullRequestBranchName: backstage-integration
   rules:
     - allow: [Component, System, API, Resource, Location]
-  locations:
-    # Local example data, file locations are relative to the backend process, typically `packages/backend`
-    - type: file
-      target: ../../examples/entities.yaml
-
-    # Local example template
-    - type: file
-      target: ../../examples/template/template.yaml
-      rules:
-        - allow: [Template]
-
-    # Local example organizational data
-    - type: file
-      target: ../../examples/org.yaml
-      rules:
-        - allow: [User, Group]
+  locations: []
 
 # see https://backstage.io/docs/permissions/getting-started for more on the permission framework
 permission:

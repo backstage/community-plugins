@@ -15,12 +15,48 @@
  */
 import { renderInTestApp } from '@backstage/test-utils';
 
+import { ANNOTATION_PROVIDER_ID } from '@backstage-community/plugin-ocm-common';
+
 import data from '../../../__fixtures__/cluster1.json';
-import { useCluster } from '../ClusterContext';
 import { ClusterInfoCard } from './ClusterInfoCard';
 
-jest.mock('../ClusterContext/', () => ({
-  useCluster: jest.fn().mockReturnValue({}),
+const mockEntity = {
+  apiVersion: 'backstage.io/v1beta1',
+  kind: 'Resource',
+  spec: { owner: 'unknown', type: 'kubernetes-cluster' },
+  metadata: {
+    name: 'foo',
+    namespace: 'default',
+    annotations: {
+      [ANNOTATION_PROVIDER_ID]: 'hub',
+    },
+  },
+};
+
+const getClusterByName = jest.fn();
+
+jest.mock('@backstage/plugin-catalog-react', () => ({
+  ...jest.requireActual('@backstage/plugin-catalog-react'),
+  useEntity: jest.fn(() => ({ entity: mockEntity })),
+  EntityInfoCard: ({
+    title,
+    children,
+  }: {
+    title: string;
+    children: React.ReactNode;
+  }) => (
+    <div>
+      <h3>{title}</h3>
+      {children}
+    </div>
+  ),
+}));
+
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
+  useApi: () => ({
+    getClusterByName,
+  }),
 }));
 
 jest.mock('@backstage/plugin-permission-react', () => ({
@@ -34,34 +70,44 @@ jest.mock('@backstage/plugin-permission-react', () => ({
     )),
 }));
 
-jest.mock('../common', () => ({
+jest.mock('../Status', () => ({
   Status: () => 'Ready',
+}));
+
+jest.mock('../Update', () => ({
   Update: () => '4.10.26',
 }));
 
 describe('ClusterInfoCard', () => {
+  beforeEach(() => {
+    getClusterByName.mockReset();
+  });
+
   afterAll(() => {
     jest.resetAllMocks();
   });
 
   it('should render the table', async () => {
-    (useCluster as jest.Mock).mockReturnValue({ data: data });
-    const { getByText } = await renderInTestApp(<ClusterInfoCard />);
+    getClusterByName.mockResolvedValue(data);
+    const { findByText } = await renderInTestApp(<ClusterInfoCard />);
 
-    expect(getByText('foo')).toBeInTheDocument();
-    expect(getByText('Ready')).toBeInTheDocument();
-    expect(getByText('v1.23.5+012e945')).toBeInTheDocument();
+    expect(await findByText('foo')).toBeInTheDocument();
+    expect(await findByText('Ready')).toBeInTheDocument();
+    expect(await findByText('v1.23.5+012e945')).toBeInTheDocument();
     expect(
-      getByText('91976abd-8b8e-47b9-82d3-e84793396ed7'),
+      await findByText('91976abd-8b8e-47b9-82d3-e84793396ed7'),
     ).toBeInTheDocument();
-    expect(getByText('4.10.26')).toBeInTheDocument();
-    expect(getByText('BareMetal')).toBeInTheDocument();
+    expect(await findByText('4.10.26')).toBeInTheDocument();
+    expect(await findByText('BareMetal')).toBeInTheDocument();
   });
 
   it('should render nothing when there is no cluster data', async () => {
-    (useCluster as jest.Mock).mockReturnValue({});
-    const { queryByText } = await renderInTestApp(<ClusterInfoCard />);
+    getClusterByName.mockResolvedValue(null);
+    const { findByText, queryByText } = await renderInTestApp(
+      <ClusterInfoCard />,
+    );
 
+    expect(await findByText(/No cluster data available/)).toBeInTheDocument();
     expect(queryByText('foo')).toBeNull();
     expect(queryByText('Ready')).toBeNull();
     expect(queryByText('v1.23.5+012e945')).toBeNull();

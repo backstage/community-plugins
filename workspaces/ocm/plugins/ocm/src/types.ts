@@ -13,9 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { ReactElement } from 'react';
-
-import { EntityRefLinkProps } from '@backstage/plugin-catalog-react';
+import { Entity } from '@backstage/catalog-model';
 
 import {
   ClusterNodesStatus,
@@ -29,9 +27,12 @@ export type versionDetails = {
 };
 
 export type ClusterStatusRowData = {
-  name: ReactElement<EntityRefLinkProps>;
-  status: ReactElement<{ status: ClusterStatus }>;
+  id: string;
+  name: string;
+  entity: Entity;
+  status: ClusterStatus;
   infrastructure: string;
-  version: ReactElement<{ data: versionDetails }>;
-  nodes: ReactElement<{ nodes: Array<ClusterNodesStatus> }>;
+  version: string;
+  update: ClusterUpdate;
+  nodes: ClusterNodesStatus[];
 };

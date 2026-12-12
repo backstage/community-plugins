@@ -9,27 +9,13 @@ The OCM plugin has the following capabilities:
 - All clusters represented as `ManagedCluster` in `MultiClusterHub` or MCE are discovered and imported into the Backstage catalog, such as:
   - Entity is defined as `kind: Resource` with `spec.type` set to `kubernetes-cluster`.
   - Links to the OpenShift Container Platform (OCP) console, OCM console, and OpenShift Cluster Manager are provided in `metadata.links`.
-- Shows real-time data from OCM on the Resource entity page, including:
+- Shows data from OCM on the Resource entity page, including:
   - Cluster current status (up or down)
   - Cluster nodes status (up or down)
   - Cluster details (console link, OCP, and Kubernetes version)
   - Details about available compute resources on the cluster
 
-## For administrators
-
-### Installation
-
-The OCM plugin is composed of two packages, including:
-
-- `@backstage-community/plugin-ocm-backend` package connects the Backstage server to OCM. For setup process, see [Backend Setup](#setting-up-the-ocm-backend-package)
-- The `@backstage-community/plugin-ocm` package, which contains frontend components requires the `\*-backend` package to be present and properly set up. For detailed instructions on setting up the backend, refer to the [Backend Setup](#setting-up-the-ocm-backend-package) section.
-
-**NOTE**
-If you are interested in Resource discovery and do not want any of the front-end components, then you can install and configure the `@backstage-community/plugin-ocm-backend` package only.
-
----
-
-#### Prerequisites
+## Prerequisites
 
 - OCM is [deployed and configured](https://access.redhat.com/documentation/en-us/red_hat_advanced_cluster_management_for_kubernetes/2.10/html/install/installing#doc-wrapper) on a Kubernetes cluster.
   - On OpenShift, this involves installing the **Advanced Cluster Management for Kubernetes** operator from the OperatorHub, then creating a `MultiClusterHub` custom resource (CR) to deploy the OCM components.
@@ -60,7 +46,17 @@ If you are interested in Resource discovery and do not want any of the front-end
         - list
   ```
 
-#### Setting up the OCM backend package
+## Installation
+
+The OCM plugin is composed of two packages, including:
+
+- `@backstage-community/plugin-ocm-backend` package connects the Backstage server to OCM. For setup process, see [Backend Setup](#setting-up-the-ocm-backend-package)
+- The `@backstage-community/plugin-ocm` package, which contains frontend components requires the `\*-backend` package to be present and properly set up. For detailed instructions on setting up the backend, refer to the [Backend Setup](#setting-up-the-ocm-backend-package) section.
+
+**NOTE**
+If you are interested in Resource discovery and do not want any of the front-end components, then you can install and configure the `@backstage-community/plugin-ocm-backend` package only.
+
+### Install the Backend package
 
 1. Install the OCM backend plugin using the following command:
 
@@ -68,97 +64,250 @@ If you are interested in Resource discovery and do not want any of the front-end
    yarn workspace backend add @backstage-community/plugin-ocm-backend
    ```
 
-1. Configure the OCM backend plugin using one of the following configurations:
+2. Then add the following lines to the `packages/backend/src/index.ts` file.
 
-   - The OCM configuration provides the information about your hub. To use the OCM configuration, add the following code to your `app-config.yaml` file:
+   ```ts title="packages/backend/src/index.ts"
+   import {
+     catalogModuleOCMEntityProvider,
+     ocmPlugin,
+   } from '@backstage-community/plugin-ocm-backend';
 
-     ```yaml title="app-config.yaml"
-     catalog:
-       providers:
-         ocm:
-           env: # Key is reflected as provider ID. Defines and claims plugin instance ownership of entities
-             name: # Name that the hub cluster will assume in Backstage Catalog (in OCM this is always local-cluster which can be confusing)
-             url: # URL of the hub cluster API endpoint
-             serviceAccountToken: # Token used for querying data from the hub
-             skipTLSVerify: # Skip TLS certificate verification, defaults to false (Optional)
-             caData: # Base64-encoded CA bundle in PEM format (Optional)
-     ```
+   const backend = createBackend();
+   /* highlight-add-start */
+   backend.add(catalogModuleOCMEntityProvider);
+   backend.add(ocmPlugin);
+   /* highlight-add-end */
 
-     - To ensure the Hub clusters are properly ingested into the catalog, the value provided to the `name` field must comply with the backstage entity name format [requirements](https://backstage.io/docs/features/software-catalog/descriptor-format/#name-required)
+   backend.start();
+   ```
 
-   - Alternatively, If the Backstage Kubernetes plugin is installed and configured to connect to the Hub cluster, then you can bind the both hub and Kubernetes configuration by providing the name of the Hub in the `app-config.yaml` as follows:
+### Install the optional Frontend package
 
-     ```yaml title="app-config.yaml"
-     kubernetes:
-       serviceLocatorMethod:
-         type: 'multiTenant'
-       clusterLocatorMethods:
-         - type: 'config'
-           clusters:
-             # highlight-add-start
-             - name: <cluster-name>
-               # Other cluster configurations
-               url: <cluster-api-url>
-               serviceAccountToken: <token>
-               skipTLSVerify: # Skip TLS certificate verification, defaults to false (Optional)
-               caData: # Base64-encoded CA bundle in PEM format (Optional)
-             # highlight-add-end
+1. Install the OCM frontend plugin using the following command:
 
-     catalog:
-       providers:
-         ocm:
-           env: # Key is reflected as provider ID. Defines and claims plugin instance ownership of entities
-             # highlight-add-start
-             kubernetesPluginRef: <cluster-name> # Match the cluster name in kubernetes plugin config
-             # The remaining OCM configurations are ignored if kubernetesPluginRef is provided (with exception of schedule and owner)
-             # ... Other OCM Configurations
-             # highlight-add-end
-     ```
+   ```console
+   yarn workspace app add @backstage-community/plugin-ocm
+   ```
 
-     - If the `kubernetesPluginRef` is provided, then it will take precedence over any other configuration for that OCM provider
-     - Please ensure that `<cluster-name>` follows the same requirements as the `name` field in the OCM configuration.
-     - Note: It is not necessary to have the kubernetes plugin installed, since only the kubernetes configuration is required if `kubernetesPluginRef` is used
+2. Wire the plugin into your Backstage app using either the new frontend system or the legacy frontend system.
 
-     Ensure that the Backstage uses a `ServiceAccount` token and the required permissions are granted as mentioned previously.
+#### New frontend system
 
-     This is useful when you already use a Kubernetes plugin in your Backstage instance. Also, the hub cluster must be connected using the `ServiceAccount`.
+If you are using Backstage's [new frontend system](https://backstage.io/docs/frontend-system/), add the default export to your app `features` array:
 
-     For more information about the configuration, see [Backstage Kubernetes plugin](https://backstage.io/docs/features/kubernetes/configuration#configuring-kubernetes-clusters) documentation.
+```ts
+import ocmPlugin from '@backstage-community/plugin-ocm';
 
-1. Optional: Configure the default owner for the cluster entities in the catalog for a specific environment. For example, use the following code to set `foo` as the owner for clusters from `env` in the `app-config.yaml` catalog section:
+export const app = createApp({
+  features: [
+    // ...
+    ocmPlugin,
+  ],
+});
+```
+
+You could also load the plugin via auto discovery.
+
+The plugin registers the following extensions automatically:
+
+| Extension ID                                  | Description                                                | Default  |
+| --------------------------------------------- | ---------------------------------------------------------- | -------- |
+| `api:ocm/ocm-api`                             | OCM backend API client                                     | Enabled  |
+| `page:ocm`                                    | **Clusters** page at `/ocm` (sidebar item included)        | Enabled  |
+| `entity-content:ocm/cluster-status`           | **Cluster status** entity tab (info + available resources) | Enabled  |
+| `entity-card:ocm/cluster-info`                | Cluster details card for entity overview                   | Disabled |
+| `entity-card:ocm/cluster-available-resources` | Available compute resources card for entity overview       | Disabled |
+
+The **Cluster status** tab and both entity cards are shown only for OCM-managed Kubernetes cluster resources (`kind: Resource`, `spec.type: kubernetes-cluster`, with the OCM provider annotation). The package also exports `isOcmAvailable` if you need the same filter elsewhere.
+
+The entity cards are disabled by default because the **Cluster status** tab already shows the same content. To place them on the entity overview instead (or in addition), enable them in `app-config.yaml`:
 
 ```yaml title="app-config.yaml"
-catalog:
-  providers:
-    ocm:
-      env:
-        # ...
-        # highlight-next-line
-        owner: user:foo
+app:
+  extensions:
+    - entity-card:ocm/cluster-info: true
+    - entity-card:ocm/cluster-available-resources: true
 ```
 
-For more information about the default owner configuration, see [upstream string references documentation](https://backstage.io/docs/features/software-catalog/references/#string-references).
+To hide the **Cluster status** tab:
 
-##### Installing the OCM backend package
+```yaml title="app-config.yaml"
+app:
+  extensions:
+    - entity-content:ocm/cluster-status: false
+```
 
-In order to install the plugin follow the first 2 configuration steps described [here](#setting-up-the-ocm-backend-package). Then add the following lines to the `packages/backend/src/index.ts` file.
+#### Legacy frontend system
 
-```ts title="packages/backend/src/index.ts"
+Starting with Version 6 of this plugin, you need to import components from the `/legacy` subpath:
+
+```ts
 import {
-  catalogModuleOCMEntityProvider,
-  ocmPlugin,
-} from '@backstage-community/plugin-ocm-backend';
+  ClusterAvailableResourcesCard,
+  ClusterInfoCard,
+  OcmIcon,
+  OcmPage,
+} from '@backstage-community/plugin-ocm/legacy';
+```
 
-const backend = createBackend();
+Available legacy exports:
+
+| Export                          | Description                                                       |
+| ------------------------------- | ----------------------------------------------------------------- |
+| `OcmPage`                       | Standalone **Clusters** page listing managed clusters             |
+| `OcmIcon`                       | Sidebar icon for the Clusters page                                |
+| `ClusterInfoCard`               | Entity card with cluster details (console link, versions, status) |
+| `ClusterAvailableResourcesCard` | Entity card with available compute capacity (CPU, memory, pods)   |
+| `ocmPlugin`                     | Legacy plugin instance (routes and API factory)                   |
+
+Add `OcmPage` to `packages/app/src/App.tsx`:
+
+```tsx title="packages/app/src/App.tsx"
+/* highlight-add-next-line */
+import { OcmPage } from '@backstage-community/plugin-ocm/legacy';
+
+const routes = (
+  <FlatRoutes>
+    {/* ... */}
+    {/* highlight-add-next-line */}
+    <Route path="/ocm" element={<OcmPage logo={<Logo />} />} />
+  </FlatRoutes>
+);
+```
+
+Update navigation in `packages/app/src/components/Root/Root.tsx`:
+
+```tsx title="packages/app/src/components/Root/Root.tsx"
+/* highlight-add-next-line */
+import { OcmIcon } from '@backstage-community/plugin-ocm/legacy';
+
+export const Root = ({ children }: PropsWithChildren<{}>) => (
+  <SidebarPage>
+    <Sidebar>
+      <SidebarGroup label="Menu" icon={<MenuIcon />}>
+        {/* ... */}
+        {/* highlight-add-next-line */}
+        <SidebarItem icon={OcmIcon} to="ocm" text="Clusters" />
+      </SidebarGroup>
+      {/* ... */}
+    </Sidebar>
+    {children}
+  </SidebarPage>
+);
+```
+
+Add the OCM entity cards to your Resource entity page in `packages/app/src/components/catalog/EntityPage.tsx`. Each card fetches cluster data from the OCM API using the current catalog entity:
+
+```tsx title="packages/app/src/components/catalog/EntityPage.tsx"
 /* highlight-add-start */
-backend.add(catalogModuleOCMEntityProvider);
-backend.add(ocmPlugin);
+import { isOcmAvailable } from '@backstage-community/plugin-ocm';
+import {
+  ClusterAvailableResourcesCard,
+  ClusterInfoCard,
+} from '@backstage-community/plugin-ocm/legacy';
+
 /* highlight-add-end */
 
-backend.start();
+export const resourcePage = (
+  <EntityLayout>
+    {/* ... */}
+    {/* highlight-add-start */}
+    <EntityLayout.Route if={isOcmAvailable} path="/status" title="Status">
+      <Grid container direction="column" xs={6}>
+        <Grid item>
+          <ClusterInfoCard />
+        </Grid>
+        <Grid item>
+          <ClusterAvailableResourcesCard />
+        </Grid>
+      </Grid>
+    </EntityLayout.Route>
+    {/* highlight-add-end */}
+  </EntityLayout>
+);
+
+export const entityPage = (
+  <EntitySwitch>
+    {/* ... */}
+    {/* highlight-add-next-line */}
+    <EntitySwitch.Case if={isKind('resource')} children={resourcePage} />
+  </EntitySwitch>
+);
 ```
 
----
+- `<ClusterInfoCard />`: Entity component displaying details of a cluster in a table.
+- `<ClusterAvailableResourcesCard />`: Entity component displaying the available resources on a cluster. For example, see [`.status.capacity`](https://open-cluster-management.io/concepts/managedcluster/#cluster-heartbeats-and-status) of the `ManagedCluster` resource.
+
+## Configuration
+
+1. The OCM configuration provides the information about your hub. To use the OCM configuration, add the following code to your `app-config.yaml` file:
+
+   ```yaml title="app-config.yaml"
+   catalog:
+     providers:
+       ocm:
+         env: # Key is reflected as provider ID. Defines and claims plugin instance ownership of entities
+           name: # Name that the hub cluster will assume in Backstage Catalog (in OCM this is always local-cluster which can be confusing)
+           url: # URL of the hub cluster API endpoint
+           serviceAccountToken: # Token used for querying data from the hub
+           skipTLSVerify: # Skip TLS certificate verification, defaults to false (Optional)
+           caData: # Base64-encoded CA bundle in PEM format (Optional)
+   ```
+
+   - To ensure the Hub clusters are properly ingested into the catalog, the value provided to the `name` field must comply with the backstage entity name format [requirements](https://backstage.io/docs/features/software-catalog/descriptor-format/#name-required)
+
+2. Alternatively, If the Backstage Kubernetes plugin is installed and configured to connect to the Hub cluster, then you can bind the both hub and Kubernetes configuration by providing the name of the Hub in the `app-config.yaml` as follows:
+
+   ```yaml title="app-config.yaml"
+   kubernetes:
+     serviceLocatorMethod:
+       type: 'multiTenant'
+     clusterLocatorMethods:
+       - type: 'config'
+         clusters:
+           # highlight-add-start
+           - name: <cluster-name>
+             # Other cluster configurations
+             url: <cluster-api-url>
+             serviceAccountToken: <token>
+             skipTLSVerify: # Skip TLS certificate verification, defaults to false (Optional)
+             caData: # Base64-encoded CA bundle in PEM format (Optional)
+           # highlight-add-end
+
+   catalog:
+     providers:
+       ocm:
+         env: # Key is reflected as provider ID. Defines and claims plugin instance ownership of entities
+           # highlight-add-start
+           kubernetesPluginRef: <cluster-name> # Match the cluster name in kubernetes plugin config
+           # The remaining OCM configurations are ignored if kubernetesPluginRef is provided (with exception of schedule and owner)
+           # ... Other OCM Configurations
+           # highlight-add-end
+   ```
+
+   - If the `kubernetesPluginRef` is provided, then it will take precedence over any other configuration for that OCM provider
+   - Please ensure that `<cluster-name>` follows the same requirements as the `name` field in the OCM configuration.
+   - Note: It is not necessary to have the kubernetes plugin installed, since only the kubernetes configuration is required if `kubernetesPluginRef` is used
+
+   Ensure that the Backstage uses a `ServiceAccount` token and the required permissions are granted as mentioned previously.
+
+   This is useful when you already use a Kubernetes plugin in your Backstage instance. Also, the hub cluster must be connected using the `ServiceAccount`.
+
+   For more information about the configuration, see [Backstage Kubernetes plugin](https://backstage.io/docs/features/kubernetes/configuration#configuring-kubernetes-clusters) documentation.
+
+3. Optional: Configure the default owner for the cluster entities in the catalog for a specific environment. For example, use the following code to set `foo` as the owner for clusters from `env` in the `app-config.yaml` catalog section:
+
+   ```yaml title="app-config.yaml"
+   catalog:
+     providers:
+       ocm:
+         env:
+           # ...
+           # highlight-next-line
+           owner: user:foo
+   ```
+
+For more information about the default owner configuration, see [Backstage string references documentation](https://backstage.io/docs/features/software-catalog/references/#string-references).
 
 **NOTE**
 The default schedule for the OCM plugin has a frequency of 1 hour and a timeout of 15 minutes. If you want to modify the schedule, you can do so by specifying the `schedule` field in the `app-config.yaml` file as follows:
@@ -178,118 +327,11 @@ catalog:
         # highlight-add-end
 ```
 
----
-
-#### Setting up the OCM frontend package
-
-1. Install the OCM frontend plugin using the following command:
-
-   ```console
-   yarn workspace app add @backstage-community/plugin-ocm
-   ```
-
-2. Select the components that you want to use, such as:
-
-   - `OcmPage`: This is a standalone page or dashboard displaying all clusters as tiles. You can add `OcmPage` to `packages/app/src/App.tsx` file as follows:
-
-     ```tsx title="packages/app/src/App.tsx"
-     /* highlight-add-next-line */
-     import { OcmPage } from '@backstage-community/plugin-ocm';
-
-     const routes = (
-       <FlatRoutes>
-         {/* ... */}
-         {/* highlight-add-next-line */}
-         <Route path="/ocm" element={<OcmPage logo={<Logo />} />} />
-       </FlatRoutes>
-     );
-     ```
-
-     You can also update navigation in `packages/app/src/components/Root/Root.tsx` as follows:
-
-     ```tsx title="packages/app/src/components/Root/Root.tsx"
-     /* highlight-add-next-line */
-     import { OcmIcon } from '@backstage-community/plugin-ocm';
-
-     export const Root = ({ children }: PropsWithChildren<{}>) => (
-       <SidebarPage>
-         <Sidebar>
-           <SidebarGroup label="Menu" icon={<MenuIcon />}>
-             {/* ... */}
-             {/* highlight-add-next-line */}
-             <SidebarItem icon={OcmIcon} to="ocm" text="Clusters" />
-           </SidebarGroup>
-           {/* ... */}
-         </Sidebar>
-         {children}
-       </SidebarPage>
-     );
-     ```
-
-   - `ClusterContextProvider`: This component is a React context provided for OCM data, which is related to the current entity. The `ClusterContextProvider` component is used to display any data on the React components mentioned in `packages/app/src/components/catalog/EntityPage.tsx`:
-
-     ```tsx title="packages/app/src/components/catalog/EntityPage.tsx"
-     /* highlight-add-start */
-     import {
-       ClusterAvailableResourceCard,
-       ClusterContextProvider,
-       ClusterInfoCard,
-     } from '@backstage-community/plugin-ocm';
-
-     const isType = (types: string | string[]) => (entity: Entity) => {
-       if (!entity?.spec?.type) {
-         return false;
-       }
-       return typeof types === 'string'
-         ? entity?.spec?.type === types
-         : types.includes(entity.spec.type as string);
-     };
-     /* highlight-add-end */
-
-     export const resourcePage = (
-       <EntityLayout>
-         {/* ... */}
-         {/* highlight-add-start */}
-         <EntityLayout.Route path="/status" title="status">
-           <EntitySwitch>
-             <EntitySwitch.Case if={isType('kubernetes-cluster')}>
-               <ClusterContextProvider>
-                 <Grid container direction="column" xs={6}>
-                   <Grid item>
-                     <ClusterInfoCard />
-                   </Grid>
-                   <Grid item>
-                     <ClusterAvailableResourceCard />
-                   </Grid>
-                 </Grid>
-               </ClusterContextProvider>
-             </EntitySwitch.Case>
-           </EntitySwitch>
-         </EntityLayout.Route>
-         {/* highlight-add-end */}
-       </EntityLayout>
-     );
-
-     export const entityPage = (
-       <EntitySwitch>
-         {/* ... */}
-         {/* highlight-add-next-line */}
-         <EntitySwitch.Case if={isKind('resource')} children={resourcePage} />
-       </EntitySwitch>
-     );
-     ```
-
-     In the previous codeblock, you can place the context provider into your `Resource` entity renderer, which is usually available in `packages/app/src/components/catalog/EntityPage.tsx` or in an imported component.
-
-   - `<ClusterInfoCard />`: This is an entity component displaying details of a cluster in a table:
-
-   - `<ClusterAvailableResourceCard />`: This is an entity component displaying the available resources on a cluster. For example, see [`.status.capacity`](https://open-cluster-management.io/concepts/managedcluster/#cluster-heartbeats-and-status) of the `ManagedCluster` resource.
-
 ## For users
 
 ### Using the OCM plugin in Backstage
 
-The OCM plugin integrates your Backstage instance with multi-cluster engines and displays real-time data from OCM.
+The OCM plugin integrates your Backstage instance with multi-cluster engines and displays data from OCM.
 
 #### Prerequisites
 

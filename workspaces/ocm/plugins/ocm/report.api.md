@@ -4,47 +4,181 @@
 
 ```ts
 
-import { BackstagePlugin } from '@backstage/core-plugin-api';
-import { Cluster } from '@backstage-community/plugin-ocm-common';
-import { ComponentType } from 'react';
-import { JSX as JSX_2 } from 'react/jsx-runtime';
-import { ReactNode } from 'react';
-import { RouteRef } from '@backstage/core-plugin-api';
+import { AnyRouteRefParams } from '@backstage/frontend-plugin-api';
+import { ApiFactory } from '@backstage/frontend-plugin-api';
+import { ConfigurableExtensionDataRef } from '@backstage/frontend-plugin-api';
+import { Entity } from '@backstage/catalog-model';
+import { EntityCardType } from '@backstage/plugin-catalog-react/alpha';
+import { ExtensionBlueprintParams } from '@backstage/frontend-plugin-api';
+import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
+import { ExtensionInput } from '@backstage/frontend-plugin-api';
+import { FilterPredicate } from '@backstage/filter-predicates';
+import { IconElement } from '@backstage/frontend-plugin-api';
+import { JSX as JSX_2 } from 'react';
+import { JSXElementConstructor } from 'react';
+import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
+import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
+import { ReactElement } from 'react';
+import { RouteRef } from '@backstage/frontend-plugin-api';
+import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
-// @public (undocumented)
-export const ClusterAvailableResourceCard: () => JSX_2.Element;
-
-// @public (undocumented)
-export const ClusterContextProvider: (props: any) => JSX_2.Element;
-
-// @public (undocumented)
-export type ClusterContextType = {
-    data: Cluster | null;
-    loading: boolean;
-    error: Error | null;
-};
-
-// @public (undocumented)
-export const ClusterInfoCard: () => JSX_2.Element;
-
-// @public (undocumented)
-export const OcmIcon: ComponentType<{
-    fontSize?: "medium" | "large" | "small" | "inherit";
-}>;
-
-// @public (undocumented)
-export const OcmPage: (input: {
-    logo?: ReactNode;
-}) => JSX_2.Element;
-
-// @public (undocumented)
-export const ocmPlugin: BackstagePlugin<    {
+// @public
+const _default: OverridableFrontendPlugin<    {
 root: RouteRef<undefined>;
-}, {}, {}>;
+}, {}, {
+"api:ocm/ocm-api": OverridableExtensionDefinition<    {
+kind: "api";
+name: "ocm-api";
+config: {};
+configInput: {};
+output: ExtensionDataRef<ApiFactory<unknown, unknown, {
+[x: string]: unknown;
+}>, "core.api.factory", {}>;
+inputs: {};
+params: <TApi, TImpl extends TApi, TDeps extends { [name in string]: unknown; }>(params: ApiFactory<TApi, TImpl, TDeps>) => ExtensionBlueprintParams<ApiFactory>;
+}>;
+"entity-card:ocm/cluster-available-resources": OverridableExtensionDefinition<    {
+kind: "entity-card";
+name: "cluster-available-resources";
+config: {
+filter: string | FilterPredicate | undefined;
+type: "content" | "info" | undefined;
+};
+configInput: {
+filter?: string | FilterPredicate | undefined;
+type?: "content" | "info" | undefined;
+};
+output: ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<(entity: Entity) => boolean, "catalog.entity-filter-function", {
+optional: true;
+}> | ExtensionDataRef<string, "catalog.entity-filter-expression", {
+optional: true;
+}> | ExtensionDataRef<EntityCardType, "catalog.entity-card-type", {
+optional: true;
+}>;
+inputs: {};
+params: {
+loader: () => Promise<JSX.Element>;
+filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+type?: EntityCardType;
+};
+}>;
+"entity-card:ocm/cluster-info": OverridableExtensionDefinition<    {
+kind: "entity-card";
+name: "cluster-info";
+config: {
+filter: string | FilterPredicate | undefined;
+type: "content" | "info" | undefined;
+};
+configInput: {
+filter?: string | FilterPredicate | undefined;
+type?: "content" | "info" | undefined;
+};
+output: ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<(entity: Entity) => boolean, "catalog.entity-filter-function", {
+optional: true;
+}> | ExtensionDataRef<string, "catalog.entity-filter-expression", {
+optional: true;
+}> | ExtensionDataRef<EntityCardType, "catalog.entity-card-type", {
+optional: true;
+}>;
+inputs: {};
+params: {
+loader: () => Promise<JSX.Element>;
+filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+type?: EntityCardType;
+};
+}>;
+"entity-content:ocm/cluster-status": OverridableExtensionDefinition<    {
+kind: "entity-content";
+name: "cluster-status";
+config: {
+path: string | undefined;
+title: string | undefined;
+filter: string | FilterPredicate | undefined;
+group: string | false | undefined;
+icon: string | undefined;
+};
+configInput: {
+path?: string | undefined;
+title?: string | undefined;
+filter?: string | FilterPredicate | undefined;
+group?: string | false | undefined;
+icon?: string | undefined;
+};
+output: ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<string, "core.routing.path", {}> | ExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
+optional: true;
+}> | ExtensionDataRef<TranslationRefTuple<undefined>, "core.titleTranslation", {
+optional: true;
+}> | ExtensionDataRef<(entity: Entity) => boolean, "catalog.entity-filter-function", {
+optional: true;
+}> | ExtensionDataRef<string, "catalog.entity-filter-expression", {
+optional: true;
+}> | ExtensionDataRef<string, "catalog.entity-content-title", {}> | ExtensionDataRef<string, "catalog.entity-content-group", {
+optional: true;
+}> | ExtensionDataRef<string | ReactElement<any, string | JSXElementConstructor<any>>, "catalog.entity-content-icon", {
+optional: true;
+}>;
+inputs: {};
+params: {
+defaultPath?: [Error: `Use the 'path' param instead`];
+path: string;
+defaultTitle?: [Error: `Use the 'title' param instead`];
+title: string | TranslationRefTuple<undefined>;
+defaultGroup?: [Error: `Use the 'group' param instead`];
+group?: ("overview" | "documentation" | "development" | "deployment" | "operation" | "observability") | (string & {});
+icon?: string | ReactElement;
+loader: () => Promise<JSX.Element>;
+routeRef?: RouteRef;
+filter?: string | FilterPredicate | ((entity: Entity) => boolean);
+};
+}>;
+"page:ocm": OverridableExtensionDefinition<    {
+kind: "page";
+name: undefined;
+config: {
+path: string | undefined;
+title: string | undefined;
+};
+configInput: {
+path?: string | undefined;
+title?: string | undefined;
+};
+output: ExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ExtensionDataRef<string, "core.routing.path", {}> | ExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
+optional: true;
+}> | ExtensionDataRef<string, "core.title", {
+optional: true;
+}> | ExtensionDataRef<TranslationRefTuple<undefined>, "core.titleTranslation", {
+optional: true;
+}> | ExtensionDataRef<IconElement, "core.icon", {
+optional: true;
+}>;
+inputs: {
+pages: ExtensionInput<ConfigurableExtensionDataRef<JSX_2.Element, "core.reactElement", {}> | ConfigurableExtensionDataRef<string, "core.routing.path", {}> | ConfigurableExtensionDataRef<RouteRef<AnyRouteRefParams>, "core.routing.ref", {
+optional: true;
+}> | ConfigurableExtensionDataRef<string, "core.title", {
+optional: true;
+}> | ConfigurableExtensionDataRef<TranslationRefTuple<undefined>, "core.titleTranslation", {
+optional: true;
+}> | ConfigurableExtensionDataRef<IconElement, "core.icon", {
+optional: true;
+}>, {
+singleton: false;
+optional: false;
+internal: false;
+}>;
+};
+params: {
+path: string;
+title?: string | TranslationRefTuple<undefined>;
+icon?: IconElement;
+loader?: () => Promise<JSX_2.Element>;
+routeRef?: RouteRef;
+noHeader?: boolean;
+};
+}>;
+}>;
+export default _default;
 
-// @public (undocumented)
-export const useCluster: () => ClusterContextType;
-
-// (No @packageDocumentation comment for this package)
+// @public
+export function isOcmAvailable(entity: Entity): boolean;
 
 ```

@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,110 +13,50 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { JSX } from 'react';
 
-import { Entity } from '@backstage/catalog-model';
-import { createDevApp } from '@backstage/dev-utils';
-import { createApiFactory } from '@backstage/frontend-plugin-api';
-import { CatalogEntityPage } from '@backstage/plugin-catalog';
+/**
+ * New Frontend System dev mode for the OCM plugin.
+ */
+
+import '@backstage/cli/asset-types';
+// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
+import '@backstage/ui/css/styles.css';
+
+import { createDevApp } from '@backstage/frontend-dev-utils';
 import {
-  CatalogApi,
-  catalogApiRef,
-  EntityProvider,
-} from '@backstage/plugin-catalog-react';
-import { SearchApi, searchApiRef } from '@backstage/plugin-search-react';
-import { Grid } from '@backstage/ui';
-
+  ApiBlueprint,
+  coreApis,
+  createFrontendModule,
+} from '@backstage/frontend-plugin-api';
+import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import {
-  ClusterAvailableResourceCard,
-  ClusterContextProvider,
-  ClusterInfoCard,
-} from '../src';
-import { OcmIcon, OcmPage, ocmPlugin } from '../src/plugin';
+  IdentityPermissionApi,
+  permissionApiRef,
+} from '@backstage/plugin-permission-react';
+import settingsPlugin from '@backstage/plugin-user-settings/alpha';
 
-const clusterEntity = (name: string): Entity => ({
-  apiVersion: 'backstage.io/v1beta1',
-  kind: 'Resource',
-  spec: { owner: 'unknown', type: 'kubernetes-cluster' },
-  metadata: {
-    name,
-    namespace: 'default',
-    annotations: {
-      'backstage-community.io/ocm-provider-id': 'hub',
-    },
-  },
+import ocmPlugin from '../src';
+
+const appDevModule = createFrontendModule({
+  pluginId: 'app',
+  extensions: [
+    ApiBlueprint.make({
+      name: 'permission',
+      params: defineParams =>
+        defineParams({
+          api: permissionApiRef,
+          deps: {
+            config: coreApis.config,
+            discovery: coreApis.discovery,
+            identity: coreApis.identity,
+          },
+          factory: ({ config, discovery, identity }) =>
+            IdentityPermissionApi.create({ config, discovery, identity }),
+        }),
+    }),
+  ],
 });
 
-const clusterEntityPage = (name: string): JSX.Element => (
-  <EntityProvider entity={clusterEntity(name)}>
-    <ClusterContextProvider>
-      <Grid.Root>
-        <Grid.Item>
-          <ClusterInfoCard />
-        </Grid.Item>
-        <Grid.Item>
-          <ClusterAvailableResourceCard />
-        </Grid.Item>
-      </Grid.Root>
-    </ClusterContextProvider>
-  </EntityProvider>
-);
-
-const clusters = [
-  clusterEntity('foo'),
-  clusterEntity('cluster1'),
-  clusterEntity('offline-cluster'),
-];
-
-createDevApp()
-  .registerApi({
-    api: catalogApiRef,
-    deps: {},
-    factory: () =>
-      ({
-        async getEntities() {
-          return {
-            items: clusters,
-          };
-        },
-        async getEntityByRef(ref: string) {
-          return clusters.find(e => e.metadata.name === ref);
-        },
-      } as CatalogApi),
-  })
-  .registerApi(
-    createApiFactory({
-      api: searchApiRef,
-      deps: {},
-      factory: () =>
-        ({
-          async query() {
-            return new Promise(() => {});
-          },
-        } as SearchApi),
-    }),
-  )
-  .registerPlugin(ocmPlugin)
-  .addPage({
-    element: <OcmPage />,
-    title: 'Clusters',
-    path: '/ocm',
-    icon: OcmIcon,
-  })
-  .addPage({
-    path: '/catalog/:kind/:namespace/:name',
-    element: <CatalogEntityPage />,
-  })
-  .addPage({
-    path: '/catalog/resource/default/foo',
-    element: clusterEntityPage('foo'),
-  })
-  .addPage({
-    path: '/catalog/resource/default/cluster1',
-    element: clusterEntityPage('cluster1'),
-  })
-  .addPage({
-    path: '/catalog/resource/default/offline-cluster',
-    element: clusterEntityPage('offline-cluster'),
-  })
-  .render();
+createDevApp({
+  features: [appDevModule, catalogPlugin, ocmPlugin, settingsPlugin],
+});
