@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 import { SidebarItem } from '@backstage/core-components';
-import { ApiRef, configApiRef } from '@backstage/core-plugin-api';
+import { ApiRef, coreApis } from '@backstage/frontend-plugin-api';
 
 import { render, screen } from '@testing-library/react';
 
-import { rbacApiRef } from '../api/RBACBackendClient';
+import { rbacApiRef } from '../../api/RBACBackendClient';
 import { Administration } from './Administration';
 
 let useAsyncMockResult: { loading: boolean; value?: { status: string } } = {
@@ -40,15 +40,15 @@ const configMock = {
   getOptionalBoolean: jest.fn(() => true),
 };
 
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
   useApi: jest.fn((apiRef: ApiRef<any>) => {
     if (apiRef === rbacApiRef) {
       return {
         getUserAuthorization: mockGetUserAuthorization,
       };
     }
-    if (apiRef === configApiRef) {
+    if (apiRef === coreApis.config) {
       return configMock;
     }
     return undefined;

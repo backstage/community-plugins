@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 import { parseEntityRef } from '@backstage/catalog-model';
-import { Link, TableColumn } from '@backstage/core-components';
+import { TableColumn } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 
 import Delete from '@mui/icons-material/Delete';
 import Box from '@mui/material/Box';
@@ -22,7 +23,7 @@ import IconButton from '@mui/material/IconButton';
 import { FormikErrors } from 'formik';
 
 import { RoleFormValues, SelectedMember } from './types';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from '../../alpha/translations';
 
 export const reviewStepMemebersTableColumns = (
@@ -76,7 +77,7 @@ export const selectedMembersColumns = (
       render: props => {
         const { kind, namespace, name } = parseEntityRef(props.ref);
         return (
-          <Link to={`/catalog/${namespace}/${kind}/${name}`} target="blank">
+          <Link href={`/catalog/${namespace}/${kind}/${name}`} target="blank">
             {props.label}
           </Link>
         );

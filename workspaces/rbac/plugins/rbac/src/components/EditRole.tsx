@@ -59,7 +59,7 @@ const EditRole = ({
       isDisabled={disable}
       data-testid={testIdText}
       onPress={() => {
-        navigate(to ?? `../role/${kind}/${namespace}/${name}`);
+        navigate(to ?? `${kind}/${namespace}/${name}/edit`);
       }}
     />
   );

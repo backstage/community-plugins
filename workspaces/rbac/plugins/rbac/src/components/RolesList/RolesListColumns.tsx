@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link, TableColumn } from '@backstage/core-components';
+import { TableColumn } from '@backstage/core-components';
 import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
-import { Focusable, Text, Tooltip, TooltipTrigger } from '@backstage/ui';
+import { Focusable, Link, Text, Tooltip, TooltipTrigger } from '@backstage/ui';
 
 import { rbacTranslationRef } from '../../alpha/translations';
 import { RolesData } from '../../types';
@@ -39,7 +39,7 @@ export const getColumns = (
       field: 'name',
       type: 'string',
       render: (props: RolesData) => (
-        <Link to={getRoleOverviewPath(props.name)}>{props.name}</Link>
+        <Link href={getRoleOverviewPath(props.name)}>{props.name}</Link>
       ),
     },
     {

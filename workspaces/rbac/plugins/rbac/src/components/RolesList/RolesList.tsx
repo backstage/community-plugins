@@ -16,6 +16,7 @@
 import { useState, useMemo } from 'react';
 
 import { Progress, Table, WarningPanel } from '@backstage/core-components';
+import { Container } from '@backstage/ui';
 
 import Box from '@mui/material/Box';
 
@@ -90,7 +91,7 @@ export const RolesList = () => {
   }
 
   return (
-    <>
+    <Container>
       <SnackbarAlert toastMessage={toastMessage} onAlertClose={onAlertClose} />
       <RolesListToolbar
         createRoleAllowed={createRoleAllowed}
@@ -108,8 +109,8 @@ export const RolesList = () => {
       <Table
         title={
           !loading && data?.length
-            ? t('table.titleWithCount' as any, {
-                count: filteredRoles.length.toString(),
+            ? t('table.titleWithCount', {
+                count: filteredRoles.length,
               })
             : t('table.title')
         }
@@ -161,6 +162,6 @@ export const RolesList = () => {
           }}
         />
       )}
-    </>
+    </Container>
   );
 };

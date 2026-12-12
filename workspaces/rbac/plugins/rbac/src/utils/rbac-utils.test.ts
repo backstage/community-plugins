@@ -268,9 +268,7 @@ describe('rbac utils', () => {
 
 describe('getRoleOverviewPath', () => {
   it('builds the role path and degrades to the RBAC page for a malformed reference', () => {
-    expect(getRoleOverviewPath('role:default/dev')).toBe(
-      'roles/role/default/dev',
-    );
+    expect(getRoleOverviewPath('role:default/dev')).toBe('role/default/dev');
     // getShortRoleName degrades on a malformed ref instead of throwing; the
     // overview path must not crash the same render either
     expect(getRoleOverviewPath('not a ref')).toBe('');

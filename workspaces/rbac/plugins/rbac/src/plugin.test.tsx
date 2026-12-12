@@ -15,6 +15,7 @@
  */
 import {
   ApiBlueprint,
+  coreApis,
   coreExtensionData,
 } from '@backstage/frontend-plugin-api';
 import {
@@ -36,13 +37,6 @@ import rbacTranslationsModule, {
 } from './alpha/translations';
 import { rbacPlugin, rbacPage } from './plugin';
 import { rootRouteRef } from './routes';
-
-// Mocked so the render assertion covers only what the blueprint can break: the module
-// the loader imports and the export it names. Router's own behaviour is covered by
-// components/Router.test.tsx, which imports it directly.
-jest.mock('./components/Router', () => ({
-  NfsRouter: () => <div>rbac router</div>,
-}));
 
 describe('RBAC plugin', () => {
   it('exposes the plugin, its route, and the extension ids the app resolves', () => {
@@ -79,16 +73,20 @@ describe('RBAC plugin', () => {
   });
 
   it('declares the page the app mounts, and how the app reaches its content', async () => {
-    const tester = createExtensionTester(rbacPage);
+    const tester = createExtensionTester(rbacPage, {
+      apis: [[coreApis.translation, mockApis.translation()]],
+    });
 
-    expect(tester.get(coreExtensionData.title)).toBe('RBAC');
+    expect(tester.get(coreExtensionData.title)).toBeDefined();
     expect(tester.get(coreExtensionData.routePath)).toBe('/rbac');
     expect(tester.get(coreExtensionData.routeRef)).toBe(rootRouteRef);
     // Without it the nav entry renders untitled-looking, with nothing logged.
     expect(tester.get(coreExtensionData.icon)).toBeDefined();
 
     renderInTestApp(tester.reactElement());
-    expect(await screen.findByText('rbac router')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', { name: 'RBAC' }),
+    ).toBeInTheDocument();
   });
 
   it('registers translations against the ref the plugin reads them through', () => {

@@ -68,8 +68,8 @@ const PermissionPoliciesFormTableToolbar = ({
         component="div"
       >
         {numSelected > 0
-          ? t('permissionPolicies.pluginsSelected' as any, {
-              count: `${numSelected}`,
+          ? t('permissionPolicies.pluginsSelected', {
+              count: numSelected,
             })
           : t('permissionPolicies.noPluginsSelected')}
       </Typography>

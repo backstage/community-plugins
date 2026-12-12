@@ -30,7 +30,7 @@ import {
   NotConditionType,
 } from '../components/ConditionalAccess/types';
 import { rbacTranslationRef } from '../alpha/translations';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 export const ruleOptionDisabled = (
   ruleOption: string,

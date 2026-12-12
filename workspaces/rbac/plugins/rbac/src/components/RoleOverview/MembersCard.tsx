@@ -15,7 +15,6 @@
  */
 import { useState, useMemo } from 'react';
 
-import { parseEntityRef } from '@backstage/catalog-model';
 import { Table, WarningPanel } from '@backstage/core-components';
 
 import CachedIcon from '@mui/icons-material/Cached';
@@ -42,14 +41,12 @@ const getEditIcon = (
   roleName: string,
   tooltip?: string,
 ) => {
-  const { kind, name, namespace } = parseEntityRef(roleName);
-
   return (
     <EditRole
       dataTestId={isAllowed ? 'update-members' : 'disable-update-members'}
       canEdit={isAllowed}
       roleName={roleName}
-      to={`../../role/${kind}/${namespace}/${name}?activeStep=${1}`}
+      to="edit?activeStep=1"
       tooltip={tooltip}
     />
   );

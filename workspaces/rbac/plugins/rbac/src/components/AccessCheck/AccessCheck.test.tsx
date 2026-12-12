@@ -138,7 +138,7 @@ describe('AccessCheck', () => {
     const roles = await screen.findByRole('list');
     expect(within(roles).getByRole('link', { name: 'dev' })).toHaveAttribute(
       'href',
-      '/roles/role/default/dev',
+      '/role/default/dev',
     );
     expect(within(roles).getByText('direct assignment')).toBeInTheDocument();
     expect(

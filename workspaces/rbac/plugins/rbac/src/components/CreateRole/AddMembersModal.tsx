@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from 'react-use';
 
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import {
   Button,
   CellText,
@@ -359,8 +359,8 @@ export const AddMembersModal = ({
           </div>
           <div className={styles.results}>
             <Text variant="title-x-small">
-              {t('common.allResults' as any, {
-                count: String(totalItems),
+              {t('common.allResults', {
+                count: totalItems,
               })}
             </Text>
             <Table
@@ -390,8 +390,8 @@ export const AddMembersModal = ({
       <DialogFooter>
         <div className={styles.footer}>
           <Text variant="body-small">
-            {t('common.selectedCount' as any, {
-              count: String(selectedCount),
+            {t('common.selectedCount', {
+              count: selectedCount,
             })}
           </Text>
           <div className={styles.footerActions}>

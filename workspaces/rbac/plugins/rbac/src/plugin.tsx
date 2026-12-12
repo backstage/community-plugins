@@ -17,12 +17,14 @@
 import {
   createFrontendPlugin,
   PageBlueprint,
+  SubPageBlueprint,
 } from '@backstage/frontend-plugin-api';
 
 import { default as RbacIcon } from '@mui/icons-material/VpnKeyOutlined';
 
 import { rbacApi, licensedUsersApi } from './apis';
 import { rootRouteRef } from './routes';
+import { rbacTranslationRef } from './alpha';
 
 /**
  * RBAC page
@@ -31,11 +33,45 @@ import { rootRouteRef } from './routes';
 export const rbacPage = PageBlueprint.make({
   params: {
     path: '/rbac',
-    title: 'RBAC',
+    title: rbacTranslationRef('page.title'),
     icon: <RbacIcon />,
     routeRef: rootRouteRef,
+  },
+});
+
+export const rolesSubPage = SubPageBlueprint.make({
+  name: 'roles',
+  params: {
+    path: 'roles',
+    title: rbacTranslationRef('permissionsMatrix.tabs.roles'),
     loader: async () =>
-      import('./components/Router').then(m => <m.NfsRouter />),
+      import('./components/RolesSubPageRouter/RolesSubPageRouter').then(m => (
+        <m.RolesSubPageRouter />
+      )),
+  },
+});
+
+export const permissionsSubPage = SubPageBlueprint.make({
+  name: 'permissions',
+  params: {
+    path: 'permissions',
+    title: rbacTranslationRef('permissionsMatrix.tabs.permissionsByPlugin'),
+    loader: async () =>
+      import('./components/PermissionsMatrix/PermissionsMatrix').then(m => (
+        <m.PermissionsMatrix />
+      )),
+  },
+});
+
+export const accessCheckSubPage = SubPageBlueprint.make({
+  name: 'accessCheck',
+  params: {
+    path: 'access-check',
+    title: rbacTranslationRef('accessCheck.tab'),
+    loader: async () =>
+      import('./components/AccessCheck/AccessCheck').then(m => (
+        <m.AccessCheck />
+      )),
   },
 });
 
@@ -45,8 +81,16 @@ export const rbacPage = PageBlueprint.make({
  */
 export const rbacPlugin = createFrontendPlugin({
   pluginId: 'rbac',
+  icon: <RbacIcon />,
   info: { packageJson: () => import('../package.json') },
-  extensions: [rbacApi, licensedUsersApi, rbacPage],
+  extensions: [
+    rbacApi,
+    rbacPage,
+    rolesSubPage,
+    permissionsSubPage,
+    accessCheckSubPage,
+    licensedUsersApi,
+  ],
   routes: {
     root: rootRouteRef,
   },

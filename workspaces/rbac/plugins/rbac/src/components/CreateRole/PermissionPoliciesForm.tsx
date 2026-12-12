@@ -17,7 +17,7 @@ import type { FocusEventHandler } from 'react';
 import { useAsync } from 'react-use';
 
 import { Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import FormHelperText from '@mui/material/FormHelperText';
 import { FormikErrors } from 'formik';
@@ -170,8 +170,8 @@ export const PermissionPoliciesForm = ({
       allPlugins.length > 0
         ? [
             {
-              label: t('permissionPolicies.allPlugins' as any, {
-                count: allPlugins.length.toString(),
+              label: t('permissionPolicies.allPlugins', {
+                count: allPlugins.length,
               }),
               value: '',
             },
@@ -258,7 +258,7 @@ export const PermissionPoliciesForm = ({
           <>
             <br />
             <FormHelperText error>
-              {t('permissionPolicies.errorFetchingPolicies' as any, {
+              {t('permissionPolicies.errorFetchingPolicies', {
                 error:
                   permissionPoliciesErr?.message ||
                   (permissionPolicies as Response)?.statusText,
