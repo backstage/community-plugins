@@ -2,7 +2,7 @@
 
 Welcome to the tech-radar backend plugin!
 
-This plugin is an optional accompaniment the the [tech-radar plugin](../tech-radar/README.md). It uses the [URL Reader service](https://backstage.io/docs/backend-system/core-services/url-reader/) to retrieve tech radar response data from a URL, which must be provided in the config. This means a definition file can be stored in GitHub, versioned, and potentially consumed by other systems along with Backstage (and as long as Github is present in the integrations section of `app-config.yaml`, urlReader will handle authentication). The file must contain [TechRadarLoaderResponse](../tech-radar-common/src/schema.ts) data in JSON format - can use [this sample](../tech-radar-common/src/sampleTechRadarResponse.json) as a reference.
+This plugin is an optional accompaniment to the [tech-radar plugin](../tech-radar/README.md). It uses the [URL Reader service](https://backstage.io/docs/backend-system/core-services/url-reader/) to retrieve tech radar response data from a URL, which must be provided in the config. This means a definition file can be stored in GitHub, versioned, and potentially consumed by other systems along with Backstage (and as long as Github is present in the integrations section of `app-config.yaml`, urlReader will handle authentication). The file must contain [TechRadarLoaderResponse](../tech-radar-common/src/schema.ts) data in JSON format - can use [this sample](../tech-radar-common/src/sampleTechRadarResponse.json) as a reference.
 
 If using this plugin, make a modification to `app-config.yaml` to describe the source JSON:
 
