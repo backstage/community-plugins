@@ -31,3 +31,10 @@ export {
 export * from './routes';
 
 export type { ToolSearchResultListItemProps } from './components/ToolSearchResultListItem';
+
+export type { ExplorePageProps } from './components/ExplorePage/ExplorePage';
+export type {
+  ToolExplorerContentProps,
+  ToolFilter,
+  ToolGroup,
+} from './components/ToolExplorerContent';

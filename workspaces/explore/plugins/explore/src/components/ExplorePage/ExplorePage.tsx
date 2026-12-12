@@ -16,9 +16,18 @@
 
 import { useOutlet } from 'react-router-dom';
 import { DefaultExplorePage } from '../DefaultExplorePage';
+import { ToolExplorerContentProps } from '../ToolExplorerContent';
 
-export const ExplorePage = () => {
+/**
+ * Props for {@link ExplorePage}.
+ * @public
+ */
+export type ExplorePageProps = {
+  tools?: ToolExplorerContentProps;
+};
+
+export const ExplorePage = (props: ExplorePageProps) => {
   const outlet = useOutlet();
 
-  return <>{outlet || <DefaultExplorePage />}</>;
+  return <>{outlet || <DefaultExplorePage tools={props.tools} />}</>;
 };

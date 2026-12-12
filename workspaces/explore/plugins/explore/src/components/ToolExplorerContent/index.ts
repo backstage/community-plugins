@@ -14,3 +14,8 @@
  * limitations under the License.
  */
 export { ToolExplorerContent } from './ToolExplorerContent';
+export type {
+  ToolExplorerContentProps,
+  ToolFilter,
+  ToolGroup,
+} from './ToolExplorerContent';
