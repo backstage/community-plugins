@@ -1896,7 +1896,6 @@ __metadata:
     express: "npm:^4.17.1"
     express-promise-router: "npm:^4.1.0"
     supertest: "npm:^7.0.0"
-    zod: "npm:^3.25.76"
   languageName: unknown
   linkType: soft
 
