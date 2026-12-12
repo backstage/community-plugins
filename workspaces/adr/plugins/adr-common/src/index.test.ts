@@ -116,13 +116,64 @@ describe('getAdrLocationUrl', () => {
     expect(resolve('https://bitbucket.org/org/repo/src/main/')).toBe(
       'https://bitbucket.org/org/repo/src/main/docs/adrs',
     );
+  });
+
+  it('only resolves ADR locations in the entity repository', () => {
+    const source = 'https://github.com/org/repo/tree/main/';
+
     expect(
+      resolve(
+        source,
+        undefined,
+        'https://github.com/org/repo/tree/other-branch/adrs',
+      ),
+    ).toBe('https://github.com/org/repo/tree/other-branch/adrs');
+
+    const outside = [
+      'https://github.com/org/other/tree/main/adrs',
+      'https://github.com/other-org/repo/tree/main/adrs',
+      'https://gitlab.com/org/repo/-/tree/main/adrs',
+      '../../../../other/tree/main/adrs',
+    ];
+    for (const adrLocation of outside) {
+      expect(() => resolve(source, undefined, adrLocation)).toThrow(
+        `The ${ANNOTATION_ADR_LOCATION} annotation must point to a location in the same repository as the entity source location`,
+      );
+    }
+    expect(() =>
       resolve(
         'https://bitbucket.example.com/projects/PROJ/repos/repo/browse/',
         undefined,
-        'https://github.com/org/other/tree/main/adrs',
+        'https://bitbucket.example.com/projects/PROJ/repos/other/browse/adrs',
       ),
-    ).toBe('https://github.com/org/other/tree/main/adrs');
+    ).toThrow(ANNOTATION_ADR_LOCATION);
+  });
+
+  it('only resolves ADR file paths inside the ADR location', () => {
+    const source = 'https://github.com/org/repo/tree/main/';
+
+    expect(resolve(source, 'sub/0001-adr.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/sub/0001-adr.md',
+    );
+    expect(resolve(source, '/0001-adr.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/0001-adr.md',
+    );
+
+    const invalid = [
+      '../README.md',
+      'sub/../../README.md',
+      '%2e%2e/README.md',
+      '%252e%252e/README.md',
+      './0001-adr.md',
+      'https://github.com/org/other/blob/main/README.md',
+      '0001-adr.md?raw=true',
+      '..\\README.md',
+    ];
+    for (const adrFilePath of invalid) {
+      expect(() => resolve(source, adrFilePath)).toThrow(
+        `Invalid ADR file path: ${adrFilePath}`,
+      );
+    }
   });
 
   it('throws when the ADR annotation is missing', () => {

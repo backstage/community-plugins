@@ -1651,6 +1651,7 @@ __metadata:
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/errors": "npm:^1.4.0"
+    "@backstage/integration": "npm:^2.2.0"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^7.0.0"
@@ -1669,6 +1670,7 @@ __metadata:
     "@backstage/config": "npm:^1.3.11"
     "@backstage/integration": "npm:^2.2.0"
     "@backstage/plugin-search-common": "npm:^1.2.27"
+    git-url-parse: "npm:^15.0.0"
     js-yaml: "npm:^5.4.2"
     luxon: "npm:^3.0.0"
     marked: "npm:^12.0.0"
@@ -1718,6 +1720,7 @@ __metadata:
   dependencies:
     "@backstage-community/plugin-adr-common": "workspace:^"
     "@backstage/backend-plugin-api": "npm:^1.12.0"
+    "@backstage/backend-test-utils": "npm:^1.12.0"
     "@backstage/catalog-client": "npm:^1.16.4"
     "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"

@@ -9,11 +9,14 @@ import { AdrParser as AdrParser_2 } from '@backstage-community/plugin-adr-common
 import { AdrParserContext as AdrParserContext_2 } from '@backstage-community/plugin-adr-common';
 import { BackendFeature } from '@backstage/backend-plugin-api';
 import { CacheService } from '@backstage/backend-plugin-api';
+import { CatalogService } from '@backstage/plugin-catalog-node';
 import { DefaultAdrCollatorFactory } from '@backstage-community/search-backend-module-adr';
 import express from 'express';
 import { ExtensionPoint } from '@backstage/backend-plugin-api';
+import { HttpAuthService } from '@backstage/backend-plugin-api';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { MadrParserOptions as MadrParserOptions_2 } from '@backstage-community/plugin-adr-common';
+import { RootConfigService } from '@backstage/backend-plugin-api';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 
 // @public @deprecated
@@ -43,6 +46,9 @@ export type AdrRouterOptions = {
   cacheClient: CacheService;
   logger: LoggerService;
   parser?: AdrInfoParser;
+  config: RootConfigService;
+  catalog: CatalogService;
+  httpAuth: HttpAuthService;
 };
 
 // @public @deprecated

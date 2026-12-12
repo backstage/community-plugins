@@ -62,6 +62,13 @@ export const getAdrLocationUrl: (
 export const isAdrAvailable: (entity: Entity) => boolean;
 
 // @public
+export const isUrlInEntityRepository: (
+  entity: Entity,
+  scmIntegration: ScmIntegrationRegistry,
+  url: string,
+) => boolean;
+
+// @public
 export const MADR_DATE_FORMAT = 'yyyy-MM-dd';
 
 // @public
