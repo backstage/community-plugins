@@ -34,7 +34,6 @@ import ArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import ArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import PermissionPoliciesFormNestedRow from './PermissionPoliciesFormNestedRow';
 import { useTranslation } from '../../hooks/useTranslation';
-import { useLanguage } from '../../hooks/useLanguage';
 
 type PermissionPoliciesFormRowProps = {
   rowData: any;
@@ -71,7 +70,6 @@ const PermissionPoliciesFormRow = ({
   onAddConditions,
 }: PermissionPoliciesFormRowProps) => {
   const { t } = useTranslation();
-  const locale = useLanguage();
   const [currentOpen, setCurrentOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -140,7 +138,7 @@ const PermissionPoliciesFormRow = ({
         </TableCell>
         <TableCell align="right" sx={{ borderBottom: 'none' }}>
           <IconButton
-            aria-label={t('common.remove').toLocaleLowerCase(locale ?? 'en')}
+            aria-label={t('common.remove')}
             size="small"
             onClick={() => onRemovePlugin(rowData.plugin)}
           >

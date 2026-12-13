@@ -254,7 +254,7 @@ const rbacTranslationIt = createTranslationMessages({
       'Ruolo {{roleName}} {{action}} eseguito correttamente',
     'common.unableToFetchRole': 'Impossibile recuperare il ruolo: {{error}}',
     'common.unableToFetchMembers': 'Impossibile recuperare i membri: {{error}}',
-    'common.roleAction': 'ruolo {{azione}}',
+    'common.roleAction': 'ruolo {{action}}',
     'common.membersCount': '{{count}} membri',
     'common.parentGroupCount': '{{count}} gruppo padre',
     'common.childGroupsCount': '{{count}} gruppi figlio',

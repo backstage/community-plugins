@@ -138,7 +138,7 @@ const rbacTranslationDe = createTranslationMessages({
     'deleteDialog.title': 'Rolle löschen',
     'deleteDialog.question': 'Diese Rolle löschen?',
     'deleteDialog.confirmation':
-      'Möchten Sie die Rolle **{{roleName}}** wirklich löschen? Das Löschen dieser Rolle ist unumkehrbar und entfernt deren Funktionalität aus dem System. Gehen Sie mit Vorsicht vor. Das mit dieser Rolle verbundene **{{member}}** verliert den Zugriff auf alle in dieser Rolle festgelegten **{{permissions}}-Berechtigungsrichtlinien**.',
+      'Möchten Sie die Rolle **{{roleName}}** wirklich löschen? Das Löschen dieser Rolle ist unumkehrbar und entfernt deren Funktionalität aus dem System. Gehen Sie mit Vorsicht vor. Das mit dieser Rolle verbundene **{{members}}** verliert den Zugriff auf alle in dieser Rolle festgelegten **{{permissions}}-Berechtigungsrichtlinien**.',
     'deleteDialog.roleNameLabel': 'Rollenname',
     'deleteDialog.roleNameHelper':
       'Geben Sie den Namen der Rolle ein, um zu bestätigen',

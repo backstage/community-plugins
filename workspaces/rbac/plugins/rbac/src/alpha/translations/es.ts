@@ -239,7 +239,7 @@ const rbacTranslationEs = createTranslationMessages({
     'common.update': 'Actualizar',
     'common.editRole': 'Modificar rol',
     'common.checkingPermissions': 'Comprobando permisos…',
-    'common.unauthorizedTo': 'No tiene autorización para {{acción}}',
+    'common.unauthorizedTo': 'No tiene autorización para {{action}}',
     'common.performThisAction': 'realizar esta acción',
     'common.unableToCreatePermissionPolicies':
       'No se pueden crear las políticas de permisos.',

@@ -41,7 +41,6 @@ import {
 } from '../../utils/role-form-utils';
 import { useToast } from '../ToastContext';
 import { useTranslation } from '../../hooks/useTranslation';
-import { useLanguage } from '../../hooks/useLanguage';
 
 type DeleteRoleDialogProps = {
   open: boolean;
@@ -61,7 +60,6 @@ const DeleteRoleDialog = ({
 }: DeleteRoleDialogProps) => {
   const { setToastMessage } = useToast();
   const { t } = useTranslation();
-  const locale = useLanguage();
   const [deleteRoleValue, setDeleteRoleValue] = useState<string>();
   const [disableDelete, setDisableDelete] = useState(false);
   const [error, setError] = useState<string>('');
@@ -113,9 +111,7 @@ const DeleteRoleDialog = ({
 
   const content = t('deleteDialog.confirmation', {
     roleName,
-    members: getMembers(propOptions.memberRefs, t).toLocaleLowerCase(
-      locale ?? 'en',
-    ),
+    members: getMembers(propOptions.memberRefs, t),
     permissions: propOptions.permissions.toString(),
   });
 
