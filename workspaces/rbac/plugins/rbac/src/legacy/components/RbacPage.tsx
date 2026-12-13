@@ -19,11 +19,7 @@ import { useAsync } from 'react-use';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import { ErrorPage, Progress } from '@backstage/core-components';
-import {
-  BreadcrumbEntry,
-  coreApis,
-  useApi,
-} from '@backstage/frontend-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import {
   Container,
   HeaderTab,
@@ -53,6 +49,7 @@ import { RolesList } from '../../components/RolesList/RolesList';
 import { CreateRolePage } from '../../components/CreateRole/CreateRolePage';
 import { EditRolePage } from '../../components/CreateRole/EditRolePage';
 import { RoleOverviewPage } from '../../components/RoleOverview/RoleOverviewPage';
+import { ToastContextProvider } from '../../components/ToastContext';
 
 export const RbacPage = () => {
   const { t } = useTranslation();
@@ -183,28 +180,22 @@ export const RbacPage = () => {
       ) : null}
 
       {isPermissionsEnabled && !isUserLoading && hasAccess ? (
-        <DeleteDialogContextProvider>
-          <Routes>
-            {/* <Route index Component={RolesTabRouter} /> */}
-            <Route
-              path={roleListRouteRef.path}
-              element={
-                <div>
-                  <BreadcrumbEntry entry={{ href: 'asd', label: 'asd' }}>
-                    <RolesList />
-                  </BreadcrumbEntry>
-                </div>
-              }
-            />
-            <Route path={roleRouteRef.path} Component={RoleOverviewPage} />
-            <Route path={createRoleRouteRef.path} Component={CreateRolePage} />
-            <Route path={editRoleRouteRef.path} Component={EditRolePage} />
-            <Route path="permissions" Component={PermissionsMatrix} />
-            <Route path="access-check" Component={AccessCheck} />
-          </Routes>
-        </DeleteDialogContextProvider>
+        <ToastContextProvider>
+          <DeleteDialogContextProvider>
+            <Routes>
+              <Route path={roleListRouteRef.path} Component={RolesList} />
+              <Route path={roleRouteRef.path} Component={RoleOverviewPage} />
+              <Route
+                path={createRoleRouteRef.path}
+                Component={CreateRolePage}
+              />
+              <Route path={editRoleRouteRef.path} Component={EditRolePage} />
+              <Route path="permissions" Component={PermissionsMatrix} />
+              <Route path="access-check" Component={AccessCheck} />
+            </Routes>
+          </DeleteDialogContextProvider>
+        </ToastContextProvider>
       ) : null}
     </>
   );
 };
-// TODO ToastContextProvider
