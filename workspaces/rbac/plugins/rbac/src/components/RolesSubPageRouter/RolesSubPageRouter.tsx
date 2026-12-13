@@ -30,6 +30,7 @@ import { CreateRolePage } from '../CreateRole/CreateRolePage';
 import { EditRolePage } from '../CreateRole/EditRolePage';
 import { RoleOverviewPage } from '../RoleOverview/RoleOverviewPage';
 import { ToastContextProvider } from '../ToastContext';
+import { DeleteDialogContextProvider } from '../DeleteDialogContext';
 
 /**
  * @public
@@ -55,12 +56,14 @@ export const RolesSubPageRouter = () => {
 
   return (
     <ToastContextProvider>
-      <Routes>
-        <Route index Component={RolesList} />
-        <Route path={createPath} Component={CreateRolePage} />
-        <Route path={editPath} Component={EditRolePage} />
-        <Route path={viewPath} Component={RoleOverviewPage} />
-      </Routes>
+      <DeleteDialogContextProvider>
+        <Routes>
+          <Route index Component={RolesList} />
+          <Route path={createPath} Component={CreateRolePage} />
+          <Route path={editPath} Component={EditRolePage} />
+          <Route path={viewPath} Component={RoleOverviewPage} />
+        </Routes>
+      </DeleteDialogContextProvider>
     </ToastContextProvider>
   );
 };
