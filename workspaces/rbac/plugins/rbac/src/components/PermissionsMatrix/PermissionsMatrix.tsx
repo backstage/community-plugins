@@ -99,7 +99,12 @@ const MatrixTable = ({
   const conditionalRulesLabel = t('permissionsMatrix.conditionalRules');
 
   return (
-    <div className={styles.scroll}>
+    <div
+      role="region"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe: scrollable-region-focusable
+      tabIndex={0}
+      className={styles.scroll}
+    >
       <table className={styles.table}>
         <thead>
           <tr>
@@ -329,7 +334,10 @@ export const PermissionsMatrix = () => {
                 <Text>{emptyMessage}</Text>
               </div>
             ) : (
-              <Card style={{ margin: 0, padding: 0 }}>
+              <Card
+                className={styles.card}
+                style={{ margin: 0, padding: 0, borderRadius: 0 }}
+              >
                 <CardBody style={{ margin: 0, padding: 0 }}>
                   <MatrixTable
                     plugins={filtered.plugins}

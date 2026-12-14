@@ -82,7 +82,6 @@ test.describe('RBAC plugin', () => {
     const roleLink = await searchForRole(page, roleEntityRef);
     await roleLink.click();
     await common.verifyHeading(roleEntityRef);
-    await page.getByRole('tab', { name: translations.common.overview }).click();
     await page.locator(RoleOverviewPO.updatePolicies).click();
     await common.verifyHeading(translations.roleForm.titles.editRole);
   };
@@ -233,9 +232,6 @@ test.describe('RBAC plugin', () => {
     await (await searchForRole(page, roleName)).click();
     await common.verifyHeading(roleName);
     await runAccessibilityTests(page);
-    await expect(
-      page.getByRole('tab', { name: translations.common.overview }),
-    ).toBeVisible();
     await expect(page.getByText(translations.common.about)).toBeVisible();
 
     // verify users and groups table
@@ -287,7 +283,6 @@ test.describe('RBAC plugin', () => {
     const roleName = e2eRoles.rbacAdmin;
     await (await searchForRole(page, roleName)).click();
     await common.verifyHeading(roleName);
-    await page.getByRole('tab', { name: translations.common.overview }).click();
 
     await page.locator(RoleOverviewPO.updateMembers).click();
     await common.verifyHeading(translations.roleForm.titles.editRole);

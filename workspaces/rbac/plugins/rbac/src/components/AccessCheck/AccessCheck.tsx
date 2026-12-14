@@ -270,12 +270,17 @@ export const AccessCheck = () => {
                 <Text as="p">{t('accessCheck.noMatches')}</Text>
               </div>
             ) : (
-              <Card style={{ margin: 0, padding: 0 }}>
+              <Card
+                className={styles.card}
+                style={{ margin: 0, padding: 0, borderRadius: 0 }}
+              >
                 <CardBody style={{ margin: 0, padding: 0 }}>
                   <div
-                    className={styles.scroll}
-                    role="region"
                     aria-label={t('accessCheck.permissionsTitle')}
+                    role="region"
+                    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe: scrollable-region-focusable
+                    tabIndex={0}
+                    className={styles.scroll}
                   >
                     <table className={styles.table}>
                       <thead>

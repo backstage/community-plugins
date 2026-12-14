@@ -27,6 +27,7 @@ import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import { FormikErrors, FormikHelpers, useFormik } from 'formik';
 
 import { useTranslation } from '../../hooks/useTranslation';
@@ -241,7 +242,11 @@ export const RoleForm = ({
 
   return (
     <Card style={{ overflow: 'auto' }}>
-      <CardHeader title={titles.formTitle} />
+      <CardHeader
+        title={<Typography variant="h5">{titles.formTitle}</Typography>}
+        disableTypography
+        style={{ marginBottom: '1rem' }}
+      />
       <Divider />
       <CardContent
         component="form"

@@ -32,6 +32,11 @@
   gap: var(--bui-space-2);
 }
 
+.card:focus-within {
+  outline: 2px solid var(--bui-ring);
+  outline-offset: 2px;
+}
+
 .scroll {
   overflow: auto;
   max-height: 60vh;
@@ -55,6 +60,7 @@
 }
 
 .table thead th {
+  background-color: var(--bui-bg-neutral-1);
   font-weight: var(--bui-font-weight-bold);
   position: sticky;
   top: 0;

@@ -52,6 +52,11 @@
   gap: var(--bui-space-1);
 }
 
+.card:focus-within {
+  outline: 2px solid var(--bui-ring);
+  outline-offset: 2px;
+}
+
 /* The matrix scrolls both ways; the role column and the header rows stick. */
 .scroll {
   overflow: auto;
@@ -78,6 +83,7 @@
 }
 
 .table thead th {
+  background-color: var(--bui-bg-neutral-1);
   font-weight: var(--bui-font-weight-bold);
   text-align: center;
   vertical-align: bottom;
@@ -103,6 +109,7 @@
   left: 0;
   z-index: 1;
   text-align: left;
+  background-color: var(--bui-bg-neutral-1);
   border-right: 1px solid var(--bui-border-1);
 }
 
