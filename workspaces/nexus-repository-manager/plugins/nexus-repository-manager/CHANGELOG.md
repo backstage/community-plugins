@@ -1,5 +1,37 @@
 # @backstage-community/plugin-nexus-repository-manager
 
+## 1.29.1
+
+### Patch Changes
+
+- 6b015c6: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
+## 1.29.0
+
+### Minor Changes
+
+- a57bbc6: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- d13f40f: Updated dependency `@types/node` to `22.20.7`.
+- 0e866c4: Updated dependency `@testing-library/user-event` to `14.6.12`.
+- 08d3e1c: Updated dependency `@testing-library/user-event` to `14.6.13`.
+- 624ce1e: Updated dependency `@types/node` to `22.20.6`.
+
+## 1.28.0
+
+### Minor Changes
+
+- 1dba6bd: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- 41d7878: Updated dependency `@playwright/test` to `1.65.0`.
+- 1f3712b: Updated dependency `@playwright/test` to `1.65.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.10`.
+- e967dcf: Updated dependency `@testing-library/user-event` to `14.6.9`.
+
 ## 1.27.5
 
 ### Patch Changes

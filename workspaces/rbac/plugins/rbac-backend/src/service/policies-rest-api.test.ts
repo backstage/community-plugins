@@ -858,31 +858,37 @@ describe('REST policies API', () => {
       enforcerDelegateMock.getFilteredPolicy = jest
         .fn()
         .mockImplementation(
-          async (_fieldIndex: number, ...fieldValues: string[]) => {
-            if (fieldValues[0] === 'role:default/permission_admin') {
-              return [
-                [
+          async (
+            _fieldIndex: number,
+            ...fieldValues: Array<string | string[]>
+          ) => {
+            const filters: string[][] =
+              fieldValues.length > 0 && Array.isArray(fieldValues[0])
+                ? (fieldValues as string[][])
+                : [fieldValues as string[]];
+            const policies: string[][] = [];
+            for (const filter of filters) {
+              if (filter[0] === 'role:default/permission_admin') {
+                policies.push([
                   'role:default/permission_admin',
                   'policy.entity.create',
                   'create',
                   'allow',
-                ],
-              ];
-            }
+                ]);
+              }
 
-            if (fieldValues[0] === 'role:default/guest') {
-              return [
-                [
+              if (filter[0] === 'role:default/guest') {
+                policies.push([
                   'role:default/guest',
                   'policy-entity',
                   'read',
                   'allow',
                   'rest',
-                ],
-              ];
+                ]);
+              }
             }
 
-            return [];
+            return policies;
           },
         );
       const result = await request(app).get('/policies').send();
@@ -907,6 +913,13 @@ describe('REST policies API', () => {
           },
         },
       ]);
+      expect(enforcerDelegateMock.getFilteredPolicy).toHaveBeenCalledTimes(1);
+      expect(enforcerDelegateMock.getFilteredPolicy).toHaveBeenCalledWith(
+        0,
+        ['role:default/permission_admin'],
+        ['role:default/guest'],
+        ['role:default/test'],
+      );
     });
 
     // TODO:
@@ -920,38 +933,46 @@ describe('REST policies API', () => {
       enforcerDelegateMock.getFilteredPolicy = jest
         .fn()
         .mockImplementation(
-          async (_fieldIndex: number, ...fieldValues: string[]) => {
-            if (fieldValues[0] === 'role:default/permission_admin') {
-              return [
-                [
+          async (
+            _fieldIndex: number,
+            ...fieldValues: Array<string | string[]>
+          ) => {
+            const filters: string[][] =
+              fieldValues.length > 0 && Array.isArray(fieldValues[0])
+                ? (fieldValues as string[][])
+                : [fieldValues as string[]];
+            const policies: string[][] = [];
+            for (const filter of filters) {
+              if (filter[0] === 'role:default/permission_admin') {
+                policies.push([
                   'role:default/permission_admin',
                   'policy.entity.create',
                   'create',
                   'allow',
-                ],
-              ];
+                ]);
+              }
+
+              if (filter[0] === 'role:default/guest') {
+                policies.push(
+                  [
+                    'role:default/guest',
+                    'policy-entity',
+                    'read',
+                    'allow',
+                    'rest',
+                  ],
+                  [
+                    'role:default/guest',
+                    'policy-entity',
+                    'create',
+                    'allow',
+                    'rest',
+                  ],
+                );
+              }
             }
 
-            if (fieldValues[0] === 'role:default/guest') {
-              return [
-                [
-                  'role:default/guest',
-                  'policy-entity',
-                  'read',
-                  'allow',
-                  'rest',
-                ],
-                [
-                  'role:default/guest',
-                  'policy-entity',
-                  'create',
-                  'allow',
-                  'rest',
-                ],
-              ];
-            }
-
-            return [];
+            return policies;
           },
         );
       const result = await request(app).get('/policies').send();
@@ -2777,6 +2798,55 @@ describe('REST policies API', () => {
           roleEntityRef: 'role:default/rbac_admin',
           source: 'rest',
           owner: '',
+        },
+      );
+    });
+
+    it('should update an owner-only change, but not an unchanged or omitted owner', async () => {
+      enforcerDelegateMock.hasGroupingPolicy = jest
+        .fn()
+        .mockImplementation(async (..._param: string[]): Promise<boolean> => {
+          return true;
+        });
+      roleMetadataStorageMock.findRoleMetadata = jest.fn().mockImplementation(
+        async (roleEntityRef: string): Promise<RoleMetadataDao> => ({
+          source: 'rest',
+          roleEntityRef,
+          modifiedBy: 'user:default/some-user',
+          owner: 'user:default/old-owner',
+        }),
+      );
+      const sendRole = (metadata: Record<string, string>) =>
+        request(app)
+          .put('/roles/role/default/rbac_admin')
+          .send({
+            oldRole: { memberReferences: ['user:default/permission_admin'] },
+            newRole: {
+              memberReferences: ['user:default/permission_admin'],
+              name: 'role:default/rbac_admin',
+              metadata: { source: 'rest', ...metadata },
+            },
+          });
+
+      expect((await sendRole({})).statusCode).toEqual(204);
+      expect(
+        (await sendRole({ owner: 'user:default/old-owner' })).statusCode,
+      ).toEqual(204);
+      expect(
+        enforcerDelegateMock.updateGroupingPolicies,
+      ).not.toHaveBeenCalled();
+
+      const result = await sendRole({ owner: 'user:default/new-owner' });
+
+      expect(result.statusCode).toEqual(200);
+      expect(enforcerDelegateMock.updateGroupingPolicies).toHaveBeenCalledWith(
+        [['user:default/permission_admin', 'role:default/rbac_admin']],
+        [['user:default/permission_admin', 'role:default/rbac_admin']],
+        {
+          modifiedBy: 'user:default/mock',
+          roleEntityRef: 'role:default/rbac_admin',
+          source: 'rest',
+          owner: 'user:default/new-owner',
         },
       );
     });

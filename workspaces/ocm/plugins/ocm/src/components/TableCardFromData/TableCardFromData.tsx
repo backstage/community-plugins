@@ -13,9 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link, Table } from '@backstage/core-components';
-
-import { Card, CardContent, CardHeader } from '@material-ui/core';
+import { Link, List, ListRow } from '@backstage/ui';
 
 const convertToGibibytes = (kibibytes: string): string => {
   const sizeInKibibytes = parseInt(
@@ -29,8 +27,8 @@ const valueFormatter = (value: any): any => {
   if (typeof value === 'string') {
     if (value.endsWith('Ki')) {
       return convertToGibibytes(value);
-    } else if (value.startsWith('http')) {
-      return <Link to={value}>{value}</Link>;
+    } else if (value.startsWith('http:') || value.startsWith('https:')) {
+      return <Link href={value}>{value}</Link>;
     }
   }
   return value;
@@ -38,11 +36,9 @@ const valueFormatter = (value: any): any => {
 
 export const TableCardFromData = ({
   data,
-  title,
   nameMap,
 }: {
   data: any;
-  title: string;
   nameMap: Map<string, string>;
 }) => {
   const parsedData: { name: string; value: any }[] = [];
@@ -67,29 +63,12 @@ export const TableCardFromData = ({
   }
 
   return (
-    <Card>
-      <CardHeader title={title} />
-      <CardContent style={{ padding: 0 }}>
-        <Table
-          options={{
-            search: false,
-            paging: false,
-            toolbar: false,
-            header: false,
-            padding: 'dense',
-          }}
-          data={parsedData}
-          columns={[
-            {
-              field: 'name',
-              highlight: true,
-              width: '15%',
-              cellStyle: { whiteSpace: 'nowrap' },
-            },
-            { field: 'value' },
-          ]}
-        />
-      </CardContent>
-    </Card>
+    <List items={parsedData}>
+      {item => (
+        <ListRow id={item.name} customActions={item.value}>
+          {item.name}
+        </ListRow>
+      )}
+    </List>
   );
 };

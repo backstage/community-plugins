@@ -1,5 +1,21 @@
 # @backstage-community/plugin-graphql-voyager
 
+## 0.23.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.23.0
+
+### Minor Changes
+
+- 1c5aa6d: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 1c5aa6d: Replaced deprecated Backstage core components on the GraphQL Voyager page with their Backstage UI equivalents. The page header and layout now use Backstage UI styling.
+
 ## 0.22.0
 
 ### Minor Changes

@@ -31,8 +31,8 @@ import { createApp } from '@backstage/frontend-defaults';
 import { SignInPage } from '@backstage/core-components';
 import {
   ApiBlueprint,
+  coreApis,
   createFrontendModule,
-  pluginHeaderActionsApiRef,
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -132,7 +132,7 @@ const appDevModule = createFrontendModule({
       name: 'plugin-header-actions',
       params: defineParams =>
         defineParams({
-          api: pluginHeaderActionsApiRef,
+          api: coreApis.internal.pluginHeaderActions,
           deps: {},
           factory: () => ({
             getPluginHeaderActions: () => [],

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { TestApiProvider } from '@backstage/test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { FrictionHeatmap } from './FrictionHeatmap';
@@ -116,6 +116,36 @@ describe('FrictionHeatmap', () => {
       </TestApiProvider>,
     );
     expect(document.body).toBeTruthy();
+  });
+
+  it('opens and closes the drill-down panel from the keyboard', async () => {
+    render(
+      <TestApiProvider apis={[[healertApiRef, mockApiWithEvents]]}>
+        <EntityProvider entity={mockEntity}>
+          <FrictionHeatmap />
+        </EntityProvider>
+      </TestApiProvider>,
+    );
+
+    const cell = await screen.findByRole('button', {
+      name: 'deploy, kubectl exec: score 15, 1 event',
+    });
+    expect(cell.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText(/bypass event/)).toBeNull();
+
+    fireEvent.keyDown(cell, { key: 'Enter' });
+    expect(cell.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      await screen.findByText(/1 bypass event.*Friction score: 15/),
+    ).toBeTruthy();
+
+    fireEvent.keyDown(cell, { key: ' ' });
+    expect(cell.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText(/bypass event/)).toBeNull();
+
+    // Other keys don't toggle the cell
+    fireEvent.keyDown(cell, { key: 'a' });
+    expect(cell.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('renders loading state initially', () => {

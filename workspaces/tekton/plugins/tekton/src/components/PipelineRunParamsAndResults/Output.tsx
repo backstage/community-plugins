@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { Table, Tbody, Td, Th, Thead, Tr } from '@patternfly/react-table';
 import { tektonTranslationRef } from '../../translations';
 

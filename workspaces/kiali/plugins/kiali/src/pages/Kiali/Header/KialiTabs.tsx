@@ -13,10 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { pluginId } from '@backstage-community/plugin-kiali-common';
 import { HeaderTabs } from '@backstage/core-components';
+import { useRouteRef } from '@backstage/core-plugin-api';
 import { makeStyles } from '@material-ui/core/styles';
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { matchRoutes, useNavigate, useParams } from 'react-router-dom';
 import { useHeaderTextColor } from '../../../contexts/HeaderBackgroundContext';
 import {
@@ -73,18 +73,27 @@ export const KialiTabs = () => {
     ? tabs.findIndex(t => t.path === matchedRoute.route.path)
     : 0;
 
+  // Resolve tab URLs from the route refs so they follow wherever the page is
+  // mounted, instead of assuming the /kiali prefix.
+  const overviewRoute = useRouteRef(overviewRouteRef);
+  const tabRoutes = [
+    overviewRoute,
+    useRouteRef(trafficGraphRouteRef),
+    useRouteRef(workloadsRouteRef),
+    useRouteRef(servicesRouteRef),
+    useRouteRef(appsRouteRef),
+    useRouteRef(istioConfigRouteRef),
+  ];
+
   const navigate = useNavigate();
-  const handleTabChange = useCallback(
-    (index: number) => {
-      navigate(`/${pluginId}${tabs[index].path}`);
-    },
-    [navigate],
-  );
+  const handleTabChange = (index: number) => {
+    navigate(tabRoutes[index]());
+  };
   useEffect(() => {
     if (!matchedRoute) {
-      navigate(`/${pluginId}${tabs[0].path}`, { replace: true });
+      navigate(overviewRoute(), { replace: true });
     }
-  }, [matchedRoute, navigate]);
+  }, [matchedRoute, navigate, overviewRoute]);
 
   return (
     <div className={classes.tabs}>

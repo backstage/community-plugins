@@ -56,6 +56,25 @@ permission:
         - name: user:default/<user-name>
 ```
 
+### Permissions by plugin
+
+The RBAC page has a second tab, **Permissions by plugin**, with a read-only matrix of every role against every plugin permission. Each cell shows the decision for that role and permission: allow, deny, conditional (hover the cell to see its rules), or no policy. Roles that cannot be edited in the UI carry a lock icon naming their source.
+
+The sidebar filters the matrix: search roles by name, check a few roles to compare only those, narrow the columns to one plugin, or keep only the rows and columns where a policy decision (allow, deny, conditional) appears. Role names link to the role's overview page.
+
+The matrix shows conditional policies as taking precedence over basic policies, which matches the backend's default `policyDecisionPrecedence: conditional` setting. If your backend sets `policyDecisionPrecedence: basic`, the enforced decision for a cell shown as **Conditional** comes from the basic policy instead.
+
+### Access check
+
+The **Access check** tab explains the decisions the permission policy makes for one user. Pick a user to see:
+
+- the user's roles, each with how the user is connected to it: a direct assignment or the group membership that grants it;
+- every plugin permission with the decision the policy answers (allow, deny, or conditional) and the role or group the decision comes from. When a deny policy vetoes an allow, the denying role is shown.
+
+A **Conditional** result is not a final answer: the owning plugin evaluates the stored conditions against a concrete resource at request time, so the access check reports the conditions without evaluating them. Super users configured under `permission.rbac.admin.superUsers` are called out, since every permission is allowed for them regardless of the policies. A user who is a super user only through a group membership is not called out, since the check runs without the user's session.
+
+The check aggregates policies across all roles, so it requires unrestricted `policy.entity.read` access: administrators whose read access is scoped to the roles they own get a 403 from this view.
+
 ---
 
 #### Procedure

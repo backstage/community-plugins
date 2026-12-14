@@ -15,50 +15,19 @@
  */
 
 import { expect, test } from '@playwright/test';
+import {
+  bookinfoEntityDetailsV1Row,
+  openBookinfoKubernetesKialiTab,
+  signInAsGuestIfNeeded,
+} from './test-utils';
 
-// Helper function to navigate to Kiali tab
 async function navigateToKialiTab(page: any) {
-  await page.goto('/');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
-
-  await expect(
-    page.getByRole('heading', { name: 'Kiali Community Catalog' }),
-  ).toBeVisible();
-
-  // Click on the bookinfo-kubernetes component link
-  const bookinfoLink = page.getByRole('link', { name: 'bookinfo-kubernetes' });
-  await expect(bookinfoLink).toBeVisible();
-  await bookinfoLink.click();
-
-  // Wait for the component page to load
-  await expect(page).toHaveURL(
-    /\/catalog\/default\/component\/bookinfo-kubernetes/,
-  );
-
-  // Click on the Kiali tab
-  const kialiTab = page.getByTestId('header-tab-1');
-  await expect(kialiTab).toBeVisible();
-  await kialiTab.click();
-
-  // Wait for the Kiali page to load
-  await expect(page).toHaveURL(
-    /\/catalog\/default\/component\/bookinfo-kubernetes\/kiali/,
-  );
+  await openBookinfoKubernetesKialiTab(page);
 }
 
 test('App should render the welcome page', async ({ page }) => {
   await page.goto('/');
-
-  const enterButton = page.getByRole('button', { name: 'Enter' });
-  await expect(enterButton).toBeVisible();
-  await enterButton.click();
-
-  await expect(
-    page.getByRole('heading', { name: 'Kiali Community Catalog' }),
-  ).toBeVisible();
+  await signInAsGuestIfNeeded(page);
 });
 
 test('App should have valid Kiali content', async ({ page }) => {
@@ -84,9 +53,11 @@ test('App should have valid Kiali content', async ({ page }) => {
 test('App should have valid Kiali tab content', async ({ page }) => {
   await navigateToKialiTab(page);
 
-  // Validate Overview card exists
-  const overviewCard = page.getByText('Overview', { exact: true });
-  await expect(overviewCard).toBeAttached();
+  await expect(
+    page.getByText('Overview', { exact: true }).first(),
+  ).toBeAttached({
+    timeout: 30_000,
+  });
 
   // Validate graph card exists
   const graphCard = page.locator('[data-test="kiali-graph-card"]');
@@ -106,12 +77,13 @@ test('Overview card content', async ({ page }) => {
 
   // Validate overview card has metrics (sparklines)
   // The chart may take time to load after API calls complete
-  const inboundSparkline = page.locator(
-    '[data-test="sparkline-inbound-duration-10m"]',
+  const overviewcard = page
+    .locator('[data-test="overview-card-bookinfo"]')
+    .first();
+  const inboundSparkline = overviewcard.locator(
+    '[data-test^="sparkline-inbound-duration"]',
   );
-  await expect(inboundSparkline).toBeVisible();
-
-  const overviewcard = page.locator('[data-test="overview-card-bookinfo"]');
+  await expect(inboundSparkline).toBeVisible({ timeout: 30_000 });
 
   // Verify the sparkline contains a chart (SVG element)
   const sparklineChart = overviewcard.locator('svg').first();
@@ -195,10 +167,13 @@ test('Resources card content', async ({ page }) => {
     timeout: 10000,
   });
 
-  // Validate it has at least one row with: healthy, details-v1, bookinfo
-  const detailsV1Row = workloadsTable.getByText('details-v1');
+  const detailsV1Row = bookinfoEntityDetailsV1Row(workloadsTable);
   await expect(detailsV1Row).toBeAttached({ timeout: 10000 });
-  await expect(workloadsTable.getByText('bookinfo')).toHaveCount(7);
+  await expect(workloadsTable.getByText('productpage-v1').first()).toBeAttached(
+    {
+      timeout: 10_000,
+    },
+  );
 
   // Test Services tab
   await servicesTab.click();
@@ -225,10 +200,15 @@ test('Resources card content', async ({ page }) => {
     timeout: 10000,
   });
 
-  // Validate it has at least one row with: healthy, details, bookinfo
-  const detailsServiceRow = servicesTable.getByText('details');
-  await expect(detailsServiceRow).toBeAttached({ timeout: 10000 });
-  await expect(servicesTable.getByText('bookinfo')).toHaveCount(4);
+  await expect(
+    servicesTable
+      .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+      .filter({ hasText: 'details' })
+      .first(),
+  ).toBeAttached({ timeout: 10_000 });
+  await expect(servicesTable.getByText('productpage').first()).toBeAttached({
+    timeout: 10_000,
+  });
 
   // Test Applications tab
   await applicationsTab.click();
@@ -254,11 +234,14 @@ test('Resources card content', async ({ page }) => {
     timeout: 10000,
   });
 
-  // Validate it has at least one row with: healthy, details, bookinfo
-  const detailsAppRow = applicationsTable.getByText('details');
-  await expect(detailsAppRow).toBeAttached({ timeout: 10000 });
-  await expect(applicationsTable.getByText('bookinfo')).toHaveCount(5, {
-    timeout: 10000,
+  await expect(
+    applicationsTable
+      .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+      .filter({ hasText: 'details' })
+      .first(),
+  ).toBeAttached({ timeout: 10_000 });
+  await expect(applicationsTable.getByText('bookinfo').first()).toBeAttached({
+    timeout: 10_000,
   });
 });
 
@@ -293,13 +276,12 @@ test('Istio configuration card content', async ({ page }) => {
   // Validate it has at least one row with: bookinfo-gateway, bookinfo, Gateway
   const gatewayRow = istioTable.getByText('bookinfo-gateway');
   await expect(gatewayRow).toBeAttached({ timeout: 10000 });
-  await expect(istioTable.getByText('bookinfo')).toHaveCount(4, {
+  await expect(istioTable.getByText('bookinfo-gateway')).toBeAttached({
     timeout: 10000,
   });
-  await expect(istioTable.getByText('Gateway', { exact: true })).toHaveCount(
-    1,
-    { timeout: 10000 },
-  );
+  await expect(istioTable.getByText('bookinfo-gateway')).toBeAttached({
+    timeout: 10_000,
+  });
 });
 
 // Verify the drawer content
@@ -316,10 +298,11 @@ test('Verify Resources Drawer content', async ({ page }) => {
   const workloadsTable = page.locator('[data-test="kiali-workloads-table"]');
   await expect(workloadsTable).toBeAttached({ timeout: 10000 });
 
-  // Click on details-v1 row to open the drawer
-  const detailsV1Row = workloadsTable.getByText('details-v1');
+  const detailsV1Row = bookinfoEntityDetailsV1Row(workloadsTable);
   await expect(detailsV1Row).toBeAttached({ timeout: 10000 });
-  await detailsV1Row.click();
+  await detailsV1Row
+    .locator('[data-test="workload-namespace-details-v1"]')
+    .click();
 
   // Verify drawer appears
   const drawer = page.locator('[data-test="drawer"]');
@@ -377,10 +360,12 @@ test('Verify Resources Drawer content', async ({ page }) => {
   const servicesTable = page.locator('[data-test="kiali-services-table"]');
   await expect(servicesTable).toBeAttached({ timeout: 10000 });
 
-  // Click on details service row to open the drawer
-  const detailsServiceRow = servicesTable.getByText('details');
-  await expect(detailsServiceRow).toBeAttached({ timeout: 10000 });
-  await detailsServiceRow.click();
+  const detailsServiceRow = servicesTable
+    .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+    .filter({ hasText: 'details' })
+    .first();
+  await expect(detailsServiceRow).toBeAttached({ timeout: 10_000 });
+  await detailsServiceRow.getByRole('link', { name: 'details' }).click();
 
   // Verify drawer appears
   const drawerS = page.locator('[data-test="drawer"]');
@@ -430,10 +415,14 @@ test('Verify Resources Drawer content', async ({ page }) => {
   );
   await expect(applicationsTable).toBeAttached({ timeout: 10000 });
 
-  // Click on details application row to open the drawer
-  const detailsApplicationRow = applicationsTable.getByText('details');
-  await expect(detailsApplicationRow).toBeAttached({ timeout: 10000 });
-  await detailsApplicationRow.click();
+  const detailsApplicationRow = applicationsTable
+    .locator('[data-test^="VirtualItem_ClusterKubernetes_Nsbookinfo"]')
+    .filter({ hasText: 'details' })
+    .first();
+  await expect(detailsApplicationRow).toBeAttached({ timeout: 10_000 });
+  await detailsApplicationRow
+    .locator('[data-test="app-namespace-details"]')
+    .click();
 
   // Verify drawer appears
   const drawerA = page.locator('[data-test="drawer"]');

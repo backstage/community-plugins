@@ -1,5 +1,21 @@
 # @backstage-community/plugin-entity-validation
 
+## 0.26.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.26.0
+
+### Minor Changes
+
+- c07b6de: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- c07b6de: Replaced deprecated Backstage core components on the Entity Validator page with their Backstage UI equivalents. The page header and layout now use Backstage UI styling.
+
 ## 0.25.0
 
 ### Minor Changes

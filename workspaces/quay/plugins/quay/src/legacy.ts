@@ -15,13 +15,11 @@
  */
 
 import {
-  configApiRef,
   createApiFactory,
   createPlugin,
   createRoutableExtension,
-  discoveryApiRef,
-  identityApiRef,
 } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 import { QuayApiClient, quayApiRef } from './api';
 import { rootRouteRef, tagRouteRef } from './routes';
@@ -42,9 +40,9 @@ export const quayPlugin = createPlugin({
     createApiFactory({
       api: quayApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        discoveryApi: coreApis.discovery,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
         QuayApiClient.fromConfig({ discoveryApi, configApi, identityApi }),
