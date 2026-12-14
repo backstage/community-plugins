@@ -137,8 +137,8 @@ app:
             title: Internal Tools
             sort: asc
             filter:
-              tags:
-                $not:
+              $not:
+                tags:
                   $contains: deprecated
             groups:
               - title: Web & SEO
@@ -203,12 +203,12 @@ You can pass `groups`, `filter`, and `sort` props to `<ToolExplorerContent />` t
 
 ```tsx
 <ToolExplorerContent
-  filter={tool => !tool.tags.includes('deprecated')}
+  filter={tool => !tool.tags?.includes('deprecated')}
   sort={(a, b) => a.title.localeCompare(b.title)}
   groups={[
     {
       title: 'Web Tools',
-      filter: tool => tool.tags.includes('web'),
+      filter: tool => Boolean(tool.tags?.includes('web')),
     },
     {
       title: 'Standards',
