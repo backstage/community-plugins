@@ -1,5 +1,11 @@
 # @backstage-community/plugin-kiali-backend
 
+## 1.31.1
+
+### Patch Changes
+
+- b11a6b0: Require Backstage authentication for the Kiali `/proxy` and `/status` endpoints. Unauthenticated callers can no longer use the backend's configured Kiali credentials to read mesh data.
+
 ## 1.31.0
 
 ### Minor Changes
