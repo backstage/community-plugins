@@ -159,7 +159,7 @@ export const navigateTo = (
       : undefined;
   if (step && currentRoleName) {
     const { kind, namespace, name } = parseEntityRef(currentRoleName);
-    navigate(`../roles/${kind}/${namespace}/${name}`, stateProp);
+    navigate(`../${kind}/${namespace}/${name}`, stateProp);
   } else {
     navigate('..', stateProp);
   }
