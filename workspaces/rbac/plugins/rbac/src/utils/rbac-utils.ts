@@ -63,7 +63,7 @@ import { getMembersCount } from './create-role-utils';
 export const getRoleOverviewPath = (roleRef: string): string => {
   try {
     const { kind, namespace, name } = parseEntityRef(roleRef);
-    return `${kind}/${namespace}/${name}`;
+    return `../roles/${kind}/${namespace}/${name}`;
   } catch {
     // Like getShortRoleName, degrade instead of crashing the render: an
     // empty path keeps the link on the RBAC page itself.

@@ -164,7 +164,8 @@ export const navigateTo = (
   } else {
     // All other cases goes just one up to navigate back.
     // * Create Role goes from `/rbac/roles/new` to `/rbac/roles`
-    // * Edit flow (with a step) from `/rbac/roles/role/:ns/:name/edit`
+    // * Edit that was opened from the detail view (with a step)
+    //   from `/rbac/roles/role/:ns/:name/edit`
     //   to `/rbac/roles/role/:ns/:name`
     const to = '..';
     navigate(to, { relative: 'path', state: targetRouteState });
