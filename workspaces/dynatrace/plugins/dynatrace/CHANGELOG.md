@@ -1,5 +1,15 @@
 # @backstage-community/plugin-dynatrace
 
+## 11.0.0
+
+### Major Changes
+
+- 46c2c91: **BREAKING** Migrated from Material UI (MUI) to Backstage UI (BUI). This means that Backstage UI is now a requirement for this plugin, see the Backstage UI [installation documentation](https://ui.backstage.io/get-started/installation) for more details. Consuming apps must also import `@backstage/ui/css/styles.css` in their app entry point if it is not already included. React 16 and 17 are no longer supported (React 18 is required), and `react-router-dom` must now be `^6.30.2`, so this is released as a major version.
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
 ## 10.26.0
 
 ### Minor Changes

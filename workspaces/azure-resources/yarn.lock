@@ -3633,7 +3633,7 @@ __metadata:
     "@microsoft/api-extractor-model": "npm:^7.31.2"
     "@microsoft/tsdoc": "npm:^0.17.0"
     "@microsoft/tsdoc-config": "npm:^0.18.0"
-    "@types/node": "npm:24.19.2"
+    "@types/node": "npm:24.19.5"
     "@useoptic/optic": "npm:^1.0.9"
     knip: "npm:^6.0.0"
     node-gyp: "npm:^13.0.0"
@@ -7534,12 +7534,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/node@npm:*, @types/node@npm:24.19.2, @types/node@npm:>=13.7.0":
-  version: 24.19.2
-  resolution: "@types/node@npm:24.19.2"
+"@types/node@npm:*, @types/node@npm:24.19.5, @types/node@npm:>=13.7.0":
+  version: 24.19.5
+  resolution: "@types/node@npm:24.19.5"
   dependencies:
     undici-types: "npm:>=7.24.0 <7.24.7"
-  checksum: 10/5bc31df093f2866db0a2f9df0a1e99c2a46c3154ca2dc62ee14bde7af216d6361e4737e1023880921007ccb326b8559980e239e18a6fa927cda507da9383225c
+  checksum: 10/685f15314003b3ef4b968495468b90021fcc6c721dab96dbb67bcd0b1dfca2cf987ad4b1620289161c0ce6b52c3c1632d649109ea9fbb137c097f2a8917f5cd5
   languageName: node
   linkType: hard
 

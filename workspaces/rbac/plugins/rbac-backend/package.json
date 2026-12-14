@@ -20,7 +20,7 @@
     ]
   },
   "scripts": {
-    "start": "backstage-cli package start --config app-config.yaml",
+    "start": "backstage-cli package start --config app-config.yaml --config ../../app-config.role-sources.yaml",
     "start:legacy": "backstage-cli package start",
     "start:keycloak": "docker compose -f docker-compose.keycloak.yaml up",
     "start:multi-user": "backstage-cli package start --config app-config.yaml --config app-config.multi-user.yaml",
@@ -76,7 +76,7 @@
     "@types/node": "22.20.7",
     "@types/supertest": "7.2.1",
     "knex-mock-client": "3.0.2",
-    "qs": "6.17.1",
+    "qs": "6.17.2",
     "supertest": "7.3.2"
   },
   "files": [
