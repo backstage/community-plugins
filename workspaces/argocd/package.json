@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "yarn workspaces foreach -A --include @backstage-community/plugin-argocd --include @internal/plugin-argocd-dev-backend --parallel -v -i run start",
-    "start:backstage": "backstage-cli repo start",
+    "start:backstage": "backstage-cli repo start @backstage-community/plugin-argocd @backstage-community/plugin-argocd-backend",
     "start:argocd": "./scripts/start-argocd.sh",
     "start:mock": "yarn workspace @backstage-community/plugin-argocd start:mock",
     "start:dev": "yarn start",
@@ -64,6 +64,11 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "@backstage/backend-openapi-utils": "0.7.3"
+  },
+  "dependenciesMeta": {
+    "better-sqlite3": {
+      "built": true
+    }
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

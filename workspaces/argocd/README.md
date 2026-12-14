@@ -47,11 +47,11 @@ yarn start:mock
 Ensure `:3000` and `:7007` are free before e2e / `--ui`.
 
 `yarn start` always uses the fixture-backed `argocd-dev-backend`. To exercise a
-live Argo CD instance (for example after `yarn start:argocd`), point the
-published `@backstage-community/plugin-argocd-backend` at that instance via
-`app-config.yaml` and start the backend package directly, or use
-`yarn start:backstage` which runs `backstage-cli repo start` across the
-workspace packages (there is no `packages/app` in this workspace).
+live Argo CD instance (for example after `yarn start:argocd`), point
+`@backstage-community/plugin-argocd-backend` at that instance via
+`app-config.yaml` and run `yarn start:backstage`, which starts the frontend
+plugin and the published backend (`backstage-cli repo start` with those two
+packages named explicitly so the fixture `argocd-dev-backend` is not used).
 
 ## Actions API
 
