@@ -16,7 +16,7 @@
 
 import { createBackend } from '@backstage/backend-defaults';
 
-import { topologyFixtureKubernetesModule } from '../fixtures/module';
+import { topologyFixtureKubernetesModule } from './fixtures/module';
 
 const backend = createBackend();
 
