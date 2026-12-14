@@ -60,6 +60,7 @@ const rbacTranslationJa = createTranslationMessages({
       'これはレガシーロールのため、UI では変更できません。REST API または CSV ポリシーファイルから更新してください。',
     'table.sources.actionTooltips.generic':
       'このロールはそのソースによって管理されており、UI では変更できません。',
+    'table.defaultRoleUsersAndGroups': 'すべてのユーザーとすべてのグループ',
     'table.emptyContent': 'レコードが見つかりません',
     'toolbar.createButton': '作成',
     'toolbar.warning.title': 'ロールを作成できません。',
@@ -95,6 +96,7 @@ const rbacTranslationJa = createTranslationMessages({
       'ロールが正常に作成されましたが、ロールに権限ポリシーを追加できません。',
     'errors.roleCreatedConditionsSuccess':
       'ロールは正常に作成されましたが、ロールに条件を追加できません。',
+    'errors.defaultRoleReadOnly': 'デフォルトロールは読み取り専用です。',
     'roleForm.titles.createRole': 'ロールの作成',
     'roleForm.titles.editRole': 'ロールの編集',
     'roleForm.titles.nameAndDescription':
