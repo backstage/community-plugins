@@ -25,7 +25,7 @@ import { FIXTURE_CLUSTER_NAME, mockKubernetesResponse } from './fixtureData';
  */
 function buildFixtureResources() {
   return Object.entries(mockKubernetesResponse).map(([type, resources]) => ({
-    type: type.toLocaleLowerCase('en-US'),
+    type: type.toLowerCase(),
     resources,
   }));
 }
