@@ -102,14 +102,12 @@ test.describe('RBAC plugin', () => {
     }
   };
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    test.setTimeout(300_000);
+  test.beforeEach(async ({ page: _page }, testInfo) => {
     locale = testInfo.project.name;
     e2eRoles = getE2eRoles(locale);
     translations = getTranslations(locale);
 
-    const context = await browser.newContext();
-    page = await context.newPage();
+    page = _page;
     common = new Common(page);
     await common.loginAsGuest();
     await common.switchToLocale(locale);
@@ -590,26 +588,19 @@ test.describe('RBAC large catalog members modal', () => {
   let locale: string;
   let e2eRoles: E2eRoles;
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    test.setTimeout(300_000);
+  test.beforeEach(async ({ page: _page }, testInfo) => {
     locale = testInfo.project.name;
     e2eRoles = getE2eRoles(locale);
     translations = getTranslations(locale);
 
-    const context = await browser.newContext();
-    page = await context.newPage();
+    page = _page;
     common = new Common(page);
     await common.loginAsGuest();
     await common.switchToLocale(locale);
     await seedE2eRolesViaRest(page, locale);
   });
 
-  test.afterAll(async () => {
-    await page?.context().close();
-  });
-
   test('Large catalog members modal (RHIDP-19025)', async () => {
-    test.setTimeout(360_000);
     let locationId: string | undefined;
     try {
       locationId = await enableLargeCatalogForPage(page);
