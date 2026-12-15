@@ -1,5 +1,17 @@
 # @backstage-community/plugin-tech-insights-backend
 
+## 3.3.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+  - @backstage-community/plugin-tech-insights-node@2.11.0
+
 ## 3.2.0
 
 ### Minor Changes
