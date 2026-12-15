@@ -1,5 +1,18 @@
 # @backstage-community/plugin-argocd
 
+## 3.3.0
+
+### Minor Changes
+
+- 794665e: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- b1288d8: Pin `@backstage/plugin-kubernetes` in devDependencies so the local NFS harness type-checks against the workspace Backstage version.
+- 368907e: Updated dependency `@playwright/test` to `1.66.0`.
+- Updated dependencies [794665e]
+  - @backstage-community/plugin-argocd-common@1.20.0
+
 ## 3.2.1
 
 ### Patch Changes
