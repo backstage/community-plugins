@@ -9,4 +9,4 @@
 '@backstage-community/plugin-tech-insights-react': minor
 ---
 
-Backstage version bump to v1.57.1
+Backstage version bump to v1.57.4
