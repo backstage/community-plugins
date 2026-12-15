@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { LinkProps } from '@backstage/core-components';
+import { LinkProps } from '@backstage/ui';
 
 import { render, screen } from '@testing-library/react';
 
@@ -29,7 +29,7 @@ jest.mock('react-router-dom', () => {
   return {
     ...actual,
     Link: (props: LinkProps) => (
-      <a href={props.to} data-test={props.to}>
+      <a href={props.href} data-test={props.href}>
         {props.children}
       </a>
     ),

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": "22 || 24"
+    "node": "24 || 26"
   },
   "scripts": {
     "start": "backstage-cli repo start",
@@ -51,7 +51,7 @@
   "resolutions": {
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "csstype@^3.0.2": "3.2.3"
+    "csstype@^3.0.2": "3.2.4"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

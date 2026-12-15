@@ -17,7 +17,6 @@ import { useState, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { SimpleStepper, SimpleStepperStep } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -27,22 +26,20 @@ import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import { FormikErrors, FormikHelpers, useFormik } from 'formik';
 
 import { useTranslation } from '../../hooks/useTranslation';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { MemberEntity, PermissionsData, RoleError } from '../../types';
 import {
   getConditionalPermissionPoliciesData,
-  getNewConditionalPolicies,
   getPermissionPoliciesData,
-  getRemovedConditionalPoliciesIds,
   getRoleData,
-  getUpdatedConditionalPolicies,
   getValidationSchema,
 } from '../../utils/create-role-utils';
-import { isSamePermissionPolicy, onlyInLeft } from '../../utils/rbac-utils';
+import { getRoleChanges } from '../../utils/role-changes-utils';
 import {
   createConditions,
   createPermissions,
@@ -84,7 +81,7 @@ export const RoleForm = ({
   const [activeStep, setActiveStep] = useState<number>(step || 0);
   const [openCancelDialog, setOpenCancelDialog] = useState<boolean>(false);
   const navigate = useNavigate();
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
   const { t } = useTranslation();
 
   const updateRole = async (
@@ -92,44 +89,35 @@ export const RoleForm = ({
     formikHelpers: FormikHelpers<RoleFormValues>,
   ) => {
     try {
-      const newData = getRoleData(values);
-      const newName = newData.name;
-      const newPermissionsData = getPermissionPoliciesData(values);
-      const newConditions = getNewConditionalPolicies(values);
-      const deleteConditions = getRemovedConditionalPoliciesIds(
-        values,
-        initialValues,
-      );
-      const updateConditions = getUpdatedConditionalPolicies(
-        values,
-        initialValues,
-      );
+      const changes = getRoleChanges(initialValues, values);
+      const newName = changes.currentRole.name;
 
-      const oldData = getRoleData(initialValues);
-      const res = await rbacApi.updateRole(oldData, newData);
+      const res = await rbacApi.updateRole(
+        changes.previousRole,
+        changes.currentRole,
+      );
       if ((res as RoleError).error) {
         throw new Error(
           `${t('errors.editRole')} ${(res as RoleError).error.message}`,
         );
       } else {
-        const oldPermissionsData = getPermissionPoliciesData(initialValues);
-        const newPermissions = onlyInLeft(
-          newPermissionsData,
-          oldPermissionsData,
-          isSamePermissionPolicy,
+        await removePermissions(
+          newName,
+          changes.removedPermissions,
+          rbacApi,
+          t,
         );
-        const deletePermissions = onlyInLeft(
-          oldPermissionsData,
-          newPermissionsData,
-          isSamePermissionPolicy,
+        await createPermissions(changes.addedPermissions, rbacApi, t);
+
+        await removeConditions(
+          changes.removedConditions.map(({ id }) => id),
+          rbacApi,
+          t,
         );
-
-        await removePermissions(newName, deletePermissions, rbacApi, t);
-        await createPermissions(newPermissions, rbacApi, t);
-
-        await removeConditions(deleteConditions, rbacApi, t);
-        await modifyConditions(updateConditions, rbacApi, t);
-        await createConditions(newConditions, rbacApi, t);
+        // Only the conditional policies whose content changed are re-sent;
+        // on a rename the backend moves the untouched ones to the new ref.
+        await modifyConditions(changes.changedConditions, rbacApi, t);
+        await createConditions(changes.addedConditions, rbacApi, t);
 
         navigateTo(navigate, t, roleName, newName, 'updated', step);
       }
@@ -253,7 +241,11 @@ export const RoleForm = ({
 
   return (
     <Card style={{ overflow: 'auto' }}>
-      <CardHeader title={titles.formTitle} />
+      <CardHeader
+        title={<Typography variant="h5">{titles.formTitle}</Typography>}
+        disableTypography
+        style={{ marginBottom: '1rem' }}
+      />
       <Divider />
       <CardContent
         component="form"
@@ -333,27 +325,33 @@ export const RoleForm = ({
           </SimpleStepperStep>
           <SimpleStepperStep title="" end>
             <Paper square elevation={0}>
-              <ReviewStep values={formik.values} isEditing={!!roleName} />
+              <ReviewStep
+                values={formik.values}
+                initialValues={initialValues}
+                isEditing={!!roleName}
+              />
               <br />
-              <Button onClick={handleBack}>{t('roleForm.steps.back')}</Button>
-              <Button onClick={e => handleReset(e)}>
-                {t('roleForm.steps.reset')}
-              </Button>
-              <Button
-                variant="contained"
-                color="primary"
-                type="submit"
-                disabled={
-                  !!formik.errors.name ||
-                  !!formik.errors.selectedMembers ||
-                  !formik.dirty
-                }
-              >
-                {submitLabel ||
-                  (roleName
-                    ? t('roleForm.steps.save')
-                    : t('roleForm.steps.create'))}
-              </Button>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button onClick={handleBack}>{t('roleForm.steps.back')}</Button>
+                <Button onClick={e => handleReset(e)}>
+                  {t('roleForm.steps.reset')}
+                </Button>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  type="submit"
+                  disabled={
+                    !!formik.errors.name ||
+                    !!formik.errors.selectedMembers ||
+                    !formik.dirty
+                  }
+                >
+                  {submitLabel ||
+                    (roleName
+                      ? t('roleForm.steps.save')
+                      : t('roleForm.steps.create'))}
+                </Button>
+              </Box>
             </Paper>
           </SimpleStepperStep>
         </SimpleStepper>

@@ -1,5 +1,67 @@
 # @backstage-community/plugin-azure-devops
 
+## 0.38.2
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.38.1
+
+### Patch Changes
+
+- 582b156: The README card now supports `dev.azure.com/readme-path` values in dot folders such as `.github/README.md`, and shows an error when the annotation points to a file that is not Markdown.
+- Updated dependencies [582b156]
+  - @backstage-community/plugin-azure-devops-common@0.29.1
+
+## 0.38.0
+
+### Minor Changes
+
+- b508921: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [b508921]
+  - @backstage-community/plugin-azure-devops-common@0.29.0
+
+## 0.37.0
+
+### Minor Changes
+
+- 69705b7: **BREAKING** Removed the deprecated `AzurePullRequestsIcon`. If you use it in your sidebar, replace it with `RiGitPullRequestLine` from `@remixicon/react`. First add the dependency to your app:
+
+  ```sh
+  yarn --cwd packages/app add @remixicon/react
+  ```
+
+  Then update the import:
+
+  ```diff
+  - import { AzurePullRequestsIcon } from '@backstage-community/plugin-azure-devops';
+  + import { RiGitPullRequestLine } from '@remixicon/react';
+
+  - <SidebarItem icon={AzurePullRequestsIcon} to="azure-pull-requests" text="Azure PRs" />
+  + <SidebarItem icon={RiGitPullRequestLine} to="azure-pull-requests" text="Azure PRs" />
+  ```
+
+## 0.36.0
+
+### Minor Changes
+
+- 3e68cd4: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [3e68cd4]
+  - @backstage-community/plugin-azure-devops-common@0.28.0
+
+## 0.35.1
+
+### Patch Changes
+
+- 86b367b: README card feature now properly respect branch version
+
 ## 0.35.0
 
 ### Minor Changes

@@ -18,7 +18,7 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { QUAY_SINGLE_INSTANCE_NAME } from '@backstage-community/plugin-quay-common';
 
@@ -60,7 +60,7 @@ export interface QuayApiV1 {
   ): Promise<SecurityDetailsResponse>;
 }
 
-export const quayApiRef = createApiRef<QuayApiV1>({
+export const quayApiRef = createApiRef<QuayApiV1>().with({
   id: 'plugin.quay.service',
 });
 

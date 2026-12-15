@@ -6,9 +6,10 @@
     "node": "22 || 24"
   },
   "scripts": {
-    "start": "backstage-cli repo start",
-    "start:backstage": "backstage-cli repo start",
+    "start": "yarn workspaces foreach -A --include @backstage-community/plugin-argocd --include @internal/plugin-argocd-dev-backend --parallel -v -i run start",
+    "start:backstage": "backstage-cli repo start @backstage-community/plugin-argocd @backstage-community/plugin-argocd-backend",
     "start:argocd": "./scripts/start-argocd.sh",
+    "start:mock": "yarn workspace @backstage-community/plugin-argocd start:mock",
     "start:dev": "yarn start",
     "tsc": "tsc",
     "tsc:full": "tsc --skipLibCheck true --incremental false",
@@ -19,6 +20,9 @@
     "clean": "backstage-cli repo clean",
     "test": "backstage-cli repo test",
     "test:all": "backstage-cli repo test --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ci": "playwright test",
+    "playwright": "playwright",
     "fix": "backstage-cli repo fix",
     "lint": "backstage-cli repo lint --since origin/main",
     "lint:all": "backstage-cli repo lint",
@@ -39,13 +43,13 @@
     "directory": "workspaces/argocd"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.5",
-    "@backstage/cli-defaults": "^0.1.5",
+    "@backstage/cli": "^0.36.8",
+    "@backstage/cli-defaults": "^0.1.8",
     "@backstage/e2e-test-utils": "^0.1.2",
-    "@backstage/repo-tools": "^0.19.0",
+    "@backstage/repo-tools": "^0.19.3",
     "@changesets/cli": "^2.27.1",
     "@jest/environment-jsdom-abstract": "^30.0.0",
-    "@playwright/test": "1.64.1",
+    "@playwright/test": "1.66.0",
     "@types/jest": "^30.0.0",
     "@types/jsdom": "^27.0.0",
     "concurrently": "^9.0.0",
@@ -58,7 +62,13 @@
   },
   "resolutions": {
     "@types/react": "^18",
-    "@types/react-dom": "^18"
+    "@types/react-dom": "^18",
+    "@backstage/backend-openapi-utils": "0.7.3"
+  },
+  "dependenciesMeta": {
+    "better-sqlite3": {
+      "built": true
+    }
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

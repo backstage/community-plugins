@@ -111,7 +111,7 @@ const PermissionPoliciesFormNestedRow = ({
             />
             {permissionPolicy.resourceType ? (
               <Tooltip
-                title={t('permissionPolicies.resourceTypeTooltip' as any, {
+                title={t('permissionPolicies.resourceTypeTooltip', {
                   resourceType: permissionPolicy.resourceType,
                 })}
                 placement="top"

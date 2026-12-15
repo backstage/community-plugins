@@ -95,7 +95,12 @@ test.describe('Topology plugin', () => {
       const viewport = page.viewportSize();
       expect(box?.height).toBeGreaterThan(200);
       expect(viewport).toBeTruthy();
-      expect(viewport!.height - (box!.y + box!.height)).toBeLessThan(120);
+      // Legacy harness uses @backstage/ui PluginHeader + Header (taller chrome
+      // than NFS), so allow a larger bottom gap there.
+      const maxBottomGap = isNfsAppMode() ? 120 : 250;
+      expect(viewport!.height - (box!.y + box!.height)).toBeLessThan(
+        maxBottomGap,
+      );
       const topologyToolbar = page.locator('.pf-topology-view__view-toolbar');
       await expect(
         topologyToolbar.getByRole('button', {

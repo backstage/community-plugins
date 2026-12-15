@@ -16,12 +16,31 @@
 
 /**
  * Full-stack e2e — frontend + rbac-backend (no in-browser mockRBACApi).
- * Roles are seeded via REST in beforeAll (editable source), scoped with
- * `-${locale}` so locale projects can share one in-memory backend.
- * Catalog members come from tests/fixtures/catalog-org.yaml + examples/org.yaml.
+ * Roles are seeded via REST in beforeAll (editable Form/rest source), scoped
+ * with `-${locale}` so locale projects can share one in-memory backend.
+ * Backend `yarn start` loads app-config.role-sources.yaml so App Config,
+ * CSV, and defaultPermissions roles exist for Source-column /
+ * immutable-action coverage.
+ * Catalog members come from catalog-org.yaml + examples/org.yaml (small
+ * catalog → Autocomplete dropdown).
+ * inject large-catalog-org.yaml via Catalog API, assert modal, then tear down
+ * so the next locale project still sees the dropdown path.
  */
 import { expect, Page, test } from '@playwright/test';
 import { runAccessibilityTests } from './utils/accessibility';
+import {
+  disableLargeCatalogForPage,
+  enableLargeCatalogForPage,
+} from './utils/largeCatalogHelper';
+import {
+  addSelectedMembers,
+  cancelMembersModal,
+  chooseMembersModalSelectOption,
+  openAddMembersModal,
+  searchInMembersModal,
+  selectMemberRowsByName,
+  selectedCountText,
+} from './utils/membersModalHelper';
 import {
   Common,
   searchForRole,
@@ -45,7 +64,7 @@ function escapeRegExp(value: string): string {
 }
 
 test.describe('RBAC plugin', () => {
-  test.describe.configure({ mode: 'serial', timeout: 120_000 });
+  test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
   let page: Page;
   let common: Common;
@@ -66,7 +85,6 @@ test.describe('RBAC plugin', () => {
     const roleLink = await searchForRole(page, roleEntityRef);
     await roleLink.click();
     await common.verifyHeading(roleEntityRef);
-    await page.getByRole('tab', { name: translations.common.overview }).click();
     await page.locator(RoleOverviewPO.updatePolicies).click();
     await common.verifyHeading(translations.roleForm.titles.editRole);
   };
@@ -87,14 +105,12 @@ test.describe('RBAC plugin', () => {
     }
   };
 
-  test.beforeAll(async ({ browser }, testInfo) => {
-    test.setTimeout(180_000);
+  test.beforeEach(async ({ page: _page }, testInfo) => {
     locale = testInfo.project.name;
     e2eRoles = getE2eRoles(locale);
     translations = getTranslations(locale);
 
-    const context = await browser.newContext();
-    page = await context.newPage();
+    page = _page;
     common = new Common(page);
     await common.loginAsGuest();
     await common.switchToLocale(locale);
@@ -115,12 +131,19 @@ test.describe('RBAC plugin', () => {
       page.getByRole('heading', { name: new RegExp(`^${titlePattern}$`) }),
     ).toBeVisible();
     await searchForRole(page, e2eRoles.guests);
+    await expect(page.getByTestId('role-source-rest')).toHaveText(
+      translations.table.sources.form,
+    );
     await searchForRole(page, e2eRoles.rbacAdmin);
+    await expect(page.getByTestId('role-source-rest')).toHaveText(
+      translations.table.sources.form,
+    );
     await page.getByRole('button', { name: 'Clear Search' }).click();
     await expect(page.getByRole('textbox', { name: 'Search' })).toBeEmpty();
     await runAccessibilityTests(page);
     const columns = [
       translations.table.headers.name,
+      translations.table.headers.source,
       translations.table.headers.usersAndGroups,
       translations.table.headers.accessiblePlugins,
       translations.table.headers.actions,
@@ -136,9 +159,83 @@ test.describe('RBAC plugin', () => {
       `^(1\\s(${user}|${group})|[2-9]\\d*\\s(${users}|${groups}))(, (1\\s(${user}|${group})|[2-9]\\d*\\s(${users}|${groups})))?$`,
     );
     const accessiblePlugins = /\d/;
-    const cellIdentifier = [roleName, usersAndGroups, accessiblePlugins];
+    const cellIdentifier = [
+      roleName,
+      translations.table.sources.form,
+      usersAndGroups,
+      accessiblePlugins,
+    ];
 
     await verifyCellsInTable(cellIdentifier, page);
+  });
+
+  test('Permissions by plugin matrix lists the roles and narrows to a checked one', async () => {
+    await page
+      .getByRole('tab', {
+        name: translations.permissionsMatrix.tabs.permissionsByPlugin,
+      })
+      .click();
+    await common.verifyHeading(translations.permissionsMatrix.title);
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.guests }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.rbacAdmin }),
+    ).toBeVisible();
+    await runAccessibilityTests(page);
+
+    // The checkbox input is visually hidden, so click its label.
+    const guestsCheckbox = page
+      .locator('label')
+      .filter({ hasText: e2eRoles.guestsName })
+      .first();
+    await guestsCheckbox.click();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.rbacAdmin }),
+    ).toBeHidden();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.guests }),
+    ).toBeVisible();
+    await guestsCheckbox.click();
+    await expect(
+      page.getByRole('link', { name: e2eRoles.rbacAdmin }),
+    ).toBeVisible();
+
+    await page
+      .getByRole('tab', { name: translations.permissionsMatrix.tabs.roles })
+      .click();
+  });
+
+  test('Access check explains the decisions for the guest user', async () => {
+    await page.getByRole('tab', { name: translations.accessCheck.tab }).click();
+    await expect(
+      page.getByText(translations.accessCheck.selectUserPrompt),
+    ).toBeVisible();
+
+    const userBox = page.getByRole('combobox', {
+      name: translations.accessCheck.selectUser,
+    });
+    await userBox.click();
+    await userBox.fill('guest');
+    await page
+      .getByRole('option', { name: /user:default\/guest/ })
+      .first()
+      .click();
+
+    // the guest user is a direct member of the seeded guests role
+    await expect(
+      page.getByRole('link', { name: e2eRoles.guestsName }).first(),
+    ).toBeVisible();
+    await expect(
+      page.getByText(translations.accessCheck.directAssignment).first(),
+    ).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    await runAccessibilityTests(page);
+
+    await page
+      .getByRole('tab', { name: translations.permissionsMatrix.tabs.roles })
+      .click();
   });
 
   test('View details of role', async ({}, testInfo) => {
@@ -148,9 +245,6 @@ test.describe('RBAC plugin', () => {
     await (await searchForRole(page, roleName)).click();
     await common.verifyHeading(roleName);
     await runAccessibilityTests(page);
-    await expect(
-      page.getByRole('tab', { name: translations.common.overview }),
-    ).toBeVisible();
     await expect(page.getByText(translations.common.about)).toBeVisible();
 
     // verify users and groups table
@@ -198,11 +292,95 @@ test.describe('RBAC plugin', () => {
       .click();
   });
 
+  test('Role source gates edit/delete with immutable tooltips', async () => {
+    const assertDisabledActionTooltip = async (
+      testId: string,
+      tooltip: string,
+    ) => {
+      const action = page.getByTestId(testId);
+      await expect(action).toBeVisible();
+      const trigger = page.locator('span[tabindex="0"]', { has: action });
+
+      // Immutable actions wrap the disabled control in a Focusable span with
+      await expect(trigger).toHaveCSS('cursor', 'not-allowed');
+
+      // React Aria does not open these tooltips on hover of the disabled
+      // ButtonIcon; focus the wrapper, then blur to dismiss (avoids pointer
+      // clicks that leave the page unable to open the next tooltip).
+      await trigger.focus();
+      await expect(page.getByRole('tooltip')).toHaveText(tooltip);
+      await trigger.blur();
+      await expect(page.getByRole('tooltip')).toHaveCount(0);
+    };
+
+    // Form (rest) — Edit/Delete enabled when permissions allow.
+    await searchForRole(page, e2eRoles.guests);
+    await expect(
+      page.getByTestId(`edit-role-${e2eRoles.guests}`),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId(`delete-role-${e2eRoles.guests}`),
+    ).toBeVisible();
+
+    // App Config (configuration) — disabled + source action tooltip.
+    await searchForRole(page, 'role:default/rbac_admin');
+    await expect(page.getByTestId('role-source-configuration')).toHaveText(
+      translations.table.sources.appConfig,
+    );
+    await assertDisabledActionTooltip(
+      'disable-edit-role-role:default/rbac_admin',
+      translations.table.sources.actionTooltips.appConfig,
+    );
+    await assertDisabledActionTooltip(
+      'disable-delete-role-role:default/rbac_admin',
+      translations.table.sources.actionTooltips.appConfig,
+    );
+
+    // CSV (csv-file) — disabled + source action tooltip.
+    await searchForRole(page, 'role:default/viewer');
+    await expect(page.getByTestId('role-source-csv-file')).toHaveText(
+      translations.table.sources.csv,
+    );
+    await assertDisabledActionTooltip(
+      'disable-edit-role-role:default/viewer',
+      translations.table.sources.actionTooltips.csv,
+    );
+    await assertDisabledActionTooltip(
+      'disable-delete-role-role:default/viewer',
+      translations.table.sources.actionTooltips.csv,
+    );
+
+    // Default role from defaultPermissions — still read-only in the UI.
+    await searchForRole(page, 'role:default/authenticated-user');
+    await expect(page.getByTestId('role-source-configuration')).toHaveText(
+      translations.table.sources.appConfig,
+    );
+    await expect(
+      page.getByRole('cell', {
+        name: translations.table.defaultRoleUsersAndGroups,
+        exact: true,
+      }),
+    ).toBeVisible();
+    await assertDisabledActionTooltip(
+      'disable-edit-role-role:default/authenticated-user',
+      translations.errors.defaultRoleReadOnly,
+    );
+    await assertDisabledActionTooltip(
+      'disable-delete-role-role:default/authenticated-user',
+      translations.errors.defaultRoleReadOnly,
+    );
+
+    await page.getByRole('button', { name: 'Clear Search' }).click();
+  });
+
   test('Edit an existing role', async () => {
     const roleName = e2eRoles.rbacAdmin;
-    await (await searchForRole(page, roleName)).click();
+    const roleLink = await searchForRole(page, roleName);
+    // Form roles remain editable (permission + source gates both pass).
+    await expect(page.getByTestId(`edit-role-${roleName}`)).toBeVisible();
+    await expect(page.getByTestId(`delete-role-${roleName}`)).toBeVisible();
+    await roleLink.click();
     await common.verifyHeading(roleName);
-    await page.getByRole('tab', { name: translations.common.overview }).click();
 
     await page.locator(RoleOverviewPO.updateMembers).click();
     await common.verifyHeading(translations.roleForm.titles.editRole);
@@ -379,6 +557,17 @@ test.describe('RBAC plugin', () => {
       .getByTestId('sidebar-root')
       .getByRole('link', { name: translations.page.title })
       .click();
+    // UI-created roles are Source Form and keep Edit/Delete enabled.
+    await searchForRole(page, e2eRoles.sampleRole);
+    await expect(page.getByTestId('role-source-rest')).toHaveText(
+      translations.table.sources.form,
+    );
+    await expect(
+      page.getByTestId(`edit-role-${e2eRoles.sampleRole}`),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId(`delete-role-${e2eRoles.sampleRole}`),
+    ).toBeVisible();
   });
 
   test('Edit role to convert simple policy into conditional policy', async () => {
@@ -494,5 +683,139 @@ test.describe('RBAC plugin', () => {
         action: 'updated',
       }),
     );
+  });
+});
+
+/**
+ * Separate describe so serial failures above do not skip this case.
+ * Still last in the file: inject → modal AC → teardown for the next locale.
+ */
+test.describe('RBAC large catalog members modal', () => {
+  test.describe.configure({ mode: 'serial', timeout: 360_000 });
+
+  let page: Page;
+  let common: Common;
+  let translations: RbacMessages;
+  let locale: string;
+  let e2eRoles: E2eRoles;
+
+  test.beforeEach(async ({ page: _page }, testInfo) => {
+    locale = testInfo.project.name;
+    e2eRoles = getE2eRoles(locale);
+    translations = getTranslations(locale);
+
+    page = _page;
+    common = new Common(page);
+    await common.loginAsGuest();
+    await common.switchToLocale(locale);
+    await seedE2eRolesViaRest(page, locale);
+  });
+
+  test('Large catalog members modal (RHIDP-19025)', async () => {
+    let locationId: string | undefined;
+    try {
+      locationId = await enableLargeCatalogForPage(page);
+
+      await searchForRole(page, e2eRoles.guests);
+      await page.getByTestId('create-role').click();
+      await common.verifyHeading(translations.roleForm.titles.createRole);
+      await page.fill('input[name="name"]', `modal-e2e-${locale}`);
+      await page.fill('textarea[name="description"]', 'RHIDP-19025 modal e2e');
+      await common.clickButton(translations.roleForm.steps.next);
+
+      await expect(page.getByTestId('add-members-button')).toBeVisible();
+      await common.verifyHeading(translations.common.noUsersAndGroupsSelected);
+
+      const dialog = await openAddMembersModal(page, translations);
+
+      for (const col of [
+        translations.common.name,
+        translations.common.type,
+        translations.common.namespace,
+        translations.common.members,
+      ]) {
+        await expect(
+          dialog.getByRole('columnheader', { name: col, exact: true }),
+        ).toBeVisible();
+      }
+
+      await searchInMembersModal(dialog, 'Test User 00001', translations);
+      await expect(
+        dialog.getByRole('row', { name: /Test User 00001/ }).first(),
+      ).toBeVisible({ timeout: 15_000 });
+
+      await chooseMembersModalSelectOption(
+        dialog,
+        translations.common.kind,
+        translations.common.user,
+      );
+      await expect(
+        dialog.getByRole('checkbox', { name: /Select row Test User 00001/ }),
+      ).toBeVisible({ timeout: 15_000 });
+
+      await chooseMembersModalSelectOption(
+        dialog,
+        translations.common.namespace,
+        'default',
+      );
+      await expect(
+        dialog.getByRole('checkbox', { name: /Select row Test User 00001/ }),
+      ).toBeVisible({ timeout: 15_000 });
+
+      await selectMemberRowsByName(dialog, ['Test User 00001']);
+      await expect(
+        dialog.getByText(selectedCountText(translations, 1)),
+      ).toBeVisible();
+
+      await cancelMembersModal(dialog, translations);
+      await common.verifyHeading(translations.common.noUsersAndGroupsSelected);
+
+      const dialog2 = await openAddMembersModal(page, translations);
+      await searchInMembersModal(dialog2, 'Test User 00002', translations);
+      await selectMemberRowsByName(dialog2, ['Test User 00002']);
+      await searchInMembersModal(dialog2, 'group-0001', translations);
+      await selectMemberRowsByName(dialog2, ['group-0001']);
+      await addSelectedMembers(dialog2, translations);
+      await common.verifyHeading(
+        `1 ${translations.common.group}, 1 ${translations.common.user}`,
+      );
+
+      const dialog3 = await openAddMembersModal(page, translations);
+      await searchInMembersModal(dialog3, 'Test User 00002', translations);
+      await expect(
+        dialog3
+          .getByRole('row', { name: /Test User 00002/ })
+          .getByRole('checkbox'),
+      ).toBeChecked({ timeout: 15_000 });
+
+      await searchInMembersModal(dialog3, '', translations);
+      await expect(dialog3.getByText(/\(\d+\)/)).toBeVisible({
+        timeout: 15_000,
+      });
+      const nextPage = dialog3
+        .getByRole('button', { name: /next/i })
+        .or(dialog3.getByLabel(/next/i));
+      if (
+        await nextPage
+          .first()
+          .isVisible()
+          .catch(() => false)
+      ) {
+        await nextPage.first().click();
+        await expect(dialog3.getByRole('row').nth(1)).toBeVisible({
+          timeout: 10_000,
+        });
+      }
+
+      await cancelMembersModal(dialog3, translations);
+
+      await common.clickButton(translations.roleForm.steps.cancel);
+      await expect(
+        page.getByText(translations.dialog.exitRoleCreation),
+      ).toBeVisible();
+      await common.clickButton(translations.dialog.discard);
+    } finally {
+      await disableLargeCatalogForPage(page, locationId);
+    }
   });
 });

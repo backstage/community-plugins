@@ -1,5 +1,23 @@
 # @backstage-community/plugin-argocd-common
 
+## 1.20.0
+
+### Minor Changes
+
+- 794665e: Backstage version bump to v1.57.4
+
+## 1.19.1
+
+### Patch Changes
+
+- b1b7547: Updated dependency `@kubernetes/client-node` to `^2.0.0`.
+
+## 1.19.0
+
+### Minor Changes
+
+- 1e8a01a: Backstage version bump to v1.56.5
+
 ## 1.18.1
 
 ### Patch Changes

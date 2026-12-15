@@ -1,5 +1,27 @@
 # @backstage-community/plugin-grafana
 
+## 1.3.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 1.3.0
+
+### Minor Changes
+
+- a05d090: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- a05d090: The dashboard and alert links now use the Backstage UI `Link` component.
+
+## 1.2.0
+
+### Minor Changes
+
+- 41c9060: Backstage version bump to v1.56.2
+
 ## 1.1.0
 
 ### Minor Changes

@@ -30,6 +30,8 @@ import { analyticsApiRef } from '@backstage/core-plugin-api';
 const mockAnnouncementsApi = (announcements: AnnouncementsList) => ({
   announcements: jest.fn().mockResolvedValue(announcements),
   lastSeenDate: jest.fn().mockReturnValue(DateTime.now().minus({ days: 1 })),
+  dismissAnnouncement: jest.fn(),
+  isAnnouncementDismissed: jest.fn().mockReturnValue(false),
 });
 
 type AnalyticsMock = ReturnType<typeof mockApis.analytics.mock>;
@@ -134,6 +136,40 @@ describe('AnnouncementsCard', () => {
       expect(screen.getByText(a.title)).toBeInTheDocument();
       expect(screen.getByText(new RegExp(a.excerpt, 'i'))).toBeInTheDocument();
     });
+  });
+
+  it('marks only unseen announcements as new', async () => {
+    const base = {
+      excerpt: 'Excerpt',
+      body: 'Body',
+      publisher: 'Publisher',
+      active: true,
+      start_at: '2025-01-01',
+      until_date: '2025-02-01',
+      updated_at: '2025-01-01',
+    };
+
+    await renderAnnouncementsCard({
+      count: 2,
+      results: [
+        {
+          ...base,
+          id: 'new',
+          title: 'Fresh Announcement',
+          created_at: DateTime.now().toISO()!,
+        },
+        {
+          ...base,
+          id: 'seen',
+          title: 'Old Announcement',
+          created_at: '2025-01-01',
+        },
+      ],
+    });
+
+    expect(screen.getByText('Fresh Announcement')).toBeInTheDocument();
+    expect(screen.getByText('Old Announcement')).toBeInTheDocument();
+    expect(screen.getAllByTitle('New')).toHaveLength(1);
   });
 
   it('captures analytics click event for announcements', async () => {

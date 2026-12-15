@@ -1,5 +1,41 @@
 # @backstage-community/plugin-sonarqube
 
+## 1.5.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+- Updated dependencies [935dace]
+  - @backstage-community/plugin-sonarqube-react@1.5.1
+
+## 1.5.0
+
+### Minor Changes
+
+- e3b8fb7: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [e3b8fb7]
+  - @backstage-community/plugin-sonarqube-react@1.5.0
+
+## 1.4.0
+
+### Minor Changes
+
+- 4b874dd: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [4b874dd]
+  - @backstage-community/plugin-sonarqube-react@1.4.0
+
+## 1.3.1
+
+### Patch Changes
+
+- 8c721b0: Updated `csstype` to v3.2.3
+
 ## 1.3.0
 
 ### Minor Changes

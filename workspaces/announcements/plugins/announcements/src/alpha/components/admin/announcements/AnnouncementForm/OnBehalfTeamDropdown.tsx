@@ -15,7 +15,8 @@
  */
 import { Key, useMemo } from 'react';
 import { Select } from '@backstage/ui';
-import { identityApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import {
   useAnnouncementsTranslation,
   useCatalogEntities,
@@ -40,7 +41,7 @@ export default function OnBehalfTeamDropdown({
   onChange,
 }: OnBehalfTeamDropdownProps) {
   const { t } = useAnnouncementsTranslation();
-  const identityApi = useApi(identityApiRef);
+  const identityApi = useApi(coreApis.identity);
 
   const { value: userOwns } = useAsync(async () => {
     const identity = await identityApi.getBackstageIdentity();
@@ -85,7 +86,7 @@ export default function OnBehalfTeamDropdown({
       key={selectedTeam || 'none'}
       name="team"
       label={t('announcementForm.onBehalfOf')}
-      searchable
+      search
       placeholder={t('announcementForm.onBehalfOf')}
       value={selectedTeam || null}
       onChange={handleChange}

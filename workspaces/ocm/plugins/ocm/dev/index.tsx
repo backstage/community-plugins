@@ -16,8 +16,8 @@
 import type { JSX } from 'react';
 
 import { Entity } from '@backstage/catalog-model';
-import { createApiFactory } from '@backstage/core-plugin-api';
 import { createDevApp } from '@backstage/dev-utils';
+import { createApiFactory } from '@backstage/frontend-plugin-api';
 import { CatalogEntityPage } from '@backstage/plugin-catalog';
 import {
   CatalogApi,
@@ -25,8 +25,7 @@ import {
   EntityProvider,
 } from '@backstage/plugin-catalog-react';
 import { SearchApi, searchApiRef } from '@backstage/plugin-search-react';
-
-import { Grid } from '@material-ui/core';
+import { Grid } from '@backstage/ui';
 
 import {
   ClusterAvailableResourceCard,
@@ -51,14 +50,14 @@ const clusterEntity = (name: string): Entity => ({
 const clusterEntityPage = (name: string): JSX.Element => (
   <EntityProvider entity={clusterEntity(name)}>
     <ClusterContextProvider>
-      <Grid container direction="column" xs={6}>
-        <Grid item>
+      <Grid.Root>
+        <Grid.Item>
           <ClusterInfoCard />
-        </Grid>
-        <Grid item>
+        </Grid.Item>
+        <Grid.Item>
           <ClusterAvailableResourceCard />
-        </Grid>
-      </Grid>
+        </Grid.Item>
+      </Grid.Root>
     </ClusterContextProvider>
   </EntityProvider>
 );

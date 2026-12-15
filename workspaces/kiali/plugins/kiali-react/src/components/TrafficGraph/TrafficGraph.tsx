@@ -24,9 +24,16 @@ import {
   VisualizationProvider,
   VisualizationSurface,
 } from '@patternfly/react-topology';
-import { useEffect, useState, useRef } from 'react';
+// Required for nodes/edges to render; without these CSS files the graph
+// collapses to black bars / fragments (especially under RHDH dynamic plugins).
+import '@patternfly/react-topology/dist/esm/css/topology-view.css';
+import '@patternfly/react-topology/dist/esm/css/topology-components.css';
+import '@patternfly/react-topology/dist/esm/css/topology-controlbar.css';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { KialiComponentFactory } from './factories/KialiComponentFactory';
 import { KialiLayoutFactory } from './factories/KialiLayoutFactory';
+
+const FIT_PADDING = 40;
 
 const getVisualization = (): Visualization => {
   const vis = new Visualization();
@@ -46,6 +53,20 @@ const getVisualization = (): Visualization => {
 export const TrafficGraph = (props: { model: Model }) => {
   const [controller] = useState(getVisualization());
   const prevModelRef = useRef<Model | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  const fitGraph = useCallback(() => {
+    const graph = controller.getGraph();
+    if (!graph) {
+      return;
+    }
+    // Skip fit while the host still has no measurable size (RHDH/% height).
+    const host = containerRef.current;
+    if (host && (host.clientHeight < 100 || host.clientWidth < 100)) {
+      return;
+    }
+    graph.fit(FIT_PADDING);
+  }, [controller]);
 
   useEffect(() => {
     // Only update if model actually changed
@@ -59,49 +80,74 @@ export const TrafficGraph = (props: { model: Model }) => {
 
     if (hasData) {
       controller.fromModel(props.model, true);
-      setTimeout(() => {
-        controller.getGraph()?.fit(80);
-      }, 50);
+      // Layout + host size settle asynchronously under dynamic plugins.
+      requestAnimationFrame(() => {
+        setTimeout(fitGraph, 100);
+      });
     }
 
     prevModelRef.current = props.model;
-  }, [props.model, controller]);
+  }, [props.model, controller, fitGraph]);
+
+  // Re-fit when the RHDH layout finally assigns a real height.
+  useEffect(() => {
+    const host = containerRef.current;
+    if (!host || typeof ResizeObserver === 'undefined') {
+      return undefined;
+    }
+    let lastH = 0;
+    const ro = new ResizeObserver(entries => {
+      const h = entries[0]?.contentRect.height ?? 0;
+      if (h >= 100 && Math.abs(h - lastH) > 20) {
+        lastH = h;
+        fitGraph();
+      }
+    });
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [fitGraph]);
 
   return (
-    <TopologyView
-      controlBar={
-        <TopologyControlBar
-          controlButtons={createTopologyControlButtons({
-            ...defaultControlButtonsOptions,
-            zoomInCallback: action(() => {
-              controller.getGraph().scaleBy(4 / 3);
-            }),
-            zoomOutCallback: action(() => {
-              controller.getGraph().scaleBy(0.75);
-            }),
-            fitToScreenCallback: action(() => {
-              controller.getGraph().fit(80);
-            }),
-            resetViewCallback: action(() => {
-              controller.getGraph().reset();
-              controller.getGraph().layout();
-            }),
-            legend: false,
-            zoomInAriaLabel: '',
-            zoomOutAriaLabel: '',
-            fitToScreenAriaLabel: '',
-            resetViewAriaLabel: '',
-            zoomInTip: '',
-            zoomOutTip: '',
-            fitToScreenTip: '',
-            resetViewTip: '',
-          })}
-        />
-      }
+    <div
+      ref={containerRef}
+      style={{ flex: 1, minHeight: 0, height: '100%', width: '100%' }}
     >
-      <VisualizationProvider controller={controller}>
-        <VisualizationSurface />
-      </VisualizationProvider>
-    </TopologyView>
+      <TopologyView
+        style={{ height: '100%', minHeight: 0 }}
+        controlBar={
+          <TopologyControlBar
+            controlButtons={createTopologyControlButtons({
+              ...defaultControlButtonsOptions,
+              zoomInCallback: action(() => {
+                controller.getGraph().scaleBy(4 / 3);
+              }),
+              zoomOutCallback: action(() => {
+                controller.getGraph().scaleBy(0.75);
+              }),
+              fitToScreenCallback: action(() => {
+                controller.getGraph().fit(FIT_PADDING);
+              }),
+              resetViewCallback: action(() => {
+                controller.getGraph().reset();
+                controller.getGraph().layout();
+              }),
+              legend: false,
+              zoomInAriaLabel: '',
+              zoomOutAriaLabel: '',
+              fitToScreenAriaLabel: '',
+              resetViewAriaLabel: '',
+              zoomInTip: '',
+              zoomOutTip: '',
+              fitToScreenTip: '',
+              resetViewTip: '',
+            })}
+          />
+        }
+      >
+        <VisualizationProvider controller={controller}>
+          <VisualizationSurface />
+        </VisualizationProvider>
+      </TopologyView>
+    </div>
   );
 };

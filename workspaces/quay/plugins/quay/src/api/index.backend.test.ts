@@ -19,7 +19,7 @@
  * instead of using the proxy.
  */
 
-import { IdentityApi } from '@backstage/core-plugin-api';
+import { IdentityApi } from '@backstage/frontend-plugin-api';
 import { mockApis } from '@backstage/test-utils';
 
 import { rest } from 'msw';

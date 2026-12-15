@@ -1,5 +1,37 @@
 # @backstage-community/plugin-argocd-backend
 
+## 1.9.0
+
+### Minor Changes
+
+- 794665e: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [794665e]
+  - @backstage-community/plugin-argocd-common@1.20.0
+  - @backstage-community/plugin-argocd-node@1.6.0
+
+## 1.8.1
+
+### Patch Changes
+
+- Updated dependencies [b1b7547]
+  - @backstage-community/plugin-argocd-common@1.19.1
+  - @backstage-community/plugin-argocd-node@1.5.1
+
+## 1.8.0
+
+### Minor Changes
+
+- 1e8a01a: Backstage version bump to v1.56.5
+
+### Patch Changes
+
+- Updated dependencies [1e8a01a]
+  - @backstage-community/plugin-argocd-common@1.19.0
+  - @backstage-community/plugin-argocd-node@1.5.0
+
 ## 1.7.2
 
 ### Patch Changes

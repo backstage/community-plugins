@@ -1,5 +1,31 @@
 # @backstage-community/plugin-kiali-backend
 
+## 1.31.0
+
+### Minor Changes
+
+- 35e6fc3: Added new frontend system support (`./alpha`) for RHDH 2.1 and later, and bumped Backstage to 1.54.9. PatternFly and topology styles now load correctly in dynamic plugins (badges, health colors, traffic graph). The traffic graph uses viewport-based height so it fills the page when embedded in Red Hat Developer Hub.
+
+  The catalog tab and the traffic graph card are now registered as new frontend system extensions, so they appear in RHDH 2.1+ and other new-frontend apps without legacy mount-point configuration. Navigation tabs and the initial redirect now derive their URLs from the registered routes, so the Kiali page keeps working when it is mounted at a custom path instead of `/kiali`.
+
+  The backend no longer throws an unhandled rejection when a request references a provider that is not configured; it now returns a validation error response only.
+
+## 1.30.0
+
+### Minor Changes
+
+- 6b28131: Dependency upgrade
+
+### Patch Changes
+
+- 36898ac: Updated dependency `supertest` to `7.3.2`.
+- fdecadf: Updated dependency `supertest` to `7.3.1`.
+  Updated dependency `cytoscape` to `3.34.3`.
+  Updated dependency `@types/node` to `22.20.5`.
+- f14f418: Updated dependency `@types/supertest` to `7.2.1`.
+  Updated dependency `@patternfly/react-topology` to `6.6.0`.
+  Updated dependency `cytoscape` to `3.34.2`.
+
 ## 1.29.3
 
 ### Patch Changes

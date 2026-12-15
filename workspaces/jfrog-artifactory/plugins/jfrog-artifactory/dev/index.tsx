@@ -30,16 +30,15 @@ import { SignInPageProps } from '@backstage/core-plugin-api';
 import { createApp } from '@backstage/frontend-defaults';
 import {
   ApiBlueprint,
-  appLanguageApiRef,
+  coreApis,
   createFrontendModule,
-  pluginHeaderActionsApiRef,
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import { mockApis } from '@backstage/test-utils';
 
-import { jfrogArtifactoryApiRef, JfrogArtifactoryApiV1 } from '../src/api';
+import { jfrogArtifactoryApiRef, JFrogArtifactoryApiV1 } from '../src/api';
 import jfrogArtifactoryPlugin from '../src';
 import jfrogArtifactoryTranslationsModule from '../src/translations';
 import { mockTags } from '../src/__fixtures__/mockTags';
@@ -63,12 +62,12 @@ const mockEntity: Entity = {
   },
 };
 
-class MockJfrogArtifactoryApi implements JfrogArtifactoryApiV1 {
+class MockJFrogArtifactoryApi implements JFrogArtifactoryApiV1 {
   async getTags(_repo: string): Promise<TagsResponse> {
     return Promise.resolve(mockTags as TagsResponse);
   }
 }
-const mockJfrogArtifactoryApi = new MockJfrogArtifactoryApi();
+const mockJFrogArtifactoryApi = new MockJFrogArtifactoryApi();
 
 const jfrogArtifactoryDevModule = createFrontendModule({
   pluginId: 'jfrog-artifactory',
@@ -79,7 +78,7 @@ const jfrogArtifactoryDevModule = createFrontendModule({
         defineParams({
           api: jfrogArtifactoryApiRef,
           deps: {},
-          factory: () => mockJfrogArtifactoryApi,
+          factory: () => mockJFrogArtifactoryApi,
         }),
     }),
   ],
@@ -119,7 +118,7 @@ const appDevModule = createFrontendModule({
       name: 'app-language',
       params: defineParams =>
         defineParams({
-          api: appLanguageApiRef,
+          api: coreApis.appLanguage,
           deps: {},
           factory: () => createDevAppLanguageApi(),
         }),
@@ -128,7 +127,7 @@ const appDevModule = createFrontendModule({
       name: 'plugin-header-actions',
       params: defineParams =>
         defineParams({
-          api: pluginHeaderActionsApiRef,
+          api: coreApis.internal.pluginHeaderActions,
           deps: {},
           factory: () => ({
             getPluginHeaderActions: () => [],

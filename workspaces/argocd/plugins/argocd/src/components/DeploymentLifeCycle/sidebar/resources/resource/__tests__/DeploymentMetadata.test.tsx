@@ -24,7 +24,8 @@ import { useDrawerContext } from '../../../../DrawerContext';
 import { mockApplication, mockEntity } from '../../../../../../../dev/__data__';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { TestApiProvider } from '@backstage/test-utils';
-import { configApiRef, ApiRef } from '@backstage/core-plugin-api';
+import { ApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { Config } from '@backstage/config';
 import { mockUseTranslation } from '../../../../../../test-utils/mockTranslations';
 
@@ -59,7 +60,7 @@ const mockConfigApi = {
 };
 
 const defaultApis: readonly [readonly [ApiRef<Config>, Partial<Config>]] = [
-  [configApiRef, mockConfigApi],
+  [coreApis.config, mockConfigApi],
 ];
 
 const renderWithApis = (
@@ -122,7 +123,7 @@ describe('DeploymentMetadata', () => {
     });
 
     const apis: readonly [readonly [ApiRef<Config>, Partial<Config>]] = [
-      [configApiRef, mockConfigApiTrue],
+      [coreApis.config, mockConfigApiTrue],
     ];
     renderWithApis(<DeploymentMetadata resource={resource} />, apis);
 
