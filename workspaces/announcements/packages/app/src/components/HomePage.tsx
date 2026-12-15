@@ -18,11 +18,11 @@ import {
   NewAnnouncementBanner,
 } from '@backstage-community/plugin-announcements';
 import { Grid, Typography } from '@material-ui/core';
-import { Content } from '@backstage/core-components';
+import { Container } from '@backstage/ui';
 
 export const Home = () => {
   return (
-    <Content>
+    <Container>
       <Grid container spacing={3} direction="column">
         <Grid item xs={12}>
           <Typography variant="h4">New announcement banner</Typography>
@@ -37,6 +37,6 @@ export const Home = () => {
           <AnnouncementsCard max={2} />
         </Grid>
       </Grid>
-    </Content>
+    </Container>
   );
 };

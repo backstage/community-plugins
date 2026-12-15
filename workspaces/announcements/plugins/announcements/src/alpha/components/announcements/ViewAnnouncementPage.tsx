@@ -195,7 +195,7 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
   }
 
   return (
-    <>
+    <Box>
       <Header title={`${announcement.title ?? ''}`} />
 
       <Container>
@@ -214,6 +214,6 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
           </Grid.Item>
         </Grid.Root>
       </Container>
-    </>
+    </Box>
   );
 };

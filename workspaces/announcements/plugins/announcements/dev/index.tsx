@@ -28,7 +28,7 @@ import {
   entityRouteRef,
 } from '@backstage/plugin-catalog-react';
 import { signalsPlugin } from '@backstage/plugin-signals';
-import { Container, Flex, Header, Text } from '@backstage/ui';
+import { Box, Container, Flex, Header, Text } from '@backstage/ui';
 
 const mockCatalogApi = {
   getEntityByRef: async (entityRef: string) => {
@@ -74,7 +74,7 @@ createDevApp()
   })
   .addPage({
     element: (
-      <>
+      <Box>
         <Header title="Announcement components" />
 
         <Container>
@@ -93,7 +93,7 @@ createDevApp()
             </Flex>
           </Flex>
         </Container>
-      </>
+      </Box>
     ),
     title: 'Components',
     path: '/announcements/card',

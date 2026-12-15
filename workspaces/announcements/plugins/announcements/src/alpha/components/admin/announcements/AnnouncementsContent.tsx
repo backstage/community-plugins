@@ -27,7 +27,7 @@ import {
   Announcement,
   announcementCreatePermission,
 } from '@backstage-community/plugin-announcements-common';
-import { useRouteRef, toastApiRef } from '@backstage/frontend-plugin-api';
+import { coreApis, useRouteRef } from '@backstage/frontend-plugin-api';
 import { useNavigate } from 'react-router-dom';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 import { Box, Grid, Flex, Button } from '@backstage/ui';
@@ -67,7 +67,7 @@ const AnnouncementFormContent = (props: {
  */
 export const AnnouncementsContent = () => {
   const announcementsApi = useApi(announcementsApiRef);
-  const toastApi = useApi(toastApiRef);
+  const toastApi = useApi(coreApis.toast);
   const { t } = useAnnouncementsTranslation();
   const permissions = useAnnouncementsPermissions();
 

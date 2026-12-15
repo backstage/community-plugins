@@ -247,7 +247,7 @@ export const NewAnnouncementBanner = (props: NewAnnouncementBannerProps) => {
   }
 
   return (
-    <>
+    <Box>
       {unseenAnnouncements.map(announcement => (
         <AnnouncementBanner
           key={announcement.id}
@@ -255,6 +255,6 @@ export const NewAnnouncementBanner = (props: NewAnnouncementBannerProps) => {
           cardOptions={cardOptions}
         />
       ))}
-    </>
+    </Box>
   );
 };

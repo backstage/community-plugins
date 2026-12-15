@@ -18,7 +18,7 @@ import {
   useAnnouncementsPermissions,
   useAnnouncementsTranslation,
 } from '@backstage-community/plugin-announcements-react';
-import { Container, Flex, Header } from '@backstage/ui';
+import { Box, Container, Flex, Header } from '@backstage/ui';
 
 import { AnnouncementsGrid } from './AnnouncementsGrid';
 import { AnnouncementsFilterBar } from './AnnouncementsFilterBar';
@@ -46,7 +46,7 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
     !permissions.create.loading && permissions.create.allowed;
 
   return (
-    <>
+    <Box>
       <Header
         title={title ?? t('announcementsPage.announcements')}
         customActions={canManageAnnouncements && <ContextMenu />}
@@ -71,6 +71,6 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
           />
         </Flex>
       </Container>
-    </>
+    </Box>
   );
 };
