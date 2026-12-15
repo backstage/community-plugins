@@ -20,6 +20,8 @@ const appMode = process.env.APP_MODE || 'nfs';
 const frontendStartCommand =
   appMode === 'legacy' ? 'yarn start:legacy' : 'yarn start';
 
+const supportedLocales = ['en', 'de', 'es', 'fr', 'it', 'ja'];
+
 /**
  * Full-stack Playwright config: frontend + backend as separate webServers
  * so Playwright waits for both URLs before tests run.
@@ -67,42 +69,10 @@ export default defineConfig({
     video: 'retain-on-failure',
   },
   outputDir: 'node_modules/.cache/e2e-test-results',
-  projects: [
-    {
-      name: 'en',
-      use: {
-        locale: 'en',
-      },
+  projects: supportedLocales.map(locale => ({
+    name: locale,
+    use: {
+      locale,
     },
-    {
-      name: 'fr',
-      use: {
-        locale: 'fr',
-      },
-    },
-    {
-      name: 'it',
-      use: {
-        locale: 'it',
-      },
-    },
-    {
-      name: 'ja',
-      use: {
-        locale: 'ja',
-      },
-    },
-    {
-      name: 'de',
-      use: {
-        locale: 'de',
-      },
-    },
-    {
-      name: 'es',
-      use: {
-        locale: 'es',
-      },
-    },
-  ],
+  })),
 });

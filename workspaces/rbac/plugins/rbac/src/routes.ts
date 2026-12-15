@@ -18,19 +18,26 @@ import {
   createSubRouteRef,
 } from '@backstage/frontend-plugin-api';
 
+/**
+ * RBAC root route, `/rbac` by default.
+ * @public
+ */
 export const rootRouteRef = createRouteRef();
 
 export const roleRouteRef = createSubRouteRef({
   parent: rootRouteRef,
+  // Use /roles prefix because its part of the roles SubPage
   path: '/roles/:roleKind/:roleNamespace/:roleName',
 });
 
 export const createRoleRouteRef = createSubRouteRef({
   parent: rootRouteRef,
-  path: '/role/new',
+  // Use /roles prefix because its part of the roles SubPage
+  path: '/roles/new',
 });
 
 export const editRoleRouteRef = createSubRouteRef({
   parent: rootRouteRef,
-  path: '/role/:roleKind/:roleNamespace/:roleName',
+  // Use /roles prefix because its part of the roles SubPage
+  path: '/roles/:roleKind/:roleNamespace/:roleName/edit',
 });

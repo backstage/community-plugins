@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { rbacTranslationRef } from '../../alpha/translations';
 import { MemberEntity } from '../../types';
@@ -39,18 +39,18 @@ export const getMemberDescription = (
   return member.kind === 'Group'
     ? [
         memberCount > 0
-          ? t('common.membersCount' as any, {
-              count: String(memberCount),
+          ? t('common.membersCount', {
+              count: memberCount,
             })
           : '',
         parentCount > 0
-          ? t('common.parentGroupCount' as any, {
-              count: String(parentCount),
+          ? t('common.parentGroupCount', {
+              count: parentCount,
             })
           : '',
         childCount > 0
-          ? t('common.childGroupsCount' as any, {
-              count: String(childCount),
+          ? t('common.childGroupsCount', {
+              count: childCount,
             })
           : '',
       ]

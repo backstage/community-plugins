@@ -13,35 +13,27 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ReactNode } from 'react';
 
-import { Header as LegacyHeader, Page } from '@backstage/core-components';
-import { Header } from '@backstage/ui';
+import useAsync from 'react-use/esm/useAsync';
 
-export type HeaderVariant = 'legacy' | 'bui';
+import { useApi } from '@backstage/frontend-plugin-api';
 
-export const RolePageLayout = ({
-  headerVariant,
-  title,
-  children,
-}: {
-  headerVariant: HeaderVariant;
-  title: string;
-  children: ReactNode;
-}) => {
-  if (headerVariant === 'bui') {
-    return (
-      <>
-        <Header title={title} />
-        {children}
-      </>
-    );
-  }
+import { rbacApiRef } from '../api/RBACBackendClient';
+import { useMemo } from 'react';
 
-  return (
-    <Page themeId="tool">
-      <LegacyHeader title={title} type="RBAC" typeLink=".." />
-      {children}
-    </Page>
+export const useIsUserAuthorized = () => {
+  const rbacApi = useApi(rbacApiRef);
+  const { loading, value, error } = useAsync(
+    async () => await rbacApi.getUserAuthorization(),
+    [],
+  );
+  const authorized = value?.status === 'Authorized';
+  return useMemo(
+    () => ({
+      loading,
+      authorized,
+      error,
+    }),
+    [loading, authorized, error],
   );
 };

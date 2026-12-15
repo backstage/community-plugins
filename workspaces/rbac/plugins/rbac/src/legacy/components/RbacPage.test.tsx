@@ -17,23 +17,35 @@ import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 
 import { screen } from '@testing-library/react';
 
-import { useCheckIfLicensePluginEnabled } from '../hooks/useCheckIfLicensePluginEnabled';
-import { useRoles } from '../hooks/useRoles';
+import { useCheckIfLicensePluginEnabled } from '../../hooks/useCheckIfLicensePluginEnabled';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
+import { useRoles } from '../../hooks/useRoles';
 import { RbacPage } from './RbacPage';
-
-import { RBACAPI, rbacApiRef } from '../api/RBACBackendClient';
 
 jest.mock('@backstage/plugin-permission-react', () => ({
   usePermission: jest.fn(),
   RequirePermission: jest.fn(),
 }));
 
-jest.mock('../hooks/useRoles', () => ({
+jest.mock('../../hooks/useCheckIfLicensePluginEnabled', () => ({
+  useCheckIfLicensePluginEnabled: jest.fn(),
+}));
+
+jest.mock('../../hooks/useRoles', () => ({
   useRoles: jest.fn(),
 }));
 
-jest.mock('../hooks/useCheckIfLicensePluginEnabled', () => ({
-  useCheckIfLicensePluginEnabled: jest.fn(),
+jest.mock('../../hooks/useIsPermissionEnabled', () => ({
+  useIsPermissionEnabled: jest.fn(() => true),
+}));
+
+jest.mock('../../hooks/useIsUserAuthorized', () => ({
+  useIsUserAuthorized: jest.fn(() => ({
+    loading: false,
+    authorized: true,
+    error: undefined,
+  })),
 }));
 
 const mockUseRoles = useRoles as jest.MockedFunction<typeof useRoles>;
@@ -43,26 +55,20 @@ const mockUseCheckIfLicensePluginEnabled =
     typeof useCheckIfLicensePluginEnabled
   >;
 
-// Added
-let useAsyncMockResult: { loading: boolean; value?: { status: string } } = {
-  loading: false,
-  value: { status: 'Authorized' },
-};
-
-const mockRbacApi: jest.Mocked<Partial<RBACAPI>> = {
-  getUserAuthorization: jest.fn().mockImplementation(() => useAsyncMockResult),
-};
-
-jest.mock('react-use', () => ({
-  ...jest.requireActual('react-use'),
-  useAsync: jest.fn().mockImplementation((fn: any, _deps: any) => {
-    fn();
-    return useAsyncMockResult;
-  }),
-}));
+const mockUseIsPermissionEnabled =
+  useIsPermissionEnabled as jest.MockedFunction<typeof useIsPermissionEnabled>;
+const mockUseIsUserAuthorized = useIsUserAuthorized as jest.MockedFunction<
+  typeof useIsUserAuthorized
+>;
 
 describe('RbacPage', () => {
-  it('should render if authorized', async () => {
+  beforeEach(() => {
+    mockUseIsPermissionEnabled.mockReturnValue(true);
+    mockUseIsUserAuthorized.mockReturnValue({
+      loading: false,
+      authorized: true,
+      error: undefined,
+    });
     mockUseRoles.mockReturnValue({
       loading: true,
       data: [],
@@ -83,13 +89,19 @@ describe('RbacPage', () => {
         name: '',
       },
     });
+  });
 
+  it('should render if authorized', async () => {
     await renderInTestApp(
-      <TestApiProvider apis={[[rbacApiRef, mockRbacApi]]}>
+      <TestApiProvider apis={[]}>
         <RbacPage />
       </TestApiProvider>,
     );
-    expect(screen.getByText('RBAC')).toBeInTheDocument();
+
+    // PluginHeader
+    // Breadcrump
+    expect(screen.getByRole('link', { name: 'RBAC' })).toBeInTheDocument();
+
     // Both views are offered; switching and the URL behavior are covered by
     // RbacPageContent.test.tsx.
     expect(screen.getByRole('tab', { name: 'Roles' })).toHaveAttribute(
@@ -102,13 +114,14 @@ describe('RbacPage', () => {
   });
 
   it('should not render if not authorized', async () => {
-    useAsyncMockResult = {
+    mockUseIsUserAuthorized.mockReturnValue({
       loading: false,
-      value: { status: 'Unauthorized' },
-    };
+      authorized: false,
+      error: undefined,
+    });
 
     await renderInTestApp(
-      <TestApiProvider apis={[[rbacApiRef, mockRbacApi]]}>
+      <TestApiProvider apis={[]}>
         <RbacPage />
       </TestApiProvider>,
     );
@@ -120,17 +133,21 @@ describe('RbacPage', () => {
   });
 
   it('should not render if loading', async () => {
-    useAsyncMockResult = {
+    mockUseIsUserAuthorized.mockReturnValue({
       loading: true,
-      value: undefined,
-    };
+      authorized: false,
+      error: undefined,
+    });
 
     const { queryByText } = await renderInTestApp(
-      <TestApiProvider apis={[[rbacApiRef, mockRbacApi]]}>
+      <TestApiProvider apis={[]}>
         <RbacPage />
       </TestApiProvider>,
     );
+    // The PluginHeader is always shown
+    expect(queryByText('RBAC')).toBeInTheDocument();
+    // But the tabs are not
+    expect(queryByText('Roles')).not.toBeInTheDocument();
     expect(queryByText('Not Found')).not.toBeInTheDocument();
-    expect(queryByText('RBAC')).not.toBeInTheDocument();
   });
 });
