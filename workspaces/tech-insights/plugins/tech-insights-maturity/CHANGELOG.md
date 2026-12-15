@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tech-insights-maturity
 
+## 0.10.3
+
+### Patch Changes
+
+- 68d32a7: `MaturityPage` shows an empty state when the catalog has no Components, instead of mounting `MaturityChartCard` with an empty list. The card would request check results for that empty list, which the backend reads as every entity with facts.
+
 ## 0.10.2
 
 ### Patch Changes
