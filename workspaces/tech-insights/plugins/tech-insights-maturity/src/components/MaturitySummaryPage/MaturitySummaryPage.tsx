@@ -15,7 +15,8 @@
  */
 import useAsyncRetry from 'react-use/lib/useAsync';
 
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { useEntity, useRelatedEntities } from '@backstage/plugin-catalog-react';
 import { EmptyState, Progress } from '@backstage/core-components';
 import Alert from '@mui/material/Alert';
@@ -30,7 +31,7 @@ export const MaturitySummaryPage = () => {
   const { entity } = useEntity();
   const { entities } = useRelatedEntities(entity, getSubEntityFilter(entity));
 
-  const configApi = useApi(configApiRef);
+  const configApi = useApi(coreApis.config);
   const enableCompoundEntityCheck =
     configApi.getOptionalBoolean(
       'techInsights.maturity.enableCompoundEntityCheck',

@@ -15,7 +15,8 @@
  */
 
 import useAsync from 'react-use/esm/useAsync';
-import { Content, Progress } from '@backstage/core-components';
+import { Progress } from '@backstage/core-components';
+import { Container } from '@backstage/ui';
 import { useApi } from '@backstage/core-plugin-api';
 import { ScorecardInfo } from '../ScorecardsInfo';
 import Alert from '@material-ui/lab/Alert';
@@ -49,7 +50,7 @@ export const ScorecardsContent = (props: {
   }
 
   return (
-    <Content>
+    <Container>
       <ScorecardInfo
         title={title}
         description={description}
@@ -57,6 +58,6 @@ export const ScorecardsContent = (props: {
         checkResults={filteredValues || []}
         dense={dense}
       />
-    </Content>
+    </Container>
   );
 };
