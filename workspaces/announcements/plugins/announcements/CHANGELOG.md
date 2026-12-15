@@ -1,5 +1,26 @@
 # @backstage-community/plugin-announcements
 
+## 3.0.0
+
+### Major Changes
+
+- da6210d: **BREAKING**: Removed the deprecated `category` and `defaultInactive` options from `AnnouncementsPage` and from the `page:announcements` extension config.
+
+  - `category`: to filter the announcements page by category, link to `/announcements?category=<category-slug>` instead.
+  - `defaultInactive`: the new announcement form now always starts as active. If you passed `defaultInactive` to keep new announcements inactive by default, remove it. Authors can still switch an announcement to inactive in the form.
+
+  The announcement pages now use the Backstage UI `Header` and no longer show breadcrumbs.
+
+### Minor Changes
+
+- bc254a1: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [bc254a1]
+  - @backstage-community/plugin-announcements-common@0.27.0
+  - @backstage-community/plugin-announcements-react@0.33.0
+
 ## 2.16.0
 
 ### Minor Changes
