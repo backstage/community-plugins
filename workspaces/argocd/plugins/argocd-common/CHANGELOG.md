@@ -1,5 +1,11 @@
 # @backstage-community/plugin-argocd-common
 
+## 1.20.0
+
+### Minor Changes
+
+- 794665e: Backstage version bump to v1.57.4
+
 ## 1.19.1
 
 ### Patch Changes
