@@ -15,8 +15,6 @@
  */
 import { useState } from 'react';
 
-import { useApi } from '@backstage/frontend-plugin-api';
-
 import CloseIcon from '@mui/icons-material/Close';
 import ErrorIcon from '@mui/icons-material/Error';
 import Alert from '@mui/material/Alert';
@@ -33,7 +31,7 @@ import { MarkdownContent } from '@backstage/core-components';
 
 import { RoleBasedPolicy } from '@backstage-community/plugin-rbac-common';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { getMembers } from '../../utils/rbac-utils';
 import {
   removeConditions,
@@ -64,7 +62,7 @@ const DeleteRoleDialog = ({
   const [disableDelete, setDisableDelete] = useState(false);
   const [error, setError] = useState<string>('');
 
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
 
   const dialogBackgroundColor = (theme: { palette: { mode: string } }) =>
     theme.palette.mode === 'dark' ? '#1b1d21' : '#fff';

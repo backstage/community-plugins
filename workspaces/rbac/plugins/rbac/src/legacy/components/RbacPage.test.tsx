@@ -17,12 +17,11 @@ import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 
 import { screen } from '@testing-library/react';
 
-import { RBACAPI, rbacApiRef } from '../../api/RBACBackendClient';
 import { useCheckIfLicensePluginEnabled } from '../../hooks/useCheckIfLicensePluginEnabled';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 import { useRoles } from '../../hooks/useRoles';
 import { RbacPage } from './RbacPage';
-import { coreApis } from '@backstage/frontend-plugin-api';
-import { mockApis } from '@backstage/frontend-test-utils';
 
 jest.mock('@backstage/plugin-permission-react', () => ({
   usePermission: jest.fn(),
@@ -37,6 +36,18 @@ jest.mock('../../hooks/useRoles', () => ({
   useRoles: jest.fn(),
 }));
 
+jest.mock('../../hooks/useIsPermissionEnabled', () => ({
+  useIsPermissionEnabled: jest.fn(() => true),
+}));
+
+jest.mock('../../hooks/useIsUserAuthorized', () => ({
+  useIsUserAuthorized: jest.fn(() => ({
+    loading: false,
+    authorized: true,
+    error: undefined,
+  })),
+}));
+
 const mockUseRoles = useRoles as jest.MockedFunction<typeof useRoles>;
 
 const mockUseCheckIfLicensePluginEnabled =
@@ -44,26 +55,20 @@ const mockUseCheckIfLicensePluginEnabled =
     typeof useCheckIfLicensePluginEnabled
   >;
 
-// Added
-let useAsyncMockResult: { loading: boolean; value?: { status: string } } = {
-  loading: false,
-  value: { status: 'Authorized' },
-};
-
-const mockRbacApi: jest.Mocked<Partial<RBACAPI>> = {
-  getUserAuthorization: jest.fn().mockImplementation(() => useAsyncMockResult),
-};
-
-jest.mock('react-use', () => ({
-  ...jest.requireActual('react-use'),
-  useAsync: jest.fn().mockImplementation((fn: any, _deps: any) => {
-    fn();
-    return useAsyncMockResult;
-  }),
-}));
+const mockUseIsPermissionEnabled =
+  useIsPermissionEnabled as jest.MockedFunction<typeof useIsPermissionEnabled>;
+const mockUseIsUserAuthorized = useIsUserAuthorized as jest.MockedFunction<
+  typeof useIsUserAuthorized
+>;
 
 describe('RbacPage', () => {
-  it('should render if authorized', async () => {
+  beforeEach(() => {
+    mockUseIsPermissionEnabled.mockReturnValue(true);
+    mockUseIsUserAuthorized.mockReturnValue({
+      loading: false,
+      authorized: true,
+      error: undefined,
+    });
     mockUseRoles.mockReturnValue({
       loading: true,
       data: [],
@@ -84,17 +89,11 @@ describe('RbacPage', () => {
         name: '',
       },
     });
+  });
 
+  it('should render if authorized', async () => {
     await renderInTestApp(
-      <TestApiProvider
-        apis={[
-          [
-            coreApis.config,
-            mockApis.config({ data: { permission: { enabled: true } } }),
-          ],
-          [rbacApiRef, mockRbacApi],
-        ]}
-      >
+      <TestApiProvider apis={[]}>
         <RbacPage />
       </TestApiProvider>,
     );
@@ -115,21 +114,14 @@ describe('RbacPage', () => {
   });
 
   it('should not render if not authorized', async () => {
-    useAsyncMockResult = {
+    mockUseIsUserAuthorized.mockReturnValue({
       loading: false,
-      value: { status: 'Unauthorized' },
-    };
+      authorized: false,
+      error: undefined,
+    });
 
     await renderInTestApp(
-      <TestApiProvider
-        apis={[
-          [
-            coreApis.config,
-            mockApis.config({ data: { permission: { enabled: true } } }),
-          ],
-          [rbacApiRef, mockRbacApi],
-        ]}
-      >
+      <TestApiProvider apis={[]}>
         <RbacPage />
       </TestApiProvider>,
     );
@@ -141,13 +133,14 @@ describe('RbacPage', () => {
   });
 
   it('should not render if loading', async () => {
-    useAsyncMockResult = {
+    mockUseIsUserAuthorized.mockReturnValue({
       loading: true,
-      value: undefined,
-    };
+      authorized: false,
+      error: undefined,
+    });
 
     const { queryByText } = await renderInTestApp(
-      <TestApiProvider apis={[[rbacApiRef, mockRbacApi]]}>
+      <TestApiProvider apis={[]}>
         <RbacPage />
       </TestApiProvider>,
     );

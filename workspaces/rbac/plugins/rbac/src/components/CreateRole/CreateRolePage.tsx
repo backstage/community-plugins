@@ -16,20 +16,20 @@
 import { useAsync } from 'react-use';
 
 import { ErrorPage, Progress } from '@backstage/core-components';
-import { BreadcrumbEntry, useApi } from '@backstage/frontend-plugin-api';
+import { BreadcrumbEntry } from '@backstage/frontend-plugin-api';
 import { Container } from '@backstage/ui';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 
 import { policyEntityCreatePermission } from '@backstage-community/plugin-rbac-common';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { MemberEntity } from '../../types';
 import { RoleForm } from './RoleForm';
 import { RoleFormValues } from './types';
 import { useTranslation } from '../../hooks/useTranslation';
 
 export const CreateRolePageContent = () => {
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
   const { t } = useTranslation();
   const {
     loading: membersLoading,

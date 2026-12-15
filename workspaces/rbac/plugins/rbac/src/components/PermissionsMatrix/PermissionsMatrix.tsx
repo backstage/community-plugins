@@ -15,7 +15,7 @@
  */
 import { useDeferredValue, useMemo, useState } from 'react';
 
-import { Progress, WarningPanel } from '@backstage/core-components';
+import { ErrorPage, Progress, WarningPanel } from '@backstage/core-components';
 import {
   Card,
   CardBody,
@@ -35,6 +35,8 @@ import {
 } from '@backstage/ui';
 import { RiLockLine } from '@remixicon/react';
 
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePermissionsMatrix } from '../../hooks/usePermissionsMatrix';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -172,6 +174,9 @@ const MatrixTable = ({
 export const PermissionsMatrix = () => {
   const { t } = useTranslation();
   const locale = useLanguage();
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
   const { loading, matrix, error } = usePermissionsMatrix();
   const labels = useDecisionLabels();
   const [roleSearch, setRoleSearch] = useState('');
@@ -253,6 +258,22 @@ export const PermissionsMatrix = () => {
     setPluginFilter(toSingleValue(value) ?? ALL_PLUGINS);
   const handleDecisionChange = (value: Key | Key[] | null) =>
     setDecisionFilter(toSingleValue(value) ?? ALL_POLICIES);
+
+  if (!isPermissionEnabled) {
+    return (
+      <ErrorPage
+        status="404"
+        statusMessage={t('errors.rbacDisabled')}
+        additionalInfo={t('errors.rbacDisabledInfo')}
+      />
+    );
+  }
+
+  if (isUserLoading) {
+    return <Progress />;
+  } else if (!isUserAuthorized) {
+    return <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />;
+  }
 
   if (error) {
     return (

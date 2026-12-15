@@ -16,7 +16,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from 'react-use';
 
-import { useApi } from '@backstage/frontend-plugin-api';
 import {
   Button,
   CellText,
@@ -34,7 +33,7 @@ import {
   useTable,
 } from '@backstage/ui';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { useTranslation } from '../../hooks/useTranslation';
 import styles from './AddMembersModal.module.css';
 import { toSelectedMember } from './memberSelectionUtils';
@@ -64,7 +63,7 @@ export const AddMembersModal = ({
   selectedMembers = [],
 }: AddMembersModalProps) => {
   const { t } = useTranslation();
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');

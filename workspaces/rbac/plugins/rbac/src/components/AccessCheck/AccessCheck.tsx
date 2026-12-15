@@ -16,8 +16,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useAsync } from 'react-use';
 
-import { Progress, WarningPanel } from '@backstage/core-components';
-import { useApi } from '@backstage/frontend-plugin-api';
+import { ErrorPage, Progress, WarningPanel } from '@backstage/core-components';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   Card,
@@ -36,7 +35,9 @@ import {
   AccessCheckResponse,
 } from '@backstage-community/plugin-rbac-common';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useTranslation } from '../../hooks/useTranslation';
 import {
@@ -111,10 +112,10 @@ const SourceRef = ({ subject }: { subject: string }) =>
  * group each decision comes from. Conditional decisions are reported as
  * stored, not evaluated against a resource.
  */
-export const AccessCheck = () => {
+export const AccessCheckContent = () => {
   const { t } = useTranslation();
   const locale = useLanguage();
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
   const decisionLabels = useDecisionLabels();
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const [resultFilter, setResultFilter] = useState<string>(ALL_RESULTS);
@@ -174,179 +175,201 @@ export const AccessCheck = () => {
 
   return (
     <>
+      <div className={styles.controls}>
+        <UserPicker onSelect={setSelectedUser} />
+        {check && (
+          <>
+            <SearchField
+              label={t('accessCheck.filterPermissions')}
+              placeholder={t('accessCheck.filterPermissions')}
+              value={search}
+              onChange={setSearch}
+            />
+            <Select
+              label={t('accessCheck.access')}
+              value={resultFilter}
+              onChange={handleResultChange}
+              options={[
+                { value: ALL_RESULTS, label: t('accessCheck.allResults') },
+                ...RESULT_FILTERS.map(decision => ({
+                  value: decision,
+                  label: decisionLabels[decision],
+                })),
+              ]}
+            />
+          </>
+        )}
+      </div>
+
+      {error && (
+        <WarningPanel
+          severity="error"
+          title={t('accessCheck.errors.checkAccess')}
+          message={error.message}
+        />
+      )}
+
+      {loading && <Progress />}
+
+      {!loading && !error && !check && (
+        <Text as="p">{t('accessCheck.selectUserPrompt')}</Text>
+      )}
+
+      {!loading && !error && check && (
+        <>
+          {check.isSuperUser && (
+            <Text as="p">{t('accessCheck.superUser')}</Text>
+          )}
+
+          <Text as="h3" variant="title-small">
+            {t('accessCheck.rolesTitle')}
+          </Text>
+          {check.roles.length === 0 ? (
+            <Text as="p">{t('accessCheck.noRoles')}</Text>
+          ) : (
+            <ul className={styles.roleList}>
+              {check.roles.map(membership => (
+                <li key={membership.roleEntityRef} className={styles.roleItem}>
+                  <Link
+                    href={getRoleOverviewPath(membership.roleEntityRef)}
+                    title={membership.roleEntityRef}
+                  >
+                    {getShortRoleName(membership.roleEntityRef)}
+                  </Link>
+                  <Text as="span" variant="body-small" color="secondary">
+                    {membership.via.length === 0
+                      ? t('accessCheck.appliesToEveryUser')
+                      : membership.via
+                          .map(ref =>
+                            ref === check.userEntityRef
+                              ? t('accessCheck.directAssignment')
+                              : t('accessCheck.viaGroup', { ref }),
+                          )
+                          .join(', ')}
+                  </Text>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Text as="h3" variant="title-small">
+            {t('accessCheck.permissionsTitle')}
+          </Text>
+          <Text as="p" variant="body-small" color="secondary">
+            {t('accessCheck.conditionalNote')}
+          </Text>
+          {filteredDecisions.length === 0 ? (
+            <div className={styles.empty}>
+              <Text as="p">{t('accessCheck.noMatches')}</Text>
+            </div>
+          ) : (
+            <Card
+              className={styles.card}
+              style={{ margin: 0, padding: 0, borderRadius: 0 }}
+            >
+              <CardBody style={{ margin: 0, padding: 0 }}>
+                <div
+                  aria-label={t('accessCheck.permissionsTitle')}
+                  role="region"
+                  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe: scrollable-region-focusable
+                  tabIndex={0}
+                  className={styles.scroll}
+                >
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>{t('accessCheck.plugin')}</th>
+                        <th>{t('accessCheck.permission')}</th>
+                        <th>{t('accessCheck.action')}</th>
+                        <th>{t('accessCheck.access')}</th>
+                        <th>{t('accessCheck.source')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredDecisions.map(decision => {
+                        const sources = decisionSources(decision);
+                        return (
+                          <tr
+                            key={`${decision.pluginId}:${decision.permission}:${decision.action}`}
+                          >
+                            <td>{decision.pluginId}</td>
+                            <td>{decision.permission}</td>
+                            <td>{decision.action}</td>
+                            <td>
+                              <span className={styles.decisionCell}>
+                                <MatrixDecisionCell
+                                  cell={toCell(decision)}
+                                  labels={decisionLabels}
+                                  conditionalRulesLabel={t(
+                                    'permissionsMatrix.conditionalRules',
+                                  )}
+                                />
+                                <Text as="span" variant="body-small">
+                                  {decisionLabels[toDecision(decision.result)]}
+                                </Text>
+                              </span>
+                            </td>
+                            <td>
+                              {sources.length === 0 ? (
+                                <Text as="span" color="secondary">
+                                  {check.isSuperUser
+                                    ? t('accessCheck.superUserSource')
+                                    : t('accessCheck.noMatchingPolicy')}
+                                </Text>
+                              ) : (
+                                sources.map((subject, index) => (
+                                  <Text as="span" key={subject}>
+                                    {index > 0 && ', '}
+                                    <SourceRef subject={subject} />
+                                  </Text>
+                                ))
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </CardBody>
+            </Card>
+          )}
+        </>
+      )}
+    </>
+  );
+};
+
+export const AccessCheck = () => {
+  const { t } = useTranslation();
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
+
+  if (!isPermissionEnabled) {
+    return (
+      <ErrorPage
+        status="404"
+        statusMessage={t('errors.rbacDisabled')}
+        additionalInfo={t('errors.rbacDisabledInfo')}
+      />
+    );
+  }
+
+  if (isUserLoading) {
+    return <Progress />;
+  } else if (!isUserAuthorized) {
+    return <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />;
+  }
+
+  return (
+    <>
       <Header
         title={t('accessCheck.tab')}
         description={t('accessCheck.description')}
       />
       <Container className={styles.container}>
-        <div className={styles.controls}>
-          <UserPicker onSelect={setSelectedUser} />
-          {check && (
-            <>
-              <SearchField
-                label={t('accessCheck.filterPermissions')}
-                placeholder={t('accessCheck.filterPermissions')}
-                value={search}
-                onChange={setSearch}
-              />
-              <Select
-                label={t('accessCheck.access')}
-                value={resultFilter}
-                onChange={handleResultChange}
-                options={[
-                  { value: ALL_RESULTS, label: t('accessCheck.allResults') },
-                  ...RESULT_FILTERS.map(decision => ({
-                    value: decision,
-                    label: decisionLabels[decision],
-                  })),
-                ]}
-              />
-            </>
-          )}
-        </div>
-
-        {error && (
-          <WarningPanel
-            severity="error"
-            title={t('accessCheck.errors.checkAccess')}
-            message={error.message}
-          />
-        )}
-
-        {loading && <Progress />}
-
-        {!loading && !error && !check && (
-          <Text as="p">{t('accessCheck.selectUserPrompt')}</Text>
-        )}
-
-        {!loading && !error && check && (
-          <>
-            {check.isSuperUser && (
-              <Text as="p">{t('accessCheck.superUser')}</Text>
-            )}
-
-            <Text as="h3" variant="title-small">
-              {t('accessCheck.rolesTitle')}
-            </Text>
-            {check.roles.length === 0 ? (
-              <Text as="p">{t('accessCheck.noRoles')}</Text>
-            ) : (
-              <ul className={styles.roleList}>
-                {check.roles.map(membership => (
-                  <li
-                    key={membership.roleEntityRef}
-                    className={styles.roleItem}
-                  >
-                    <Link
-                      href={getRoleOverviewPath(membership.roleEntityRef)}
-                      title={membership.roleEntityRef}
-                    >
-                      {getShortRoleName(membership.roleEntityRef)}
-                    </Link>
-                    <Text as="span" variant="body-small" color="secondary">
-                      {membership.via.length === 0
-                        ? t('accessCheck.appliesToEveryUser')
-                        : membership.via
-                            .map(ref =>
-                              ref === check.userEntityRef
-                                ? t('accessCheck.directAssignment')
-                                : t('accessCheck.viaGroup', { ref }),
-                            )
-                            .join(', ')}
-                    </Text>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <Text as="h3" variant="title-small">
-              {t('accessCheck.permissionsTitle')}
-            </Text>
-            <Text as="p" variant="body-small" color="secondary">
-              {t('accessCheck.conditionalNote')}
-            </Text>
-            {filteredDecisions.length === 0 ? (
-              <div className={styles.empty}>
-                <Text as="p">{t('accessCheck.noMatches')}</Text>
-              </div>
-            ) : (
-              <Card
-                className={styles.card}
-                style={{ margin: 0, padding: 0, borderRadius: 0 }}
-              >
-                <CardBody style={{ margin: 0, padding: 0 }}>
-                  <div
-                    aria-label={t('accessCheck.permissionsTitle')}
-                    role="region"
-                    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe: scrollable-region-focusable
-                    tabIndex={0}
-                    className={styles.scroll}
-                  >
-                    <table className={styles.table}>
-                      <thead>
-                        <tr>
-                          <th>{t('accessCheck.plugin')}</th>
-                          <th>{t('accessCheck.permission')}</th>
-                          <th>{t('accessCheck.action')}</th>
-                          <th>{t('accessCheck.access')}</th>
-                          <th>{t('accessCheck.source')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {filteredDecisions.map(decision => {
-                          const sources = decisionSources(decision);
-                          return (
-                            <tr
-                              key={`${decision.pluginId}:${decision.permission}:${decision.action}`}
-                            >
-                              <td>{decision.pluginId}</td>
-                              <td>{decision.permission}</td>
-                              <td>{decision.action}</td>
-                              <td>
-                                <span className={styles.decisionCell}>
-                                  <MatrixDecisionCell
-                                    cell={toCell(decision)}
-                                    labels={decisionLabels}
-                                    conditionalRulesLabel={t(
-                                      'permissionsMatrix.conditionalRules',
-                                    )}
-                                  />
-                                  <Text as="span" variant="body-small">
-                                    {
-                                      decisionLabels[
-                                        toDecision(decision.result)
-                                      ]
-                                    }
-                                  </Text>
-                                </span>
-                              </td>
-                              <td>
-                                {sources.length === 0 ? (
-                                  <Text as="span" color="secondary">
-                                    {check.isSuperUser
-                                      ? t('accessCheck.superUserSource')
-                                      : t('accessCheck.noMatchingPolicy')}
-                                  </Text>
-                                ) : (
-                                  sources.map((subject, index) => (
-                                    <Text as="span" key={subject}>
-                                      {index > 0 && ', '}
-                                      <SourceRef subject={subject} />
-                                    </Text>
-                                  ))
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </CardBody>
-              </Card>
-            )}
-          </>
-        )}
+        <AccessCheckContent />
       </Container>
     </>
   );

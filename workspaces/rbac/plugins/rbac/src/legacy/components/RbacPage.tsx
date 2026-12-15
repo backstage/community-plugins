@@ -14,12 +14,10 @@
  * limitations under the License.
  */
 import { useEffect, useMemo } from 'react';
-import { useAsync } from 'react-use';
 
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 import { ErrorPage, Progress } from '@backstage/core-components';
-import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import {
   Container,
   HeaderTab,
@@ -29,13 +27,18 @@ import {
 
 import { default as RbacIcon } from '@mui/icons-material/VpnKeyOutlined';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
 import { DeleteDialogContextProvider } from '../../components/DeleteDialogContext';
 
+import { RolesList } from '../../components/RolesList/RolesList';
+import { CreateRolePage } from '../../components/CreateRole/CreateRolePage';
+import { EditRolePage } from '../../components/CreateRole/EditRolePage';
+import { RoleOverviewPage } from '../../components/RoleOverview/RoleOverviewPage';
+import { ToastContextProvider } from '../../components/ToastContext';
 import { PermissionsMatrix } from '../../components/PermissionsMatrix/PermissionsMatrix';
 import { AccessCheck } from '../../components/AccessCheck/AccessCheck';
 
 import { useTranslation } from '../../hooks/useTranslation';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
 
 // unbounded routes from legacy just to get their path property
 import {
@@ -44,28 +47,17 @@ import {
   roleListRouteRef,
   roleRouteRef,
 } from '../routes';
-
-import { RolesList } from '../../components/RolesList/RolesList';
-import { CreateRolePage } from '../../components/CreateRole/CreateRolePage';
-import { EditRolePage } from '../../components/CreateRole/EditRolePage';
-import { RoleOverviewPage } from '../../components/RoleOverview/RoleOverviewPage';
-import { ToastContextProvider } from '../../components/ToastContext';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 
 export const RbacPage = () => {
   const { t } = useTranslation();
 
-  const config = useApi(coreApis.config);
-  const isPermissionsEnabled = config.getOptionalBoolean('permission.enabled');
-
-  const rbacApi = useApi(rbacApiRef);
-  const { loading: isUserLoading, value: result } = useAsync(
-    async () => await rbacApi.getUserAuthorization(),
-    [],
-  );
-  const hasAccess = result?.status === 'Authorized';
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
 
   const tabs = useMemo<HeaderTab[]>(() => {
-    if (isUserLoading || !hasAccess) {
+    if (isUserLoading || !isUserAuthorized) {
       return [];
     }
     return [
@@ -88,7 +80,7 @@ export const RbacPage = () => {
         matchStrategy: 'prefix',
       },
     ];
-  }, [isUserLoading, hasAccess, t]);
+  }, [isUserLoading, isUserAuthorized, t]);
 
   const currentPath = useLocation().pathname;
   const nav = useNavigate();
@@ -159,7 +151,7 @@ export const RbacPage = () => {
         tabs={tabs}
       />
 
-      {!isPermissionsEnabled ? (
+      {!isPermissionEnabled ? (
         <ErrorPage
           status="404"
           statusMessage={t('errors.rbacDisabled')}
@@ -167,19 +159,17 @@ export const RbacPage = () => {
         />
       ) : null}
 
-      {isPermissionsEnabled && isUserLoading ? (
+      {isPermissionEnabled && isUserLoading ? (
         <Container>
           <Progress />
         </Container>
       ) : null}
 
-      {isPermissionsEnabled && !isUserLoading && !hasAccess ? (
-        <Container>
-          <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />
-        </Container>
+      {isPermissionEnabled && !isUserLoading && !isUserAuthorized ? (
+        <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />
       ) : null}
 
-      {isPermissionsEnabled && !isUserLoading && hasAccess ? (
+      {isPermissionEnabled && !isUserLoading && isUserAuthorized ? (
         <ToastContextProvider>
           <DeleteDialogContextProvider>
             <Routes>

@@ -13,27 +13,20 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useAsync } from 'react-use';
-
 import { SidebarItem } from '@backstage/core-components';
-import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 
 import { default as RbacIcon } from '@mui/icons-material/VpnKeyOutlined';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 
 export const Administration = () => {
-  const rbacApi = useApi(rbacApiRef);
-  const { loading: isUserLoading, value: result } = useAsync(
-    async () => await rbacApi.getUserAuthorization(),
-    [],
-  );
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
 
-  const config = useApi(coreApis.config);
-  const isRBACPluginEnabled = config.getOptionalBoolean('permission.enabled');
-
-  if (!isUserLoading && isRBACPluginEnabled) {
-    return result?.status === 'Authorized' ? (
+  if (!isUserLoading && isPermissionEnabled) {
+    return isUserAuthorized ? (
       <SidebarItem text="RBAC" to="rbac" icon={RbacIcon} />
     ) : null;
   }

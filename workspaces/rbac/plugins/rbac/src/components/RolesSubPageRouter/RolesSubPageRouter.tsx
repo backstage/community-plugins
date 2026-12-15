@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,9 +15,10 @@
  */
 import { Route, Routes } from 'react-router-dom';
 
-import { ErrorPage } from '@backstage/core-components';
-import { coreApis, useApi } from '@backstage/frontend-plugin-api';
+import { ErrorPage, Progress } from '@backstage/core-components';
 
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 import { useTranslation } from '../../hooks/useTranslation';
 import {
   createRoleRouteRef,
@@ -36,11 +37,12 @@ import { DeleteDialogContextProvider } from '../DeleteDialogContext';
  * @public
  */
 export const RolesSubPageRouter = () => {
-  const config = useApi(coreApis.config);
   const { t } = useTranslation();
-  const isRBACPluginEnabled = config.getOptionalBoolean('permission.enabled');
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
 
-  if (!isRBACPluginEnabled) {
+  if (!isPermissionEnabled) {
     return (
       <ErrorPage
         status="404"
@@ -48,6 +50,12 @@ export const RolesSubPageRouter = () => {
         additionalInfo={t('errors.rbacDisabledInfo')}
       />
     );
+  }
+
+  if (isUserLoading) {
+    return <Progress />;
+  } else if (!isUserAuthorized) {
+    return <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />;
   }
 
   const createPath = createRoleRouteRef.path.replace('/roles', '');

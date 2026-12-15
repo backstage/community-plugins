@@ -14,45 +14,23 @@
  * limitations under the License.
  */
 import { SidebarItem } from '@backstage/core-components';
-import { ApiRef, coreApis } from '@backstage/frontend-plugin-api';
 
 import { render, screen } from '@testing-library/react';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 import { Administration } from './Administration';
 
-let useAsyncMockResult: { loading: boolean; value?: { status: string } } = {
-  loading: false,
-  value: { status: 'Authorized' },
-};
-
-jest.mock('react-use', () => ({
-  ...jest.requireActual('react-use'),
-  useAsync: jest.fn().mockImplementation((fn: any, _deps: any) => {
-    fn();
-    return useAsyncMockResult;
-  }),
+jest.mock('../../hooks/useIsPermissionEnabled', () => ({
+  useIsPermissionEnabled: jest.fn(() => true),
 }));
 
-const mockGetUserAuthorization = jest.fn();
-
-const configMock = {
-  getOptionalBoolean: jest.fn(() => true),
-};
-
-jest.mock('@backstage/frontend-plugin-api', () => ({
-  ...jest.requireActual('@backstage/frontend-plugin-api'),
-  useApi: jest.fn((apiRef: ApiRef<any>) => {
-    if (apiRef === rbacApiRef) {
-      return {
-        getUserAuthorization: mockGetUserAuthorization,
-      };
-    }
-    if (apiRef === coreApis.config) {
-      return configMock;
-    }
-    return undefined;
-  }),
+jest.mock('../../hooks/useIsUserAuthorized', () => ({
+  useIsUserAuthorized: jest.fn(() => ({
+    loading: false,
+    authorized: true,
+    error: undefined,
+  })),
 }));
 
 jest.mock('@backstage/core-components', () => ({
@@ -65,44 +43,47 @@ const mockedSidebarItem = SidebarItem as jest.MockedFunction<
   typeof SidebarItem
 >;
 
-const mockUseApi = jest.fn(() => ({
-  getUserAuthorization: mockGetUserAuthorization,
-}));
-
-const mockRbacApiRef = jest.fn();
+const mockUseIsPermissionEnabled =
+  useIsPermissionEnabled as jest.MockedFunction<typeof useIsPermissionEnabled>;
+const mockUseIsUserAuthorized = useIsUserAuthorized as jest.MockedFunction<
+  typeof useIsUserAuthorized
+>;
 
 describe('RBAC component', () => {
   beforeEach(() => {
-    mockGetUserAuthorization.mockClear();
-    mockUseApi.mockClear();
-    mockRbacApiRef.mockClear();
     mockedSidebarItem.mockClear();
+    mockUseIsPermissionEnabled.mockReturnValue(true);
+    mockUseIsUserAuthorized.mockReturnValue({
+      loading: false,
+      authorized: true,
+      error: undefined,
+    });
   });
 
   it('renders Administration sidebar item if user is authorized', async () => {
     render(<Administration />);
     expect(mockedSidebarItem).toHaveBeenCalled();
     expect(screen.queryByText('RBAC')).toBeInTheDocument();
-    expect(mockGetUserAuthorization).toHaveBeenCalledTimes(1);
   });
 
   it('does not render Administration sidebar item if user is not authorized', async () => {
-    useAsyncMockResult = {
+    mockUseIsUserAuthorized.mockReturnValue({
       loading: false,
-      value: { status: 'Unauthorized' },
-    };
+      authorized: false,
+      error: undefined,
+    });
 
     render(<Administration />);
     expect(mockedSidebarItem).not.toHaveBeenCalled();
-    expect(mockGetUserAuthorization).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('RBAC')).toBeNull();
   });
 
   it('does not render Administration sidebar item if user loading state is true', async () => {
-    useAsyncMockResult = {
+    mockUseIsUserAuthorized.mockReturnValue({
       loading: true,
-      value: undefined,
-    };
+      authorized: false,
+      error: undefined,
+    });
 
     render(<Administration />);
     expect(mockedSidebarItem).not.toHaveBeenCalled();
@@ -110,15 +91,10 @@ describe('RBAC component', () => {
   });
 
   it('does not render Administration sidebar item if plugin is disabled in the configuration', async () => {
-    useAsyncMockResult = {
-      loading: false,
-      value: { status: 'Authorized' },
-    };
-    configMock.getOptionalBoolean.mockReturnValueOnce(false);
+    mockUseIsPermissionEnabled.mockReturnValue(false);
 
     render(<Administration />);
     expect(mockedSidebarItem).not.toHaveBeenCalled();
-    expect(mockGetUserAuthorization).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('RBAC')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 The Backstage Authors
+ * Copyright 2026 The Backstage Authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,19 +17,25 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 import { render, screen } from '@testing-library/react';
 
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 import { RolesSubPageRouter } from './RolesSubPageRouter';
 
-const configMock = {
-  getOptionalBoolean: jest.fn(() => true),
-};
+jest.mock('../../hooks/useIsPermissionEnabled', () => ({
+  useIsPermissionEnabled: jest.fn(() => true),
+}));
 
-jest.mock('@backstage/frontend-plugin-api', () => ({
-  ...jest.requireActual('@backstage/frontend-plugin-api'),
-  useApi: jest.fn(() => configMock),
+jest.mock('../../hooks/useIsUserAuthorized', () => ({
+  useIsUserAuthorized: jest.fn(() => ({
+    loading: false,
+    authorized: true,
+    error: undefined,
+  })),
 }));
 
 jest.mock('@backstage/core-components', () => ({
   ErrorPage: jest.fn().mockImplementation(() => <div>Mocked ErrorPage</div>),
+  Progress: jest.fn().mockImplementation(() => <div>Mocked Progress</div>),
 }));
 
 jest.mock('../RolesList/RolesList', () => ({
@@ -47,6 +53,12 @@ jest.mock('../CreateRole/CreateRolePage', () => ({
 jest.mock('../CreateRole/EditRolePage', () => ({
   EditRolePage: () => <div>EditRole</div>,
 }));
+
+const mockUseIsPermissionEnabled =
+  useIsPermissionEnabled as jest.MockedFunction<typeof useIsPermissionEnabled>;
+const mockUseIsUserAuthorized = useIsUserAuthorized as jest.MockedFunction<
+  typeof useIsUserAuthorized
+>;
 
 // The router is mounted as the "roles" sub page, so mount it the same way here.
 const renderAt = (path: string) =>
@@ -67,7 +79,12 @@ const routes = [
 
 describe('RolesSubPageRouter', () => {
   beforeEach(() => {
-    configMock.getOptionalBoolean.mockReturnValue(true);
+    mockUseIsPermissionEnabled.mockReturnValue(true);
+    mockUseIsUserAuthorized.mockReturnValue({
+      loading: false,
+      authorized: true,
+      error: undefined,
+    });
   });
 
   it.each(routes)('renders $page when path is $path', ({ path, page }) => {
@@ -78,15 +95,12 @@ describe('RolesSubPageRouter', () => {
       expect(screen.queryByText(other.page)).not.toBeInTheDocument();
     }
     expect(screen.queryByText('Mocked ErrorPage')).not.toBeInTheDocument();
-    expect(configMock.getOptionalBoolean).toHaveBeenCalledWith(
-      'permission.enabled',
-    );
   });
 
   it.each(routes)(
     'renders ErrorPage instead of $page when permission framework is disabled',
     ({ path, page }) => {
-      configMock.getOptionalBoolean.mockReturnValue(false);
+      mockUseIsPermissionEnabled.mockReturnValue(false);
       renderAt(path);
 
       expect(screen.getByText('Mocked ErrorPage')).toBeInTheDocument();
