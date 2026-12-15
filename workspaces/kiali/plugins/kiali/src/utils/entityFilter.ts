@@ -15,11 +15,16 @@
  */
 
 import {
+  ANNOTATION_SUPPORTED,
   KIALI_APP,
   KIALI_LABEL_SELECTOR_QUERY_ANNOTATION,
   KIALI_NAMESPACE,
 } from '@backstage-community/plugin-kiali-common';
 import type { Namespace } from '@backstage-community/plugin-kiali-common/types';
+import type { Entity } from '@backstage/catalog-model';
+
+export const isKialiAvailable = (entity: Entity) =>
+  ANNOTATION_SUPPORTED.some(key => Boolean(entity.metadata.annotations?.[key]));
 
 const filterById = (ns: Namespace[], value: string): Namespace[] => {
   const values = value.split(',');

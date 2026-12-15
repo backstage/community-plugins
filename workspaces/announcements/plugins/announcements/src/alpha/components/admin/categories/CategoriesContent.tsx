@@ -15,8 +15,9 @@
  */
 import { useState } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
-import { toastApiRef } from '@backstage/frontend-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
+import { Box } from '@backstage/ui';
 import {
   CreateCategoryRequest,
   announcementsApiRef,
@@ -38,7 +39,7 @@ import { CategoriesTableCard } from './CategoriesTableCard';
  */
 export const CategoriesContent = () => {
   const announcementsApi = useApi(announcementsApiRef);
-  const toastApi = useApi(toastApiRef);
+  const toastApi = useApi(coreApis.toast);
 
   const [showNewCategoryForm, setShowNewCategoryForm] = useState(false);
   const { t } = useAnnouncementsTranslation();
@@ -115,7 +116,7 @@ export const CategoriesContent = () => {
   const canDelete = !permissions.delete.loading && permissions.delete.allowed;
 
   return (
-    <>
+    <Box>
       <CategoriesTableCard
         categories={categories ?? []}
         onCreateClick={onCreateButtonClick}
@@ -139,6 +140,6 @@ export const CategoriesContent = () => {
         onConfirm={onConfirmDelete}
         canDelete={canDelete}
       />
-    </>
+    </Box>
   );
 };

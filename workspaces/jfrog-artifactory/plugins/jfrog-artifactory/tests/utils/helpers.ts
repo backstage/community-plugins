@@ -23,23 +23,6 @@ export class Common {
     this.page = page;
   }
 
-  async loginAsGuest() {
-    this.page.on('dialog', async dialog => {
-      await dialog.accept();
-    });
-    await this.page.goto('/');
-    await this.page.getByRole('button', { name: 'Language' }).waitFor();
-  }
-
-  async navigateToJfrogArtifactory() {
-    await this.page.goto(
-      '/catalog/default/component/backstage/jfrog-artifactory',
-    );
-    await this.page
-      .getByTestId('jfrog-artifactory-table')
-      .waitFor({ state: 'visible', timeout: 30000 });
-  }
-
   async a11yCheck(testInfo: TestInfo) {
     const page = this.page;
     const accessibilityScanResults = await new AxeBuilder({ page })

@@ -18,7 +18,7 @@ import {
   DiscoveryApi,
   FetchApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import {
   ServiceNowBackendClient,

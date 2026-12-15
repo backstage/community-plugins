@@ -77,7 +77,7 @@ describe('PermissionPoliciesFormRow', () => {
       <PermissionPoliciesFormRow {...mockProps} />,
     );
     screen.logTestingPlaygroundURL();
-    const removeButton = getByLabelText('remove');
+    const removeButton = getByLabelText('Remove');
     fireEvent.click(removeButton);
     expect(mockProps.onRemovePlugin).toHaveBeenCalled();
   });

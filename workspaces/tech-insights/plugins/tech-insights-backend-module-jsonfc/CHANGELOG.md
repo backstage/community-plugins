@@ -1,5 +1,26 @@
 # @backstage-community/plugin-tech-insights-backend-module-jsonfc
 
+## 0.11.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+  - @backstage-community/plugin-tech-insights-node@2.11.0
+
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies [0a312fd]
+- Updated dependencies [e9ea781]
+  - @backstage-community/plugin-tech-insights-common@0.11.1
+  - @backstage-community/plugin-tech-insights-node@2.10.0
+
 ## 0.10.0
 
 ### Minor Changes

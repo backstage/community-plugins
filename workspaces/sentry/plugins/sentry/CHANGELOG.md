@@ -1,5 +1,21 @@
 # @backstage-community/plugin-sentry
 
+## 1.24.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 1.24.0
+
+### Minor Changes
+
+- 3ad4866: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 3ad4866: The Sentry issue links now use the Backstage UI `Link` component and open in a new tab.
+
 ## 1.23.0
 
 ### Minor Changes

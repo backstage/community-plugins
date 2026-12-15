@@ -1,5 +1,41 @@
 # @backstage-community/plugin-azure-devops-backend
 
+## 0.36.0
+
+### Minor Changes
+
+- 582b156: **BREAKING** The `azureDevOps.token` setting is no longer used. It was announced as removed in 0.8.0, but was still read as a fallback for hosts without credentials in `integrations.azure`. If you use Azure DevOps Server and still set `azureDevOps.token`, move it to `integrations.azure`:
+
+  ```yaml
+  integrations:
+    azure:
+      - host: tfs.company.com
+        credentials:
+          - personalAccessToken: ${AZURE_TOKEN}
+  ```
+
+  **BREAKING** The `AzureDevOpsApi` class is no longer exported. It was only useful with the legacy backend system, which this plugin stopped supporting in 0.8.0. If you create `AzureDevOpsApi` in your own backend code, call the Azure DevOps REST API directly or use the `azure-devops-node-api` package instead.
+
+### Patch Changes
+
+- 582b156: Azure DevOps data shown on an entity page is now limited to the projects, repositories and pipelines configured for that entity.
+
+  The README card now checks the `azure.devops.readme.read` permission. It previously checked `azure.devops.pullrequest.read` by mistake, so rules for the README permission had no effect. If your permission policy relies on the pull request permission to control the README card, add a rule for `azure.devops.readme.read`. The README shown is now always the one configured on the entity through the `dev.azure.com/readme-path` or `backstage.io/source-location` annotations, falling back to `README.md` in the repository root. Only Markdown (`.md`) files can be shown, and `dev.azure.com/readme-path` values starting with a dot folder such as `.github/README.md` are no longer rejected.
+
+- Updated dependencies [582b156]
+  - @backstage-community/plugin-azure-devops-common@0.29.1
+
+## 0.35.0
+
+### Minor Changes
+
+- b508921: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [b508921]
+  - @backstage-community/plugin-azure-devops-common@0.29.0
+
 ## 0.34.0
 
 ### Minor Changes

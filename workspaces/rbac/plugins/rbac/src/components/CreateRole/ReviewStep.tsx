@@ -25,7 +25,7 @@ import { RoleChangesSummary } from './RoleChangesSummary';
 import { selectedPermissionPoliciesColumn } from './SelectedPermissionPoliciesColumn';
 import { RoleFormValues } from './types';
 import { useTranslation } from '../../hooks/useTranslation';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from '../../alpha/translations';
 
 const tableMetadata = (
@@ -37,8 +37,8 @@ const tableMetadata = (
       ? `${t('table.headers.usersAndGroups')} (${getMembers(values.selectedMembers, t)})`
       : t('table.headers.usersAndGroups');
   const permissionPoliciesKey = t(
-    'roleForm.review.permissionPoliciesWithCount' as any,
-    { count: String(getPermissionsNumber(values)) },
+    'roleForm.review.permissionPoliciesWithCount',
+    { count: getPermissionsNumber(values) },
   );
   return {
     [t('roleForm.review.nameDescriptionOwner')]: (

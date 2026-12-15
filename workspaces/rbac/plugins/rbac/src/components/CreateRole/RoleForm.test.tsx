@@ -16,8 +16,7 @@
 import { forwardRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { errorApiRef, useApi } from '@backstage/core-plugin-api';
-import { translationApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { mockApis, MockErrorApi, TestApiProvider } from '@backstage/test-utils';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -44,8 +43,8 @@ jest.mock('react-router-dom', () => ({
   useNavigate: jest.fn(),
 }));
 
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
   useApi: jest.fn().mockReturnValue({
     searchMembers: jest.fn().mockResolvedValue({ items: [], totalItems: 0 }),
     getMemberNamespaces: jest.fn().mockResolvedValue([]),
@@ -70,8 +69,8 @@ describe('Create RoleForm', () => {
     render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm
@@ -125,8 +124,8 @@ describe('Create RoleForm', () => {
     render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm
@@ -177,8 +176,8 @@ describe('Create RoleForm', () => {
     const { getByRole } = render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm
@@ -234,8 +233,8 @@ describe('Edit RoleForm', () => {
     render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm
@@ -307,8 +306,8 @@ describe('Edit RoleForm', () => {
     render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm
@@ -436,8 +435,8 @@ describe('Edit RoleForm', () => {
     render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm
@@ -527,8 +526,8 @@ describe('Edit RoleForm', () => {
     render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <RoleForm

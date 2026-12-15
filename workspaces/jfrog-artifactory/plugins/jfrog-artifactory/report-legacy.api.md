@@ -6,22 +6,21 @@
 import { BackstagePlugin } from '@backstage/core-plugin-api';
 import { Entity } from '@backstage/catalog-model';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
-import { RouteRef } from '@backstage/core-plugin-api';
 
 // @public
+export const isJFrogArtifactoryAvailable: (entity: Entity) => boolean;
+
+// @public @deprecated (undocumented)
 export const isJfrogArtifactoryAvailable: (entity: Entity) => boolean;
 
 // @public
+export const JFrogArtifactoryEntityTab: () => JSX_2.Element;
+
+// @public @deprecated
 export const JfrogArtifactoryPage: () => JSX_2.Element;
 
 // @public
-export const jfrogArtifactoryPlugin: BackstagePlugin<
-  {
-    root: RouteRef<undefined>;
-  },
-  {},
-  {}
->;
+export const jfrogArtifactoryPlugin: BackstagePlugin<{}, {}, {}>;
 
 // (No @packageDocumentation comment for this package)
 ```

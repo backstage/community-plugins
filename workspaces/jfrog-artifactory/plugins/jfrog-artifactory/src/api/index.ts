@@ -18,14 +18,14 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { Edge, PageInfo, TagsResponse } from '../types';
 
 const DEFAULT_PROXY_PATH = '/jfrog-artifactory/api';
 const MAX_PAGE_SIZE = 200;
 
-export interface JfrogArtifactoryApiV1 {
+export interface JFrogArtifactoryApiV1 {
   getTags(
     image: string,
     target?: string,
@@ -33,9 +33,10 @@ export interface JfrogArtifactoryApiV1 {
   ): Promise<TagsResponse>;
 }
 
-export const jfrogArtifactoryApiRef = createApiRef<JfrogArtifactoryApiV1>({
-  id: 'plugin.jfrog-artifactory.service',
-});
+export const jfrogArtifactoryApiRef =
+  createApiRef<JFrogArtifactoryApiV1>().with({
+    id: 'plugin.jfrog-artifactory.service',
+  });
 
 export type Options = {
   discoveryApi: DiscoveryApi;
@@ -43,7 +44,7 @@ export type Options = {
   identityApi: IdentityApi;
 };
 
-export class JfrogArtifactoryApiClient implements JfrogArtifactoryApiV1 {
+export class JFrogArtifactoryApiClient implements JFrogArtifactoryApiV1 {
   // @ts-ignore
   private readonly discoveryApi: DiscoveryApi;
 

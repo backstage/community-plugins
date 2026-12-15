@@ -1,5 +1,21 @@
 # @backstage-community/plugin-puppetdb
 
+## 0.25.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.25.0
+
+### Minor Changes
+
+- 2588d18: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 2588d18: The report links and the reports tab layout now use Backstage UI components.
+
 ## 0.24.0
 
 ### Minor Changes

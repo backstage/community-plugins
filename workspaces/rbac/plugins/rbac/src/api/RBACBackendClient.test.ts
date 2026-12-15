@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { IdentityApi } from '@backstage/core-plugin-api';
+import { IdentityApi } from '@backstage/frontend-plugin-api';
 
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
@@ -933,6 +933,102 @@ describe('RBACBackendClient', () => {
       const response = await rbacApi.createPolicies(newPolicies);
       expect(response).toEqual(
         expect.objectContaining({ message: 'Error creating policies' }),
+      );
+    });
+  });
+
+  describe('getRoleConditions / getAllRoleConditions', () => {
+    it('should fetch the conditions of one role or of all roles and return error responses as-is', async () => {
+      const conditions = [
+        {
+          id: 1,
+          result: 'CONDITIONAL',
+          pluginId: 'catalog',
+          resourceType: 'catalog-entity',
+          roleEntityRef: 'role:default/one',
+          permissionMapping: ['read'],
+          conditions: { rule: 'IS_ENTITY_OWNER', params: {} },
+        },
+      ];
+      server.use(
+        rest.get(
+          `${LOCAL_ADDR}/api/permission/roles/conditions`,
+          (req, res, ctx) => {
+            lastRequest = {
+              url: req.url.toString(),
+              authorizationHeader: req.headers.get('authorization'),
+            };
+            return res(ctx.status(200), ctx.json(conditions));
+          },
+        ),
+      );
+
+      await expect(rbacApi.getAllRoleConditions()).resolves.toEqual(conditions);
+      expect(lastRequest.url).toBe(
+        'https://localhost:7007/api/permission/roles/conditions',
+      );
+      expect(lastRequest.authorizationHeader).toBe('Bearer test-token');
+
+      await expect(
+        rbacApi.getRoleConditions('role:default/one'),
+      ).resolves.toEqual(conditions);
+      expect(lastRequest.url).toBe(
+        'https://localhost:7007/api/permission/roles/conditions?roleEntityRef=role:default/one',
+      );
+
+      server.use(
+        rest.get(
+          `${LOCAL_ADDR}/api/permission/roles/conditions`,
+          (_req, res, ctx) => res(ctx.status(403)),
+        ),
+      );
+      await expect(rbacApi.getAllRoleConditions()).resolves.toEqual(
+        expect.objectContaining({ status: 403 }),
+      );
+      await expect(
+        rbacApi.getRoleConditions('role:default/one'),
+      ).resolves.toEqual(expect.objectContaining({ status: 403 }));
+    });
+  });
+
+  describe('checkAccess', () => {
+    it('fetches the access check for a user and returns error responses as-is', async () => {
+      const accessCheck = {
+        userEntityRef: 'user:default/tom',
+        isSuperUser: false,
+        roles: [],
+        decisions: [],
+      };
+      server.use(
+        rest.get(
+          `${LOCAL_ADDR}/api/permission/access-check`,
+          (req, res, ctx) => {
+            lastRequest = {
+              url: req.url.toString(),
+              authorizationHeader: req.headers.get('authorization'),
+            };
+            return res(ctx.json(accessCheck));
+          },
+        ),
+      );
+
+      await expect(rbacApi.checkAccess('user:default/tom')).resolves.toEqual(
+        accessCheck,
+      );
+      // the entity reference is URL-encoded into the query
+      expect(lastRequest.url).toBe(
+        'https://localhost:7007/api/permission/access-check?userEntityRef=user%3Adefault%2Ftom',
+      );
+      expect(lastRequest.authorizationHeader).toBe('Bearer test-token');
+
+      server.use(
+        rest.get(
+          `${LOCAL_ADDR}/api/permission/access-check`,
+          (_req, res, ctx) => res(ctx.status(403)),
+        ),
+      );
+      await expect(rbacApi.checkAccess('user:default/tom')).resolves.toEqual(
+        expect.objectContaining({ status: 403 }),
       );
     });
   });

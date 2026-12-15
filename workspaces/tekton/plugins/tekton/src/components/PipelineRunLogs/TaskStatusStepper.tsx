@@ -33,7 +33,7 @@ import { ComputedStatus } from '@backstage-community/plugin-tekton-react';
 
 import { TaskStep } from '../../utils/taskRun-utils';
 import { calculateDuration } from '../../utils/tekton-utils';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 const StepTimeTicker = ({ step }: { step: TaskStep }) => {

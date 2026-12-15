@@ -19,14 +19,13 @@ import { tagRouteRef } from '../routes';
 import { QuayRepository } from './QuayRepository';
 import { QuayTagPage } from './QuayTagPage';
 
-export { isQuayAvailable } from '../lib/isQuayAvailable';
 /**
  *
  * @public
  */
 export const Router = () => (
   <Routes>
-    <Route path="/" element={<QuayRepository />} />
-    <Route path={tagRouteRef.path} element={<QuayTagPage />} />
+    <Route path="/" Component={QuayRepository} />
+    <Route path={tagRouteRef.path} Component={QuayTagPage} />
   </Routes>
 );

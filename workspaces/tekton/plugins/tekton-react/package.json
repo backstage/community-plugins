@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-tekton-react",
-  "version": "0.9.1",
+  "version": "0.11.0",
   "license": "Apache-2.0",
   "description": "Web library for the tekton plugin",
   "main": "src/index.ts",
@@ -35,14 +35,21 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
-    "@kubernetes/client-node": "1.4.0"
+    "@kubernetes/client-node": "2.0.2"
   },
   "peerDependencies": {
+    "@types/react": "^16.13.1 || ^17.0.0 || ^18.0.0",
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@types/react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@backstage/cli": "backstage:^",
     "@testing-library/jest-dom": "^6.0.0",
+    "@types/react": "^18",
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
   },
   "files": [

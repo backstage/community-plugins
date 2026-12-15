@@ -1,5 +1,19 @@
 # @backstage-community/plugin-quay
 
+## 1.40.0
+
+### Minor Changes
+
+- fa14d51: Migrate repository and tag detail tables from the Material UI-based Table in `@backstage/core-components` to the Backstage UI `Table` component, and wrap the views in `EntityInfoCard` so they align with Backstage UI Cards.
+- fa14d51: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 534f42d: Declared `@types/react` as an optional peer dependency because the published types use React types, and added the missing `@backstage/plugin-permission-common` dependency that `@backstage-community/plugin-quay-common` requires as a peer. Removed the unused `@backstage/theme` dependency, which required `@material-ui/core` as a peer. This fixes type errors and missing peer dependencies with package managers that don't hoist dependencies, such as pnpm.
+- Updated dependencies [534f42d]
+- Updated dependencies [fa14d51]
+  - @backstage-community/plugin-quay-common@1.25.0
+
 ## 1.39.0
 
 ### Minor Changes

@@ -16,7 +16,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useAsync, useAsyncRetry, useInterval } from 'react-use';
 
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { usePermission } from '@backstage/plugin-permission-react';
 
 import {

@@ -18,7 +18,7 @@ import { useDrawerContext } from '../../../DrawerContext';
 import { Resource } from '@backstage-community/plugin-argocd-common';
 import { isAppHelmChartType } from '../../../../../utils/utils';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import Metadata from '../../../../Common/Metadata';
 import MetadataItem from '../../../../Common/MetadataItem';
 import MetadataItemWithTooltip from '../../../../Common/MetadataItemWithTooltip';
@@ -48,7 +48,7 @@ const deploymentStyles = {
 
 const DeploymentMetadata = ({ resource }: { resource: Resource }) => {
   const { entity } = useEntity();
-  const configApi = useApi(configApiRef);
+  const configApi = useApi(coreApis.config);
   const showFullDeploymentHistory = configApi.getOptionalBoolean(
     'argocd.fullDeploymentHistory',
   );
