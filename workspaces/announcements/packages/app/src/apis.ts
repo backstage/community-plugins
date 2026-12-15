@@ -18,13 +18,9 @@ import {
   scmIntegrationsApiRef,
   ScmAuth,
 } from '@backstage/integration-react';
-import {
-  AnyApiFactory,
-  configApiRef,
-  createApiFactory,
-} from '@backstage/core-plugin-api';
+import { configApiRef, createApiFactory } from '@backstage/core-plugin-api';
 
-export const apis: AnyApiFactory[] = [
+export const apis = [
   createApiFactory({
     api: scmIntegrationsApiRef,
     deps: { configApi: configApiRef },

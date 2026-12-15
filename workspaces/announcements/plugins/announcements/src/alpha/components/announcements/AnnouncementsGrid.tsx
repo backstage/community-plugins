@@ -19,6 +19,7 @@ import {
   useAnnouncementsTranslation,
 } from '@backstage-community/plugin-announcements-react';
 import {
+  Box,
   Flex,
   Grid,
   Skeleton,
@@ -75,7 +76,7 @@ export const AnnouncementsGrid = ({
   }
 
   return (
-    <>
+    <Box>
       {!loading ? (
         <Grid.Root columns={{ xs: '12', md: '2', lg: '3' }}>
           {announcements.results.length > 0 &&
@@ -124,6 +125,6 @@ export const AnnouncementsGrid = ({
           />
         </Flex>
       )}
-    </>
+    </Box>
   );
 };

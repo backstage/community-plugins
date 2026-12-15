@@ -43,10 +43,8 @@ export interface AnnouncementSearchResultProps {
 // @public (undocumented)
 export const AnnouncementsPage: (props: {
   title?: string;
-  category?: string;
   hideStartAt?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
-  defaultInactive?: boolean;
 }) => JSX_2.Element;
 
 // @public (undocumented)

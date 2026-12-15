@@ -16,6 +16,7 @@
 // HomePage for app-next replicating legacy Home announcements showcase
 import { AnnouncementsCard } from '@backstage-community/plugin-announcements';
 import {
+  Box,
   Card,
   CardBody,
   CardHeader,
@@ -29,7 +30,7 @@ import styles from './HomePage.module.css';
 
 export const HomePage = () => {
   return (
-    <>
+    <Box>
       <Header
         title="Announcements Plugin Showcase"
         description="Demonstrates the primary UI surfaces of the announcements plugin and provides quick navigation to administration areas. Use it as a reference when embedding Announcements into your Backstage instance."
@@ -105,6 +106,6 @@ export const HomePage = () => {
           </Card>
         </Flex>
       </Container>
-    </>
+    </Box>
   );
 };

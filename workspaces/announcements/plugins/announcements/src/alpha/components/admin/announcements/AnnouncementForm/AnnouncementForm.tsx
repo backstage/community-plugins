@@ -18,11 +18,7 @@ import MDEditor from '@uiw/react-md-editor';
 import { DateTime } from 'luxon';
 import slugify from 'slugify';
 import { parseDate } from '@internationalized/date';
-import {
-  toastApiRef,
-  identityApiRef,
-  useApi,
-} from '@backstage/frontend-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import {
   Box,
   Button,
@@ -66,9 +62,9 @@ export const AnnouncementForm = ({
   initialData,
   onSubmit,
 }: AnnouncementFormProps) => {
-  const identityApi = useApi(identityApiRef);
+  const identityApi = useApi(coreApis.identity);
   const announcementsApi = useApi(announcementsApiRef);
-  const toastApi = useApi(toastApiRef);
+  const toastApi = useApi(coreApis.toast);
   const { t } = useAnnouncementsTranslation();
   const {
     categories,
