@@ -1,5 +1,19 @@
 # @backstage-community/plugin-tech-insights-maturity
 
+## 0.12.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 4a85dac: The Maturity page header and content area, and maturity links, now use Backstage UI components in place of deprecated core components.
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+  - @backstage-community/plugin-tech-insights-maturity-common@0.9.0
+  - @backstage-community/plugin-tech-insights-react@1.9.0
+
 ## 0.11.0
 
 ### Minor Changes
