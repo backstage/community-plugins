@@ -16,7 +16,7 @@
 import type { ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { kubernetesApiRef } from '@backstage/plugin-kubernetes-react';
@@ -85,7 +85,7 @@ describe('argocd', () => {
       <TestApiProvider
         apis={[
           [argoCDApiRef, mockedApi],
-          [configApiRef, mockConfiguration],
+          [coreApis.config, mockConfiguration],
           [permissionApiRef, mockPermissionApi],
           [kubernetesApiRef, mockKubernetesApi],
         ]}
