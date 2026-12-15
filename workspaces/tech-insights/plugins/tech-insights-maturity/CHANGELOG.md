@@ -1,5 +1,23 @@
 # @backstage-community/plugin-tech-insights-maturity
 
+## 0.11.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- e47b07f: Mount `entityMaturitySummaryContent` at `/maturity` so `MaturityLink` routes `System`, `Domain`, and `Group` entities to the maturity summary page in the new frontend system, matching legacy apps.
+
+  Note: In the new frontend system, the maturity summary tab moves from `/maturity-summary` to `/maturity`.
+
+- 37506f0: Failed checks now show object and array fact values as JSON instead of `[object Object]`.
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+  - @backstage-community/plugin-tech-insights-maturity-common@0.8.0
+  - @backstage-community/plugin-tech-insights-react@1.8.0
+
 ## 0.10.3
 
 ### Patch Changes

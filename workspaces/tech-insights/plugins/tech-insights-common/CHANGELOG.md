@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tech-insights-common
 
+## 0.12.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
 ## 0.11.1
 
 ### Patch Changes
