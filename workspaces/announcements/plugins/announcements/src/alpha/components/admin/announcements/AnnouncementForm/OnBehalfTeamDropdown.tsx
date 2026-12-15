@@ -85,7 +85,7 @@ export default function OnBehalfTeamDropdown({
       key={selectedTeam || 'none'}
       name="team"
       label={t('announcementForm.onBehalfOf')}
-      searchable
+      search
       placeholder={t('announcementForm.onBehalfOf')}
       value={selectedTeam || null}
       onChange={handleChange}

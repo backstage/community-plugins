@@ -121,18 +121,14 @@ const announcementsPlugin: OverridableFrontendPlugin<
     }>;
     'page:announcements': OverridableExtensionDefinition<{
       config: {
-        category: string | undefined;
         hideStartAt: boolean | undefined;
         markdownRenderer: 'backstage' | 'md-editor' | undefined;
-        defaultInactive: boolean | undefined;
         path: string | undefined;
         title: string | undefined;
       };
       configInput: {
-        category?: string | undefined;
         hideStartAt?: boolean | undefined;
         markdownRenderer?: 'backstage' | 'md-editor' | undefined;
-        defaultInactive?: boolean | undefined;
         path?: string | undefined | undefined;
         title?: string | undefined | undefined;
       };

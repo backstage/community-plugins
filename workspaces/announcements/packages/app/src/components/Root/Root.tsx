@@ -17,6 +17,7 @@ import { PropsWithChildren } from 'react';
 import { makeStyles } from '@material-ui/core';
 import HomeIcon from '@material-ui/icons/Home';
 import LibraryBooks from '@material-ui/icons/LibraryBooks';
+import AnnouncementIcon from '@material-ui/icons/Announcement';
 import LogoFull from './LogoFull';
 import LogoIcon from './LogoIcon';
 import {
@@ -38,8 +39,6 @@ import { SidebarSearchModal } from '@backstage/plugin-search';
 import { NotificationsSidebarItem } from '@backstage/plugin-notifications';
 import MenuIcon from '@material-ui/icons/Menu';
 import SearchIcon from '@material-ui/icons/Search';
-import { RiMegaphoneLine } from '@remixicon/react';
-import { IconComponent } from '@backstage/core-plugin-api';
 
 const useSidebarLogoStyles = makeStyles({
   root: {
@@ -86,7 +85,7 @@ export const Root = ({ children }: PropsWithChildren<{}>) => (
         />
 
         <SidebarItem
-          icon={RiMegaphoneLine as IconComponent}
+          icon={AnnouncementIcon}
           to="announcements/admin"
           text="Admin Portal"
         />

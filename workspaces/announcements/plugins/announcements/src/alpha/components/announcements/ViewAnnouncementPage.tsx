@@ -23,7 +23,7 @@ import {
   CardHeader,
   Container,
   Flex,
-  HeaderPage,
+  Header,
   Link,
   Text,
   Grid,
@@ -178,8 +178,6 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
   const announcementsApi = useApi(announcementsApiRef);
   const { t } = useAnnouncementsTranslation();
 
-  const announcementsLink = useRouteRef(rootRouteRef);
-
   const {
     value: announcement,
     loading,
@@ -198,15 +196,7 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
 
   return (
     <>
-      <HeaderPage
-        title={`${announcement.title ?? ''}`}
-        breadcrumbs={[
-          {
-            label: t('viewAnnouncementPage.announcements'),
-            href: announcementsLink(),
-          },
-        ]}
-      />
+      <Header title={`${announcement.title ?? ''}`} />
 
       <Container>
         <Grid.Root columns="1">

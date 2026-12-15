@@ -13,14 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Container, HeaderPage } from '@backstage/ui';
+import { Container, Header } from '@backstage/ui';
 import { Outlet } from 'react-router-dom';
 import { useRouteRef } from '@backstage/core-plugin-api';
 import {
   adminCategoriesRouteRef,
   announcementAdminRouteRef,
   adminTagsRouteRef,
-  rootRouteRef,
 } from '../../../routes';
 
 type AnnouncementsAdminPageProps = {
@@ -30,16 +29,14 @@ type AnnouncementsAdminPageProps = {
 export function AnnouncementsAdminPage(props: AnnouncementsAdminPageProps) {
   const { title } = props;
 
-  const announcementsRoute = useRouteRef(rootRouteRef);
   const adminRoute = useRouteRef(announcementAdminRouteRef);
   const adminCategoriesRoute = useRouteRef(adminCategoriesRouteRef);
   const adminTagsRoute = useRouteRef(adminTagsRouteRef);
 
   return (
     <>
-      <HeaderPage
+      <Header
         title={title ?? 'Admin Portal'}
-        breadcrumbs={[{ label: 'Announcements', href: announcementsRoute() }]}
         tabs={[
           {
             id: 'announcements',

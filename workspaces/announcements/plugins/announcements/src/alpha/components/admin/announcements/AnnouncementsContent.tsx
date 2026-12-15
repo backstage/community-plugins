@@ -40,19 +40,6 @@ import { AnnouncementForm } from './AnnouncementForm';
 import { AnnouncementsTableCard } from './AnnouncementsTableCard';
 import { announcementViewRouteRef } from '../../../../routes';
 
-/**
- * @internal
- */
-export type AnnouncementsContentProps = {
-  /** default form values when creating a new announcement */
-  formDefaults: {
-    /**
-     * @deprecated Inactive announcement are hidden by default. This option will be removed.
-     */
-    defaultInactive?: boolean;
-  };
-};
-
 const AnnouncementFormContent = (props: {
   onCancel: () => void;
   onSubmit: (request: CreateAnnouncementRequest) => Promise<void>;
@@ -78,9 +65,7 @@ const AnnouncementFormContent = (props: {
 /**
  * @internal
  */
-export const AnnouncementsContent = ({
-  formDefaults: { defaultInactive },
-}: AnnouncementsContentProps) => {
+export const AnnouncementsContent = () => {
   const announcementsApi = useApi(announcementsApiRef);
   const toastApi = useApi(toastApiRef);
   const { t } = useAnnouncementsTranslation();
@@ -214,7 +199,7 @@ export const AnnouncementsContent = ({
             <AnnouncementFormContent
               onCancel={onCancelCreate}
               onSubmit={onSubmit}
-              initialData={{ active: !defaultInactive } as Announcement}
+              initialData={{ active: true } as Announcement}
             />
           </Grid.Item>
         )}
