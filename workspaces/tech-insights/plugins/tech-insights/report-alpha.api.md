@@ -46,11 +46,11 @@ const techInsightsPlugin: OverridableFrontendPlugin<
       kind: 'entity-card';
       name: 'scorecards';
       config: {
-        filter: FilterPredicate | undefined;
+        filter: string | FilterPredicate | undefined;
         type: 'content' | 'info' | undefined;
       };
       configInput: {
-        filter?: FilterPredicate | undefined;
+        filter?: string | FilterPredicate | undefined;
         type?: 'content' | 'info' | undefined;
       };
       output:
@@ -90,7 +90,7 @@ const techInsightsPlugin: OverridableFrontendPlugin<
         dense: boolean | undefined;
         path: string | undefined;
         title: string | undefined;
-        filter: FilterPredicate | undefined;
+        filter: string | FilterPredicate | undefined;
         group: string | false | undefined;
         icon: string | undefined;
       };
@@ -100,7 +100,7 @@ const techInsightsPlugin: OverridableFrontendPlugin<
         dense?: boolean | undefined;
         path?: string | undefined | undefined;
         title?: string | undefined | undefined;
-        filter?: FilterPredicate | undefined;
+        filter?: string | FilterPredicate | undefined;
         group?: string | false | undefined | undefined;
         icon?: string | undefined | undefined;
       };
