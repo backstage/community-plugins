@@ -17,7 +17,7 @@ import { useMemo } from 'react';
 import { useAsyncRetry, useInterval } from 'react-use';
 
 import { parseEntityRef } from '@backstage/catalog-model';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import { rbacApiRef } from '../api/RBACBackendClient';
 import { MemberEntity, MembersData } from '../types';

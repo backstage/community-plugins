@@ -16,7 +16,7 @@
 import {
   useTranslationRef,
   TranslationFunction,
-} from '@backstage/core-plugin-api/alpha';
+} from '@backstage/frontend-plugin-api';
 import { jfrogArtifactoryTranslationRef } from '../translations';
 
 // Workaround to avoid circular dependency issue.

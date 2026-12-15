@@ -18,23 +18,19 @@ import {
   StatusError,
   StatusOK,
 } from '@backstage/core-components';
+import {
+  ButtonLink,
+  Flex,
+  FlexProps,
+  Tooltip,
+  TooltipTrigger,
+} from '@backstage/ui';
 
-import { Button, Grid, makeStyles, Tooltip } from '@material-ui/core';
-import ArrowCircleUpIcon from '@mui/icons-material/ArrowCircleUp';
+import { RiArrowUpCircleLine } from '@remixicon/react';
 
 import { ClusterStatus } from '@backstage-community/plugin-ocm-common';
 
 import { versionDetails } from '../types';
-
-const useStyles = makeStyles({
-  button: {
-    textTransform: 'none',
-    borderRadius: 16,
-    margin: '0px',
-    paddingLeft: '4px',
-    paddingRight: '4px',
-  },
-});
 
 export const Status = ({ status }: { status: ClusterStatus }) => {
   if (!status) {
@@ -45,28 +41,28 @@ export const Status = ({ status }: { status: ClusterStatus }) => {
   return <StatusError>Not Ready</StatusError>;
 };
 
-export const Update = ({ data }: { data: versionDetails }) => {
-  const classes = useStyles();
+export const Update = ({
+  data,
+  ...flexProps
+}: { data: versionDetails } & Omit<FlexProps, 'children'>) => {
   return (
     <>
       {data.update.available ? (
-        <Grid container direction="column" spacing={0}>
-          <Grid item>{data.version}</Grid>
-          <Grid item>
-            <Tooltip title={`Version ${data.update.version!} available`}>
-              <Button
-                variant="text"
-                color="primary"
-                startIcon={<ArrowCircleUpIcon />}
-                className={classes.button}
+        <Flex direction="column" gap="2" {...flexProps}>
+          <Flex style={{ textWrap: 'nowrap' }}>{data.version}</Flex>
+          <Flex>
+            <TooltipTrigger>
+              <ButtonLink
+                iconStart={<RiArrowUpCircleLine />}
                 href={data.update.url}
-                size="small"
+                target="_blank"
               >
                 Upgrade available
-              </Button>
-            </Tooltip>
-          </Grid>
-        </Grid>
+              </ButtonLink>
+              <Tooltip>Version {data.update.version!} available</Tooltip>
+            </TooltipTrigger>
+          </Flex>
+        </Flex>
       ) : (
         data.version
       )}

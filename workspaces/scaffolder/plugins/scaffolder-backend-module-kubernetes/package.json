@@ -40,6 +40,8 @@
   "dependencies": {
     "@backstage/backend-plugin-api": "^1.12.0",
     "@backstage/catalog-client": "^1.16.4",
+    "@backstage/config": "^1.3.11",
+    "@backstage/errors": "^1.4.0",
     "@backstage/plugin-scaffolder-node": "^1.0.0",
     "@kubernetes/client-node": "2.0.1",
     "yaml": "^2.0.0"
@@ -54,7 +56,8 @@
     "undici": "^8.7.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "config.d.ts"
   ],
   "repository": {
     "type": "git",

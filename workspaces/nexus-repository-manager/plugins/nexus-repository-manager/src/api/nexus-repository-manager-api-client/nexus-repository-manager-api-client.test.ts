@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { UrlPatternDiscovery } from '@backstage/core-app-api';
-import { type IdentityApi } from '@backstage/core-plugin-api';
+import { type IdentityApi } from '@backstage/frontend-plugin-api';
 
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';

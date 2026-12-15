@@ -32,8 +32,8 @@ jest.mock('react-use', () => ({
     .mockReturnValue({ error: null, loading: false, value: [] }),
 }));
 
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
   useApi: jest.fn().mockReturnValue({
     getComponents: jest.fn().mockReturnValue({ components: [] }),
     getAnnotations: jest.fn().mockReturnValue({ ANNOTATIONS: [] }),

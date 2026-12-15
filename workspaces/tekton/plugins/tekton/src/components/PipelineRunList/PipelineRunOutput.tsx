@@ -18,7 +18,7 @@ import type { FC } from 'react';
 import { useContext, useCallback } from 'react';
 
 import { Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi, useTranslationRef } from '@backstage/frontend-plugin-api';
 
 import {
   ACSCheckResults,
@@ -40,7 +40,6 @@ import { kubernetesProxyApiRef } from '@backstage/plugin-kubernetes-react';
 import { TektonResourcesContext } from '../../hooks/TektonResourcesContext';
 import { TektonResourcesContextData } from '../../types/types';
 import { tektonTranslationRef } from '../../translations/index.ts';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 
 type PipelineRunOutputProps = {
   pipelineRun: PipelineRunKind;

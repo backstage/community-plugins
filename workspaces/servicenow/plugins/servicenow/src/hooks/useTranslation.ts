@@ -16,7 +16,7 @@
 import {
   useTranslationRef,
   TranslationRef,
-} from '@backstage/core-plugin-api/alpha';
+} from '@backstage/frontend-plugin-api';
 import { servicenowTranslationRef } from '../translations';
 
 type ServicenowMessages =

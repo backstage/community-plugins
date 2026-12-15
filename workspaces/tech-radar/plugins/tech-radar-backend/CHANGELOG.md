@@ -1,5 +1,14 @@
 # @backstage-community/plugin-tech-radar-backend
 
+## 1.24.1
+
+### Patch Changes
+
+- 08c8396: Removed unused `node-fetch` dependency.
+- adbae2b: Updated dependency `zod` to `^4.0.0`.
+- Updated dependencies [adbae2b]
+  - @backstage-community/plugin-tech-radar-common@1.24.1
+
 ## 1.24.0
 
 ### Minor Changes
