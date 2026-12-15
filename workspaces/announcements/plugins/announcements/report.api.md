@@ -14,15 +14,15 @@ import { SearchResultListItemExtensionProps } from '@backstage/plugin-search-rea
 
 // @public (undocumented)
 export const AnnouncementsCard: (input: {
-  title?: string | undefined;
-  max?: number | undefined;
-  category?: string | undefined;
-  active?: boolean | undefined;
-  variant?: InfoCardVariants | undefined;
-  sortBy?: 'created_at' | 'start_at' | undefined;
-  order?: 'desc' | 'asc' | undefined;
-  current?: boolean | undefined;
-  hideStartAt?: boolean | undefined;
+  title?: string;
+  max?: number;
+  category?: string;
+  active?: boolean;
+  variant?: InfoCardVariants;
+  sortBy?: 'created_at' | 'start_at';
+  order?: 'asc' | 'desc';
+  current?: boolean;
+  hideStartAt?: boolean;
 }) => JSX_2.Element;
 
 // @public (undocumented)
@@ -42,11 +42,11 @@ export interface AnnouncementSearchResultProps {
 
 // @public (undocumented)
 export const AnnouncementsPage: (props: {
-  title?: string | undefined;
-  category?: string | undefined;
-  hideStartAt?: boolean | undefined;
-  markdownRenderer?: MarkdownRendererTypeProps | undefined;
-  defaultInactive?: boolean | undefined;
+  title?: string;
+  category?: string;
+  hideStartAt?: boolean;
+  markdownRenderer?: MarkdownRendererTypeProps;
+  defaultInactive?: boolean;
 }) => JSX_2.Element;
 
 // @public (undocumented)
@@ -63,18 +63,16 @@ export type MarkdownRendererTypeProps = 'backstage' | 'md-editor';
 
 // @public (undocumented)
 export const NewAnnouncementBanner: (props: {
-  max?: number | undefined;
-  category?: string | undefined;
-  active?: boolean | undefined;
-  current?: boolean | undefined;
-  tags?: string[] | undefined;
-  sortBy?: 'created_at' | 'updated_at' | undefined;
-  cardOptions?:
-    | {
-        titleLength?: number | undefined;
-        excerptLength?: number | undefined;
-      }
-    | undefined;
+  max?: number;
+  category?: string;
+  active?: boolean;
+  current?: boolean;
+  tags?: string[];
+  sortBy?: 'created_at' | 'updated_at';
+  cardOptions?: {
+    titleLength?: number;
+    excerptLength?: number;
+  };
 }) => JSX_2.Element | null;
 
 // (No @packageDocumentation comment for this package)
