@@ -1,5 +1,5 @@
 ---
-'@backstage-community/plugin-rbac': minor
+'@backstage-community/plugin-rbac': major
 ---
 
 The RBAC page tabs (Roles, Permissions by plugin and Access check) now have their own URLs instead of a `?view=` query parameter, and the page uses the Backstage UI header with tabs in both the old and the new frontend system.
