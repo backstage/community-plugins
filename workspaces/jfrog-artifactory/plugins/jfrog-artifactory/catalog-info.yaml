@@ -3,8 +3,8 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: backstage-community-jfrog-artifactory
-  title: Jfrog Artifactory plugin
-  description: Jfrog Artifactory plugin for Backstage
+  title: JFrog Artifactory plugin
+  description: JFrog Artifactory plugin for Backstage
   annotations:
     backstage.io/source-location: url:https://github.com/backstage/community-plugins/tree/main/workspaces/jfrog-artifactory
     backstage.io/view-url: https://github.com/backstage/community-plugins/tree/main/workspaces/jfrog-artifactory/plugins/jfrog-artifactory/catalog-info.yaml
@@ -29,7 +29,7 @@ kind: Component
 metadata:
   name: backstage-community-jfrog-artifactory-frontend
   title: '@backstage-community/plugin-jfrog-artifactory'
-  description: Jfrog Artifactory plugin for Backstage
+  description: JFrog Artifactory plugin for Backstage
   annotations:
     backstage.io/source-location: url:https://github.com/backstage/community-plugins/tree/main/workspaces/jfrog-artifactory
     backstage.io/view-url: https://github.com/backstage/community-plugins/tree/main/workspaces/jfrog-artifactory/plugins/jfrog-artifactory/catalog-info.yaml

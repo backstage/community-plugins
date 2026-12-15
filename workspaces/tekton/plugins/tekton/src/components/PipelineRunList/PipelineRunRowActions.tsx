@@ -45,7 +45,7 @@ import ListAltIcon from '@mui/icons-material/ListAlt';
 import PipelineRunLogDialog from '../PipelineRunLogs/PipelineRunLogDialog';
 import PipelineRunOutputDialog from '../PipelineRunOutput/PipelineRunOutputDialog';
 import PipelineRunSBOMLink from './PipelineRunSBOMLink';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from '../../translations/index.ts';
 import { PipelineRunParamsAndResultsDialog } from '../PipelineRunParamsAndResults';
 

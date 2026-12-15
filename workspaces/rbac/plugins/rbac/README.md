@@ -64,6 +64,17 @@ The sidebar filters the matrix: search roles by name, check a few roles to compa
 
 The matrix shows conditional policies as taking precedence over basic policies, which matches the backend's default `policyDecisionPrecedence: conditional` setting. If your backend sets `policyDecisionPrecedence: basic`, the enforced decision for a cell shown as **Conditional** comes from the basic policy instead.
 
+### Access check
+
+The **Access check** tab explains the decisions the permission policy makes for one user. Pick a user to see:
+
+- the user's roles, each with how the user is connected to it: a direct assignment or the group membership that grants it;
+- every plugin permission with the decision the policy answers (allow, deny, or conditional) and the role or group the decision comes from. When a deny policy vetoes an allow, the denying role is shown.
+
+A **Conditional** result is not a final answer: the owning plugin evaluates the stored conditions against a concrete resource at request time, so the access check reports the conditions without evaluating them. Super users configured under `permission.rbac.admin.superUsers` are called out, since every permission is allowed for them regardless of the policies. A user who is a super user only through a group membership is not called out, since the check runs without the user's session.
+
+The check aggregates policies across all roles, so it requires unrestricted `policy.entity.read` access: administrators whose read access is scoped to the roles they own get a 403 from this view.
+
 ---
 
 #### Procedure
@@ -78,7 +89,7 @@ The matrix shows conditional policies as taking precedence over basic policies, 
 
    ```tsx title="packages/app/src/App.tsx"
    /* highlight-add-next-line */
-   import { RbacPage } from '@backstage-community/plugin-rbac';
+   import { RbacPage } from '@backstage-community/plugin-rbac/legacy';
 
    <Route path="/rbac" element={<RbacPage />} />;
    ```
@@ -87,7 +98,7 @@ The matrix shows conditional policies as taking precedence over basic policies, 
 
    ```tsx title="packages/app/src/components/Root/Root.tsx"
    /* highlight-add-next-line */
-   import { Administration } from '@backstage-community/plugin-rbac';
+   import { Administration } from '@backstage-community/plugin-rbac/legacy';
 
    export const Root = ({ children }: PropsWithChildren<{}>) => (
      <SidebarPage>
@@ -123,11 +134,11 @@ The matrix shows conditional policies as taking precedence over basic policies, 
 
 ## New Frontend System
 
-If you're using Backstage's new frontend system, add the plugin to your app:
+If you're using Backstage's new frontend system, add the plugin to your app. Apps with feature discovery enabled pick it up automatically after installing the package; otherwise register it explicitly:
 
 ```tsx
 // packages/app/src/App.tsx
-import rbacPlugin from '@backstage-community/plugin-rbac/alpha';
+import rbacPlugin from '@backstage-community/plugin-rbac';
 
 export default createApp({
   features: [
@@ -137,19 +148,36 @@ export default createApp({
 });
 ```
 
-The plugin will automatically provide:
+The plugin provides:
 
-- RBAC at `/rbac` with all the existing features
-- A "RBAC" navigation item in the sidebar
+- An **RBAC** page at `/rbac`, shown in the app's navigation, with one tab per sub-page: **Roles**, **Permissions by plugin** and **Access check**. Opening `/rbac` shows the first tab.
+- The API clients the pages use to talk to the RBAC backend.
 
 ### Extensions
 
-The following extensions are available in the plugin:
+| Extension ID                | Kind     | Path                 | Description                                                                                                                                                                                |
+| --------------------------- | -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page:rbac`                 | Page     | `/rbac`              | The RBAC page. It renders the page header and a tab for each sub-page attached to it.                                                                                                      |
+| `sub-page:rbac/roles`       | Sub-page | `/rbac/roles`        | **Roles** tab: the roles list, plus the role pages below it: create a role (`/rbac/roles/new`), a role's overview (`/rbac/roles/:kind/:namespace/:name`) and edit a role (`…/:name/edit`). |
+| `sub-page:rbac/permissions` | Sub-page | `/rbac/permissions`  | **Permissions by plugin** tab: the read-only matrix of roles against plugin permissions. See [Permissions by plugin](#permissions-by-plugin).                                              |
+| `sub-page:rbac/accessCheck` | Sub-page | `/rbac/access-check` | **Access check** tab: explains the permission decisions for one user. See [Access check](#access-check).                                                                                   |
+| `api:rbac/rbac`             | API      | –                    | Client for the RBAC backend (`rbacApiRef`): roles, policies, conditions and members.                                                                                                       |
+| `api:rbac/licensed-users`   | API      | –                    | Client for the licensed users endpoint of the RBAC backend.                                                                                                                                |
 
-- `api:rbac`
-- `api:rbac/licensed-users`
-- `page:rbac`
-- `nav-item:rbac`
+The sub-pages are separate extensions, so you can turn off a tab you don't need, or change its title or path, in `app-config.yaml`:
+
+```yaml title="app-config.yaml"
+app:
+  extensions:
+    # Hide the Access check tab
+    - sub-page:rbac/accessCheck: false
+    # Move the RBAC page to another path
+    - page:rbac:
+        config:
+          path: /administration/rbac
+```
+
+The roles list, role overview and the create and edit pages link to each other, so keep `sub-page:rbac/roles` enabled.
 
 ### Configure plugins with permission
 

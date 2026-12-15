@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-npm-backend",
-  "version": "1.30.0",
+  "version": "1.30.1",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "license": "Apache-2.0",
@@ -37,13 +37,13 @@
     "@backstage/catalog-model": "backstage:^",
     "@backstage/errors": "backstage:^",
     "@backstage/plugin-catalog-node": "backstage:^",
-    "express": "^4.17.1",
-    "express-promise-router": "^4.1.0"
+    "express": "^4.22.3",
+    "express-promise-router": "^4.1.1"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
-    "@types/express": "^4.17.1"
+    "@types/express": "^4.17.25"
   },
   "files": [
     "config.d.ts",

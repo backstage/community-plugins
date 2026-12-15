@@ -125,10 +125,31 @@ function buildClusterApps(namespaces) {
   return normalizeWorkloadServiceAppPayload({ applications, validations: {} });
 }
 
-/** @param {string} namespace @param {string} direction @param {string} rateInterval */
-function loadNamespaceMetrics(namespace, direction, rateInterval) {
-  const duration = String(rateInterval).replace(/s$/, '');
-  const candidates = [duration, '600', '300', '60', '120', '1800', '3600'];
+/**
+ * @param {string} namespace
+ * @param {string} direction
+ * @param {string} [rateInterval]
+ * @param {string} [durationParam] chart duration in seconds from Kiali UI (e.g. "600")
+ */
+function loadNamespaceMetrics(
+  namespace,
+  direction,
+  rateInterval,
+  durationParam,
+) {
+  const fromRate = rateInterval
+    ? String(rateInterval).replace(/s$/, '')
+    : undefined;
+  const candidates = [
+    durationParam,
+    fromRate,
+    '600',
+    '300',
+    '60',
+    '120',
+    '1800',
+    '3600',
+  ].filter(Boolean);
   for (const d of candidates) {
     const relative = `namespaces/${namespace}/metrics/${direction}/metrics_${direction}_${d}.json`;
     const data = loadJson(relative);
@@ -449,11 +470,17 @@ function handleRequest(req, res) {
   if (method === 'GET' && apiPath === 'api/clusters/metrics') {
     const namespaces = namespacesFromQuery(url.searchParams);
     const direction = url.searchParams.get('direction') ?? 'inbound';
-    const rateInterval = url.searchParams.get('rateInterval') ?? '600s';
+    const rateInterval = url.searchParams.get('rateInterval') ?? undefined;
+    const durationParam = url.searchParams.get('duration') ?? undefined;
     /** @type {Record<string, unknown>} */
     const byNamespace = {};
     for (const ns of namespaces) {
-      const metrics = loadNamespaceMetrics(ns, direction, rateInterval);
+      const metrics = loadNamespaceMetrics(
+        ns,
+        direction,
+        rateInterval,
+        durationParam ?? undefined,
+      );
       if (Object.keys(metrics).length > 0) {
         byNamespace[ns] = metrics;
       }
@@ -465,10 +492,16 @@ function handleRequest(req, res) {
   if (method === 'GET' && namespaceMetrics) {
     const [, namespace] = namespaceMetrics;
     const direction = url.searchParams.get('direction') ?? 'inbound';
-    const rateInterval = url.searchParams.get('rateInterval') ?? '600s';
+    const rateInterval = url.searchParams.get('rateInterval') ?? undefined;
+    const durationParam = url.searchParams.get('duration') ?? undefined;
     return sendJson(
       res,
-      loadNamespaceMetrics(namespace, direction, rateInterval),
+      loadNamespaceMetrics(
+        namespace,
+        direction,
+        rateInterval,
+        durationParam ?? undefined,
+      ),
     );
   }
 
@@ -478,10 +511,16 @@ function handleRequest(req, res) {
   if (method === 'GET' && resourceMetrics) {
     const [, namespace] = resourceMetrics;
     const direction = url.searchParams.get('direction') ?? 'inbound';
-    const rateInterval = url.searchParams.get('rateInterval') ?? '600s';
+    const rateInterval = url.searchParams.get('rateInterval') ?? undefined;
+    const durationParam = url.searchParams.get('duration') ?? undefined;
     return sendJson(
       res,
-      loadNamespaceMetrics(namespace, direction, rateInterval),
+      loadNamespaceMetrics(
+        namespace,
+        direction,
+        rateInterval,
+        durationParam ?? undefined,
+      ),
     );
   }
 

@@ -17,7 +17,7 @@ import { getRulesNumber } from '../../utils/create-role-utils';
 import { getPolicyString } from '../../utils/rbac-utils';
 import { ConditionsData } from '../ConditionalAccess/types';
 import { RowPolicy } from './types';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from '../../alpha/translations';
 
 export const selectedPermissionPoliciesColumn = (

@@ -1,5 +1,18 @@
 # @backstage-community/plugin-ocm-backend
 
+## 5.23.0
+
+### Minor Changes
+
+- 3d4be5e: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- be6121f: Updated dependency `@openapitools/openapi-generator-cli` to `2.43.0`.
+- ac26330: Updated dependency `@openapitools/openapi-generator-cli` to `2.44.0`.
+- Updated dependencies [3d4be5e]
+  - @backstage-community/plugin-ocm-common@5.23.0
+
 ## 5.22.1
 
 ### Patch Changes

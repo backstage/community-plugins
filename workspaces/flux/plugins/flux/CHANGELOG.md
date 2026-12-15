@@ -1,5 +1,17 @@
 # @backstage-community/plugin-flux
 
+## 0.3.10
+
+### Patch Changes
+
+- f6e9f72: Updated dependency `@types/node` to `22.20.7`.
+
+## 0.3.9
+
+### Patch Changes
+
+- 4155f28: Updated dependency `@types/node` to `22.20.6`.
+
 ## 0.3.8
 
 ### Patch Changes

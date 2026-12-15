@@ -17,7 +17,6 @@ import { useState, MouseEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { SimpleStepper, SimpleStepperStep } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -27,11 +26,12 @@ import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import { FormikErrors, FormikHelpers, useFormik } from 'formik';
 
 import { useTranslation } from '../../hooks/useTranslation';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { MemberEntity, PermissionsData, RoleError } from '../../types';
 import {
   getConditionalPermissionPoliciesData,
@@ -81,7 +81,7 @@ export const RoleForm = ({
   const [activeStep, setActiveStep] = useState<number>(step || 0);
   const [openCancelDialog, setOpenCancelDialog] = useState<boolean>(false);
   const navigate = useNavigate();
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
   const { t } = useTranslation();
 
   const updateRole = async (
@@ -241,7 +241,11 @@ export const RoleForm = ({
 
   return (
     <Card style={{ overflow: 'auto' }}>
-      <CardHeader title={titles.formTitle} />
+      <CardHeader
+        title={<Typography variant="h5">{titles.formTitle}</Typography>}
+        disableTypography
+        style={{ marginBottom: '1rem' }}
+      />
       <Divider />
       <CardContent
         component="form"

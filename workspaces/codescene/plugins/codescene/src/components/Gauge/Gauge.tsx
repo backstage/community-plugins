@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-import { Tooltip, TooltipTrigger } from '@backstage/ui';
+import { Focusable, Tooltip, TooltipTrigger } from '@backstage/ui';
 import { Circle } from 'rc-progress';
-import { Focusable } from 'react-aria-components';
 import styles from './Gauge.module.css';
 
 export type GaugeProps = {

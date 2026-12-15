@@ -15,13 +15,18 @@
  */
 import { useDeferredValue, useMemo, useState } from 'react';
 
-import { Link, Progress, WarningPanel } from '@backstage/core-components';
+import { ErrorPage, Progress, WarningPanel } from '@backstage/core-components';
 import {
+  Card,
+  CardBody,
   Checkbox,
   CheckboxGroup,
+  Container,
   Flex,
   Focusable,
+  Header,
   type Key,
+  Link,
   SearchField,
   Select,
   Text,
@@ -30,6 +35,8 @@ import {
 } from '@backstage/ui';
 import { RiLockLine } from '@remixicon/react';
 
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
 import { useLanguage } from '../../hooks/useLanguage';
 import { usePermissionsMatrix } from '../../hooks/usePermissionsMatrix';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -94,7 +101,12 @@ const MatrixTable = ({
   const conditionalRulesLabel = t('permissionsMatrix.conditionalRules');
 
   return (
-    <div className={styles.scroll}>
+    <div
+      role="region"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- axe: scrollable-region-focusable
+      tabIndex={0}
+      className={styles.scroll}
+    >
       <table className={styles.table}>
         <thead>
           <tr>
@@ -133,7 +145,7 @@ const MatrixTable = ({
             <tr key={row.roleName}>
               <th scope="row" className={styles.roleCell}>
                 <Flex align="center" gap="1">
-                  <Link to={getRoleOverviewPath(row.roleName)}>
+                  <Link href={getRoleOverviewPath(row.roleName)}>
                     {row.roleName}
                   </Link>
                   {!row.editable && (
@@ -162,6 +174,9 @@ const MatrixTable = ({
 export const PermissionsMatrix = () => {
   const { t } = useTranslation();
   const locale = useLanguage();
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
   const { loading, matrix, error } = usePermissionsMatrix();
   const labels = useDecisionLabels();
   const [roleSearch, setRoleSearch] = useState('');
@@ -244,17 +259,39 @@ export const PermissionsMatrix = () => {
   const handleDecisionChange = (value: Key | Key[] | null) =>
     setDecisionFilter(toSingleValue(value) ?? ALL_POLICIES);
 
-  if (error) {
+  if (!isPermissionEnabled) {
     return (
-      <WarningPanel
-        severity="error"
-        title={error.title}
-        message={error.message}
+      <ErrorPage
+        status="404"
+        statusMessage={t('errors.rbacDisabled')}
+        additionalInfo={t('errors.rbacDisabledInfo')}
       />
     );
   }
-  if (loading || !matrix || !filtered) {
+
+  if (isUserLoading) {
     return <Progress />;
+  } else if (!isUserAuthorized) {
+    return <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />;
+  }
+
+  if (error) {
+    return (
+      <Container>
+        <WarningPanel
+          severity="error"
+          title={error.title}
+          message={error.message}
+        />
+      </Container>
+    );
+  }
+  if (loading || !matrix || !filtered) {
+    return (
+      <Container>
+        <Progress />
+      </Container>
+    );
   }
 
   // With the selection narrowed to the searched rows, the role list only
@@ -270,65 +307,70 @@ export const PermissionsMatrix = () => {
   }
 
   return (
-    <Flex direction="column" gap="4">
-      <Flex direction="column" gap="1">
-        <Text as="h2" variant="title-small">
-          {t('permissionsMatrix.title')}
-        </Text>
-        <Text as="p" variant="body-medium">
-          {t('permissionsMatrix.description')}
-        </Text>
-      </Flex>
-      <div className={styles.layout}>
-        <aside className={styles.sidebar}>
-          <SearchField
-            aria-label={t('permissionsMatrix.filterRoles')}
-            placeholder={t('permissionsMatrix.filterRoles')}
-            value={roleSearch}
-            onChange={setRoleSearch}
-          />
-          <CheckboxGroup
-            label={t('permissionsMatrix.roles')}
-            value={selectedRoles}
-            onChange={setSelectedRoles}
-            className={styles.roleList}
-          >
-            {sidebarRows.map(row => (
-              <Checkbox key={row.roleName} value={row.roleName}>
-                <Text as="span" title={row.roleName}>
-                  {getShortRoleName(row.roleName)}
-                </Text>
-              </Checkbox>
-            ))}
-          </CheckboxGroup>
-          <Select
-            label={t('permissionsMatrix.plugin')}
-            options={pluginOptions}
-            value={pluginFilter}
-            onChange={handlePluginChange}
-          />
-          <Select
-            label={t('permissionsMatrix.policy')}
-            options={decisionOptions}
-            value={decisionFilter}
-            onChange={handleDecisionChange}
-          />
-        </aside>
-        <div className={styles.content}>
-          <MatrixLegend labels={labels} />
-          {emptyMessage ? (
-            <div className={styles.empty}>
-              <Text>{emptyMessage}</Text>
-            </div>
-          ) : (
-            <MatrixTable
-              plugins={filtered.plugins}
-              rows={filtered.rows}
-              labels={labels}
+    <>
+      <Header
+        title={t('permissionsMatrix.title')}
+        description={t('permissionsMatrix.description')}
+      />
+      <Container>
+        <div className={styles.layout}>
+          <aside className={styles.sidebar}>
+            <SearchField
+              aria-label={t('permissionsMatrix.filterRoles')}
+              placeholder={t('permissionsMatrix.filterRoles')}
+              value={roleSearch}
+              onChange={setRoleSearch}
             />
-          )}
+            <CheckboxGroup
+              label={t('permissionsMatrix.roles')}
+              value={selectedRoles}
+              onChange={setSelectedRoles}
+              className={styles.roleList}
+            >
+              {sidebarRows.map(row => (
+                <Checkbox key={row.roleName} value={row.roleName}>
+                  <Text as="span" title={row.roleName}>
+                    {getShortRoleName(row.roleName)}
+                  </Text>
+                </Checkbox>
+              ))}
+            </CheckboxGroup>
+            <Select
+              label={t('permissionsMatrix.plugin')}
+              options={pluginOptions}
+              value={pluginFilter}
+              onChange={handlePluginChange}
+            />
+            <Select
+              label={t('permissionsMatrix.policy')}
+              options={decisionOptions}
+              value={decisionFilter}
+              onChange={handleDecisionChange}
+            />
+          </aside>
+          <div className={styles.content}>
+            <MatrixLegend labels={labels} />
+            {emptyMessage ? (
+              <div className={styles.empty}>
+                <Text>{emptyMessage}</Text>
+              </div>
+            ) : (
+              <Card
+                className={styles.card}
+                style={{ margin: 0, padding: 0, borderRadius: 0 }}
+              >
+                <CardBody style={{ margin: 0, padding: 0 }}>
+                  <MatrixTable
+                    plugins={filtered.plugins}
+                    rows={filtered.rows}
+                    labels={labels}
+                  />
+                </CardBody>
+              </Card>
+            )}
+          </div>
         </div>
-      </div>
-    </Flex>
+      </Container>
+    </>
   );
 };

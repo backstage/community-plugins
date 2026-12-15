@@ -1,5 +1,15 @@
 # @backstage-community/plugin-scaffolder-backend-module-kubernetes
 
+## 2.22.0
+
+### Minor Changes
+
+- e5b25f4: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 382de0a: Updated the Kubernetes client used by the create-namespace scaffolder action.
+
 ## 2.21.2
 
 ### Patch Changes

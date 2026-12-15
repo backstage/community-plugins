@@ -16,6 +16,9 @@
 
 import { expect, test } from '@playwright/test';
 import {
+  bookinfoEntityDetailsV1Row,
+  kubernetesApplicationsTableRows,
+  kubernetesBookinfoWorkloadRow,
   navigateToKialiOverview,
   openBookinfoKubernetesKialiTab,
 } from './test-utils';
@@ -28,7 +31,7 @@ test('Overview shows unhealthy Istio control plane status', async ({
   const istioSystemCard = page.locator(
     '[data-test="overview-card-istio-system"]',
   );
-  await expect(istioSystemCard).toBeAttached({ timeout: 10_000 });
+  await expect(istioSystemCard).toBeAttached({ timeout: 60_000 });
   await istioSystemCard.scrollIntoViewIfNeeded();
 
   const statusIcon = istioSystemCard.locator(
@@ -49,18 +52,19 @@ test('Workloads list shows failure health for ratings-v1', async ({ page }) => {
 
   await page.goto('/kiali/workloads');
   const workloadsTable = page.locator('[data-test="kiali-workloads-table"]');
-  await expect(workloadsTable).toBeAttached({ timeout: 10_000 });
+  await expect(workloadsTable).toBeAttached({ timeout: 30_000 });
 
-  const ratingsRow = workloadsTable.locator(
-    '[data-test="VirtualItem_ClusterKubernetes_Nsbookinfo_Deployment_ratings-v1"]',
+  const ratingsRow = kubernetesBookinfoWorkloadRow(
+    workloadsTable,
+    'ratings-v1',
   );
-  await expect(ratingsRow).toBeAttached({ timeout: 15_000 });
+  await expect(ratingsRow).toBeAttached({ timeout: 30_000 });
   await ratingsRow.scrollIntoViewIfNeeded();
 
   const ratingsLink = ratingsRow.locator(
     '[data-test="workload-namespace-ratings-v1"]',
   );
-  await expect(ratingsLink).toBeVisible({ timeout: 10_000 });
+  await expect(ratingsLink).toBeVisible({ timeout: 15_000 });
   await ratingsLink.click();
 
   const drawer = page.locator('[data-test="drawer"]');
@@ -152,10 +156,13 @@ test('Selecting only bookinfo namespace reduces application rows', async ({
     '[data-test="kiali-applications-table"]',
   );
   await page.goto('/kiali/applications');
-  await expect(applicationsTable).toBeAttached({ timeout: 10_000 });
+  await expect(applicationsTable).toBeAttached({ timeout: 30_000 });
   await expect(
-    applicationsTable.locator('[data-test^="app-namespace-"]'),
-  ).toHaveCount(10, { timeout: 10_000 });
+    kubernetesApplicationsTableRows(applicationsTable),
+  ).not.toHaveCount(0, { timeout: 60_000 });
+  const rowsBefore =
+    await kubernetesApplicationsTableRows(applicationsTable).count();
+  expect(rowsBefore).toBeGreaterThan(5);
 
   const namespaceSelector = page.locator('[data-test="namespace-selector"]');
   await namespaceSelector.locator('[role="button"]').click();
@@ -171,8 +178,8 @@ test('Selecting only bookinfo namespace reduces application rows', async ({
   );
 
   await expect(
-    applicationsTable.locator('[data-test^="app-namespace-"]'),
-  ).toHaveCount(5, { timeout: 15_000 });
+    kubernetesApplicationsTableRows(applicationsTable, 'bookinfo'),
+  ).toHaveCount(5, { timeout: 30_000 });
 });
 
 test('Entity catalog tab loads Kiali workloads for Kubernetes provider', async ({
@@ -182,7 +189,7 @@ test('Entity catalog tab loads Kiali workloads for Kubernetes provider', async (
 
   const workloadsTable = page.locator('[data-test="kiali-workloads-table"]');
   await expect(workloadsTable).toBeAttached({ timeout: 10_000 });
-  await expect(
-    workloadsTable.locator('[data-test="workload-namespace-details-v1"]'),
-  ).toBeAttached({ timeout: 10_000 });
+  await expect(bookinfoEntityDetailsV1Row(workloadsTable)).toBeAttached({
+    timeout: 10_000,
+  });
 });

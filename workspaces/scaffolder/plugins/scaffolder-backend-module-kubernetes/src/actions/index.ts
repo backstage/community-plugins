@@ -13,4 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { createKubernetesNamespaceAction } from './createKubernetesNamespace';
+export {
+  createKubernetesNamespaceAction,
+  type KubernetesNamespaceActionOptions,
+} from './createKubernetesNamespace';

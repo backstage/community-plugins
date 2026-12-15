@@ -15,6 +15,8 @@
  */
 
 import { ErrorBoundary } from '@backstage/core-components';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import Box from '@mui/material/Box';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
@@ -27,7 +29,6 @@ import { PipelineRunKind } from '@backstage-community/plugin-tekton-react';
 
 import { tektonGroupColor } from '../../types/types';
 import ResourceBadge from '../PipelineRunList/ResourceBadge';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations';
 import { PipelineRunParamsAndResults } from './PipelineRunParamsAndResults';
 

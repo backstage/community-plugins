@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-codescene",
-  "version": "0.24.0",
+  "version": "0.24.1",
   "backstage": {
     "role": "frontend-plugin",
     "pluginId": "codescene",
@@ -50,7 +50,6 @@
     "@types/react": "^18.0.0",
     "luxon": "^3.4.4",
     "rc-progress": "4.0.0",
-    "react-aria-components": "~1.22.0",
     "react-use": "^17.2.4"
   },
   "devDependencies": {

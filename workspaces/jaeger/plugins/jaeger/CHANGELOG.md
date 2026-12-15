@@ -1,5 +1,11 @@
 # @backstage-community/plugin-jaeger
 
+## 0.21.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 from the supported peer dependency ranges. React 18 is now required.
+
 ## 0.21.0
 
 ### Minor Changes
