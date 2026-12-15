@@ -130,16 +130,6 @@ app:
 
 ## Customization
 
-### Defaulting new announcements to inactive (deprecated)
-
-It is possible to set the initial value of the `active` switch, displayed in the new announcement form, as false by passing a `defaultInactive` prop to the `AnnouncementsPage`.
-
-```ts
-<AnnouncementsPage defaultInactive />
-```
-
-Note: `defaultInactive` is deprecated. The create form defaults to active and this option will be removed.
-
 ### Overriding the AnnouncementCard
 
 It is possible to specify the length of the title for announcements rendered on the `AnnouncementsPage`. You can do this by passing a `cardOptions` prop to the `AnnouncementsPage` component. The `cardOptions` prop accepts an object with the following properties:
@@ -156,23 +146,15 @@ Example
 <AnnouncementsPage cardOptions={{ titleLength: 10 }} />
 ```
 
-### Overriding the AnnouncementsPage
+### Filtering the AnnouncementsPage
 
-It is possible to specify the Announcements within a specific category or tags rendered on the `AnnouncementsPage`. You can do this by passing a `category` or `tags` prop to the `AnnouncementsPage` component. The `AnnouncementsPage` prop accepts a value such as:
-
-```ts
-category = 'conferences';
-```
-
-Example
+It is possible to specify the tags of the Announcements rendered on the `AnnouncementsPage` by passing a `tags` prop to the `AnnouncementsPage` component.
 
 ```tsx
-<AnnouncementsPage category="conferences" />
+<AnnouncementsPage tags={['security', 'platform']} />
 ```
 
-Note: The `category` prop is deprecated. Prefer using URL state like
-`/announcements?category=conferences` to filter the page instead. The `tags` prop
-remains supported.
+To filter the page by category, use URL state instead, for example `/announcements?category=conferences`.
 
 ### Overriding the AnnouncementCreateButton
 

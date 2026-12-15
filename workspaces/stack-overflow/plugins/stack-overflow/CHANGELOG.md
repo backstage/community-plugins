@@ -1,5 +1,17 @@
 # @backstage-community/plugin-stack-overflow
 
+## 0.24.2
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.24.1
+
+### Patch Changes
+
+- fee9ed3: Remove unused dependencies reported by Knip.
+
 ## 0.24.0
 
 ### Minor Changes

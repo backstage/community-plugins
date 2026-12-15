@@ -17,6 +17,8 @@ import type { LegacyRef } from 'react';
 
 import { useState, useContext, useRef, useMemo, memo } from 'react';
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import { Tooltip } from '@patternfly/react-core';
 import {
   DEFAULT_LAYER,
@@ -55,7 +57,6 @@ import PipelineRunLogDialog from '../PipelineRunLogs/PipelineRunLogDialog';
 import { PipelineVisualizationStepList } from './PipelineVisualizationStepList';
 
 import './PipelineTaskNode.css';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type PipelineTaskNodeProps = {

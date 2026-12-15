@@ -21,12 +21,12 @@ import {
   IdentityApi,
   OAuthApi,
   createApiRef,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 import { PipelineRunResult } from '../models/pipelineRunResult';
 import { GitlabPipelineStatus, RunStatus } from '../types/pipelinerun';
 
 // Apiref to map with client
-export const mssvGitlabCIApiRef = createApiRef<MssvApi>({
+export const mssvGitlabCIApiRef = createApiRef<MssvApi>().with({
   id: 'plugin.mssv-api-gitlabci.service',
 });
 

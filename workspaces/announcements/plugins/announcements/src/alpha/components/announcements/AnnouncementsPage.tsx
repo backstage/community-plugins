@@ -18,7 +18,7 @@ import {
   useAnnouncementsPermissions,
   useAnnouncementsTranslation,
 } from '@backstage-community/plugin-announcements-react';
-import { Container, Flex, HeaderPage } from '@backstage/ui';
+import { Box, Container, Flex, Header } from '@backstage/ui';
 
 import { AnnouncementsGrid } from './AnnouncementsGrid';
 import { AnnouncementsFilterBar } from './AnnouncementsFilterBar';
@@ -28,10 +28,6 @@ import { MarkdownRendererTypeProps } from '../../../components';
 export type AnnouncementsPageProps = {
   title: string;
   maxPerPage?: number;
-  /**
-   * @deprecated Use URL state (e.g. ?category=...) to filter category instead.
-   */
-  category?: string;
   tags?: string[];
   hideStartAt?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
@@ -44,15 +40,14 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
   const permissions = useAnnouncementsPermissions();
   const { t } = useAnnouncementsTranslation();
 
-  const { hideStartAt, title, maxPerPage, category, sortby, order, tags } =
-    props;
+  const { hideStartAt, title, maxPerPage, sortby, order, tags } = props;
 
   const canManageAnnouncements =
     !permissions.create.loading && permissions.create.allowed;
 
   return (
-    <>
-      <HeaderPage
+    <Box>
+      <Header
         title={title ?? t('announcementsPage.announcements')}
         customActions={canManageAnnouncements && <ContextMenu />}
       />
@@ -62,7 +57,7 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
           <AnnouncementsFilterBar />
           <AnnouncementsGrid
             maxPerPage={maxPerPage ?? 10}
-            category={category ?? searchParams.get('category') ?? undefined}
+            category={searchParams.get('category') ?? undefined}
             tags={
               tags ??
               (searchParams.get('tags')
@@ -76,6 +71,6 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
           />
         </Flex>
       </Container>
-    </>
+    </Box>
   );
 };

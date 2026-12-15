@@ -1,5 +1,16 @@
 # @backstage-community/plugin-adr
 
+## 0.33.0
+
+### Minor Changes
+
+- dd56d2f: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [dd56d2f]
+  - @backstage-community/plugin-adr-common@0.27.0
+
 ## 0.32.1
 
 ### Patch Changes

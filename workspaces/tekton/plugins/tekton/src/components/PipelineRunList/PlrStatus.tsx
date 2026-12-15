@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   pipelineRunFilterReducer,
   PipelineRunKind,
@@ -21,7 +22,6 @@ import {
 import { Status } from '../common/Status';
 
 import './PlrStatus.css';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type PlrStatusProps = { obj: PipelineRunKind };
@@ -32,9 +32,7 @@ const PlrStatus = ({ obj }: PlrStatusProps) => {
   return (
     <Status
       status={plrStatus}
-      displayStatusText={t(`pipelineRunStatus.${plrStatus}` as any, {
-        defaultValue: plrStatus,
-      })}
+      displayStatusText={t(`pipelineRunStatus.${plrStatus}`)}
       className="bs-tkn-plrstatus"
     />
   );

@@ -1,5 +1,12 @@
 # @backstage-community/plugin-catalog-backend-module-azure-devops-annotator-processor
 
+## 0.25.1
+
+### Patch Changes
+
+- Updated dependencies [582b156]
+  - @backstage-community/plugin-azure-devops-common@0.29.1
+
 ## 0.25.0
 
 ### Minor Changes

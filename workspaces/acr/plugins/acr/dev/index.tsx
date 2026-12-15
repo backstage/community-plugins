@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
+import '@backstage/ui/css/styles.css';
 import { createDevApp } from '@backstage/dev-utils';
 import { TestApiProvider } from '@backstage/test-utils';
-import { Page, Header, TabbedLayout } from '@backstage/core-components';
+import { Container, FullPage, PluginHeader } from '@backstage/ui';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 
 import { mockAcrTagsData } from '../src/__fixtures__/acrTagsObject';
@@ -57,14 +59,14 @@ createDevApp()
         ]}
       >
         <EntityProvider entity={mockEntity}>
-          <Page themeId="service">
-            <Header type="component — service" title="ACR demo application" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="ACR images">
+          <FullPage>
+            <PluginHeader title="ACR demo application" />
+            <Container>
+              <article>
                 <AcrImagesEntityContent />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+              </article>
+            </Container>
+          </FullPage>
         </EntityProvider>
       </TestApiProvider>
     ),

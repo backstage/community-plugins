@@ -1,5 +1,16 @@
 # @backstage-community/plugin-copilot-backend
 
+## 1.8.0
+
+### Minor Changes
+
+- 4b0ee82: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [4b0ee82]
+  - @backstage-community/plugin-copilot-common@1.7.0
+
 ## 1.7.0
 
 ### Minor Changes

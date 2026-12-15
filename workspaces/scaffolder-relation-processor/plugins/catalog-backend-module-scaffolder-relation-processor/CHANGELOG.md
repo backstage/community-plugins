@@ -1,5 +1,11 @@
 # @backstage-community/plugin-catalog-backend-module-scaffolder-relation-processor
 
+## 2.18.0
+
+### Minor Changes
+
+- 4a0e17c: Backstage version bump to v1.57.1
+
 ## 2.17.2
 
 ### Patch Changes

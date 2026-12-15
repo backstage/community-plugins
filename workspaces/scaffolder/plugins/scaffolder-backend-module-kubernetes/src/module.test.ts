@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
-import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
+import {
+  scaffolderActionsExtensionPoint,
+  type TemplateAction,
+} from '@backstage/plugin-scaffolder-node';
+import { createMockActionContext } from '@backstage/plugin-scaffolder-node-test-utils';
 import { scaffolderModuleKubernetesAction } from './module';
 
 describe('scaffolderModuleKubernetesAction', () => {
@@ -31,9 +35,53 @@ describe('scaffolderModuleKubernetesAction', () => {
       features: [
         scaffolderModuleKubernetesAction,
         mockServices.discovery.factory(),
+        mockServices.auth.factory(),
+        mockServices.rootConfig.factory({ data: {} }),
       ],
     });
 
     expect(registeredIds).toEqual(['kubernetes:create-namespace']);
+  });
+
+  it('still registers the action when platform-token mode has no clusters', async () => {
+    const registered: TemplateAction[] = [];
+    const extensionPoint = {
+      addActions: (...actions: TemplateAction[]) => {
+        registered.push(...actions);
+      },
+    };
+
+    await startTestBackend({
+      extensionPoints: [[scaffolderActionsExtensionPoint, extensionPoint]],
+      features: [
+        scaffolderModuleKubernetesAction,
+        mockServices.discovery.factory(),
+        mockServices.auth.factory(),
+        mockServices.rootConfig.factory({
+          data: {
+            scaffolder: {
+              kubernetes: {
+                allowUserToken: false,
+              },
+            },
+          },
+        }),
+      ],
+    });
+
+    expect(registered.map(action => action.id)).toEqual([
+      'kubernetes:create-namespace',
+    ]);
+    await expect(
+      registered[0].handler(
+        createMockActionContext({
+          input: {
+            namespace: 'foo',
+            url: 'https://kube-api:5000',
+            skipTLSVerify: false,
+          },
+        }),
+      ),
+    ).rejects.toThrow(/no config clusters with authProvider serviceAccount/);
   });
 });
