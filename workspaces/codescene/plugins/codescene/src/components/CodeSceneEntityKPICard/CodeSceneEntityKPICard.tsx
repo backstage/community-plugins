@@ -16,7 +16,7 @@
 import { EmptyState, GaugeCard, InfoCard } from '@backstage/core-components';
 import { useApi, useApp } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
-import { Alert, Grid, Text } from '@backstage/ui';
+import { Alert, Box, Grid, Text } from '@backstage/ui';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import useAsync from 'react-use/esm/useAsync';
 import { codesceneApiRef } from '../../api/api';
@@ -87,20 +87,16 @@ export const CodeSceneEntityKPICard = () => {
           />
         </Grid.Item>
         <Grid.Item colSpan={{ sm: '12', md: '4' }}>
-          <Grid.Root columns={{ sm: '12' }} gap="2">
-            <Grid.Item colSpan={{ sm: '12' }}>
-              <GaugeCard
-                title="System Mastery"
-                progress={analysis.high_level_metrics.system_mastery / 100}
-              />
-            </Grid.Item>
-            <Grid.Item colSpan={{ sm: '12' }}>
-              <GaugeCard
-                title="Current Score"
-                progress={analysis.high_level_metrics.current_score / 10}
-              />
-            </Grid.Item>
-          </Grid.Root>
+          <Box style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+            <GaugeCard
+              title="System Mastery"
+              progress={analysis.high_level_metrics.system_mastery / 100}
+            />
+            <GaugeCard
+              title="Current Score"
+              progress={analysis.high_level_metrics.current_score / 10}
+            />
+          </Box>
         </Grid.Item>
         <Grid.Item colSpan={{ sm: '12' }}>
           <InfoCard title="Analysis" deepLink={analysisLink}>

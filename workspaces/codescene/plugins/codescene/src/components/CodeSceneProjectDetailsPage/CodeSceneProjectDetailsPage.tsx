@@ -23,7 +23,7 @@ import {
 } from '@backstage/core-components';
 import { useApi, useApp } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
-import { Alert, Container, Grid, Header, Text } from '@backstage/ui';
+import { Alert, Box, Container, Grid, Header, Text } from '@backstage/ui';
 import { useParams } from 'react-router-dom';
 import { CodeHealthKpisCard } from '../CodeHealthKpisCard/CodeHealthKpisCard';
 import { useAnalyses } from '../../hooks/useAnalyses';
@@ -123,7 +123,7 @@ export const CodeSceneProjectDetailsPage = () => {
             />
           </Grid.Item>
           <Grid.Item colSpan={{ sm: '12', md: '4' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
+            <Box style={{ display: 'flex', flexWrap: 'wrap', gap: '16px' }}>
               <GaugeCard
                 title="System Mastery"
                 progress={analysis.high_level_metrics.system_mastery / 100}
@@ -132,7 +132,7 @@ export const CodeSceneProjectDetailsPage = () => {
                 title="Current Score"
                 progress={analysis.high_level_metrics.current_score / 10}
               />
-            </div>
+            </Box>
           </Grid.Item>
           <Grid.Item colSpan={{ sm: '12', md: '3' }}>
             <InfoCard title="Analysis" deepLink={analysisLink}>
