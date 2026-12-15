@@ -19,6 +19,12 @@ export const rootRouteRef = createRouteRef({
   id: 'rbac',
 });
 
+export const roleListRouteRef = createSubRouteRef({
+  id: 'rbac-role-list',
+  parent: rootRouteRef,
+  path: '/roles',
+});
+
 export const roleRouteRef = createSubRouteRef({
   id: 'rbac-role-overview',
   parent: rootRouteRef,
@@ -28,11 +34,11 @@ export const roleRouteRef = createSubRouteRef({
 export const createRoleRouteRef = createSubRouteRef({
   id: 'rbac-create-role',
   parent: rootRouteRef,
-  path: '/role/new',
+  path: '/roles/new',
 });
 
 export const editRoleRouteRef = createSubRouteRef({
   id: 'rbac-edit-role',
   parent: rootRouteRef,
-  path: '/role/:roleKind/:roleNamespace/:roleName',
+  path: '/roles/:roleKind/:roleNamespace/:roleName/edit',
 });

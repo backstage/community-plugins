@@ -17,7 +17,6 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useDebounce } from 'react-use';
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { useApi } from '@backstage/core-plugin-api';
 
 import Autocomplete, {
   AutocompleteRenderOptionState,
@@ -30,11 +29,11 @@ import HighlightOffIcon from '@mui/icons-material/HighlightOff';
 import IconButton from '@mui/material/IconButton';
 import { FormikErrors } from 'formik';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
+import { useTranslation } from '../../hooks/useTranslation';
 import { MemberEntity } from '../../types';
 import { MembersDropdownOption } from './MembersDropdownOption';
 import { RoleFormValues, SelectedMember } from './types';
-import { useTranslation } from '../../hooks/useTranslation';
 import { AddMembersModal } from './AddMembersModal';
 import {
   MEMBERS_MODAL_THRESHOLD,
@@ -59,7 +58,7 @@ export const AddMembersForm = ({
   membersData,
 }: AddMembersFormProps) => {
   const { t } = useTranslation();
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
   const [search, setSearch] = useState<string>('');
   const [selectedMember, setSelectedMember] =
     useState<SelectedMember[]>(selectedMembers);
@@ -111,7 +110,7 @@ export const AddMembersForm = ({
           setSearchResults(result.items);
         } else {
           setSearchError(
-            t('common.errorFetchingUserGroups' as any, {
+            t('common.errorFetchingUserGroups', {
               error: (result as Response).statusText || '',
             }),
           );
@@ -231,7 +230,7 @@ export const AddMembersForm = ({
         />
         {membersData.error?.message && (
           <FormHelperText error={!!membersData.error}>
-            {t('common.errorFetchingUserGroups' as any, {
+            {t('common.errorFetchingUserGroups', {
               error: membersData.error.message,
             })}
           </FormHelperText>
@@ -306,7 +305,7 @@ export const AddMembersForm = ({
       {searchError && <FormHelperText error>{searchError}</FormHelperText>}
       {membersData.error?.message && (
         <FormHelperText error={!!membersData.error}>
-          {t('common.errorFetchingUserGroups' as any, {
+          {t('common.errorFetchingUserGroups', {
             error: membersData.error.message,
           })}
         </FormHelperText>

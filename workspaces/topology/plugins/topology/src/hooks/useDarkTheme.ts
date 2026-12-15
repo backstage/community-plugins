@@ -15,7 +15,8 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
-import { AppTheme, appThemeApiRef, useApi } from '@backstage/core-plugin-api';
+import { AppTheme, useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 const THEME_DARK_CLASS = 'pf-v6-theme-dark';
 const PREFERS_DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -63,7 +64,7 @@ const usePrefersDarkColorScheme = () => {
  * Syncs PatternFly dark theme class on the document root with the Backstage theme.
  */
 export const useDarkTheme = () => {
-  const appThemeApi = useApi(appThemeApiRef);
+  const appThemeApi = useApi(coreApis.appTheme);
   const [activeThemeId, setActiveThemeId] = useState(
     appThemeApi.getActiveThemeId(),
   );

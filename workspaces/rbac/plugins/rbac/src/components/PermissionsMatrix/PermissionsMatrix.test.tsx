@@ -24,6 +24,9 @@ import { PermissionsMatrix } from './PermissionsMatrix';
 const createRbacApi = (
   overrides: Partial<RBACAPI> = {},
 ): jest.Mocked<Partial<RBACAPI>> => ({
+  getUserAuthorization: jest.fn().mockResolvedValue({
+    status: 'Authorized',
+  }),
   getRoles: jest.fn().mockResolvedValue([
     {
       name: 'role:default/developers',

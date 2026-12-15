@@ -101,12 +101,14 @@ export type RBACAPI = {
 };
 
 // @public (undocumented)
-export const rbacApiRef: ApiRef<RBACAPI>;
+export const rbacApiRef: ApiRef<RBACAPI, 'plugin.rbac.service'> & {
+  readonly $$type: '@backstage/ApiRef';
+};
 
 export { RbacIcon };
 
 // @public (undocumented)
-export const RbacPage: (input: { useHeader?: boolean }) => JSX_2.Element;
+export const RbacPage: () => JSX_2.Element;
 
 // @public (undocumented)
 export const rbacPlugin: BackstagePlugin<

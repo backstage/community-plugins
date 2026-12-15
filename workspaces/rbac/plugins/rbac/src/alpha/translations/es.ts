@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from './ref';
 
 /**
@@ -239,7 +239,7 @@ const rbacTranslationEs = createTranslationMessages({
     'common.update': 'Actualizar',
     'common.editRole': 'Modificar rol',
     'common.checkingPermissions': 'Comprobando permisos…',
-    'common.unauthorizedTo': 'No tiene autorización para {{acción}}',
+    'common.unauthorizedTo': 'No tiene autorización para {{action}}',
     'common.performThisAction': 'realizar esta acción',
     'common.unableToCreatePermissionPolicies':
       'No se pueden crear las políticas de permisos.',

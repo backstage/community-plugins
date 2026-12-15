@@ -132,7 +132,9 @@ export const GithubDeploymentsTable = (props: {
     () =>
       deployments.map(deployment => ({
         ...deployment,
-        id: `${deployment.environment}-${deployment.updatedAt}-${deployment.creator.login}`,
+        id: `${deployment.environment}-${
+          deployment.id ?? deployment.updatedAt
+        }-${deployment.creator.login}`,
       })),
     [deployments],
   );
