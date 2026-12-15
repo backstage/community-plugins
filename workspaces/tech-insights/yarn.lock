@@ -1996,6 +1996,7 @@ __metadata:
     "@backstage/plugin-catalog-react": "backstage:^"
     "@backstage/test-utils": "backstage:^"
     "@backstage/theme": "backstage:^"
+    "@backstage/ui": "backstage:^"
     "@backstage/version-bridge": "backstage:^"
     "@mui/icons-material": "npm:5.18.0"
     "@mui/material": "npm:5.18.0"

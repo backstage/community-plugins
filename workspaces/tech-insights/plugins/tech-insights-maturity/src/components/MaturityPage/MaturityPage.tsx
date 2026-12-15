@@ -13,14 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {
-  Content,
-  EmptyState,
-  ErrorPanel,
-  Header,
-  Page,
-  Progress,
-} from '@backstage/core-components';
+import { EmptyState, ErrorPanel, Progress } from '@backstage/core-components';
+import { Container, Header } from '@backstage/ui';
 import { useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import Grid from '@mui/material/Grid';
@@ -62,9 +56,9 @@ export const MaturityPage = () => {
   }
 
   return (
-    <Page themeId="home">
+    <>
       <Header title="Maturity" />
-      <Content>{content}</Content>
-    </Page>
+      <Container>{content}</Container>
+    </>
   );
 };
