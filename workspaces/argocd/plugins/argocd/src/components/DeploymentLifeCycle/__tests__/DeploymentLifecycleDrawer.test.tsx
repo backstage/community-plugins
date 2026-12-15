@@ -15,7 +15,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { mockApis, TestApiProvider } from '@backstage/test-utils';
 
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -72,7 +72,7 @@ describe('DeploymentLifecycleDrawer', () => {
       <TestApiProvider
         apis={[
           [
-            configApiRef,
+            coreApis.config,
             mockApis.config({
               data: {
                 argocd: {
