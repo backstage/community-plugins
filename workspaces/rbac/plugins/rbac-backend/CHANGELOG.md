@@ -1,5 +1,18 @@
 # @backstage-community/plugin-rbac-backend
 
+## 8.5.0
+
+### Minor Changes
+
+- 1334a14: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 0c897c3: Updated dependency `qs` to `6.17.2`.
+- Updated dependencies [1334a14]
+  - @backstage-community/plugin-rbac-common@2.4.0
+  - @backstage-community/plugin-rbac-node@2.3.0
+
 ## 8.4.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 ## @backstage-community/plugin-rbac-common [1.8.2](https://github.com/janus-idp/backstage-plugins/compare/@backstage-community/plugin-rbac-common@1.8.1...@backstage-community/plugin-rbac-common@1.8.2) (2024-08-06)
 
+## 2.4.0
+
+### Minor Changes
+
+- 1334a14: Backstage version bump to v1.57.4
+
 ## 2.3.0
 
 ### Minor Changes
