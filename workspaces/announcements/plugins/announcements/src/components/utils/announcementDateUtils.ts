@@ -14,6 +14,21 @@
  * limitations under the License.
  */
 import { DateTime } from 'luxon';
+import { Announcement } from '@backstage-community/plugin-announcements-common';
+
+/**
+ * Returns when the announcement was published. Falls back to when it was created if it
+ * isn't published yet, or if the backend doesn't return a publish date.
+ */
+export const getPublishedAt = ({
+  published_at,
+  created_at,
+}: Announcement): DateTime => {
+  const publishedAt = DateTime.fromISO(published_at ?? created_at);
+  return publishedAt <= DateTime.now()
+    ? publishedAt
+    : DateTime.fromISO(created_at);
+};
 
 /**
  * Formats the announcement start time.

@@ -22,7 +22,7 @@ import { Announcement } from '@backstage-community/plugin-announcements-common';
  */
 export type CreateAnnouncementRequest = Omit<
   Announcement,
-  'id' | 'category' | 'tags' | 'created_at'
+  'id' | 'category' | 'tags' | 'created_at' | 'published_at'
 > & {
   category?: string;
   tags?: string[];

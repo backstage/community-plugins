@@ -35,7 +35,7 @@ type AnnouncementsGridProps = {
   category?: string;
   tags?: string[];
   active?: boolean;
-  sortBy?: 'created_at' | 'start_at';
+  sortBy?: 'created_at' | 'start_at' | 'published_at';
   order?: 'asc' | 'desc';
   hideStartAt?: boolean;
 };
