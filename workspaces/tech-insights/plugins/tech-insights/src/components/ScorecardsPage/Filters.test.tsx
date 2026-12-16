@@ -72,6 +72,16 @@ describe('Filters', () => {
     await userEvent.click(readme);
     await userEvent.click(screen.getByRole('option', { name: /Has owner/ }));
     expect(checksChanged).toHaveBeenLastCalledWith(checks);
+
+    const search = screen.getByRole('searchbox');
+    await userEvent.type(search, 'owner');
+    expect(
+      screen.getByRole('option', { name: /Has owner/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('option', { name: /Has README/ }),
+    ).not.toBeInTheDocument();
+    await userEvent.clear(search);
     await userEvent.keyboard('{Escape}');
 
     await userEvent.click(withResults);
