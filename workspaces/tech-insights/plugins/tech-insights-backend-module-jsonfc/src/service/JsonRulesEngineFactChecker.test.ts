@@ -1402,6 +1402,43 @@ describe('JsonRulesEngineFactChecker', () => {
       ).resolves.toHaveLength(1);
       expect(getLatestSchemas).toHaveBeenCalledTimes(2);
     });
+
+    describe('when a lookup expires', () => {
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it('drops it from memory', async () => {
+        const checker = checkerWith(jest.fn(latestSchemasMock));
+        const cache = (
+          checker as unknown as { schemaCache: Map<string, unknown> }
+        ).schemaCache;
+
+        await checker.runChecks('component:default/a', ['simple']);
+        expect(cache.size).toBeGreaterThan(0);
+
+        jest.advanceTimersByTime(60_000);
+        expect(cache.size).toBe(0);
+      });
+
+      it('keeps a newer lookup for the same fact ids', async () => {
+        const getLatestSchemas = jest
+          .fn()
+          .mockRejectedValueOnce(new Error('database unavailable'))
+          .mockImplementation(latestSchemasMock);
+        const checker = checkerWith(getLatestSchemas);
+
+        await expect(
+          checker.runChecks('component:default/a', ['simple']),
+        ).rejects.toThrow('database unavailable');
+        jest.advanceTimersByTime(30_000);
+        await checker.runChecks('component:default/a', ['simple']);
+        // The failed lookup's minute is up; the newer one has 30 s left.
+        jest.advanceTimersByTime(30_000);
+        await checker.runChecks('component:default/a', ['simple']);
+
+        expect(getLatestSchemas).toHaveBeenCalledTimes(2);
+      });
+    });
   });
 
   describe('when validating checks', () => {

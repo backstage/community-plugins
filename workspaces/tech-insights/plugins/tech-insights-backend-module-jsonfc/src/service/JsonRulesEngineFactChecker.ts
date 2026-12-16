@@ -210,7 +210,8 @@ export class JsonRulesEngineFactChecker
   /**
    * Fact schemas only change when fact retrievers are registered, so running
    * checks reuses each lookup for a minute instead of reading the same rows
-   * for every entity and every check result. A failed lookup is not kept.
+   * for every entity and every check result. A lookup is dropped when its
+   * minute is up, and a failed one at once.
    */
   private getLatestSchemasCached(ids: string[]): Promise<FactSchema[]> {
     const key = JSON.stringify([...new Set(ids)].sort());
@@ -223,11 +224,15 @@ export class JsonRulesEngineFactChecker
       this.repository.getLatestSchemas(ids),
     );
     this.schemaCache.set(key, { at: now, value });
-    value.catch(() => {
+    // Only this lookup's own entry: a newer lookup for the same ids may
+    // already have replaced it.
+    const evict = () => {
       if (this.schemaCache.get(key)?.value === value) {
         this.schemaCache.delete(key);
       }
-    });
+    };
+    value.catch(evict);
+    setTimeout(evict, SCHEMA_CACHE_TTL_MS).unref();
     return value;
   }
 
