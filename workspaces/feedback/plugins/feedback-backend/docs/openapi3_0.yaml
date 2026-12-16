@@ -213,22 +213,15 @@ paths:
           description: Feedback id is invalid
   /{feedbackId}/ticket:
     get:
-      summary: Get details like progress and assignee of a ticket
-      description: ''
+      summary: Get status and assignee details for the linked Jira ticket
       operationId: getTicketDetails
       tags: *ref_2
       parameters:
-        - in: query
-          name: ticketId
-          description: Ticket id of the feedback
+        - in: path
+          name: feedbackId
+          description: ID of the feedback linked to the Jira ticket
           schema: *ref_0
           required: true
-        - in: query
-          name: projectId
-          description: Entity ref of component
-          schema: *ref_0
-          required: true
-      requestBody: *ref_3
       responses:
         '200':
           content:
@@ -236,23 +229,28 @@ paths:
               schema:
                 type: object
                 properties:
-                  status:
-                    type: string
-                    description: Status of the ticket
-                  assignee:
-                    type: string
-                    description: To whom the ticket is assigned
-                  avatarUrls:
+                  data:
                     type: object
-                    properties: {}
-                    description: Object of avatars of assignee
+                    properties:
+                      status:
+                        type: string
+                        description: Status of the ticket
+                      assignee:
+                        type: string
+                        nullable: true
+                        description: Assignee display name, if available
+                      avatarUrl:
+                        type: string
+                        nullable: true
+                        description: Assignee avatar URL, if available
+                    required:
+                      - status
+                      - assignee
+                      - avatarUrl
                   message:
                     type: string
-                    description: Fetched successfully
                 required:
-                  - status
-                  - assignee
-                  - avatarUrls
+                  - data
                   - message
           description: Ticket details fetched successfully
         '404':

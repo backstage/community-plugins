@@ -81,8 +81,11 @@ describe('JIRA issue', () => {
 
   it('getTicketDetails', async () => {
     const data = await jiraService.getTicketDetails('ticket-id');
-    expect(data?.status).toEqual('Backlog');
-    expect(data?.assignee).toEqual('John Doe');
+    expect(data).toEqual({
+      status: 'Backlog',
+      assignee: 'John Doe',
+      avatarUrl: mockJiraTicketDetailsResp.fields.assignee.avatarUrls['48x48'],
+    });
   });
 });
 

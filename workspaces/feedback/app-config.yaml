@@ -1,6 +1,8 @@
 app:
   title: Feedback Dev App
   baseUrl: http://localhost:3000
+  extensions:
+    - sign-in-page:app: true
 
 backend:
   baseUrl: http://localhost:7007
@@ -26,7 +28,7 @@ backend:
 auth:
   experimentalDynamicClientRegistration:
     enabled: false
-  experimentalClientIdMetadataDocuments:
+  clientIdMetadataDocuments:
     enabled: false
 
   providers:
