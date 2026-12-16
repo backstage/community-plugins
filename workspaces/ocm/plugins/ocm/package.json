@@ -46,7 +46,7 @@
     "@backstage/ui": "backstage:^",
     "@remixicon/react": ">=4.6.0 <4.9.0",
     "react-use": "^17.4.0",
-    "semver": "^7.5.4"
+    "semver": "^7.8.6"
   },
   "peerDependencies": {
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
