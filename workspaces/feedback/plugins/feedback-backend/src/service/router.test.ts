@@ -18,7 +18,7 @@ import {
   DiscoveryService,
   LoggerService,
 } from '@backstage/backend-plugin-api';
-import { mockServices } from '@backstage/backend-test-utils';
+import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { Config, ConfigReader } from '@backstage/config';
 
 import express from 'express';
@@ -73,7 +73,8 @@ jest.mock('../database/feedbackStore', () => ({
             feedbackId: mockFeedback.feedbackId,
             projectId: mockFeedback.projectId,
           }),
-        updateFeedback: (data: any) => Promise.resolve(data),
+        updateFeedback: (data: Partial<typeof mockFeedback>) =>
+          Promise.resolve({ ...mockFeedback, ...data }),
         deleteFeedbackById: () => Promise.resolve(),
       };
     }),
@@ -203,12 +204,35 @@ describe('Router', () => {
   });
 
   describe('PATCH', () => {
-    it('/:feedbackId\tshould return updated feedback', async () => {
+    it('updates editable fields and preserves ownership and the Jira link', async () => {
+      const caller = 'user:default/editor';
       const response = await request(app)
         .patch(`/${mockFeedback.feedbackId}`)
-        .send({ ...mockFeedback, summary: 'This is updated summmary' });
-      expect(response.body.summary).not.toEqual(mockFeedback.summary);
+        .set('Authorization', mockCredentials.user.header(caller))
+        .send({
+          feedbackId: 'another-feedback-id',
+          summary: 'Updated summary',
+          createdBy: 'user:default/other',
+          createdAt: '2020-01-01T00:00:00.000Z',
+          updatedBy: 'user:default/other',
+          updatedAt: '2020-01-01T00:00:00.000Z',
+          projectId: 'component:default/other',
+          ticketUrl: 'https://jira.example.test/browse/EXAMPLE-1',
+        });
+
       expect(response.statusCode).toEqual(200);
+      expect(response.body.data).toMatchObject({
+        feedbackId: mockFeedback.feedbackId,
+        summary: 'Updated summary',
+        createdBy: mockFeedback.createdBy,
+        projectId: mockFeedback.projectId,
+        ticketUrl: mockFeedback.ticketUrl,
+        updatedBy: caller,
+      });
+      expect(response.body.data.createdAt).toBe(mockFeedback.createdAt);
+      expect(response.body.data.updatedAt).not.toEqual(
+        '2020-01-01T00:00:00.000Z',
+      );
     });
     it('/:feedbackId\tshould give error', async () => {
       const response = await request(app)
