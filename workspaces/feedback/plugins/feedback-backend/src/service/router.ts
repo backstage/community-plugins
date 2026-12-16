@@ -432,20 +432,36 @@ export async function createRouter(
   // patch and delete apis
   router.patch('/:id', async (req, res) => {
     const feedbackId = req.params.id;
-    const data: FeedbackModel = req.body;
+    const credentials = await httpAuth.credentials(req, {
+      allow: ['user', 'service'],
+    });
 
     const [decision] = await permissions.authorize(
       [{ permission: feedbackUpdatePermission, resourceRef: feedbackId }],
-      { credentials: await httpAuth.credentials(req) },
+      { credentials },
     );
     if (decision.result === AuthorizeResult.DENY) {
       throw new NotAllowedError('Unauthorized');
     }
 
     if (await feedbackDB.checkFeedbackId(feedbackId)) {
-      data.feedbackId = feedbackId;
-      data.updatedAt = new Date().toISOString();
-      const updatedData = await feedbackDB.updateFeedback(data);
+      const { summary, description, tag, feedbackType, url, userAgent } =
+        req.body ?? {};
+      const { principal } = credentials;
+      const updatedData = await feedbackDB.updateFeedback({
+        feedbackId,
+        summary,
+        description,
+        tag,
+        feedbackType,
+        url,
+        userAgent,
+        updatedAt: new Date().toISOString(),
+        updatedBy:
+          principal.type === 'user'
+            ? principal.userEntityRef
+            : principal.subject,
+      });
       if (updatedData) {
         return res.status(200).json({
           data: updatedData,
