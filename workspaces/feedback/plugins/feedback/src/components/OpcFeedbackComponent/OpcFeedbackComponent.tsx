@@ -17,23 +17,26 @@ import { useEffect } from 'react';
 
 import '@one-platform/opc-feedback';
 
+import { useRouteRef } from '@backstage/core-plugin-api';
 import {
-  alertApiRef,
-  configApiRef,
+  coreApis,
   useAnalytics,
   useApi,
-  useRouteRef,
-} from '@backstage/core-plugin-api';
+  useRouteRef as useFrontendRouteRef,
+} from '@backstage/frontend-plugin-api';
 import { useTheme } from '@mui/material/styles';
 
 import { feedbackApiRef } from '../../api';
 import { FeedbackCategory } from '../../models/feedback.model';
 import { rootRouteRef, viewDocsRouteRef } from '../../routes';
 
-export const OpcFeedbackComponent = () => {
-  const appConfig = useApi(configApiRef);
+const OpcFeedback = (props: {
+  docsRoute?: () => string;
+  feedbackRoute: () => string;
+}) => {
+  const appConfig = useApi(coreApis.config);
   const feedbackApi = useApi(feedbackApiRef);
-  const alertApi = useApi(alertApiRef);
+  const toastApi = useApi(coreApis.toast);
   const analytics = useAnalytics();
   const theme = useTheme();
 
@@ -50,17 +53,17 @@ export const OpcFeedbackComponent = () => {
   const summaryLimit =
     appConfig.getOptionalNumber('feedback.summaryLimit') ?? 240;
 
-  const docsSpa = useRouteRef(viewDocsRouteRef);
-  const feedbackSpa = useRouteRef(rootRouteRef);
-  const template = appConfig.get('feedback.customizations.opcFeedbackTemplate');
+  const template = appConfig.getOptional(
+    'feedback.customizations.opcFeedbackTemplate',
+  );
 
   useEffect(() => {
     const onSubmit = async (event: any) => {
       if (event.detail.data.summary.trim().length < 1) {
-        alertApi.post({
-          message: 'Summary cannot be empty',
-          severity: 'error',
-          display: 'transient',
+        toastApi.post({
+          title: 'Summary cannot be empty',
+          status: 'danger',
+          timeout: 5000,
         });
         throw Error('Summary cannot be empty');
       }
@@ -82,32 +85,48 @@ export const OpcFeedbackComponent = () => {
             : FeedbackCategory.FEEDBACK,
       });
       if (resp.error) {
-        alertApi.post({
-          message: resp.error,
-          severity: 'error',
-          display: 'transient',
+        toastApi.post({
+          title: 'An error occurred',
+          description: resp.error,
+          status: 'danger',
+          timeout: 5000,
         });
         throw new Error(resp.error);
       } else {
-        alertApi.post({
-          message: resp.message as string,
-          severity: 'success',
-          display: 'transient',
+        toastApi.post({
+          title: resp.message as string,
+          status: 'success',
+          timeout: 5000,
         });
       }
     };
     const elem: any = document.querySelector('opc-feedback');
     if (elem) elem.onSubmit = onSubmit;
-  }, [feedbackApi, projectId, analytics, alertApi]);
+  }, [feedbackApi, projectId, analytics, toastApi]);
 
   return (
     <opc-feedback
-      {...(!hideDocsLink && { docs: docsSpa() })}
-      spa={feedbackSpa()}
+      {...(!hideDocsLink && { docs: props.docsRoute?.() })}
+      spa={props.feedbackRoute()}
       theme={theme.palette.mode === 'dark' ? 'dark' : 'blue'}
       app={footer}
       summaryLimit={summaryLimit}
       template={JSON.stringify(template)}
     />
   );
+};
+
+export const OpcFeedbackComponent = () => {
+  const docsRoute = useRouteRef(viewDocsRouteRef);
+  const feedbackRoute = useRouteRef(rootRouteRef);
+  return <OpcFeedback docsRoute={docsRoute} feedbackRoute={feedbackRoute} />;
+};
+
+export const NewFrontendOpcFeedbackComponent = () => {
+  const docsRoute = useFrontendRouteRef(viewDocsRouteRef);
+  const feedbackRoute = useFrontendRouteRef(rootRouteRef);
+  if (!feedbackRoute) {
+    return null;
+  }
+  return <OpcFeedback docsRoute={docsRoute} feedbackRoute={feedbackRoute} />;
 };

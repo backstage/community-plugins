@@ -1,0 +1,8 @@
+@layer components {
+  .feedback {
+    position: fixed;
+    z-index: 1;
+    right: var(--bui-space-4);
+    bottom: var(--bui-space-4);
+  }
+}

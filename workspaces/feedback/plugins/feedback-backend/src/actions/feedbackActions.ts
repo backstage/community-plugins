@@ -346,10 +346,6 @@ export async function registerFeedbackActions(
             .string()
             .optional()
             .describe('New summary for the feedback'),
-          projectId: zod
-            .string()
-            .optional()
-            .describe('New project ID or entity ref'),
           description: zod
             .string()
             .optional()
@@ -358,10 +354,6 @@ export async function registerFeedbackActions(
             .string()
             .optional()
             .describe('New tag/mood for the feedback'),
-          ticketUrl: zod
-            .string()
-            .optional()
-            .describe('New external ticket URL'),
           feedbackType: zod
             .enum(['FEEDBACK', 'BUG'])
             .optional()
@@ -405,10 +397,8 @@ export async function registerFeedbackActions(
           `${baseApiUrl}/${input.feedbackId}`,
           {
             summary: input.summary,
-            projectId: input.projectId,
             description: input.description,
             tag: input.tag,
-            ticketUrl: input.ticketUrl,
             feedbackType: input.feedbackType,
             url: input.url,
             userAgent: input.userAgent,
