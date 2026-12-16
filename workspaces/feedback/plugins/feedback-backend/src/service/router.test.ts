@@ -133,13 +133,10 @@ describe('Router', () => {
         'No feedback found for id 1234567890',
       );
     });
-    it('/:feedbackId/ticket\tshould give error', async () => {
-      const response = await request(app)
-        .get(`/${mockFeedback.feedbackId}/ticket`)
-        .query({
-          ticketId: mockFeedback.ticketUrl?.split('/').pop(),
-          projectId: mockFeedback.projectId,
-        });
+    it('returns 404 when the feedback has no Jira integration', async () => {
+      const response = await request(app).get(
+        `/${mockFeedback.feedbackId}/ticket`,
+      );
       expect(response.statusCode).toEqual(404);
       expect(response.body.error).toEqual(
         `Unable to fetch jira ticket ${mockFeedback.ticketUrl
@@ -147,19 +144,32 @@ describe('Router', () => {
           .pop()}`,
       );
     });
-    it('/:feedbackId/ticket\tshould return single feedback', async () => {
+
+    it('returns only status, assignee, and avatar for the Jira ticket linked to feedback', async () => {
       mockEntity.metadata.annotations!['feedback/type'] = 'jira';
-      const response = await request(app)
-        .get(`/${mockFeedback.feedbackId}/ticket`)
-        .query({
-          ticketId: mockFeedback.ticketUrl?.split('/').pop(),
-          projectId: mockFeedback.projectId,
+      try {
+        const response = await request(app)
+          .get(`/${mockFeedback.feedbackId}/ticket`)
+          .query({
+            ticketId: 'unlinked-ticket',
+            projectId: 'unlinked-project',
+          });
+        expect(response.statusCode).toEqual(200);
+        expect(response.body).toEqual({
+          message: 'fetched successfully',
+          data: {
+            status: 'Backlog',
+            assignee: 'John Doe',
+            avatarUrl:
+              mockJiraTicketDetailsResp.fields.assignee.avatarUrls['48x48'],
+          },
         });
-      expect(response.statusCode).toEqual(200);
-      expect(response.body.message).toEqual('fetched successfully');
-      expect(response.body.data.status).toEqual('Backlog');
-      expect(response.body.data.assignee).toEqual('John Doe');
-      mockEntity.metadata.annotations!['feedback/type'] = 'mail';
+
+        const missing = await request(app).get('/missing-feedback/ticket');
+        expect(missing.statusCode).toEqual(404);
+      } finally {
+        mockEntity.metadata.annotations!['feedback/type'] = 'mail';
+      }
     });
   });
 

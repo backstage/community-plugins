@@ -372,12 +372,18 @@ export async function createRouter(
   });
 
   router.get('/:id/ticket', async (req, res) => {
-    const ticketId = req.query.ticketId ? (req.query.ticketId as string) : null;
-    const projectId = req.query.projectId
-      ? (req.query.projectId as string)
-      : null;
+    const feedbackId = req.params.id;
+    if (!(await feedbackDB.checkFeedbackId(feedbackId))) {
+      return res
+        .status(404)
+        .json({ error: `No feedback found for id ${feedbackId}` });
+    }
+    const { ticketUrl, projectId } = await feedbackDB.getFeedbackByUuid(
+      feedbackId,
+    );
+    const ticketId = ticketUrl?.split('/').at(-1);
 
-    if (ticketId && projectId) {
+    if (ticketId && /^[a-z0-9_-]+$/i.test(ticketId) && projectId) {
       const { token } = await auth.getPluginRequestToken({
         onBehalfOf: await auth.getOwnServiceCredentials(),
         targetPluginId: 'catalog',
@@ -412,7 +418,7 @@ export async function createRouter(
           logger,
         ).getTicketDetails(ticketId);
         return res.status(200).json({
-          data: { ...resp },
+          data: resp,
           message: 'fetched successfully',
         });
       }
