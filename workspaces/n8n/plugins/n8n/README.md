@@ -9,7 +9,7 @@ A Backstage frontend plugin that provides components to view and manage [n8n](ht
 - Dashboard with overview cards (workflow count, active workflows, success rate, error count)
 - View all workflows associated with an entity with tags and status
 - Combined execution history across all workflows with status, duration, and timestamps
-- Activate and deactivate workflows directly from Backstage
+- Activate and deactivate workflows directly from Backstage (can be turned off with `n8n.readOnly`)
 - Overview card showing the latest execution status with colored status indicator
 
 ### Entity Content Tab
@@ -109,7 +109,14 @@ metadata:
     n8n.io/workflow-id: '12345,67890'
 ```
 
-5. Run the app with `yarn start` and navigate to the entity page. You should now see n8n workflow information.
+5. Optional: to hide the activate and deactivate controls, enable read-only mode. The same option makes the backend drop its write routes, see the [backend plugin README](../n8n-backend/README.md#read-only-mode).
+
+```yaml
+n8n:
+  readOnly: true
+```
+
+6. Run the app with `yarn start` and navigate to the entity page. You should now see n8n workflow information.
 
 ## Exported Components
 
