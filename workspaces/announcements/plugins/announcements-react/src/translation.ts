@@ -16,7 +16,7 @@
 import {
   createTranslationRef,
   type TranslationRef,
-} from '@backstage/core-plugin-api/alpha';
+} from '@backstage/frontend-plugin-api';
 
 /** @public */
 export const announcementsTranslationRef: TranslationRef<
