@@ -43,7 +43,7 @@
           "$ref": "#/$defs/rule"
         },
         "filter": {
-          "description": "Entity properties a check applies to. An object requires all its properties to match, an array matches if any of its objects match.",
+          "description": "A filter predicate on entity properties, for example using $all, $any, $not or $in. A top-level array (deprecated) matches any of its filters.",
           "type": ["object", "array"],
           "items": {
             "type": "object"

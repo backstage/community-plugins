@@ -52,8 +52,10 @@ describe('config', () => {
                 type: JSON_RULE_ENGINE_CHECK_TYPE,
                 name: 'Foo Check',
                 filter: {
-                  kind: 'Component',
-                  'spec.type': ['service', 'website'],
+                  $all: [
+                    { kind: 'Component' },
+                    { $not: { 'spec.type': 'library' } },
+                  ],
                 },
                 description: 'Verifies foo',
                 factIds: ['fooFactRetriever'],
@@ -142,8 +144,7 @@ describe('config', () => {
       const fooCheck = checks.find(check => check.id === 'fooCheck')!;
       expect(fooCheck.name).toEqual('Foo Check');
       expect(fooCheck.filter).toEqual({
-        kind: 'Component',
-        'spec.type': ['service', 'website'],
+        $all: [{ kind: 'Component' }, { $not: { 'spec.type': 'library' } }],
       });
       expect(fooCheck.rule.conditions).toEqual({
         all: [
