@@ -74,3 +74,17 @@ export const apis: AnyApiFactory[] = [
   }),
 ];
 ```
+
+## Local development
+
+You can run this plugin in isolation, without a full Backstage app. From the `workspaces/graphql-voyager` directory, install the dependencies and then start the plugin:
+
+```bash
+yarn install
+cd plugins/graphql-voyager
+yarn start
+```
+
+This opens the plugin at <http://localhost:3000/graphql-voyager> with mock endpoints, so no GraphQL server is needed. Sign in as a guest, and accept the prompt to use the legacy guest token, which appears because no backend is running.
+
+The setup is defined in [`dev/index.tsx`](https://github.com/backstage/community-plugins/blob/main/workspaces/graphql-voyager/plugins/graphql-voyager/dev/index.tsx).
