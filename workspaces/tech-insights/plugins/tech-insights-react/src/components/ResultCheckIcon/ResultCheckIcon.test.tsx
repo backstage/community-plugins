@@ -72,7 +72,9 @@ describe('ResultCheckIcon', () => {
 
     expect(screen.queryByText('Docs')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Links for Has README' }),
+    );
 
     expect(await screen.findByRole('menu')).toBeVisible();
     const external = screen.getByRole('menuitem', { name: 'Docs' });
@@ -122,7 +124,9 @@ describe('ResultCheckIcon', () => {
     );
     await renderIcon(createApi(), { component: Wrapper });
 
-    await userEvent.click(screen.getByRole('button', { name: 'icon' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Links for Has README' }),
+    );
 
     // The inner button must let the click bubble to the wrapper
     expect(wrapperClick).toHaveBeenCalledTimes(1);
@@ -154,7 +158,9 @@ describe('ResultCheckIcon', () => {
       await renderIcon(createApi(), { component: Wrapper });
 
       await userEvent.tab();
-      expect(screen.getByRole('button', { name: 'icon' })).toHaveFocus();
+      expect(
+        screen.getByRole('button', { name: 'Links for Has README' }),
+      ).toHaveFocus();
       await userEvent.keyboard(key);
 
       expect(await screen.findByRole('menu')).toBeVisible();

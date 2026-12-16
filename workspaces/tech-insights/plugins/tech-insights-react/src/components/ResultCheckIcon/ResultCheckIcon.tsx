@@ -128,7 +128,7 @@ export const ResultCheckIcon = <P extends ResultCheckIconBaseComponentProps>(
   const wrapActions = (inner: ReactElement): ReactNode => {
     const content = menu ? (
       <ButtonIcon
-        aria-label="icon"
+        aria-label={`Links for ${result.check.name}`}
         variant="tertiary"
         size="small"
         icon={inner}
