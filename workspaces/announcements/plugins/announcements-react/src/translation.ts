@@ -18,13 +18,7 @@ import {
   type TranslationRef,
 } from '@backstage/core-plugin-api/alpha';
 
-/**
- * @public
- * @remarks
- *
- * The explicit type keeps the message keys in a stable order in the API report.
- * Keep it in sync with the messages below.
- */
+/** @public */
 export const announcementsTranslationRef: TranslationRef<
   'announcements',
   {
