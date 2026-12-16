@@ -1,5 +1,17 @@
 # @backstage-community/plugin-tech-insights-backend-module-jsonfc
 
+## 0.12.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+  - @backstage-community/plugin-tech-insights-node@2.12.0
+
 ## 0.11.0
 
 ### Minor Changes
