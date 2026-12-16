@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-// HomePage for app-next replicating legacy Home announcements showcase
+// HomePage showcasing the announcements home page components
 import { AnnouncementsCard } from '@backstage-community/plugin-announcements';
 import {
   Box,

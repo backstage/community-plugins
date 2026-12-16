@@ -13,70 +13,41 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Route } from 'react-router-dom';
-import {
-  CatalogEntityPage,
-  CatalogIndexPage,
-  catalogPlugin,
-} from '@backstage/plugin-catalog';
-import { SearchPage } from '@backstage/plugin-search';
-import { UserSettingsPage } from '@backstage/plugin-user-settings';
-import { apis } from './apis';
-import { entityPage } from './components/EntityPage';
-import { searchPage } from './components/SearchPage';
-import { Root } from './components/Root';
+import { createApp } from '@backstage/frontend-defaults';
+import { navModule } from './modules/nav';
+import { SignInPage } from '@backstage/core-components';
+import { createFrontendModule } from '@backstage/frontend-plugin-api';
+import { SignInPageBlueprint } from '@backstage/plugin-app-react';
+import { homeModule } from './modules/home';
+import SignalsDisplay from '@backstage/plugin-signals/alpha';
+import announcementsPlugin from '@backstage-community/plugin-announcements/alpha';
+import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import notificationsPlugin from '@backstage/plugin-notifications/alpha';
+import searchApi from '@backstage/plugin-search/alpha';
+import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
+import visualizerPlugin from '@backstage/plugin-app-visualizer';
 
-import { OAuthRequestDialog, SignInPage } from '@backstage/core-components';
-import { createApp } from '@backstage/app-defaults';
-import { AppRouter, FlatRoutes } from '@backstage/core-app-api';
-import { AnnouncementsPage } from '@backstage-community/plugin-announcements';
-import { Home } from './components/HomePage';
-import { SignalsDisplay } from '@backstage/plugin-signals';
-import { NotificationsPage } from '@backstage/plugin-notifications';
-
-const app = createApp({
-  apis,
-  bindRoutes({ bind }) {
-    bind(catalogPlugin.externalRoutes, {});
-  },
-  components: {
-    SignInPage: props => <SignInPage {...props} auto providers={['guest']} />,
+const signInPage = SignInPageBlueprint.make({
+  params: {
+    loader: async () => props =>
+      <SignInPage {...props} providers={['guest']} />,
   },
 });
 
-const routes = (
-  <FlatRoutes>
-    {/* home page to showcase different announcements components */}
-    <Route path="/" element={<Home />} />
-
-    <Route path="/catalog" element={<CatalogIndexPage />} />
-    <Route
-      path="/catalog/:namespace/:kind/:name"
-      element={<CatalogEntityPage />}
-    >
-      {entityPage}
-    </Route>
-
-    {/* announcements route */}
-    <Route path="/announcements" element={<AnnouncementsPage />} />
-
-    {/* search page with example search result component */}
-    <Route path="/search" element={<SearchPage />}>
-      {searchPage}
-    </Route>
-
-    <Route path="/notifications" element={<NotificationsPage />} />
-
-    <Route path="/settings" element={<UserSettingsPage />} />
-  </FlatRoutes>
-);
-
-export default app.createRoot(
-  <>
-    <OAuthRequestDialog />
-    <SignalsDisplay />
-    <AppRouter>
-      <Root>{routes}</Root>
-    </AppRouter>
-  </>,
-);
+export default createApp({
+  features: [
+    catalogPlugin,
+    homeModule,
+    navModule,
+    notificationsPlugin,
+    searchApi,
+    SignalsDisplay,
+    userSettingsPlugin,
+    visualizerPlugin,
+    createFrontendModule({
+      pluginId: 'app',
+      extensions: [signInPage],
+    }),
+    announcementsPlugin,
+  ],
+});
