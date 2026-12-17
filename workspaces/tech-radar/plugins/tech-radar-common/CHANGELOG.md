@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tech-radar-common
 
+## 1.24.1
+
+### Patch Changes
+
+- adbae2b: Updated dependency `zod` to `^4.0.0`.
+
 ## 1.24.0
 
 ### Minor Changes

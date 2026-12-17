@@ -2,6 +2,8 @@
 # Usage: yarn workspace @backstage-community/plugin-rbac-backend start
 #
 # Optional local overrides: app-config.local.yaml beside this file (gitignored).
+# CSV / App Config / defaultPermissions roles come from
+# ../../app-config.role-sources.yaml (loaded by `yarn start`).
 
 app:
   baseUrl: http://localhost:3000
@@ -55,8 +57,9 @@ permission:
       - catalog
       - permission
       - scaffolder
-    # Guest is a super user so e2e can seed/edit REST roles. Do not use
-    # admin.users here — that creates a read-only configuration rbac_admin.
+    # Guest is a super user so e2e can seed/edit REST roles.
+    # App Config rbac_admin / CSV / defaultPermissions are in
+    # ../../app-config.role-sources.yaml (not admin.users with guest here).
     admin:
       superUsers:
         - name: user:development/guest

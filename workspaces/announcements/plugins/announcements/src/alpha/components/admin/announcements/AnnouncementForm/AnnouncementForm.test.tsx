@@ -20,7 +20,7 @@ import {
   Tag,
 } from '@backstage-community/plugin-announcements-common';
 import { announcementsApiRef } from '@backstage-community/plugin-announcements-react';
-import { toastApiRef, identityApiRef } from '@backstage/frontend-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -111,8 +111,8 @@ const renderAnnouncementForm = async ({
     <TestApiProvider
       apis={[
         [announcementsApiRef, mockAnnouncementsApi],
-        [toastApiRef, mockToastApi],
-        [identityApiRef, mockIdentityApi],
+        [coreApis.toast, mockToastApi],
+        [coreApis.identity, mockIdentityApi],
         [catalogApiRef, mockCatalogApi],
       ]}
     >

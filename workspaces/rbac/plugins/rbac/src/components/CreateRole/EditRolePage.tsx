@@ -16,13 +16,12 @@
 import { useParams } from 'react-router-dom';
 
 import {
-  Content,
   ErrorPage,
-  Header,
-  Page,
   Progress,
   useQueryParamState,
 } from '@backstage/core-components';
+import { BreadcrumbEntry } from '@backstage/frontend-plugin-api';
+import { Container } from '@backstage/ui';
 
 import { usePermissionPolicies } from '../../hooks/usePermissionPolicies';
 import { useSelectedMembers } from '../../hooks/useSelectedMembers';
@@ -31,7 +30,7 @@ import { RoleFormValues } from './types';
 import { capitalizeFirstLetter } from '../../utils/string-utils';
 import { useTranslation } from '../../hooks/useTranslation';
 
-export const EditRolePage = () => {
+export const EditRolePageContent = () => {
   const { roleName, roleNamespace, roleKind } = useParams();
   const { t } = useTranslation();
   const [queryParamState] = useQueryParamState<number>('activeStep');
@@ -84,27 +83,42 @@ export const EditRolePage = () => {
   }
 
   return (
-    <Page themeId="tool">
-      <Header title={t('page.editRole')} type="RBAC" typeLink=".." />
-      <Content>
-        <RoleForm
-          initialValues={initialValues}
-          titles={{
-            formTitle: t('roleForm.titles.editRole'),
-            nameAndDescriptionTitle: t('roleForm.titles.nameAndDescription'),
-            usersAndGroupsTitle: t('roleForm.titles.usersAndGroups'),
-            permissionPoliciesTitle: t('roleForm.titles.permissionPolicies'),
-          }}
-          roleName={roleName ? `${roleKind}:${roleNamespace}/${roleName}` : ''}
-          step={Number(queryParamState)}
-          membersData={{
-            members,
-            loading: loadingMembers,
-            error: membersError,
-          }}
-          submitLabel={t('roleForm.steps.save')}
-        />
-      </Content>
-    </Page>
+    <RoleForm
+      initialValues={initialValues}
+      titles={{
+        formTitle: t('roleForm.titles.editRole'),
+        nameAndDescriptionTitle: t('roleForm.titles.nameAndDescription'),
+        usersAndGroupsTitle: t('roleForm.titles.usersAndGroups'),
+        permissionPoliciesTitle: t('roleForm.titles.permissionPolicies'),
+      }}
+      roleName={roleName ? `${roleKind}:${roleNamespace}/${roleName}` : ''}
+      step={Number(queryParamState)}
+      membersData={{
+        members,
+        loading: loadingMembers,
+        error: membersError,
+      }}
+      submitLabel={t('roleForm.steps.save')}
+    />
+  );
+};
+
+export const EditRolePage = () => {
+  const { t } = useTranslation();
+  const { roleName, roleNamespace, roleKind } = useParams();
+
+  const overviewHref = `roles/${roleKind}/${roleNamespace}/${roleName}`;
+  const overviewTitle = `${roleKind}:${roleNamespace}/${roleName}`;
+  const editTitle = t('page.editRole');
+
+  return (
+    <BreadcrumbEntry entry={{ href: overviewHref, label: overviewTitle }}>
+      <BreadcrumbEntry entry={{ href: 'edit', label: editTitle }}>
+        {/* <Header title={editTitle} /> */}
+        <Container>
+          <EditRolePageContent />
+        </Container>
+      </BreadcrumbEntry>
+    </BreadcrumbEntry>
   );
 };

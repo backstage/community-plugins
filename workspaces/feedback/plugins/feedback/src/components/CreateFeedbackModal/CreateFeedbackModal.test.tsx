@@ -16,7 +16,8 @@
 
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { FeedbackAPI, feedbackApiRef } from '../../api';
 import { mockErrorList, mockExperienceList, mockEmptyList } from '../../mocks';
@@ -65,18 +66,18 @@ describe('Create Feedback Modal', () => {
   it('should render all tags for bug', async () => {
     const rendered = await render();
     expect(
-      rendered.getByRole('button', { name: 'Slow Loading' }),
+      rendered.getByRole('row', { name: 'Slow Loading' }),
     ).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'Not Responsive' }),
+      rendered.getByRole('row', { name: 'Not Responsive' }),
     ).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'Navigation' }),
+      rendered.getByRole('row', { name: 'Navigation' }),
     ).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'UI Issues' }),
+      rendered.getByRole('row', { name: 'UI Issues' }),
     ).toBeInTheDocument();
-    expect(rendered.getByRole('button', { name: 'Other' })).toBeInTheDocument();
+    expect(rendered.getByRole('row', { name: 'Other' })).toBeInTheDocument();
   });
 
   it('should have correct labels', async () => {
@@ -101,14 +102,40 @@ describe('Create Feedback Modal', () => {
     ).toBeInTheDocument();
   });
 
-  // Select type to feedback
-  it('should select type to feedback', async () => {
-    const rendered = await render();
-    fireEvent.click(rendered.getByRole('radio', { name: 'Feedback' }));
+  it('submits the selected feedback tag and validated form values', async () => {
+    const user = userEvent.setup();
+    const response = { message: 'Feedback submitted' };
+    jest.mocked(feedbackApi.createFeedback!).mockResolvedValue(response);
+    await render();
 
+    await user.click(screen.getByRole('radio', { name: 'Feedback' }));
+    await user.click(screen.getByRole('row', { name: 'Needs Improvement' }));
     expect(
-      rendered.getByRole('button', { name: 'Cancel' }),
+      screen.getByRole('row', { name: 'Needs Improvement', selected: true }),
     ).toBeInTheDocument();
+
+    const submit = screen.getByRole('button', { name: 'Send Feedback' });
+    expect(submit).toBeDisabled();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Summary' }),
+      'Improve search',
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Description' }),
+      ' Add more filters. ',
+    );
+    await user.click(submit);
+
+    expect(feedbackApi.createFeedback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: PROJECT_ID,
+        feedbackType: 'FEEDBACK',
+        tag: 'Needs Improvement',
+        summary: 'Improve search',
+        description: 'Add more filters.',
+      }),
+    );
+    expect(handleModalClose).toHaveBeenCalledWith(response);
   });
 
   it('should render the modal title for feedback', async () => {
@@ -124,13 +151,13 @@ describe('Create Feedback Modal', () => {
     const rendered = await render();
     fireEvent.click(rendered.getByRole('radio', { name: 'Feedback' }));
     expect(
-      rendered.getByRole('button', { name: 'Excellent' }),
+      rendered.getByRole('row', { name: 'Excellent' }),
     ).toBeInTheDocument();
-    expect(rendered.getByRole('button', { name: 'Good' })).toBeInTheDocument();
+    expect(rendered.getByRole('row', { name: 'Good' })).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'Needs Improvement' }),
+      rendered.getByRole('row', { name: 'Needs Improvement' }),
     ).toBeInTheDocument();
-    expect(rendered.getByRole('button', { name: 'Other' })).toBeInTheDocument();
+    expect(rendered.getByRole('row', { name: 'Other' })).toBeInTheDocument();
   });
 
   it('should render submit buttons for feedback', async () => {
@@ -190,13 +217,13 @@ describe('Create Feedback Modal - Bugs Disabled', () => {
   it('should render all tags for feedback', async () => {
     const rendered = await render();
     expect(
-      rendered.getByRole('button', { name: 'Excellent' }),
+      rendered.getByRole('row', { name: 'Excellent' }),
     ).toBeInTheDocument();
-    expect(rendered.getByRole('button', { name: 'Good' })).toBeInTheDocument();
+    expect(rendered.getByRole('row', { name: 'Good' })).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'Needs Improvement' }),
+      rendered.getByRole('row', { name: 'Needs Improvement' }),
     ).toBeInTheDocument();
-    expect(rendered.getByRole('button', { name: 'Other' })).toBeInTheDocument();
+    expect(rendered.getByRole('row', { name: 'Other' })).toBeInTheDocument();
   });
 
   it('should have correct feedback labels', async () => {
@@ -266,18 +293,18 @@ describe('Create Feedback Modal - Experiences Disabled', () => {
   it('should render all tags for bug', async () => {
     const rendered = await render();
     expect(
-      rendered.getByRole('button', { name: 'Slow Loading' }),
+      rendered.getByRole('row', { name: 'Slow Loading' }),
     ).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'Not Responsive' }),
+      rendered.getByRole('row', { name: 'Not Responsive' }),
     ).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'Navigation' }),
+      rendered.getByRole('row', { name: 'Navigation' }),
     ).toBeInTheDocument();
     expect(
-      rendered.getByRole('button', { name: 'UI Issues' }),
+      rendered.getByRole('row', { name: 'UI Issues' }),
     ).toBeInTheDocument();
-    expect(rendered.getByRole('button', { name: 'Other' })).toBeInTheDocument();
+    expect(rendered.getByRole('row', { name: 'Other' })).toBeInTheDocument();
   });
 
   it('should have correct bug labels', async () => {

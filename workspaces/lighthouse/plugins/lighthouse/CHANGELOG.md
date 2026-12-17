@@ -1,5 +1,17 @@
 # @backstage-community/plugin-lighthouse
 
+## 0.30.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.30.0
+
+### Minor Changes
+
+- 536b834: **BREAKING** Migrated from Material UI (MUI) to Backstage UI (BUI). This means that Backstage UI is now a requirement for this plugin, see the Backstage UI [installation documentation](https://ui.backstage.io/get-started/installation) for more details.
+
 ## 0.29.0
 
 ### Minor Changes

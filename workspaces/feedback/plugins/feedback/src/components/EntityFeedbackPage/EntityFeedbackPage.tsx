@@ -13,73 +13,50 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useEffect, useState } from 'react';
-
-import { Progress } from '@backstage/core-components';
-import {
-  alertApiRef,
-  configApiRef,
-  useAnalytics,
-  useApi,
-} from '@backstage/core-plugin-api';
-import { useEntity } from '@backstage/plugin-catalog-react';
-
-import Add from '@mui/icons-material/Add';
-import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
-import Sync from '@mui/icons-material/Sync';
-import Button from '@mui/material/Button';
-import ButtonGroup from '@mui/material/ButtonGroup';
-import CircularProgress from '@mui/material/CircularProgress';
-import Grid from '@mui/material/Grid';
-import { styled, Theme } from '@mui/material/styles';
-import Tooltip from '@mui/material/Tooltip';
-import Zoom from '@mui/material/Zoom';
+import { useState } from 'react';
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
+import { useEntity } from '@backstage/plugin-catalog-react';
+import {
+  Button,
+  ButtonIcon,
+  ButtonLink,
+  Flex,
+  Tooltip,
+  TooltipTrigger,
+} from '@backstage/ui';
+import { RiAddLine, RiArrowRightUpLine, RiRefreshLine } from '@remixicon/react';
+
+import { coreApis, useAnalytics, useApi } from '@backstage/frontend-plugin-api';
 import { CreateFeedbackModal } from '../CreateFeedbackModal/CreateFeedbackModal';
 import { FeedbackDetailsModal } from '../FeedbackDetailsModal';
 import { FeedbackTable } from '../FeedbackTable';
 import { CustomEmptyState } from './CustomEmptyState';
 
-const PREFIX = 'EntityFeedbackPage';
-
-const classes = {
-  buttonGroup: `${PREFIX}-buttonGroup`,
-};
-
-const StyledGrid = styled(Grid)(({ theme }: { theme: Theme }) => ({
-  [`& .${classes.buttonGroup}`]: {
-    textAlign: 'center',
-    whiteSpace: 'nowrap',
-    marginTop: theme.spacing(1),
-  },
-}));
-
 export const EntityFeedbackPage = () => {
-  const config = useApi(configApiRef);
-  const alertApi = useApi(alertApiRef);
+  const config = useApi(coreApis.config);
+  const toastApi = useApi(coreApis.toast);
 
   const { entity } = useEntity();
   const analytics = useAnalytics();
 
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [reload, setReload] = useState(false);
-  useEffect(() => {
-    setReload(false);
-  }, [reload]);
+  const [tableLoading, setTableLoading] = useState(false);
+  const [tableVersion, setTableVersion] = useState(0);
 
   const projectEntity = stringifyEntityRef(entity);
 
+  const annotations = entity.metadata.annotations;
   const pluginConfig = {
-    feedbackType: entity.metadata.annotations!['feedback/type'],
+    feedbackType: annotations?.['feedback/type'],
     feedbackHost:
-      entity.metadata?.annotations?.['feedback/host'] ??
+      annotations?.['feedback/host'] ??
       config
-        .getConfigArray('feedback.integrations.jira')[0]
-        .getOptionalString('host'),
-    feedbackEmailTo: entity.metadata.annotations!['feedback/email-to'],
-    jiraProjectKey: entity.metadata.annotations!['jira/project-key'],
+        .getOptionalConfigArray('feedback.integrations.jira')?.[0]
+        ?.getOptionalString('host'),
+    feedbackEmailTo: annotations?.['feedback/email-to'],
+    jiraProjectKey: annotations?.['jira/project-key'],
   };
 
   async function handleModalOpen() {
@@ -88,22 +65,25 @@ export const EntityFeedbackPage = () => {
     return setModalOpen(true);
   }
 
-  const handleModalClose = (respObj: { [key: string]: string } | false) => {
+  const handleModalClose = (
+    respObj?: { message?: string; error?: string } | false,
+  ) => {
     setModalOpen(false);
     analytics.captureEvent('click', 'close - feedback modal');
     if (respObj) {
-      setReload(true);
+      setTableVersion(version => version + 1);
       if (respObj.error) {
-        alertApi.post({
-          message: respObj.error,
-          severity: 'error',
-          display: 'transient',
+        toastApi.post({
+          description: respObj.error,
+          title: 'An error occured',
+          status: 'danger',
+          timeout: 5000,
         });
       } else if (respObj.message) {
-        alertApi.post({
-          message: respObj.message,
-          severity: 'success',
-          display: 'transient',
+        toastApi.post({
+          title: respObj.message,
+          status: 'success',
+          timeout: 5000,
         });
       }
     }
@@ -111,65 +91,51 @@ export const EntityFeedbackPage = () => {
 
   const handleResyncClick = () => {
     analytics.captureEvent('click', 'refresh');
-    setReload(true);
+    setTableVersion(version => version + 1);
   };
 
   return pluginConfig.feedbackType === undefined ? (
     <CustomEmptyState {...pluginConfig} />
   ) : (
-    <StyledGrid container justifyContent="flex-end">
+    <Flex direction="column" gap="4">
       <FeedbackDetailsModal />
-      <Grid item>
-        <ButtonGroup
-          className={classes.buttonGroup}
-          color="primary"
-          variant="outlined"
-        >
-          <Tooltip
-            title="Give a feedback / Report a issue"
-            arrow
-            TransitionComponent={Zoom}
+      <Flex justify="end" align="center" gap="2" style={{ flexWrap: 'wrap' }}>
+        <Button iconStart={<RiAddLine />} onPress={handleModalOpen}>
+          Submit Feedback
+        </Button>
+        {pluginConfig.feedbackType === 'JIRA' && (
+          <ButtonLink
+            variant="secondary"
+            iconEnd={<RiArrowRightUpLine />}
+            href={`${pluginConfig.feedbackHost}/projects/${pluginConfig.jiraProjectKey}/summary`}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            <Button
-              startIcon={<Add />}
-              variant="contained"
-              onClick={handleModalOpen}
-            >
-              Submit Feedback
-            </Button>
-          </Tooltip>
-          {pluginConfig.feedbackType === 'JIRA' ? (
-            <Tooltip
-              title="Go to Jira Project"
-              arrow
-              TransitionComponent={Zoom}
-            >
-              <Button
-                endIcon={<ArrowForwardRounded />}
-                href={`${pluginConfig.feedbackHost}/projects/${pluginConfig.jiraProjectKey}/summary`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Go to Jira Project
-              </Button>
-            </Tooltip>
-          ) : null}
-          <Tooltip title="Refresh" arrow TransitionComponent={Zoom}>
-            <Button onClick={handleResyncClick}>
-              {!reload ? <Sync /> : <CircularProgress size="1.5rem" />}
-            </Button>
-          </Tooltip>
-        </ButtonGroup>
-      </Grid>
+            Go to Jira Project
+          </ButtonLink>
+        )}
+        <TooltipTrigger>
+          <ButtonIcon
+            variant="secondary"
+            aria-label="Refresh"
+            icon={<RiRefreshLine />}
+            onPress={handleResyncClick}
+            isPending={tableLoading}
+          />
+          <Tooltip>Refresh feedback</Tooltip>
+        </TooltipTrigger>
+      </Flex>
       <CreateFeedbackModal
         projectEntity={projectEntity}
         open={modalOpen}
         configType={pluginConfig.feedbackType}
         handleModalCloseFn={handleModalClose}
       />
-      <Grid item xs={12}>
-        {reload ? <Progress /> : <FeedbackTable projectId={projectEntity} />}
-      </Grid>
-    </StyledGrid>
+      <FeedbackTable
+        key={tableVersion}
+        projectId={projectEntity}
+        onLoadingChange={setTableLoading}
+      />
+    </Flex>
   );
 };

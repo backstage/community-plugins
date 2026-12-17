@@ -1,5 +1,16 @@
 # @backstage-community/plugin-announcements-node
 
+## 0.25.0
+
+### Minor Changes
+
+- bc254a1: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [bc254a1]
+  - @backstage-community/plugin-announcements-common@0.27.0
+
 ## 0.24.0
 
 ### Minor Changes

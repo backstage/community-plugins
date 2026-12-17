@@ -1,5 +1,34 @@
 # @backstage-community/plugin-tech-insights-maturity-common
 
+## 0.9.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+
+## 0.8.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+
+## 0.7.1
+
+### Patch Changes
+
+- Updated dependencies [0a312fd]
+  - @backstage-community/plugin-tech-insights-common@0.11.1
+
 ## 0.7.0
 
 ### Minor Changes

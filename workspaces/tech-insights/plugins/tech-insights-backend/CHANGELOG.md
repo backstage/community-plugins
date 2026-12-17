@@ -1,5 +1,43 @@
 # @backstage-community/plugin-tech-insights-backend
 
+## 3.4.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+  - @backstage-community/plugin-tech-insights-node@2.12.0
+
+## 3.3.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+  - @backstage-community/plugin-tech-insights-node@2.11.0
+
+## 3.2.0
+
+### Minor Changes
+
+- b83788b: Add MCP actions
+
+### Patch Changes
+
+- e9ea781: Fact retrievers now receive the scheduler's abort signal as `signal` in their `FactRetrieverContext`. It aborts when a run exceeds its configured `timeout` or the backend shuts down, so long-running retrievers can stop instead of overlapping with a new run on another instance.
+- Updated dependencies [0a312fd]
+- Updated dependencies [e9ea781]
+  - @backstage-community/plugin-tech-insights-common@0.11.1
+  - @backstage-community/plugin-tech-insights-node@2.10.0
+
 ## 3.1.0
 
 ### Minor Changes

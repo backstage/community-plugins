@@ -15,23 +15,23 @@
  */
 import { useParams } from 'react-router-dom';
 
-import { Header, Page, TabbedLayout } from '@backstage/core-components';
+import { RequirePermission } from '@backstage/plugin-permission-react';
+import { BreadcrumbEntry } from '@backstage/frontend-plugin-api';
+import { Container, Header } from '@backstage/ui';
+
+import { policyEntityReadPermission } from '@backstage-community/plugin-rbac-common';
 
 import Grid from '@mui/material/Grid';
 
-import { useLocationToast } from '../../hooks/useLocationToast';
 import { useMembers } from '../../hooks/useMembers';
+import { useLocationToast } from '../../hooks/useLocationToast';
 import { SnackbarAlert } from '../SnackbarAlert';
 import { useToast } from '../ToastContext';
 import { AboutCard } from './AboutCard';
 import { MembersCard } from './MembersCard';
 import { PermissionsCard } from './PermissionsCard';
-import { useTranslation } from '../../hooks/useTranslation';
-import { RequirePermission } from '@backstage/plugin-permission-react';
-import { policyEntityReadPermission } from '@backstage-community/plugin-rbac-common';
 
 export const RoleOverviewPage = () => {
-  const { t } = useTranslation();
   const { roleName, roleNamespace, roleKind } = useParams();
   const { toastMessage, setToastMessage } = useToast();
   const membersInfo = useMembers(`${roleKind}:${roleNamespace}/${roleName}`);
@@ -42,43 +42,42 @@ export const RoleOverviewPage = () => {
     setToastMessage('');
   };
 
+  const title = `${roleKind}:${roleNamespace}/${roleName}`;
+
   return (
-    <RequirePermission
-      permission={policyEntityReadPermission}
-      resourceRef={`${roleKind}:${roleNamespace}/${roleName}`}
-    >
-      <SnackbarAlert toastMessage={toastMessage} onAlertClose={onAlertClose} />
-      <Page themeId="tool">
-        <Header
-          title={`${roleKind}:${roleNamespace}/${roleName}`}
-          type="RBAC"
-          typeLink=".."
+    <BreadcrumbEntry entry={{ href: 'new', label: title }}>
+      <RequirePermission
+        permission={policyEntityReadPermission}
+        resourceRef={`${roleKind}:${roleNamespace}/${roleName}`}
+      >
+        <SnackbarAlert
+          toastMessage={toastMessage}
+          onAlertClose={onAlertClose}
         />
-        <TabbedLayout>
-          <TabbedLayout.Route path="" title={t('common.overview')}>
-            <Grid container direction="row" spacing={2}>
-              <Grid item lg={12} xs={12}>
-                <AboutCard
-                  roleName={`${roleKind}:${roleNamespace}/${roleName}`}
-                />
-              </Grid>
-              <Grid item lg={6} xs={12}>
-                <MembersCard
-                  roleName={`${roleKind}:${roleNamespace}/${roleName}`}
-                  membersInfo={membersInfo}
-                />
-              </Grid>
-              <Grid item lg={6} xs={12}>
-                <PermissionsCard
-                  entityReference={`${roleKind}:${roleNamespace}/${roleName}`}
-                  canReadUsersAndGroups={membersInfo.canReadUsersAndGroups}
-                  isDefaultRole={membersInfo.isDefaultRole}
-                />
-              </Grid>
+        <Header title={title} />
+        <Container>
+          <Grid container direction="row" spacing={2}>
+            <Grid item lg={12} xs={12}>
+              <AboutCard
+                roleName={`${roleKind}:${roleNamespace}/${roleName}`}
+              />
             </Grid>
-          </TabbedLayout.Route>
-        </TabbedLayout>
-      </Page>
-    </RequirePermission>
+            <Grid item lg={6} xs={12}>
+              <MembersCard
+                roleName={`${roleKind}:${roleNamespace}/${roleName}`}
+                membersInfo={membersInfo}
+              />
+            </Grid>
+            <Grid item lg={6} xs={12}>
+              <PermissionsCard
+                entityReference={`${roleKind}:${roleNamespace}/${roleName}`}
+                canReadUsersAndGroups={membersInfo.canReadUsersAndGroups}
+                isDefaultRole={membersInfo.isDefaultRole}
+              />
+            </Grid>
+          </Grid>
+        </Container>
+      </RequirePermission>
+    </BreadcrumbEntry>
   );
 };

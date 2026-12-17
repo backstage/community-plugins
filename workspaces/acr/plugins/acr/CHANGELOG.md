@@ -1,5 +1,11 @@
 # @backstage-community/plugin-acr
 
+## 1.30.1
+
+### Patch Changes
+
+- b768625: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
 ## 1.30.0
 
 ### Minor Changes

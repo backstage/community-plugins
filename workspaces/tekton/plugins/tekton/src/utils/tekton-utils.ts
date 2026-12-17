@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import {
   ClusterObjects,
   ObjectsByEntityResponse,
@@ -40,7 +41,6 @@ import {
   PipelineRunScanResults,
   TektonResponseData,
 } from '../types/types';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../translations/index.ts';
 
 export const getClusters = (k8sObjects: ObjectsByEntityResponse) => {

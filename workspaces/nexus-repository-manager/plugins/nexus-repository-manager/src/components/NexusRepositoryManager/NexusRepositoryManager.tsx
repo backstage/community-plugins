@@ -16,7 +16,7 @@
 import { useAsync } from 'react-use';
 
 import { Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 
 import { NexusRepositoryManagerApiRef } from '../../api';

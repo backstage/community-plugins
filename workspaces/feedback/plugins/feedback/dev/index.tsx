@@ -14,66 +14,8 @@
  * limitations under the License.
  */
 
-import { createDevApp } from '@backstage/dev-utils';
-import {
-  CatalogEntityPage,
-  CatalogIndexPage,
-  catalogPlugin,
-  EntityAboutCard,
-  EntityLayout,
-} from '@backstage/plugin-catalog';
+import { createDevApp } from '@backstage/frontend-dev-utils';
+import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import feedbackPlugin from '../src/alpha';
 
-import {
-  EntityFeedbackPage,
-  feedbackPlugin,
-  GlobalFeedbackComponent,
-  GlobalFeedbackPage,
-  OpcFeedbackComponent,
-} from '../src/plugin';
-
-createDevApp()
-  .registerPlugin(feedbackPlugin)
-  .registerPlugin(catalogPlugin)
-  .addPage({
-    element: (
-      <>
-        <GlobalFeedbackPage /> <GlobalFeedbackComponent />{' '}
-        <OpcFeedbackComponent />
-      </>
-    ),
-    title: 'Root Page',
-    path: '/feedback',
-  })
-  .addPage({
-    element: (
-      <>
-        <CatalogIndexPage />
-        <GlobalFeedbackComponent />
-        <OpcFeedbackComponent />
-      </>
-    ),
-    title: 'Catalog',
-    path: '/catalog',
-  })
-  .addPage({
-    title: 'Entity Page',
-    path: '/catalog/:namespace/:kind/:name',
-    element: (
-      <>
-        <CatalogEntityPage />
-        <GlobalFeedbackComponent />
-        <OpcFeedbackComponent />
-      </>
-    ),
-    children: (
-      <EntityLayout>
-        <EntityLayout.Route path="feedback" title="Feedback">
-          <>
-            <EntityAboutCard />
-            <EntityFeedbackPage />
-          </>
-        </EntityLayout.Route>
-      </EntityLayout>
-    ),
-  })
-  .render();
+createDevApp({ features: [catalogPlugin, feedbackPlugin] });

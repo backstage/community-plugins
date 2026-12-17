@@ -85,11 +85,10 @@ export const CategorySelectInput = ({
       key={selectedCategory?.slug ?? 'none'}
       name="category"
       label={hideLabel ? null : t('announcementsPage.filter.category')}
-      searchable
       placeholder={t('announcementsPage.filter.categoryPlaceholder')}
-      searchPlaceholder={t(
-        'announcementsPage.filter.categorySearchPlaceholder',
-      )}
+      search={{
+        placeholder: t('announcementsPage.filter.categorySearchPlaceholder'),
+      }}
       value={selectedCategory?.slug ?? null}
       onChange={handleChange}
       options={selectOptions}

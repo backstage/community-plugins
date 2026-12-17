@@ -16,9 +16,9 @@
 // eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
 import '@backstage/ui/css/styles.css';
 import { ConfigReader } from '@backstage/config';
-import { configApiRef } from '@backstage/core-plugin-api';
-import { Page, Header, TabbedLayout } from '@backstage/core-components';
 import { createDevApp } from '@backstage/dev-utils';
+import { coreApis } from '@backstage/frontend-plugin-api';
+import { Container, FullPage, PluginHeader } from '@backstage/ui';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import {
   kubernetesApiRef,
@@ -71,7 +71,7 @@ createDevApp()
       <TestApiProvider
         apis={[
           [kubernetesApiRef, new MockKubernetesClient(mockArgoResources)],
-          [configApiRef, configApi],
+          [coreApis.config, configApi],
           [argoCDApiRef, argoCDApi],
           [
             argoCDInstanceApiRef,
@@ -99,7 +99,7 @@ createDevApp()
     element: (
       <TestApiProvider
         apis={[
-          [configApiRef, configApi],
+          [coreApis.config, configApi],
           [argoCDApiRef, argoCDApi],
           [
             argoCDInstanceApiRef,
@@ -113,14 +113,12 @@ createDevApp()
         ]}
       >
         <EntityProvider entity={mockEntity}>
-          <Page themeId="service">
-            <Header type="component — service" title="quarkus-app" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <ArgocdDeploymentSummary />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+          <FullPage>
+            <PluginHeader title="quarkus-app" />
+            <Container>
+              <ArgocdDeploymentSummary />
+            </Container>
+          </FullPage>
         </EntityProvider>
       </TestApiProvider>
     ),
@@ -132,7 +130,7 @@ createDevApp()
       <TestApiProvider
         apis={[
           [kubernetesApiRef, new MockKubernetesClient(mockArgoResources)],
-          [configApiRef, multiInstanceConfigApi],
+          [coreApis.config, multiInstanceConfigApi],
           [argoCDApiRef, argoCDApi],
           [
             argoCDInstanceApiRef,
@@ -149,17 +147,13 @@ createDevApp()
           key="multi-instance-selector"
           entity={mockArgoMultiInstanceSelectorEntity}
         >
-          <Page themeId="service">
-            <Header type="component — service" title="quarkus-app" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <>
-                  <DeploymentLifecycle />
-                  <DeploymentSummary />
-                </>
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+          <FullPage>
+            <PluginHeader title="quarkus-app" />
+            <Container>
+              <DeploymentLifecycle />
+              <DeploymentSummary />
+            </Container>
+          </FullPage>
         </EntityProvider>
       </TestApiProvider>
     ),
@@ -171,7 +165,7 @@ createDevApp()
       <TestApiProvider
         apis={[
           [kubernetesApiRef, new MockKubernetesClient(mockArgoResources)],
-          [configApiRef, multiInstanceConfigApi],
+          [coreApis.config, multiInstanceConfigApi],
           [argoCDApiRef, argoCDApi],
           [
             argoCDInstanceApiRef,
@@ -188,17 +182,13 @@ createDevApp()
           key="multi-instance-app-name"
           entity={mockArgoMultiInstanceAppNameEntity}
         >
-          <Page themeId="service">
-            <Header type="component — service" title="quarkus-app" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <>
-                  <DeploymentLifecycle />
-                  <DeploymentSummary />
-                </>
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+          <FullPage>
+            <PluginHeader title="quarkus-app" />
+            <Container>
+              <DeploymentLifecycle />
+              <DeploymentSummary />
+            </Container>
+          </FullPage>
         </EntityProvider>
       </TestApiProvider>
     ),
@@ -210,7 +200,7 @@ createDevApp()
       <TestApiProvider
         apis={[
           [kubernetesApiRef, new MockKubernetesClient(mockArgoResources)],
-          [configApiRef, multiInstanceConfigApi],
+          [coreApis.config, multiInstanceConfigApi],
           [argoCDApiRef, argoCDApi],
           [
             argoCDInstanceApiRef,
@@ -227,17 +217,13 @@ createDevApp()
           key="multi-instance-one-app-name"
           entity={mockArgoOneAppEntity}
         >
-          <Page themeId="service">
-            <Header type="component — service" title="basic-app" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <>
-                  <DeploymentLifecycle />
-                  <DeploymentSummary />
-                </>
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
+          <FullPage>
+            <PluginHeader title="basic-app" />
+            <Container>
+              <DeploymentLifecycle />
+              <DeploymentSummary />
+            </Container>
+          </FullPage>
         </EntityProvider>
       </TestApiProvider>
     ),

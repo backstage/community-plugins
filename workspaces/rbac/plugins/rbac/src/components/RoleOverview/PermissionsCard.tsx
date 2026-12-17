@@ -15,7 +15,6 @@
  */
 import { useState, useMemo } from 'react';
 
-import { parseEntityRef } from '@backstage/catalog-model';
 import { Table, WarningPanel } from '@backstage/core-components';
 
 import CachedIcon from '@mui/icons-material/Cached';
@@ -44,14 +43,12 @@ const getEditIcon = (
   roleName: string,
   tooltip?: string,
 ) => {
-  const { kind, name, namespace } = parseEntityRef(roleName);
-
   return (
     <EditRole
       dataTestId={isAllowed ? 'update-policies' : 'disable-update-policies'}
       canEdit={isAllowed}
       roleName={roleName}
-      to={`../../role/${kind}/${namespace}/${name}?activeStep=${2}`}
+      to="edit?activeStep=2"
       tooltip={tooltip}
     />
   );
@@ -122,7 +119,7 @@ export const PermissionsCard = ({
     },
   ];
 
-  let title = t('permissionPolicies.permissionPolicies');
+  let title: string = t('permissionPolicies.permissionPolicies');
   if (!loading && data.length > 0) {
     title = capitalizeFirstLetter(
       `${numberOfPolicies} ${numberOfPolicies !== 1 ? t('permissionPolicies.permissions') : t('permissionPolicies.permission')}`,

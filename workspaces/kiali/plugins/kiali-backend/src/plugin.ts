@@ -36,14 +36,6 @@ export const kialiPlugin: BackendFeature = createBackendPlugin({
       },
       async init({ http, logger, config }) {
         http.use(await createRouter({ logger, config }));
-        http.addAuthPolicy({
-          path: '/status',
-          allow: 'unauthenticated',
-        });
-        http.addAuthPolicy({
-          path: '/proxy',
-          allow: 'unauthenticated',
-        });
       },
     });
   },

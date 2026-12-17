@@ -15,10 +15,8 @@
  */
 
 /**
- * Playwright NFS entry. Same mocked NFS app as `yarn start:mock`.
- *
- * Must be self-contained: a static `import './index'` compiles under rspack
- * but React never mounts, so Playwright sees a blank page.
+ * Frontend-only mocked NFS harness (`yarn start:mock`).
+ * Playwright CI uses `dev/index.tsx` + argocd-dev-backend instead.
  */
 
 import '@backstage/cli/asset-types';

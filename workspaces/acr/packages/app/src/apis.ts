@@ -22,7 +22,7 @@ import {
   ApiFactory,
   configApiRef,
   createApiFactory,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 export const apis: ApiFactory[] = [
   createApiFactory({

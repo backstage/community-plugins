@@ -1,5 +1,11 @@
 # @backstage-community/plugin-jfrog-artifactory
 
+## 2.2.1
+
+### Patch Changes
+
+- 23fcb6b: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
 ## 2.2.0
 
 ### Minor Changes

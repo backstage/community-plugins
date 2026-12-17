@@ -29,11 +29,7 @@ describe('TableCardFromData', () => {
     ]);
 
     const { getByText } = await renderInTestApp(
-      <TableCardFromData
-        data={data}
-        title="Cluster Info"
-        nameMap={clusterInfoNameMap}
-      />,
+      <TableCardFromData data={data} nameMap={clusterInfoNameMap} />,
     );
 
     expect(getByText('foo')).toBeInTheDocument();
@@ -55,7 +51,6 @@ describe('TableCardFromData', () => {
     const { getByText } = await renderInTestApp(
       <TableCardFromData
         data={data.availableResources}
-        title="Available"
         nameMap={availableNameMap}
       />,
     );
@@ -71,7 +66,6 @@ describe('TableCardFromData', () => {
     const { queryByText } = await renderInTestApp(
       <TableCardFromData
         data={data.availableResources}
-        title="Available"
         nameMap={availableNameMap}
       />,
     );
@@ -91,7 +85,6 @@ describe('TableCardFromData', () => {
     const { queryByText } = await renderInTestApp(
       <TableCardFromData
         data={data.availableResources}
-        title="Available"
         nameMap={availableNameMap}
       />,
     );
