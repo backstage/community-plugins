@@ -64,7 +64,10 @@ describe('ScorecardsList', () => {
     await renderList(true);
     expect(screen.queryByText('README')).not.toBeInTheDocument();
     await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Has README' })).toHaveFocus();
+    expect(screen.getByText('Has README')).toHaveFocus();
+    expect(
+      screen.queryByRole('button', { name: 'Has README' }),
+    ).not.toBeInTheDocument();
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'Repository has a README',
     );

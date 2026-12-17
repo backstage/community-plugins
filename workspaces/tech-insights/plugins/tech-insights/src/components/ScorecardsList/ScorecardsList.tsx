@@ -72,7 +72,7 @@ export const ScorecardsList = (props: {
                 <TooltipTrigger>
                   <Focusable>
                     {/* Focusable so keyboard users can reach the tooltip */}
-                    <Text as="span" role="button" tabIndex={0}>
+                    <Text as="span" tabIndex={0}>
                       {result.check.name}
                     </Text>
                   </Focusable>
