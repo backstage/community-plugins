@@ -17,13 +17,12 @@ import { useDeferredValue, useState } from 'react';
 import { useAsync } from 'react-use';
 
 import { stringifyEntityRef } from '@backstage/catalog-model';
-import { useApi } from '@backstage/core-plugin-api';
 import { Text } from '@backstage/ui';
 
 import Autocomplete from '@mui/material/Autocomplete';
 import TextField from '@mui/material/TextField';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { useTranslation } from '../../hooks/useTranslation';
 import styles from './AccessCheck.module.css';
 
@@ -39,7 +38,7 @@ export const UserPicker = ({
   onSelect: (userRef: string | null) => void;
 }) => {
   const { t } = useTranslation();
-  const rbacApi = useApi(rbacApiRef);
+  const rbacApi = useRbacApi();
   const [input, setInput] = useState('');
   const deferredInput = useDeferredValue(input);
 

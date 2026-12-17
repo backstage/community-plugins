@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { ErrorPanel, Progress, WarningPanel } from '@backstage/core-components';
+import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 
 import { ocmEntityReadPermission } from '@backstage-community/plugin-ocm-common';
@@ -22,10 +23,7 @@ import { useCluster } from '../ClusterContext';
 import { Status, Update } from '../common';
 import { TableCardFromData } from '../TableCardFromData';
 
-/**
- * @public
- */
-export const ClusterInfoCard = () => {
+export const ClusterInfoCardContent = () => {
   const { loading, data, error } = useCluster();
 
   if (loading) {
@@ -39,7 +37,10 @@ export const ClusterInfoCard = () => {
   }
 
   data.openshiftVersion = (
-    <Update data={{ version: data.openshiftVersion!, update: data.update! }} />
+    <Update
+      data={{ version: data.openshiftVersion!, update: data.update! }}
+      align="end"
+    />
   ) as any;
   data.status = (<Status status={data.status} />) as any;
   const nameMap = new Map<string, string>([
@@ -52,7 +53,18 @@ export const ClusterInfoCard = () => {
   ]);
   return (
     <RequirePermission permission={ocmEntityReadPermission}>
-      <TableCardFromData data={data} title="Cluster Info" nameMap={nameMap} />
+      <TableCardFromData data={data} nameMap={nameMap} />
     </RequirePermission>
+  );
+};
+
+/**
+ * @public
+ */
+export const ClusterInfoCard = () => {
+  return (
+    <EntityInfoCard title="Cluster Info">
+      <ClusterInfoCardContent />
+    </EntityInfoCard>
   );
 };

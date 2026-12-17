@@ -17,7 +17,7 @@ import { TableColumn } from '@backstage/core-components';
 
 import { PermissionsData } from '../../types';
 import { getRulesNumber } from '../../utils/create-role-utils';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from '../../alpha/translations';
 
 export const getColumns = (

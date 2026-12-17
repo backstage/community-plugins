@@ -14,17 +14,15 @@
  * limitations under the License.
  */
 import {
-  configApiRef,
+  alertApiRef,
   createApiFactory,
   createComponentExtension,
   createPlugin,
   createRoutableExtension,
-  discoveryApiRef,
-  fetchApiRef,
-  identityApiRef,
 } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
-import { FeedbackAPI, feedbackApiRef } from './api';
+import { feedbackApiFactory } from './api';
 import { entityRootRouteRef, rootRouteRef, viewDocsRouteRef } from './routes';
 
 /**
@@ -40,22 +38,25 @@ export const feedbackPlugin = createPlugin({
     viewDocs: viewDocsRouteRef,
   },
   apis: [
+    feedbackApiFactory,
     createApiFactory({
-      api: feedbackApiRef,
-      deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
-        fetchApi: fetchApiRef,
-      },
-      factory: ({ discoveryApi, configApi, identityApi, fetchApi }) => {
-        return new FeedbackAPI({
-          discoveryApi,
-          configApi,
-          identityApi,
-          fetchApi,
-        });
-      },
+      api: coreApis.toast,
+      deps: { alertApi: alertApiRef },
+      factory: ({ alertApi }) => ({
+        post({ title, description, status }) {
+          const message = [title, description]
+            .filter(part => typeof part === 'string')
+            .join(': ');
+          let severity: 'error' | 'warning' | 'info' = 'info';
+          if (status === 'danger') {
+            severity = 'error';
+          } else if (status === 'warning') {
+            severity = 'warning';
+          }
+          alertApi.post({ message, severity });
+          return { close() {} };
+        },
+      }),
     }),
   ],
 });

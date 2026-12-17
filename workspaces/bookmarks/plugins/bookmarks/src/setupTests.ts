@@ -30,6 +30,20 @@ console.error = (...args: Parameters<typeof console.error>) => {
 };
 /* eslint-enable no-console */
 
+// React Router v6 has a warnings about migration to v7 that is not relevant
+// to our tests (and requires an update to Backstage itself to fix), so we ignore it here.
+/* eslint-disable no-console */
+const originalConsoleWarn = console.warn;
+console.warn = (...args: Parameters<typeof console.warn>) => {
+  if (
+    String(args[0]).includes('https://reactrouter.com/v6/upgrading/future#v7_')
+  ) {
+    return;
+  }
+  originalConsoleWarn(...args);
+};
+/* eslint-enable no-console */
+
 // directly return the translation key for easier unit tests
 jest.mock('./hooks/useTranslation', () => ({
   useTranslation: () => ({

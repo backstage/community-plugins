@@ -15,7 +15,7 @@
  */
 import { useAsync } from 'react-use';
 
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import { licensedUsersApiRef } from '../api/LicensedUsersClient';
 

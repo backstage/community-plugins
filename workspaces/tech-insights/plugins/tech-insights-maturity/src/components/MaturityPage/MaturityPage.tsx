@@ -13,13 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {
-  Content,
-  ErrorPanel,
-  Header,
-  Page,
-  Progress,
-} from '@backstage/core-components';
+import { EmptyState, ErrorPanel, Progress } from '@backstage/core-components';
+import { Container, Header } from '@backstage/ui';
 import { useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import Grid from '@mui/material/Grid';
@@ -37,26 +32,33 @@ export const MaturityPage = () => {
   }, [catalogApi]);
 
   // MaturityChartCard requests check results once, on mount. Mounting it
-  // before the Components arrive would request them for an empty list, which
-  // the backend reads as every entity with facts.
+  // before the Components arrive, or when there are none, would request them
+  // for an empty list, which the backend reads as every entity with facts.
+  let content;
+  if (error) {
+    content = <ErrorPanel error={error} />;
+  } else if (entities?.length === 0) {
+    content = (
+      <EmptyState
+        missing="data"
+        title="No Components to rank"
+        description="The maturity chart ranks Components, and the catalog has none."
+      />
+    );
+  } else {
+    content = (
+      <Grid container>
+        <Grid item md={4}>
+          {entities ? <MaturityChartCard entities={entities} /> : <Progress />}
+        </Grid>
+      </Grid>
+    );
+  }
+
   return (
-    <Page themeId="home">
+    <>
       <Header title="Maturity" />
-      <Content>
-        {error ? (
-          <ErrorPanel error={error} />
-        ) : (
-          <Grid container>
-            <Grid item md={4}>
-              {entities ? (
-                <MaturityChartCard entities={entities} />
-              ) : (
-                <Progress />
-              )}
-            </Grid>
-          </Grid>
-        )}
-      </Content>
-    </Page>
+      <Container>{content}</Container>
+    </>
   );
 };

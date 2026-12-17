@@ -28,7 +28,7 @@ import {
   SidebarScrollWrapper,
   SidebarSpace,
 } from '@backstage/core-components';
-import { appThemeApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import useObservable from 'react-use/esm/useObservable';
 import { NavContentBlueprint } from '@backstage/plugin-app-react';
 import ListItemIcon from '@mui/material/ListItemIcon';
@@ -56,7 +56,7 @@ function ThemeIcon({
 }
 
 function SidebarThemeSwitcher() {
-  const appThemeApi = useApi(appThemeApiRef);
+  const appThemeApi = useApi(coreApis.appTheme);
   const themeId = useObservable(
     appThemeApi.activeThemeId$(),
     appThemeApi.getActiveThemeId(),

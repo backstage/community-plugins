@@ -18,7 +18,7 @@ import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { MarkdownContent } from '@backstage/core-components';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { useTranslation } from '../../hooks/useTranslation';
 import { rbacTranslationRef } from '../../alpha/translations';
 

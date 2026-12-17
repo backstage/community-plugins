@@ -18,7 +18,8 @@ import {
   RELATION_HAS_PART,
   RELATION_PART_OF,
 } from '@backstage/catalog-model';
-import { attachComponentData, configApiRef } from '@backstage/core-plugin-api';
+import { attachComponentData } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import {
   catalogApiRef,
   EntityProvider,
@@ -102,7 +103,7 @@ const renderSystemSummaryTab = async (scorecardPath: string) => {
   await renderInTestApp(
     <TestApiProvider
       apis={[
-        [configApiRef, mockApis.config()],
+        [coreApis.config, mockApis.config()],
         [
           catalogApiRef,
           {

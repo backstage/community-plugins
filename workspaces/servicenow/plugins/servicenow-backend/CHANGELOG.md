@@ -1,5 +1,16 @@
 # @backstage-community/plugin-servicenow-backend
 
+## 1.17.0
+
+### Minor Changes
+
+- 48c86fc: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [48c86fc]
+  - @backstage-community/plugin-servicenow-common@1.17.0
+
 ## 1.15.0
 
 ### Minor Changes

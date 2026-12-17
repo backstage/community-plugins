@@ -1,5 +1,53 @@
 # @backstage-community/plugin-tech-insights-maturity
 
+## 0.12.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 4a85dac: The Maturity page header and content area, and maturity links, now use Backstage UI components in place of deprecated core components.
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+  - @backstage-community/plugin-tech-insights-maturity-common@0.9.0
+  - @backstage-community/plugin-tech-insights-react@1.9.0
+
+## 0.11.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- e47b07f: Mount `entityMaturitySummaryContent` at `/maturity` so `MaturityLink` routes `System`, `Domain`, and `Group` entities to the maturity summary page in the new frontend system, matching legacy apps.
+
+  Note: In the new frontend system, the maturity summary tab moves from `/maturity-summary` to `/maturity`.
+
+- 37506f0: Failed checks now show object and array fact values as JSON instead of `[object Object]`.
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+  - @backstage-community/plugin-tech-insights-maturity-common@0.8.0
+  - @backstage-community/plugin-tech-insights-react@1.8.0
+
+## 0.10.3
+
+### Patch Changes
+
+- 68d32a7: `MaturityPage` shows an empty state when the catalog has no Components, instead of mounting `MaturityChartCard` with an empty list. The card would request check results for that empty list, which the backend reads as every entity with facts.
+
+## 0.10.2
+
+### Patch Changes
+
+- 2127527: `MaturityPage` now mounts `MaturityChartCard` once its Component list has loaded. The card requests check results once, on mount, so it used to send an empty entity list, which the backend reads as every entity with facts, and the chart counted all of them as services. The page shows a progress bar until the list arrives, and the catalog error if the list fails to load.
+- Updated dependencies [0a312fd]
+  - @backstage-community/plugin-tech-insights-common@0.11.1
+  - @backstage-community/plugin-tech-insights-maturity-common@0.7.1
+  - @backstage-community/plugin-tech-insights-react@1.7.1
+
 ## 0.10.1
 
 ### Patch Changes

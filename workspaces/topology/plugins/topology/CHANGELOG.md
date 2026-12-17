@@ -1,5 +1,11 @@
 # @backstage-community/plugin-topology
 
+## 3.2.0
+
+### Minor Changes
+
+- c49f7d1: Backstage version bump to v1.57.4
+
 ## 3.1.2
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tekton-react
 
+## 0.11.0
+
+### Minor Changes
+
+- 14b7cf7: Backstage version bump to v1.57.4
+
 ## 0.10.0
 
 ### Minor Changes

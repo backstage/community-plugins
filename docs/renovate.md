@@ -13,7 +13,7 @@ The [Dependency Dashboard][dependency-dashboard] issue tracks all pending and op
 Renovate evaluates `packageRules` in order. When multiple rules match the same package, later rules merge into earlier ones and take precedence on conflicting properties. This means the order of rules matters:
 
 1. **General rules** — broad disabling or grouping rules (e.g., disable `@backstage/*`, disable `@material-ui/*` replacements)
-2. **Workspace grouping rules** — group updates per workspace, then override grouping for maintainer-owned workspaces
+2. **Workspace grouping rules** — group updates per workspace
 3. **Version pin rules** — restrict specific packages to allowed version ranges (e.g., `node-fetch <3`, `typescript ~5.3`, `react-router <7`, `@remixicon/react <4.9`)
 4. **Update type rules** — control behavior for categories of updates (e.g., disable major updates)
 
@@ -26,10 +26,6 @@ When adding new rules, place them in the appropriate section to maintain this or
 ### Per-Workspace PRs
 
 Each workspace under `/workspaces/<name>/` gets its own Renovate PR for dependency updates, using the naming pattern `workspace/<name> dependencies`. This keeps updates scoped and allows workspace owners to review and merge independently.
-
-### Maintainer-Owned Workspaces
-
-A subset of workspaces are maintained by the area maintainers team. Updates for these workspaces are batched into a single combined PR (`maintainer-owned workspace dependencies`) to reduce PR volume.
 
 ### Backstage Dependencies
 

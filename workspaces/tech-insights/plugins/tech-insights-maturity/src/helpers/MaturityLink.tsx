@@ -18,11 +18,11 @@ import {
   getCompoundEntityRef,
   parseEntityRef,
 } from '@backstage/catalog-model';
-import { Link } from '@backstage/core-components';
 import { createRouteRef, useRouteRef } from '@backstage/core-plugin-api';
 import { EntityDisplayName } from '@backstage/plugin-catalog-react';
 import { getOrCreateGlobalSingleton } from '@backstage/version-bridge';
 import { PropsWithChildren } from 'react';
+import { Link } from '@backstage/ui';
 
 const entityRouteRef = getOrCreateGlobalSingleton(
   'catalog:entity-route-ref',
@@ -48,7 +48,7 @@ export const MaturityLink = ({
       : getCompoundEntityRef(entity);
 
   return (
-    <Link to={`${entityRoute(compoundEntityRef)}/maturity`}>
+    <Link href={`${entityRoute(compoundEntityRef)}/maturity`}>
       {children ?? <EntityDisplayName entityRef={compoundEntityRef} />}
     </Link>
   );

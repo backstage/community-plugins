@@ -16,6 +16,7 @@
 import { useContext, useMemo } from 'react';
 
 import { EmptyState, Progress } from '@backstage/core-components';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 
 import { isEmpty } from 'lodash';
 
@@ -24,7 +25,6 @@ import { getPipelineRun } from '../../utils/pipelineRun-utils';
 import { PipelineVisualization } from './PipelineVisualization';
 
 import './PipelineVisualization.css';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type PipelineVisualizationViewProps = {

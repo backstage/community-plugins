@@ -14,13 +14,12 @@
  * limitations under the License.
  */
 import {
-  configApiRef,
   createApiFactory,
   createComponentExtension,
   createPlugin,
   createRoutableExtension,
-  identityApiRef,
 } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 import {
   LicensedUsersAPIClient,
@@ -43,8 +42,8 @@ export const rbacPlugin = createPlugin({
     createApiFactory({
       api: rbacApiRef,
       deps: {
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi }) =>
         new RBACBackendClient({ configApi, identityApi }),
@@ -52,8 +51,8 @@ export const rbacPlugin = createPlugin({
     createApiFactory({
       api: licensedUsersApiRef,
       deps: {
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ configApi, identityApi }) =>
         new LicensedUsersAPIClient({ configApi, identityApi }),
@@ -67,7 +66,7 @@ export const rbacPlugin = createPlugin({
 export const RbacPage = rbacPlugin.provide(
   createRoutableExtension({
     name: 'RbacPage',
-    component: () => import('../components').then(m => m.Router),
+    component: () => import('./components/RbacPage').then(m => m.RbacPage),
     mountPoint: rootRouteRef,
   }),
 );
@@ -79,7 +78,8 @@ export const Administration = rbacPlugin.provide(
   createComponentExtension({
     name: 'Administration',
     component: {
-      lazy: () => import('../components').then(m => m.Administration),
+      lazy: () =>
+        import('./components/Administration').then(m => m.Administration),
     },
   }),
 );

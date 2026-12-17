@@ -13,10 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import type { FC } from 'react';
+import { useMemo, type FC } from 'react';
 
-import { useMemo } from 'react';
-
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { V1Pod } from '@kubernetes/client-node';
 import { useTheme } from '@mui/material/styles';
 import { Flex, FlexItem } from '@patternfly/react-core';
@@ -29,7 +28,6 @@ import {
   TEKTON_PIPELINE_TASKRUN,
 } from '../../consts/tekton-const';
 import PodLogsDownloadLink from './PodLogsDownloadLink';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 const PipelineRunLogDownloader: FC<{

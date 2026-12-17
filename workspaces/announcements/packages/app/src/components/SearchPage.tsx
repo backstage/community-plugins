@@ -16,15 +16,15 @@
 import { Grid } from '@material-ui/core';
 import { SearchType } from '@backstage/plugin-search';
 import { SearchResult, SearchPagination } from '@backstage/plugin-search-react';
-import { Content, Header, Page } from '@backstage/core-components';
+import { Box, Container, PluginHeader } from '@backstage/ui';
 import { AnnouncementSearchResultListItem } from '@backstage-community/plugin-announcements';
 import { RiMegaphoneLine } from '@remixicon/react';
 
 const SearchPage = () => {
   return (
-    <Page themeId="home">
-      <Header title="Search" />
-      <Content>
+    <Box>
+      <PluginHeader title="Search" />
+      <Container>
         <Grid container direction="row">
           <Grid item xs={3}>
             <SearchType.Accordion
@@ -46,8 +46,8 @@ const SearchPage = () => {
             </SearchResult>
           </Grid>
         </Grid>
-      </Content>
-    </Page>
+      </Container>
+    </Box>
   );
 };
 

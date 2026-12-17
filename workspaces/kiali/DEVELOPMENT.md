@@ -67,7 +67,7 @@ This section describes how to run the project locally using the Backstage local 
    The mock on port 20001 reuses `plugins/kiali/dev/__fixtures__` but **normalizes** them to the current Kiali API shape (`objectGVK` on Istio references, `resources` map for Istio config, `api/clusters/metrics` for overview metrics). Empty Istio lists or `objectGVK` TypeErrors usually mean the mock is not running or you are hitting a real Kiali with a different API version.
 
 3. If the catalog shows **Could not fetch catalog entities** and `/kiali` also fails:
-   - Confirm the **backend** is up: http://localhost:7007/api/kiali/status (POST with `{"provider":"Kubernetes"}` should return JSON when the mock is running).
+   - Confirm the **backend** is up: `POST http://localhost:7007/api/kiali/status` with body `{"provider":"Kubernetes"}` and a Backstage identity token (`Authorization: Bearer …`, e.g. after signing in as guest). Unauthenticated calls receive 401.
    - After switching Node.js versions, rebuild native modules:
 
      ```bash

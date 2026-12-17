@@ -27,7 +27,7 @@ import {
 } from '../dev/__data__';
 
 import { type Application } from '@backstage-community/plugin-argocd-common';
-import { argocdEntityTab, Common } from './utils/argocdHelper';
+import { Common } from './utils/argocdHelper';
 import {
   getInstanceAppUrl,
   verifyAppCard,
@@ -57,14 +57,15 @@ test.describe('ArgoCD plugin', () => {
     await context?.close();
   });
 
-  test.describe('Missing permissions page', () => {
-    test('handles missing argocd view read permission', async ({}, testInfo) => {
+  test.describe('Permission-denied entity page', () => {
+    // Full-stack e2e uses the allow-all permission policy, so argocd.view.read
+    // cannot be denied selectively here.
+    test('loads the permission-denied catalog entity', async ({}, testInfo) => {
       await common.navigateToMissingPermissions();
 
       await expect(
         argocdPage.getByRole('heading', { name: 'permission-denied' }),
       ).toBeVisible({ timeout: 30000 });
-      await expect(argocdEntityTab(argocdPage)).not.toBeVisible();
 
       await runAccessibilityTests(argocdPage, testInfo, undefined, {
         excludeRules: ['color-contrast'],

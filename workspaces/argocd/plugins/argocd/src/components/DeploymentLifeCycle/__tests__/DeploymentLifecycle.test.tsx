@@ -15,7 +15,8 @@
  */
 import { PropsWithChildren } from 'react';
 
-import { useApi, configApiRef } from '@backstage/core-plugin-api';
+import { useApi as useCoreApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { usePermission } from '@backstage/plugin-permission-react';
 
 import { createTheme, ThemeProvider } from '@mui/material/styles';
@@ -42,6 +43,10 @@ const mockUsePermission = usePermission as jest.MockedFunction<
   typeof usePermission
 >;
 
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
+  useApi: jest.fn(),
+}));
 jest.mock('@backstage/core-plugin-api', () => ({
   ...jest.requireActual('@backstage/core-plugin-api'),
   useApi: jest.fn(),
@@ -65,7 +70,7 @@ jest.mock('@backstage/core-components', () => ({
   ),
 }));
 
-// Mock for configApiRef
+// Mock for coreApis.config
 const mockConfigApi = {
   getOptionalBoolean: jest.fn().mockReturnValue(false),
 };
@@ -86,7 +91,7 @@ const mockArgoCDInstanceApi = {
 
 /**
  * Replaces useApi's implementation with a version that:
- *   - returns mockConfigApi when called with configApiRef
+ *   - returns mockConfigApi when called with coreApis.config
  *   - returns an Argo API mock when called with argoCDApiRef
  *   - returns an Argo Instance API mock when called with argoCDInstanceApiRef
  *   - returns {} for anything else
@@ -97,8 +102,8 @@ function setUseApi(argoImpl: {
   searchApplications?: jest.Mock | (() => Promise<any>);
   getRevisionDetailsList?: jest.Mock | (() => Promise<any>);
 }) {
-  (useApi as jest.Mock).mockImplementation((ref: any) => {
-    if (ref === configApiRef) return mockConfigApi;
+  const implementation = (ref: any) => {
+    if (ref === coreApis.config) return mockConfigApi;
     if (ref === argoCDApiRef) {
       return {
         getRevisionDetailsList:
@@ -114,7 +119,9 @@ function setUseApi(argoImpl: {
       };
     }
     return {};
-  });
+  };
+  (useApi as jest.Mock).mockImplementation(implementation);
+  (useCoreApi as jest.Mock).mockImplementation(implementation);
 }
 
 describe('DeploymentLifecycle', () => {
