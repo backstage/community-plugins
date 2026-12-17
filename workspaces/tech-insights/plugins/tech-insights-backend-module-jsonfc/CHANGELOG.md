@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tech-insights-backend-module-jsonfc
 
+## 0.12.1
+
+### Patch Changes
+
+- 15f0fe6: Running checks no longer reads the fact schemas once per entity and again for every check result. Each schema lookup is reused for a minute and then dropped, so a bulk run over many entities reads them once. A failed lookup is not kept, and validating checks still reads them fresh.
+
 ## 0.12.0
 
 ### Minor Changes
