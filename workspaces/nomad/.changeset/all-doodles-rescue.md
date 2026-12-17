@@ -3,4 +3,4 @@
 '@backstage-community/plugin-nomad': patch
 ---
 
-Remove two dependencies from backend and one from the frontend.
+Remove two dependencies from frontend and one from the backend.
