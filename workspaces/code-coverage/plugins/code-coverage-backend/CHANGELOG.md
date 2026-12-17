@@ -1,5 +1,13 @@
 # @backstage-community/plugin-code-coverage-backend
 
+## 0.18.0
+
+### Minor Changes
+
+- 561b81d: The LCOV converter now reads function records (`FN`/`FNDA`, and `FNL`/`FNA` from lcov 2.2), and the report aggregate and history include function coverage next to line and branch coverage. Functions that share a name in one file are counted separately. Reports in other formats report zero functions.
+- c6e04e6: Backstage version bump to v1.55.1
+- 6005350: Backstage version bump to v1.57.1
+
 ## 0.17.0
 
 ### Minor Changes

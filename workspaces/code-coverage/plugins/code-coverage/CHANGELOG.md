@@ -1,5 +1,18 @@
 # @backstage-community/plugin-code-coverage
 
+## 0.16.0
+
+### Minor Changes
+
+- 561b81d: The coverage history card shows function coverage, its trend and a chart series when reports include function data.
+- c6e04e6: Backstage version bump to v1.55.1
+- 6005350: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- bffb1d4: Fixed the file explorer not opening the coverage view for files at the root of the source directory. A warning is now shown in the coverage view when a file's coverage data cannot be found, instead of the explorer disappearing.
+- 77f2213: Files in languages without syntax highlighting support (for example Rego) are now shown as plain text instead of failing to display.
+
 ## 0.15.1
 
 ### Patch Changes
