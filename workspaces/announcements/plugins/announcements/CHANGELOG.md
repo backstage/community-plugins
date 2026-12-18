@@ -1,5 +1,12 @@
 # @backstage-community/plugin-announcements
 
+## 3.0.1
+
+### Patch Changes
+
+- Updated dependencies [81a9b9f]
+  - @backstage-community/plugin-announcements-react@0.33.1
+
 ## 3.0.0
 
 ### Major Changes
