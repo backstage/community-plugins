@@ -18,10 +18,14 @@ import { render, screen } from '@testing-library/react';
 import { TrendLegend } from './TrendLegend';
 
 describe('TrendLegend', () => {
-  it('should render the three legend items', () => {
+  it('renders each legend item as a named, focusable image', () => {
     render(<TrendLegend />);
-    expect(screen.getByText('New')).toBeInTheDocument();
-    expect(screen.getByText('Trend up')).toBeInTheDocument();
-    expect(screen.getByText('Trend down')).toBeInTheDocument();
+
+    for (const name of ['New', 'Trend up', 'Trend down']) {
+      expect(screen.getByRole('img', { name })).toHaveAttribute(
+        'tabindex',
+        '0',
+      );
+    }
   });
 });
