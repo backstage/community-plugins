@@ -19,11 +19,11 @@ import { SignInPage } from '@backstage/core-components';
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import { homeModule } from './modules/home';
-import SignalsDisplay from '@backstage/plugin-signals/alpha';
+import signalsPlugin from '@backstage/plugin-signals/alpha';
 import announcementsPlugin from '@backstage-community/plugin-announcements/alpha';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import notificationsPlugin from '@backstage/plugin-notifications/alpha';
-import searchApi from '@backstage/plugin-search/alpha';
+import searchPlugin from '@backstage/plugin-search/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 import visualizerPlugin from '@backstage/plugin-app-visualizer';
 
@@ -40,8 +40,8 @@ export default createApp({
     homeModule,
     navModule,
     notificationsPlugin,
-    searchApi,
-    SignalsDisplay,
+    searchPlugin,
+    signalsPlugin,
     userSettingsPlugin,
     visualizerPlugin,
     createFrontendModule({
