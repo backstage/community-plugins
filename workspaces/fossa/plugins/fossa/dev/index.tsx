@@ -15,18 +15,34 @@
  */
 
 import { Entity, RELATION_OWNED_BY } from '@backstage/catalog-model';
+// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
+import '@backstage/ui/css/styles.css';
 import { createDevApp } from '@backstage/dev-utils';
 import {
   CatalogApi,
   catalogApiRef,
   EntityProvider,
+  entityRouteRef,
 } from '@backstage/plugin-catalog-react';
-import Grid from '@material-ui/core/Grid';
+import { Grid } from '@backstage/ui';
 import { EntityFossaCard, fossaPlugin } from '../src';
 import { FindingSummary, FossaApi, fossaApiRef } from '../src/api';
 import { FossaPage } from '../src/components/FossaPage';
 import { FOSSA_PROJECT_NAME_ANNOTATION } from '../src/components/getProjectName';
 import { Content, Header, Page } from '@backstage/core-components';
+import {
+  createPlugin,
+  createRoutableExtension,
+} from '@backstage/core-plugin-api';
+
+// Mounts a placeholder entity page so entity links in the dev app resolve.
+const DevEntityPage = createPlugin({ id: 'catalog' }).provide(
+  createRoutableExtension({
+    name: 'DevEntityPage',
+    component: async () => () => <Header title="Entity page" />,
+    mountPoint: entityRouteRef,
+  }),
+);
 
 const entity = (name?: string) =>
   ({
@@ -36,7 +52,7 @@ const entity = (name?: string) =>
       annotations: {
         [FOSSA_PROJECT_NAME_ANNOTATION]: name,
       },
-      name: name,
+      name: name ?? 'no-annotation',
     },
     relations: [
       {
@@ -155,43 +171,43 @@ createDevApp()
       <Page themeId="home">
         <Header title="Fossa" />
         <Content>
-          <Grid container>
-            <Grid item xs={12} sm={6} md={4}>
+          <Grid.Root columns={{ initial: '1', sm: '2', md: '3' }} gap="4">
+            <Grid.Item>
               <EntityProvider entity={entity('empty')}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            </Grid.Item>
+            <Grid.Item>
               <EntityProvider entity={entity('error')}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            </Grid.Item>
+            <Grid.Item>
               <EntityProvider entity={entity('never')}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            </Grid.Item>
+            <Grid.Item>
               <EntityProvider entity={entity('zero-deps')}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            </Grid.Item>
+            <Grid.Item>
               <EntityProvider entity={entity('issues')}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-            <Grid item xs={12} sm={6} md={4}>
+            </Grid.Item>
+            <Grid.Item>
               <EntityProvider entity={entity('no-issues')}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-            <Grid item xs={12}>
+            </Grid.Item>
+            <Grid.Item colSpan={{ initial: '1', sm: '2', md: '3' }}>
               <EntityProvider entity={entity(undefined)}>
                 <EntityFossaCard />
               </EntityProvider>
-            </Grid>
-          </Grid>
+            </Grid.Item>
+          </Grid.Root>
         </Content>
       </Page>
     ),
@@ -199,5 +215,9 @@ createDevApp()
   .addPage({
     title: 'Catalog Overview',
     element: <FossaPage />,
+  })
+  .addPage({
+    path: '/catalog/:namespace/:kind/:name',
+    element: <DevEntityPage />,
   })
   .render();
