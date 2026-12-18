@@ -1,5 +1,13 @@
 # @backstage-community/plugin-tech-radar
 
+## 2.0.2
+
+### Patch Changes
+
+- ee5a03e: Fixed accessibility warnings on Tech Radar blips and trend legend items.
+  Assistive technology can now identify each blip as a named button, announce its
+  selection state, and read the name of each legend item.
+
 ## 2.0.1
 
 ### Patch Changes
