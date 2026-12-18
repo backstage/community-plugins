@@ -1556,7 +1556,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/ui@backstage:^::backstage=1.49.2&npm=0.13.1, @backstage/ui@npm:^0.13.1":
+"@backstage/ui@backstage:^::backstage=1.49.2&npm=0.13.1, @backstage/ui@npm:^0.13.0, @backstage/ui@npm:^0.13.1":
   version: 0.13.3
   resolution: "@backstage/ui@npm:0.13.3"
   dependencies:
@@ -1580,28 +1580,6 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10/7c89b801d54d8e472f3696e647e5a5290205a3c08fbdc07d84eda821b9fd98a136a7f777d42319845088ca958c1dcc63b64dbd8c43be1b6860fca2e366d97269
-  languageName: node
-  linkType: hard
-
-"@backstage/ui@npm:^0.13.0":
-  version: 0.13.1
-  resolution: "@backstage/ui@npm:0.13.1"
-  dependencies:
-    "@backstage/version-bridge": "npm:^1.0.12"
-    "@remixicon/react": "npm:^4.6.0"
-    "@tanstack/react-table": "npm:^8.21.3"
-    clsx: "npm:^2.1.1"
-    react-aria-components: "npm:^1.14.0"
-    use-sync-external-store: "npm:^1.4.0"
-  peerDependencies:
-    "@types/react": ^17.0.0 || ^18.0.0
-    react: ^17.0.0 || ^18.0.0
-    react-dom: ^17.0.0 || ^18.0.0
-    react-router-dom: ^6.30.2
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-  checksum: 10/8b3857aaaf19a8e02ee84430ab46238cd60e85e7a82f941be455658b173d7a9a22b4f8ea4d0fc217995bd9f28b970fd2dcbdc98d1dfb4829d7f4b7a54241f99f
   languageName: node
   linkType: hard
 
@@ -18289,7 +18267,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-aria-components@npm:^1.14.0, react-aria-components@npm:~1.16.0":
+"react-aria-components@npm:~1.16.0":
   version: 1.16.0
   resolution: "react-aria-components@npm:1.16.0"
   dependencies:
