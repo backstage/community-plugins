@@ -1,5 +1,11 @@
 # @backstage-community/plugin-announcements-react
 
+## 0.33.1
+
+### Patch Changes
+
+- 81a9b9f: Translation APIs are now imported from `@backstage/frontend-plugin-api`, and `announcementsTranslationRef` now has an explicit type.
+
 ## 0.33.0
 
 ### Minor Changes
