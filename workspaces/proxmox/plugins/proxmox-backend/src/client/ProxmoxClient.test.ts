@@ -251,9 +251,14 @@ describe('ProxmoxClient', () => {
       });
       const { logger, messages } = recordingLogger();
 
-      const error = await clientFor(tokenConnection, proxmox, logger)
+      const error: Error = await clientFor(tokenConnection, proxmox, logger)
         .get('/nodes')
-        .catch(e => e as Error);
+        .then(
+          () => {
+            throw new Error('expected the request to fail');
+          },
+          (e: Error) => e,
+        );
 
       expect(error.message).not.toContain('super-secret-token');
       expect(error.message).toContain('[REDACTED]');
@@ -270,9 +275,14 @@ describe('ProxmoxClient', () => {
           raw: 'bad password super-secret-password',
         });
 
-      const error = await clientFor(passwordConnection, proxmox)
+      const error: Error = await clientFor(passwordConnection, proxmox)
         .get('/nodes')
-        .catch(e => e as Error);
+        .then(
+          () => {
+            throw new Error('expected the request to fail');
+          },
+          (e: Error) => e,
+        );
 
       expect(error.message).not.toContain('super-secret-password');
     });
