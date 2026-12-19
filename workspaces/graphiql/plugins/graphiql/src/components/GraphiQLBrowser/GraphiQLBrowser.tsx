@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { lazy, useState, Suspense } from 'react';
+import { lazy, useState, Suspense, ComponentProps } from 'react';
 import { Tabs, TabList, Tab, TabPanel, Text } from '@backstage/ui';
 import 'graphiql/style.css';
 import { StorageBucket } from '../../lib/storage';
@@ -24,8 +24,19 @@ import styles from './GraphiQLBrowser.module.css';
 
 const GraphiQL = lazy(async () => {
   await import('./setupMonacoWorkers');
-  const m = await import('graphiql');
-  return { default: m.GraphiQL };
+  const { GraphiQL: GraphiQLComponent, HISTORY_PLUGIN } = await import(
+    'graphiql'
+  );
+  // GraphiQL v5 only adds the history plugin when no plugins are passed,
+  // so always include it alongside any endpoint plugins
+  return {
+    default: (props: ComponentProps<typeof GraphiQLComponent>) => (
+      <GraphiQLComponent
+        {...props}
+        plugins={[HISTORY_PLUGIN, ...(props.plugins ?? [])]}
+      />
+    ),
+  };
 });
 
 type GraphiQLBrowserProps = {

@@ -27,6 +27,7 @@ jest.mock('./setupMonacoWorkers', () => ({}));
 
 // GraphiQL v5 renders Monaco, which does not run in jsdom
 jest.mock('graphiql', () => ({
+  HISTORY_PLUGIN: { title: 'History', content: () => null, icon: () => null },
   GraphiQL: ({ plugins }: Pick<GraphQLEndpoint, 'plugins'>) => {
     const [visible, setVisible] = useState<string>();
     const active = plugins?.find(plugin => plugin.title === visible);
@@ -71,6 +72,9 @@ describe('GraphiQLBrowser', () => {
     rendered.getByText('Endpoint A');
     rendered.getByText('Endpoint B');
     expect(rendered.getByTestId('graphiql-container')).not.toBeNull();
+    expect(
+      rendered.getByRole('button', { name: 'Show History' }),
+    ).toBeInTheDocument();
   });
 
   it('should render the selected endpoint plugins when switching tabs', async () => {
