@@ -20,6 +20,7 @@ import { ConfigReader } from '@backstage/config';
 import request from 'supertest';
 import express from 'express';
 import {
+  FactChecker,
   PersistenceContext,
   TechInsightsStore,
 } from '@backstage-community/plugin-tech-insights-node';
@@ -32,6 +33,7 @@ import { DefaultSchedulerService } from '@backstage/backend-defaults/scheduler';
 const setupRouter = async (
   mockPersistenceContext: PersistenceContext,
   allow: boolean,
+  factChecker?: FactChecker<any, any>,
 ) => {
   const database = mockServices.database.mock({
     migrations: { skip: true },
@@ -65,6 +67,7 @@ const setupRouter = async (
     logger,
     config: ConfigReader.fromConfigs([]),
     ...techInsightsContext,
+    ...(factChecker ? { factChecker } : {}),
     persistenceContext: mockPersistenceContext,
     permissions: mockServices.permissions.mock({
       authorize: async () => [
@@ -121,6 +124,69 @@ describe('Tech Insights router tests', () => {
     it('should not contain check endpoints when checker not present', async () => {
       await request(app).get('/checks').expect(404);
       await request(app).post('/checks/a/a/a').expect(404);
+    });
+  });
+
+  describe('/checks/run', () => {
+    const runChecksMock = jest.fn();
+    const getEntitiesMock = jest.fn();
+
+    beforeEach(async () => {
+      runChecksMock.mockResolvedValue([]);
+      getEntitiesMock.mockResolvedValue([
+        { namespace: 'default', kind: 'component', name: 'a' },
+        { namespace: 'default', kind: 'component', name: 'b' },
+      ]);
+      const router = await setupRouter(
+        {
+          techInsightsStore: {
+            ...mockPersistenceContext.techInsightsStore,
+            getEntities: getEntitiesMock,
+          } as unknown as TechInsightsStore,
+        },
+        true,
+        { runChecks: runChecksMock } as unknown as FactChecker<any, any>,
+      );
+      app = express().use(router);
+    });
+
+    it('evaluates no entities for an empty list', async () => {
+      const response = await request(app)
+        .post('/checks/run')
+        .send({ entities: [] })
+        .expect(200);
+
+      expect(response.body).toEqual([]);
+      expect(getEntitiesMock).not.toHaveBeenCalled();
+      expect(runChecksMock).not.toHaveBeenCalled();
+    });
+
+    it('evaluates only the entities it names', async () => {
+      await request(app)
+        .post('/checks/run')
+        .send({
+          entities: [{ namespace: 'default', kind: 'component', name: 'a' }],
+        })
+        .expect(200);
+
+      expect(getEntitiesMock).not.toHaveBeenCalled();
+      expect(runChecksMock).toHaveBeenCalledTimes(1);
+      expect(runChecksMock).toHaveBeenCalledWith(
+        'component:default/a',
+        undefined,
+      );
+    });
+
+    it('evaluates every entity with facts when asked for all of them', async () => {
+      const response = await request(app)
+        .post('/checks/run')
+        .send({ entities: [], all: true })
+        .expect(200);
+
+      expect(response.body.map((r: { entity: string }) => r.entity)).toEqual([
+        'component:default/a',
+        'component:default/b',
+      ]);
     });
   });
 
