@@ -65,6 +65,14 @@ catalog:
       nodes: true
       vms: true
       containers: true
+      # The guests of a pool belong to its team; a tag "owner-<group>" or
+      # "owned by <ref>" in the notes of a guest says otherwise.
+      ownership:
+        tagPrefix: owner-
+        description: true
+        pools:
+          pool-dev: group:default/dev-team
+          pool-prod: group:default/prod-team
       schedule:
         frequency: { minutes: 5 }
         timeout: { minutes: 1 }

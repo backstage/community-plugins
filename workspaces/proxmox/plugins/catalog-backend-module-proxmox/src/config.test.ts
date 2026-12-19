@@ -35,6 +35,7 @@ describe('readProxmoxProviderConfig', () => {
       vms: false,
       containers: false,
       owner: 'unknown',
+      ownership: { description: false, pools: {} },
       schedule: {
         frequency: { minutes: 30 },
         timeout: { minutes: 3 },
@@ -43,6 +44,34 @@ describe('readProxmoxProviderConfig', () => {
     });
     expect(isAnyTypeEnabled(config)).toBe(false);
     expect(isAnyTypeEnabled(read({ vms: false, owner: 'me' }))).toBe(false);
+  });
+
+  it('reads where the owner of a guest comes from, and rejects a pool owner that is no reference', () => {
+    expect(
+      read({
+        ownership: {
+          tagPrefix: ' Owner- ',
+          description: true,
+          pools: { 'pool-dev': 'dev-team', ops: 'User:default/Jane' },
+        },
+      }).ownership,
+    ).toEqual({
+      // Proxmox tags are lower case.
+      tagPrefix: 'owner-',
+      description: true,
+      // Full references; a name alone is a group.
+      pools: { 'pool-dev': 'group:default/dev-team', ops: 'user:default/jane' },
+    });
+    expect(read({ ownership: { description: false } }).ownership).toEqual({
+      description: false,
+      pools: {},
+    });
+
+    expect(() =>
+      read({ ownership: { pools: { 'pool-dev': 'a:b:c/d/e' } } }),
+    ).toThrow(
+      'Invalid value for config key \'catalog.providers.proxmox.ownership.pools.pool-dev\': expected an entity reference such as group:default/team-a, got "a:b:c/d/e"',
+    );
   });
 
   it('reads the enabled types, the owner and the schedule', () => {

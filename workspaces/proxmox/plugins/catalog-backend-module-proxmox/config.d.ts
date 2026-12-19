@@ -45,6 +45,29 @@ export interface Config {
          * `group:default/infrastructure`. Defaults to `unknown`.
          */
         owner?: string;
+        /**
+         * Takes the owner of a virtual machine or container from Proxmox,
+         * before the configured `owner`: from a tag, then from the
+         * description, then from the pool.
+         */
+        ownership?: {
+          /**
+           * A tag that starts with this prefix names the owning group: with
+           * `owner-`, the tag `owner-team-a` means `group:default/team-a`.
+           */
+          tagPrefix?: string;
+          /**
+           * Read "owned by <entity reference>" or "Owner: <entity
+           * reference>" from the description of a guest. Costs one request
+           * per ingested guest and refresh. Defaults to `false`.
+           */
+          description?: boolean;
+          /**
+           * Owners by resource pool, for example
+           * `pool-dev: group:default/dev-team`.
+           */
+          pools?: { [pool: string]: string };
+        };
         /** How often the inventory is read. Defaults to every 30 minutes. */
         schedule?: SchedulerServiceTaskScheduleDefinitionConfig;
       };

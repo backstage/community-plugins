@@ -20,8 +20,10 @@ import {
   resourceEntityV1alpha1Validator,
 } from '@backstage/catalog-model';
 import {
-  ProxmoxEntityOptions,
+  guestsToDescribe,
+  ownerFromDescription,
   proxmoxEntities,
+  ProxmoxEntityOptions,
   ProxmoxResource,
 } from './entities';
 
@@ -301,6 +303,116 @@ describe('proxmoxEntities', () => {
     expect(new Set(entities.map(e => e.spec.owner))).toEqual(
       new Set(['group:default/infrastructure']),
     );
+  });
+
+  it('takes the owner of a guest from its tag, its description or its pool, in this order', () => {
+    const ownership = {
+      tagPrefix: 'owner-',
+      description: true,
+      pools: { 'pool-dev': 'group:default/dev-team' },
+    };
+    const resources: ProxmoxResource[] = [
+      { type: 'node', node: 'pve1', tags: 'owner-nobody' },
+      // Everything says something else; the tag decides.
+      {
+        type: 'qemu',
+        vmid: 101,
+        node: 'pve1',
+        tags: 'web;Owner-Team-A',
+        pool: 'pool-dev',
+      },
+      { type: 'qemu', vmid: 102, node: 'pve1', tags: 'db', pool: 'pool-dev' },
+      { type: 'lxc', vmid: 103, node: 'pve1', pool: 'pool-dev' },
+      { type: 'lxc', vmid: 104, node: 'pve1', pool: 'elsewhere' },
+      // Two owner tags: the first by name. A bare prefix is no owner.
+      {
+        type: 'qemu',
+        vmid: 105,
+        node: 'pve1',
+        tags: 'owner-zeta;owner-;owner-alpha',
+      },
+      { type: 'qemu', vmid: 106, node: 'pve1' },
+    ];
+    const descriptions = new Map([
+      [101, 'owned by group:default/ignored'],
+      [
+        102,
+        'Component checkout, owned by group:default/team-b. Requested through Backstage by user:default/jane.',
+      ],
+      // Says nothing about an owner.
+      [103, 'The cache of the shop.'],
+      [106, 'Owner: User:default/Jane'],
+    ]);
+    const owners = (options: Partial<ProxmoxEntityOptions>) =>
+      Object.fromEntries(
+        proxmoxEntities({
+          connection,
+          resources,
+          options: { ...none, owner: 'group:default/infra', ...options },
+          descriptions,
+        }).map(e => [
+          e.metadata.annotations?.['proxmox.com/vmid'] ?? e.spec.type,
+          e.spec.owner,
+        ]),
+      );
+
+    expect(owners({ ...all, ownership })).toEqual({
+      'proxmox-instance': 'group:default/infra',
+      'proxmox-node': 'group:default/infra',
+      '101': 'group:default/team-a',
+      '102': 'group:default/team-b',
+      '103': 'group:default/dev-team',
+      '104': 'group:default/infra',
+      '105': 'group:default/alpha',
+      '106': 'user:default/jane',
+    });
+    // Each source only when it is configured.
+    expect(
+      owners({ ...all, ownership: { ...ownership, description: false } }),
+    ).toMatchObject({
+      '102': 'group:default/dev-team',
+      '106': 'group:default/infra',
+    });
+    expect(new Set(Object.values(owners({ ...all })))).toEqual(
+      new Set(['group:default/infra']),
+    );
+
+    // Only guests that are ingested and that no tag decides are read.
+    expect(
+      guestsToDescribe(resources, {
+        ...none,
+        vms: true,
+        owner: 'x',
+        ownership,
+      }),
+    ).toEqual([
+      { type: 'qemu', node: 'pve1', vmid: 102 },
+      { type: 'qemu', node: 'pve1', vmid: 106 },
+    ]);
+    expect(guestsToDescribe(resources, { ...all, owner: 'x' })).toEqual([]);
+  });
+
+  it('reads an owner from a description only when it names a group or a user', () => {
+    const cases: Array<[string | undefined, string | undefined]> = [
+      ['owned by group:default/team-a.', 'group:default/team-a'],
+      ['Owned by team-a', 'group:default/team-a'],
+      ['owner: platform/sre', 'group:platform/sre'],
+      ['OWNER=user:jane', 'user:default/jane'],
+      ['First line\nowner: team-b\nlast line', 'group:default/team-b'],
+      // Not owners, and not statements about owners.
+      ['owned by component:default/shop', undefined],
+      ['The owners are unknown', undefined],
+      ['homeowner: bob', undefined],
+      ['owner:', undefined],
+      ['', undefined],
+      [undefined, undefined],
+    ];
+    for (const [description, owner] of cases) {
+      expect([description, ownerFromDescription(description)]).toEqual([
+        description,
+        owner,
+      ]);
+    }
   });
 
   it('turns Proxmox tags into valid catalog tags and drops the rest', () => {

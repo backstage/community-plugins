@@ -26,7 +26,13 @@ import {
   PROXMOX_VMID_ANNOTATION,
 } from '@backstage-community/plugin-proxmox-common';
 import { createHash } from 'crypto';
-import { ProxmoxEntityTypes, ProxmoxGuestSelection } from './config';
+import {
+  NO_OWNERSHIP,
+  ownerRef,
+  ProxmoxEntityTypes,
+  ProxmoxGuestSelection,
+  ProxmoxOwnership,
+} from './config';
 
 const MAX_NAME_LENGTH = 63;
 const HASH_LENGTH = 8;
@@ -39,9 +45,13 @@ export type ProxmoxResource = {
   name?: string;
   template?: number | boolean;
   tags?: string;
+  pool?: string;
 };
 
-export type ProxmoxEntityOptions = ProxmoxEntityTypes & { owner: string };
+export type ProxmoxEntityOptions = ProxmoxEntityTypes & {
+  owner: string;
+  ownership?: ProxmoxOwnership;
+};
 
 /** Turns arbitrary text into a run of name characters with single separators. */
 function sanitizeNamePart(value: string): string {
@@ -105,8 +115,97 @@ function isSelected(selection: ProxmoxGuestSelection, tags: string[]): boolean {
   return selection.some(tag => tags.includes(catalogTag(tag)));
 }
 
+const isGuestResource = (resource: ProxmoxResource) =>
+  (resource.type === 'qemu' || resource.type === 'lxc') &&
+  resource.vmid !== undefined;
+
+/** The owner an owner tag names: the group called like the rest of the tag. */
+function ownerFromTags(
+  resource: ProxmoxResource,
+  tagPrefix: string | undefined,
+): string | undefined {
+  if (!tagPrefix) {
+    return undefined;
+  }
+  const names = (resource.tags ?? '')
+    .split(/[;,\s]+/)
+    .map(tag => tag.toLocaleLowerCase('en-US'))
+    .filter(tag => tag.startsWith(tagPrefix) && tag.length > tagPrefix.length)
+    .map(tag => tag.slice(tagPrefix.length))
+    .sort();
+  for (const name of names) {
+    try {
+      return ownerRef(`group:default/${name}`);
+    } catch {
+      // Not a name an entity can have; the next tag may be.
+    }
+  }
+  return undefined;
+}
+
+const OWNER_IN_DESCRIPTION =
+  /\b(?:owned\s+by\s*[:=]?|owner\s*[:=])\s*((?:[a-z]+:)?(?:[a-z0-9._-]+\/)?[a-z0-9._-]+)/i;
+
+/**
+ * The owner a description names with "owned by <reference>" or "Owner:
+ * <reference>": a group or a user, a group in the default namespace when the
+ * reference says no more than a name.
+ */
+export function ownerFromDescription(
+  description: string | undefined,
+): string | undefined {
+  const reference = description
+    ?.match(OWNER_IN_DESCRIPTION)?.[1]
+    // The end of a sentence is not part of the name.
+    .replace(/[._-]+$/, '');
+  if (!reference) {
+    return undefined;
+  }
+  try {
+    const owner = ownerRef(reference);
+    return /^(group|user):/.test(owner) ? owner : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The guests whose description has to be read to know their owner: those
+ * that are ingested and whose owner no tag decides. None unless the
+ * description is a configured source.
+ */
+export function guestsToDescribe(
+  resources: ProxmoxResource[],
+  options: ProxmoxEntityOptions,
+): Array<{ type: string; node: string; vmid: number }> {
+  const ownership = options.ownership ?? NO_OWNERSHIP;
+  if (!ownership.description) {
+    return [];
+  }
+  return resources
+    .filter(
+      resource =>
+        isGuestResource(resource) &&
+        resource.node &&
+        isSelected(
+          resource.type === 'qemu' ? options.vms : options.containers,
+          entityTags(resource),
+        ) &&
+        !ownerFromTags(resource, ownership.tagPrefix),
+    )
+    .map(resource => ({
+      type: resource.type,
+      node: resource.node!,
+      vmid: resource.vmid!,
+    }));
+}
+
 /**
  * Maps one Proxmox connection and its inventory to catalog entities.
+ *
+ * The owner of a guest is the one its owner tag names, else the one its
+ * description names (`descriptions`, by guest id), else the one configured
+ * for its pool, else the configured owner.
  *
  * The result only depends on what identifies and describes the objects, never
  * on their power state or resource usage, and is sorted, so that an unchanged
@@ -116,9 +215,17 @@ export function proxmoxEntities(options: {
   connection: { title: string; baseUrl: string };
   resources: ProxmoxResource[];
   options: ProxmoxEntityOptions;
+  descriptions?: ReadonlyMap<number, string>;
 }): ResourceEntity[] {
-  const { connection, resources } = options;
+  const { connection, resources, descriptions } = options;
   const { instances, nodes, vms, containers, owner } = options.options;
+  const ownership = options.options.ownership ?? NO_OWNERSHIP;
+  const guestOwner = (resource: ProxmoxResource): string | undefined =>
+    ownerFromTags(resource, ownership.tagPrefix) ??
+    (ownership.description
+      ? ownerFromDescription(descriptions?.get(resource.vmid!))
+      : undefined) ??
+    (resource.pool ? ownership.pools[resource.pool] : undefined);
 
   const baseUrl = connection.baseUrl.replace(/\/+$/, '');
   const host = new URL(connection.baseUrl).host;
@@ -133,6 +240,7 @@ export function proxmoxEntities(options: {
     uiPath?: string;
     tags?: string[];
     dependsOn?: string;
+    owner?: string;
   }): ResourceEntity => ({
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Resource',
@@ -157,7 +265,7 @@ export function proxmoxEntities(options: {
     },
     spec: {
       type: input.type,
-      owner,
+      owner: input.owner ?? owner,
       ...(input.dependsOn ? { dependsOn: [resourceRef(input.dependsOn)] } : {}),
     },
   });
@@ -223,6 +331,7 @@ export function proxmoxEntities(options: {
         uiPath: `${resource.type}/${vmid}`,
         tags,
         dependsOn: guestParent(resource.node),
+        owner: guestOwner(resource),
       }),
     );
   }

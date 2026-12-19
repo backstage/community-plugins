@@ -20,6 +20,7 @@ import {
   ProxmoxFetch,
 } from '@backstage-community/plugin-proxmox-node';
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
+import { ProxmoxOwnership } from './config';
 import { ProxmoxEntityProvider } from './ProxmoxEntityProvider';
 
 const SECRET = 'very-secret-token';
@@ -48,13 +49,19 @@ const all = { instances: true, nodes: true, vms: true, containers: true };
 async function setup(options: {
   fetchApi: ProxmoxFetch;
   types?: Partial<typeof all>;
+  ownership?: ProxmoxOwnership;
 }) {
   const logger = mockServices.logger.mock();
   const tasks: Array<{ id: string; fn: Function }> = [];
   const provider = new ProxmoxEntityProvider({
     connection,
     client: ProxmoxClient.create({ connection, fetchApi: options.fetchApi }),
-    entityOptions: { ...all, ...options.types, owner: 'unknown' },
+    entityOptions: {
+      ...all,
+      ...options.types,
+      owner: 'unknown',
+      ownership: options.ownership,
+    },
     logger,
     taskRunner: { run: async task => void tasks.push(task) },
   });
@@ -118,6 +125,95 @@ describe('ProxmoxEntityProvider', () => {
       'pve.example.com-8006',
       'pve.example.com-8006-201',
       'pve.example.com-8006-pve1',
+    ]);
+  });
+
+  it('reads the descriptions of the guests it needs them for, and copes with one it cannot read', async () => {
+    const proxmox = FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          ...inventory,
+          {
+            type: 'qemu',
+            vmid: 101,
+            name: 'api',
+            node: 'pve1',
+            tags: 'owner-team-a',
+          },
+          {
+            type: 'qemu',
+            vmid: 102,
+            name: 'db',
+            node: 'pve1',
+            pool: 'pool-dev',
+          },
+        ],
+      })
+      .on('GET', '/nodes/pve1/qemu/100/config', {
+        data: { description: 'owned by group:default/team-b.' },
+      })
+      .on('GET', '/nodes/pve1/lxc/201/config', { data: { cores: 1 } })
+      .on('GET', '/nodes/pve1/qemu/102/config', {
+        status: 403,
+        raw: 'Permission check failed',
+      });
+    const ownership = {
+      tagPrefix: 'owner-',
+      description: true,
+      pools: { 'pool-dev': 'group:default/dev-team' },
+    };
+    const { catalog, tasks, logger } = await setup({
+      fetchApi: proxmox.fetch,
+      ownership,
+    });
+
+    await tasks[0].fn();
+
+    const owners = Object.fromEntries(
+      catalog.applyMutation.mock.calls[0][0].entities.map(
+        (deferred: {
+          entity: { metadata: { title: string }; spec: { owner: string } };
+        }) => [deferred.entity.metadata.title, deferred.entity.spec.owner],
+      ),
+    );
+    expect(owners).toEqual({
+      Homelab: 'unknown',
+      pve1: 'unknown',
+      'web-01': 'group:default/team-b',
+      dns: 'unknown',
+      api: 'group:default/team-a',
+      // Its description could not be read; its pool has an owner.
+      db: 'group:default/dev-team',
+    });
+    // The guest with the owner tag is not asked.
+    expect(
+      proxmox.requests
+        .map(request => request.path)
+        .filter(path => path.endsWith('/config'))
+        .sort(),
+    ).toEqual([
+      '/nodes/pve1/lxc/201/config',
+      '/nodes/pve1/qemu/100/config',
+      '/nodes/pve1/qemu/102/config',
+    ]);
+    expect(logger.error).not.toHaveBeenCalled();
+    expect(logger.debug).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'Could not read the description of Proxmox guest 102',
+      ),
+    );
+
+    // Without the description as a source, nothing but the inventory is read.
+    const plain = FakeProxmox.create().on('GET', '/cluster/resources', {
+      data: inventory,
+    });
+    const other = await setup({
+      fetchApi: plain.fetch,
+      ownership: { ...ownership, description: false },
+    });
+    await other.tasks[0].fn();
+    expect(plain.requests.map(request => request.path)).toEqual([
+      '/cluster/resources',
     ]);
   });
 

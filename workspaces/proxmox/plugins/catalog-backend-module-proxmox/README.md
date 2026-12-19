@@ -42,8 +42,56 @@ catalog:
 | `nodes`      | `false`          | Ingest the nodes of every instance                          |
 | `vms`        | `false`          | Ingest the virtual machines: `true`, or a list of tags      |
 | `containers` | `false`          | Ingest the containers: `true`, or a list of tags            |
-| `owner`      | `unknown`        | Owner of all ingested entities                              |
+| `owner`      | `unknown`        | Owner of the ingested entities                              |
+| `ownership`  | none             | Takes the owner of a guest from Proxmox, see below          |
 | `schedule`   | every 30 minutes | How often the inventory is read, as a scheduler task config |
+
+### Owners from Proxmox
+
+Out of the box every entity gets the configured `owner`. Proxmox usually
+knows better whose a machine is, and `ownership` lets the catalog take it
+from there. It applies to virtual machines and containers; nodes and
+instances keep the configured owner.
+
+```yaml
+catalog:
+  providers:
+    proxmox:
+      vms: true
+      containers: true
+      owner: group:default/infrastructure # when nothing below applies
+      ownership:
+        tagPrefix: owner- # the tag owner-team-a means group:default/team-a
+        description: true # "owned by group:default/team-a" in the notes
+        pools:
+          pool-dev: group:default/dev-team
+          pool-prod: user:default/jane
+```
+
+The sources are asked in this order, and the first that names an owner
+decides:
+
+| Source        | What names the owner                                                                                                                                                   | Cost                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `tagPrefix`   | A tag that starts with the prefix; the rest is the name of a group in the default namespace. Case is ignored. With several, the first by name.                         | none                              |
+| `description` | The first `owned by <reference>` or `Owner: <reference>` in the description (notes) of the guest. A group or a user; a name alone is a group in the default namespace. | one request per guest and refresh |
+| `pools`       | The owner configured for the resource pool the guest is in.                                                                                                            | none                              |
+
+Each source is used only when it is configured. The description is read for
+the guests that are ingested and have no owner tag, six at a time; it needs
+`VM.Audit`, which `PVEAuditor` has. A description that cannot be read does
+not fail the refresh: that guest gets its owner from its pool or from
+`owner`.
+
+The self-service templates in `examples/proxmox-templates/self-service`
+write "owned by …" into the description of what they create, so with
+`description: true` a requested guest is ingested with the team that
+requested it as its owner.
+
+Things to know: a tag cannot contain `:` or `/`, so it can only name a
+group in the default namespace. The owner is not checked against the
+catalog. And whoever may edit the tags or notes of a guest in Proxmox can
+set its owner in the catalog.
 
 ### Ingesting only tagged guests
 

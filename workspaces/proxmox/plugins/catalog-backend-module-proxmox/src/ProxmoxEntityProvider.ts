@@ -24,6 +24,7 @@ import {
 } from '@backstage/plugin-catalog-node';
 import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 import {
+  guestsToDescribe,
   ProxmoxEntityOptions,
   proxmoxEntities,
   proxmoxInstanceId,
@@ -37,6 +38,9 @@ import {
  * mutation only replaces what the same provider emitted before, so an instance
  * that cannot be read keeps its entities while the others are refreshed.
  */
+/** Guest configurations are read this many at a time. */
+const DESCRIPTION_CONCURRENCY = 6;
+
 export class ProxmoxEntityProvider implements EntityProvider {
   private connection?: EntityProviderConnection;
   private readonly instanceId: string;
@@ -79,6 +83,7 @@ export class ProxmoxEntityProvider implements EntityProvider {
         connection,
         resources,
         options: entityOptions,
+        descriptions: await this.readDescriptions(resources),
       });
 
       await this.connection.applyMutation({
@@ -111,5 +116,50 @@ export class ProxmoxEntityProvider implements EntityProvider {
         ),
       );
     }
+  }
+
+  /**
+   * The descriptions of the guests whose owner may be written there, by
+   * guest id. Read a few at a time; one that cannot be read is left out,
+   * and that guest gets its owner from elsewhere.
+   */
+  private async readDescriptions(
+    resources: ProxmoxResource[],
+  ): Promise<Map<number, string>> {
+    const { client, entityOptions, logger } = this.options;
+    const descriptions = new Map<number, string>();
+    const queue = guestsToDescribe(resources, entityOptions);
+
+    const worker = async () => {
+      for (let guest = queue.shift(); guest; guest = queue.shift()) {
+        try {
+          const config = await client.get<{ description?: string }>(
+            `/nodes/${encodeURIComponent(guest.node)}/${guest.type}/${
+              guest.vmid
+            }/config`,
+          );
+          if (config?.description) {
+            descriptions.set(guest.vmid, config.description);
+          }
+        } catch (error) {
+          logger.debug(
+            client.redact(
+              `Could not read the description of Proxmox guest ${
+                guest.vmid
+              }, so it does not decide its owner: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            ),
+          );
+        }
+      }
+    };
+    await Promise.all(
+      Array.from(
+        { length: Math.min(DESCRIPTION_CONCURRENCY, queue.length) },
+        worker,
+      ),
+    );
+    return descriptions;
   }
 }
