@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { RadarAccordion } from './RadarAccordion';
 
@@ -118,6 +118,23 @@ describe('RadarAccordion', () => {
     expect(screen.getByText('Entry 3')).toBeInTheDocument();
   });
 
+  it('should list rings as headings with their entries one level below', () => {
+    render(
+      <MemoryRouter>
+        <RadarFilterContext.Provider value={mockRadarContext}>
+          <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />
+        </RadarFilterContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent),
+    ).toEqual(['ring 1', 'ring 2']);
+    expect(
+      screen.getAllByRole('heading', { level: 4 }).map(h => h.textContent),
+    ).toEqual(['Entry 1', 'Entry 3', 'Entry 2']);
+  });
+
   it('should call onValueChange when an accordion is expanded', () => {
     render(
       <MemoryRouter>
@@ -161,6 +178,35 @@ describe('RadarAccordion', () => {
     // The expanded entry's description is rendered as Markdown
     expect(
       await screen.findByText('entry 2', { selector: 'strong' }),
+    ).toBeInTheDocument();
+  });
+
+  it('should give each ring a legend button named after the ring', async () => {
+    render(
+      <MemoryRouter>
+        <RadarFilterContext.Provider value={mockRadarContext}>
+          <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />
+        </RadarFilterContext.Provider>
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Legend for Ring 1' }),
+    ).toBeInTheDocument();
+    const ring2Button = screen.getByRole('button', {
+      name: 'Legend for Ring 2',
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(ring2Button);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Legend' });
+    expect(
+      within(dialog).getByRole('heading', { name: 'Ring 1' }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('heading', { name: 'Ring 2' }),
     ).toBeInTheDocument();
   });
 });
