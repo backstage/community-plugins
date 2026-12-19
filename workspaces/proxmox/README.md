@@ -4,7 +4,9 @@ This workspace contains:
 
 - [`plugins/proxmox`](plugins/proxmox) — the frontend plugin. It adds a card
   and a "Proxmox" tab with the live status, usage and configuration to the
-  entity page of every entity with a `proxmox.com/` annotation.
+  entity page of every entity with a `proxmox.com/` annotation, and a
+  "Proxmox" page with the inventory of all connected instances, guarded by
+  the `proxmox.inventory.read` permission.
 - [`plugins/proxmox-backend`](plugins/proxmox-backend) — the backend plugin
   with the Proxmox actions for software templates, MCP and the actions API,
   and the read-only API behind the frontend plugin.
@@ -13,8 +15,8 @@ This workspace contains:
   and containers as entities.
 - [`plugins/proxmox-node`](plugins/proxmox-node) — the connection
   configuration and API client shared by the two backend packages.
-- [`plugins/proxmox-common`](plugins/proxmox-common) — the annotation names
-  and API types shared by frontend and backend.
+- [`plugins/proxmox-common`](plugins/proxmox-common) — the annotation names,
+  permissions and API types shared by frontend and backend.
 
 ## Development
 

@@ -10,6 +10,10 @@ annotation:
 - a **card** on the Overview with the status and the key facts;
 - a **"Proxmox" tab** with everything Proxmox reports.
 
+And it adds a **"Proxmox" page** to the main navigation with the inventory of
+all connected Proxmox instances: every node, virtual machine and container,
+whether the catalog knows it or not. See [The Proxmox page](#the-proxmox-page).
+
 The plugin is built for the
 [new frontend system](https://backstage.io/docs/frontend-system/) and with
 [Backstage UI](https://ui.backstage.io). It does not provide components for
@@ -102,6 +106,42 @@ Things to know:
 - The views only read. To start, stop or change something, use the actions of
   the backend plugin.
 
+## The Proxmox page
+
+The page at `/proxmox` looks into all configured Proxmox instances at once.
+
+- Three lists, each with an address of its own: **virtual machines and
+  containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`) and
+  **instances** (`/proxmox/instances`). The lists can be sorted and are shown
+  in pages of 20 rows.
+- A **filter bar** for the instance, node, type, status and tags, and a text
+  search on the name or id. Different filters narrow the list, several values
+  of one filter widen it. The filters are part of the address, so a filtered
+  list can be bookmarked and shared:
+  `/proxmox/guests?status=stopped&tag=prod`.
+- Every row opens a **page of its own** with the same details as the entity
+  tab, for every resource, also for those without a catalog entity. Resources
+  with catalog entities link to them; the others are marked "Not in catalog".
+- An instance that cannot be read is named with the reason, and the other
+  instances are shown all the same.
+- The lists are read when the page is opened, on "refresh", and every
+  30 seconds while the page is visible.
+
+### Permission
+
+The page shows everything the connection of the backend plugin can see, so it
+is guarded by the permission `proxmox.inventory.read`. Users without it see
+a note instead of the inventory, and the backend rejects their requests. See
+the [backend README](../proxmox-backend/README.md#permission) for a policy
+example; without a permission policy every signed-in user may see the page.
+
+The entity card and tab do **not** need this permission; they follow catalog
+access.
+
+The navigation item is shown to everyone, since the navigation cannot be
+decided per user by a plugin. To hide the page from all users, disable it as
+shown below.
+
 ## Configuration
 
 The extensions can be switched off or adjusted in the `app-config.yaml`:
@@ -111,6 +151,13 @@ app:
   extensions:
     # Remove the card from the Overview
     - entity-card:proxmox/details: false
+    # Remove the Proxmox page and its navigation item
+    - page:proxmox: false
+    # Or move and rename the page
+    - page:proxmox:
+        config:
+          path: /infrastructure/proxmox
+          title: Virtualization
     # Move the tab to another group, or rename it
     - entity-content:proxmox/details:
         config:
@@ -122,6 +169,7 @@ app:
 | -------------------------------- | ---------------------------------------- |
 | `entity-card:proxmox/details`    | The card on the Overview                 |
 | `entity-content:proxmox/details` | The "Proxmox" tab, at the path `proxmox` |
+| `page:proxmox`                   | The "Proxmox" page, at `/proxmox`        |
 | `api:proxmox`                    | The client of the backend plugin         |
 
 ## Development

@@ -1,0 +1,197 @@
+# Spec Delta
+
+## Purpose
+
+Defines the Proxmox page of a Backstage app built on the new frontend system: how it is reached, the lists of instances, nodes and guests across all configured Proxmox VE instances, their filter bar, the detail pages of single resources, and how the page behaves without permission, while loading and on failure.
+
+## ADDED Requirements
+
+### Requirement: The page is part of the main navigation
+
+The frontend plugin SHALL contribute a page at the path `/proxmox`, with the title "Proxmox" and an icon, as an extension of the new frontend system, so that it appears in the app's main navigation without changes to app code. Adopters SHALL be able to disable the page or change its path in the app configuration.
+
+#### Scenario: Installed in an app
+
+- **WHEN** the plugin is installed in an app that discovers its features
+- **THEN** the main navigation has a "Proxmox" item that opens the page
+
+#### Scenario: Adopter disables the page
+
+- **WHEN** the page extension is disabled in the app configuration
+- **THEN** the navigation item and the page are gone and the entity card and tab keep working
+
+### Requirement: The page requires the inventory permission
+
+The page SHALL check the `proxmox.inventory.read` permission. Without it, the page SHALL show that the user is not allowed to view the Proxmox inventory and SHALL NOT show or request inventory data.
+
+#### Scenario: User without the permission
+
+- **WHEN** a user for whom the permission is denied opens the page or one of its detail pages
+- **THEN** a message says they are not allowed to view the Proxmox inventory and no inventory request is made
+
+#### Scenario: User with the permission
+
+- **WHEN** a user for whom the permission is allowed opens the page
+- **THEN** the lists are shown
+
+### Requirement: The page lists instances, nodes and guests across all instances
+
+The page SHALL have three views that the user can switch between, each with its own URL: instances, nodes, and virtual machines and containers. Each view SHALL show the resources of all configured instances together.
+
+#### Scenario: Instances view
+
+- **WHEN** the instances view is shown with two configured instances
+- **THEN** it lists both with connection title, address, version, cluster name, the number of nodes and online nodes, and the number of virtual machines and containers
+
+#### Scenario: Nodes view
+
+- **WHEN** the nodes view is shown
+- **THEN** it lists the nodes of all instances with name, instance, status, CPU and memory usage and uptime
+
+#### Scenario: Guests view
+
+- **WHEN** the guests view is shown
+- **THEN** it lists the virtual machines and containers of all instances with id, name, type, instance, node, status, tags, CPU and memory, and marks templates
+
+#### Scenario: Default view
+
+- **WHEN** the page is opened at `/proxmox`
+- **THEN** the guests view is shown
+
+#### Scenario: No instance configured
+
+- **WHEN** no Proxmox connection is configured
+- **THEN** the page says so and explains where connections are configured
+
+### Requirement: Lists can be filtered
+
+The nodes and guests views SHALL have a filter bar. Nodes SHALL be filterable by instance and status and by a text search over the name. Guests SHALL be filterable by instance, node, type, status and tags and by a text search over name and id. Filters SHALL combine, the options of each filter SHALL come from the loaded inventory, and the number of shown and total resources SHALL be visible. The active filters SHALL be part of the URL.
+
+#### Scenario: Combining filters
+
+- **WHEN** the user selects the status `stopped` and the tag `prod` in the guests view
+- **THEN** only guests that are stopped and carry the tag `prod` are listed
+
+#### Scenario: Several values of one filter
+
+- **WHEN** the user selects the tags `prod` and `web`
+- **THEN** guests carrying at least one of the two tags are listed
+
+#### Scenario: Node filter follows the instance filter
+
+- **WHEN** the user has selected one instance
+- **THEN** the node filter offers only the nodes of that instance
+
+#### Scenario: Text search
+
+- **WHEN** the user types `web` in the search of the guests view
+- **THEN** only guests whose name or id contains `web` are listed
+
+#### Scenario: Shareable filters
+
+- **WHEN** the user copies the URL with active filters and opens it in a new tab
+- **THEN** the same view with the same filters is shown
+
+#### Scenario: Nothing matches
+
+- **WHEN** no resource matches the filters
+- **THEN** the list says that nothing matches and offers to clear the filters
+
+### Requirement: Lists can be sorted and are paginated
+
+The lists SHALL be sortable by their columns and SHALL be paginated when they are long.
+
+#### Scenario: Sorting by memory
+
+- **WHEN** the user sorts the guests view by memory
+- **THEN** the guests are ordered by their memory across all instances
+
+#### Scenario: Many guests
+
+- **WHEN** the filtered list has more guests than fit on one page
+- **THEN** the list is paginated and filters apply to all guests, not only the shown page
+
+### Requirement: Every resource can be inspected
+
+Every row SHALL lead to a detail page of that instance, node or guest with its own URL. The detail page SHALL show the same details as the entity "Proxmox" tab shows for that kind of resource, a link to the resource in the Proxmox web interface, and a way back to the list. This SHALL work for resources no catalog entity refers to.
+
+#### Scenario: Guest without a catalog entity
+
+- **WHEN** the user opens a guest that no catalog entity refers to
+- **THEN** its status, usage, settings, disks or mount points, network devices and complete configuration are shown
+
+#### Scenario: Node
+
+- **WHEN** the user opens a node
+- **THEN** its status, versions, usage and its guests are shown, and each guest leads to its detail page
+
+#### Scenario: Instance
+
+- **WHEN** the user opens an instance
+- **THEN** its version, cluster name, counts and its nodes are shown, and each node leads to its detail page
+
+#### Scenario: Direct link
+
+- **WHEN** the URL of a detail page is opened directly
+- **THEN** that detail page is shown
+
+#### Scenario: Resource that does not exist
+
+- **WHEN** the URL names a guest that does not exist
+- **THEN** the page states that the guest was not found on the connection
+
+### Requirement: Resources link to their catalog entities
+
+Lists and detail pages SHALL link to the catalog entities that refer to a resource, and SHALL make visible which resources have none.
+
+#### Scenario: Guest with an entity
+
+- **WHEN** a guest is referenced by a catalog entity
+- **THEN** its row and its detail page link to that entity's page
+
+#### Scenario: Guest with two entities
+
+- **WHEN** two entities refer to a guest
+- **THEN** both are linked
+
+#### Scenario: Guest without an entity
+
+- **WHEN** no entity refers to a guest
+- **THEN** its row shows that it is not in the catalog
+
+### Requirement: Data is loaded on demand and can be refreshed
+
+The page SHALL load the inventory when it is shown, SHALL show a loading placeholder until the first result arrives, SHALL offer a refresh control, and SHALL refresh automatically while it is visible. While refreshing, the last result, the filters, the sorting and the current page SHALL stay as they are.
+
+#### Scenario: First load
+
+- **WHEN** the page is opened and the inventory has not arrived
+- **THEN** a loading placeholder is shown
+
+#### Scenario: Refresh keeps the view
+
+- **WHEN** the inventory is refreshed while filters are active
+- **THEN** the list updates in place and the filters stay active
+
+### Requirement: Failures are shown without hiding what works
+
+When one instance cannot be read, the page SHALL show the resources of the other instances and SHALL state which instance failed and why. When the inventory cannot be read at all, the page SHALL show the reason and a way to retry.
+
+#### Scenario: One instance unreachable
+
+- **WHEN** one of two instances cannot be reached
+- **THEN** the lists show the resources of the other, a notice names the unreachable instance and the reason, and the instances view marks it as failed
+
+#### Scenario: Backend not available
+
+- **WHEN** the backend does not answer
+- **THEN** the page shows an error and a retry instead of loading forever
+
+### Requirement: The page uses Backstage UI
+
+The page SHALL be built from Backstage UI components, SHALL follow the app's theme in light and dark mode, and SHALL present values in the same units as the entity views.
+
+#### Scenario: Dark mode
+
+- **WHEN** the app is switched to dark mode
+- **THEN** the lists, the filter bar and the detail pages follow the dark theme

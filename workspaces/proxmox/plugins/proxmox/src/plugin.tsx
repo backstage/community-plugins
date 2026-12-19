@@ -20,6 +20,7 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 import {
   EntityCardBlueprint,
@@ -30,8 +31,10 @@ import {
   PROXMOX_NODE_ANNOTATION,
   PROXMOX_VMID_ANNOTATION,
 } from '@backstage-community/plugin-proxmox-common';
+import { RiServerLine } from '@remixicon/react';
 import { proxmoxApiRef } from './api/ProxmoxApi';
 import { ProxmoxClient } from './api/ProxmoxClient';
+import { rootRouteRef } from './routes';
 
 /**
  * Whether an entity refers to a Proxmox instance, node, virtual machine or
@@ -61,8 +64,6 @@ const proxmoxApi = ApiBlueprint.make({
 const proxmoxEntityCard = EntityCardBlueprint.make({
   name: 'details',
   params: {
-    // Key facts, so it sits with the other info cards next to "About".
-    type: 'info',
     filter: isProxmoxAvailable,
     loader: () =>
       import('./components/ProxmoxCard').then(m => <m.ProxmoxCard />),
@@ -81,14 +82,33 @@ const proxmoxEntityContent = EntityContentBlueprint.make({
   },
 });
 
+const proxmoxPage = PageBlueprint.make({
+  params: {
+    path: '/proxmox',
+    title: 'Proxmox',
+    icon: <RiServerLine />,
+    routeRef: rootRouteRef,
+    loader: () =>
+      import('./inventory/InventoryPage').then(m => <m.InventoryPage />),
+  },
+});
+
 /**
- * The Proxmox plugin for the new frontend system. Adds a card and a "Proxmox"
- * tab to the entity page of every entity with a `proxmox.com/` annotation.
+ * The Proxmox plugin for the new frontend system. Adds a "Proxmox" page with
+ * the inventory of all connected instances to the navigation, and a card and
+ * a "Proxmox" tab to the entity page of every entity with a `proxmox.com/`
+ * annotation.
  *
  * @public
  */
 export const proxmoxPlugin = createFrontendPlugin({
   pluginId: 'proxmox',
   info: { packageJson: () => import('../package.json') },
-  extensions: [proxmoxApi, proxmoxEntityCard, proxmoxEntityContent],
+  routes: { root: rootRouteRef },
+  extensions: [
+    proxmoxApi,
+    proxmoxPage,
+    proxmoxEntityCard,
+    proxmoxEntityContent,
+  ],
 });

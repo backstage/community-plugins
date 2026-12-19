@@ -17,31 +17,14 @@
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
+import { PolledValue, usePolledValue } from './usePolledValue';
 
-/** How often the details are read again while the page is visible. */
-export const REFRESH_INTERVAL_MS = 30_000;
+export { REFRESH_INTERVAL_MS } from './usePolledValue';
 
 /** The state of the Proxmox details of an entity. */
-export type ProxmoxDetailsState = {
-  /** The last details that were read; kept while they are read again. */
-  value?: ProxmoxEntityDetails;
-  /** Why the last attempt failed. */
-  error?: Error;
-  /** Whether the details are being read right now. */
-  loading: boolean;
-  /** Reads the details again. */
-  refresh: () => void;
-};
-
-/** A missing object stays missing; asking again every 30 seconds is noise. */
-function isNotFound(error: Error | undefined): boolean {
-  return (
-    (error as { response?: { status?: number } } | undefined)?.response
-      ?.status === 404
-  );
-}
+export type ProxmoxDetailsState = PolledValue<ProxmoxEntityDetails>;
 
 /**
  * Reads the Proxmox details of an entity when the view is shown, again on
@@ -50,54 +33,10 @@ function isNotFound(error: Error | undefined): boolean {
 export function useProxmoxDetails(entity: Entity): ProxmoxDetailsState {
   const proxmoxApi = useApi(proxmoxApiRef);
   const entityRef = stringifyEntityRef(entity);
-  const [state, setState] = useState<{
-    value?: ProxmoxEntityDetails;
-    error?: Error;
-    loading: boolean;
-  }>({ loading: true });
-  const latestRequest = useRef(0);
-  const lastError = useRef<Error>();
-
-  const refresh = useCallback(() => {
-    latestRequest.current += 1;
-    const request = latestRequest.current;
-    setState(previous => ({ ...previous, loading: true }));
-    proxmoxApi.getEntityDetails(entityRef).then(
-      value => {
-        if (request === latestRequest.current) {
-          lastError.current = undefined;
-          setState({ value, loading: false });
-        }
-      },
-      error => {
-        if (request === latestRequest.current) {
-          lastError.current = error;
-          setState({ error, loading: false });
-        }
-      },
-    );
-  }, [proxmoxApi, entityRef]);
-
-  useEffect(() => {
-    setState({ loading: true });
-    lastError.current = undefined;
-    refresh();
-
-    const interval = setInterval(() => {
-      if (
-        document.visibilityState === 'visible' &&
-        !isNotFound(lastError.current)
-      ) {
-        refresh();
-      }
-    }, REFRESH_INTERVAL_MS);
-
-    return () => {
-      clearInterval(interval);
-      // Results that arrive after the view is gone are dropped.
-      latestRequest.current += 1;
-    };
-  }, [refresh]);
-
-  return { ...state, refresh };
+  return usePolledValue(
+    useCallback(
+      () => proxmoxApi.getEntityDetails(entityRef),
+      [proxmoxApi, entityRef],
+    ),
+  );
 }

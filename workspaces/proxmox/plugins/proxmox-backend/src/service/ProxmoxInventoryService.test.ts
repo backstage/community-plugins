@@ -1,0 +1,353 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { mockCredentials } from '@backstage/backend-test-utils';
+import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
+import {
+  createInventory,
+  entity,
+  GIB,
+  HOMELAB,
+  homelabProxmox,
+  OFFICE,
+  officeProxmox,
+  SECRET,
+} from './__testUtils__/inventory';
+
+const credentials = mockCredentials.user();
+
+const entities = [
+  entity('Resource', 'pve.example.com-8006-100', {
+    'proxmox.com/instance': 'pve.example.com:8006',
+    'proxmox.com/node': 'pve1',
+    'proxmox.com/vmid': '100',
+  }),
+  entity('Component', 'shop', {
+    'proxmox.com/instance': 'Homelab',
+    'proxmox.com/vmid': '100',
+  }),
+  entity('Resource', 'pve.example.com-8006-pve1', {
+    'proxmox.com/instance': 'pve.example.com:8006',
+    'proxmox.com/node': 'pve1',
+  }),
+  entity('Resource', 'pve.example.com-8006', {
+    'proxmox.com/instance': 'pve.example.com:8006',
+  }),
+  // No instance: only matched when there is a single connection.
+  entity('Component', 'legacy', { 'proxmox.com/vmid': '201' }),
+  entity('Component', 'unrelated'),
+];
+
+describe('ProxmoxInventoryService', () => {
+  it('lists the instances, nodes and guests of all connections', async () => {
+    const { inventory, requests } = createInventory({
+      connections: [HOMELAB, OFFICE],
+      proxmox: { Homelab: homelabProxmox(), Office: officeProxmox() },
+      entities,
+    });
+
+    const result = await inventory.getInventory(credentials);
+
+    expect(result.instances).toEqual([
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006',
+        version: '8.4.1',
+        clusterName: 'lab',
+        nodeCount: 2,
+        onlineNodeCount: 1,
+        vmCount: 2,
+        containerCount: 1,
+        entityRefs: ['resource:default/pve.example.com-8006'],
+      },
+      {
+        connectionTitle: 'Office',
+        instance: 'office.example.com:8006',
+        webUrl: 'https://office.example.com:8006',
+        version: '9.0.3',
+        // A standalone node has no cluster name.
+        clusterName: undefined,
+        nodeCount: 1,
+        onlineNodeCount: 1,
+        vmCount: 0,
+        containerCount: 1,
+        entityRefs: [],
+      },
+    ]);
+
+    expect(result.nodes).toEqual([
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006',
+        node: 'pve1',
+        status: 'online',
+        cpu: 0.1,
+        cpus: 8,
+        memory: { used: 8 * GIB, total: 32 * GIB },
+        uptime: 1000,
+        entityRefs: ['resource:default/pve.example.com-8006-pve1'],
+      },
+      // An offline node has no figures instead of zeros.
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006',
+        node: 'pve2',
+        status: 'offline',
+        entityRefs: [],
+      },
+      expect.objectContaining({
+        connectionTitle: 'Office',
+        instance: 'office.example.com:8006',
+        node: 'office1',
+        status: 'online',
+        cpus: 4,
+      }),
+    ]);
+
+    expect(result.guests).toEqual([
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006',
+        type: 'vm',
+        vmid: 100,
+        name: 'web-01',
+        node: 'pve1',
+        status: 'running',
+        template: false,
+        tags: ['web', 'prod'],
+        cpu: 0.25,
+        cpus: 4,
+        memory: { used: GIB, total: 4 * GIB },
+        uptime: 3600,
+        // Ingested and hand-annotated, both listed.
+        entityRefs: [
+          'component:default/shop',
+          'resource:default/pve.example.com-8006-100',
+        ],
+      },
+      expect.objectContaining({
+        instance: 'pve.example.com:8006',
+        type: 'container',
+        vmid: 201,
+        name: 'dns',
+        node: 'pve2',
+        status: 'stopped',
+        // Two connections: the entity without an instance is not matched.
+        entityRefs: [],
+      }),
+      expect.objectContaining({
+        instance: 'pve.example.com:8006',
+        type: 'vm',
+        vmid: 900,
+        template: true,
+        memory: { used: 0, total: 2 * GIB },
+        entityRefs: [],
+      }),
+      // The same guest id on another instance is a different guest.
+      expect.objectContaining({
+        connectionTitle: 'Office',
+        instance: 'office.example.com:8006',
+        type: 'container',
+        vmid: 100,
+        name: 'files',
+        tags: ['prod'],
+        entityRefs: [],
+      }),
+    ]);
+    expect(result.catalogError).toBeUndefined();
+
+    // Three reads per connection, nothing else.
+    expect(requests()).toHaveLength(6);
+    expect(requests().every(request => request.method === 'GET')).toBe(true);
+  });
+
+  it('matches an entity without an instance when there is one connection, and copes with none', async () => {
+    const single = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: homelabProxmox() },
+      entities,
+    });
+    const result = await single.inventory.getInventory(credentials);
+    expect(result.guests.find(guest => guest.vmid === 201)?.entityRefs).toEqual(
+      ['component:default/legacy'],
+    );
+
+    const none = createInventory({ connections: [], proxmox: {} });
+    await expect(none.inventory.getInventory(credentials)).resolves.toEqual({
+      instances: [],
+      nodes: [],
+      guests: [],
+    });
+  });
+
+  it('reports a failing connection in its entry and still returns the others', async () => {
+    const { inventory } = createInventory({
+      connections: [HOMELAB, OFFICE],
+      proxmox: {
+        Homelab: homelabProxmox(),
+        Office: FakeProxmox.create().on('GET', '/cluster/resources', {
+          status: 401,
+          raw: `invalid token value ${SECRET}`,
+        }),
+      },
+      entities,
+    });
+
+    const result = await inventory.getInventory(credentials);
+
+    expect(result.instances).toEqual([
+      expect.objectContaining({ connectionTitle: 'Homelab', nodeCount: 2 }),
+      {
+        connectionTitle: 'Office',
+        instance: 'office.example.com:8006',
+        webUrl: 'https://office.example.com:8006',
+        nodeCount: 0,
+        onlineNodeCount: 0,
+        vmCount: 0,
+        containerCount: 0,
+        entityRefs: [],
+        error: {
+          name: 'AuthenticationError',
+          message: expect.stringContaining('"Office"'),
+        },
+      },
+    ]);
+    expect(result.nodes.map(node => node.node)).toEqual(['pve1', 'pve2']);
+    expect(result.guests).toHaveLength(3);
+    expect(JSON.stringify(result)).not.toContain(SECRET);
+
+    // Not reachable at all.
+    const unreachable = createInventory({
+      connections: [HOMELAB, OFFICE],
+      proxmox: {
+        Homelab: homelabProxmox(),
+        Office: {
+          fetch: async () => {
+            throw new Error('connect ECONNREFUSED');
+          },
+          requests: [],
+        } as unknown as FakeProxmox,
+      },
+    });
+    const partial = await unreachable.inventory.getInventory(credentials);
+    expect(partial.instances[1].error?.message).toMatch(
+      /"Office" could not be reached/,
+    );
+    expect(partial.guests).toHaveLength(3);
+  });
+
+  it('returns the inventory without entity links when the catalog fails', async () => {
+    const { inventory, catalog, logger } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: homelabProxmox() },
+      entities,
+    });
+    jest
+      .spyOn(catalog, 'getEntities')
+      .mockRejectedValue(new Error('catalog is down'));
+
+    const result = await inventory.getInventory(credentials);
+
+    expect(result.guests).toHaveLength(3);
+    expect(result.guests.every(guest => guest.entityRefs.length === 0)).toBe(
+      true,
+    );
+    expect(result.catalogError).toMatch(/catalog is down/);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('catalog is down'),
+    );
+  });
+
+  it('reads the details of a resource by instance, with its entities', async () => {
+    const { inventory, catalog } = createInventory({
+      connections: [HOMELAB, OFFICE],
+      proxmox: { Homelab: homelabProxmox(), Office: officeProxmox() },
+      entities,
+    });
+    const getEntities = jest.spyOn(catalog, 'getEntities');
+
+    await expect(
+      inventory.getDetails(
+        { instance: 'pve.example.com:8006', kind: 'guest', vmid: 100 },
+        credentials,
+      ),
+    ).resolves.toMatchObject({
+      type: 'vm',
+      vmid: 100,
+      name: 'web-01',
+      connectionTitle: 'Homelab',
+      config: { cores: 4 },
+      entityRefs: [
+        'component:default/shop',
+        'resource:default/pve.example.com-8006-100',
+      ],
+    });
+    // The catalog is asked as the caller.
+    expect(getEntities).toHaveBeenLastCalledWith(expect.anything(), {
+      credentials,
+    });
+
+    await expect(
+      inventory.getDetails(
+        { instance: 'pve.example.com:8006', kind: 'node', node: 'pve1' },
+        credentials,
+      ),
+    ).resolves.toMatchObject({
+      type: 'node',
+      node: 'pve1',
+      guests: [
+        expect.objectContaining({ vmid: 100 }),
+        expect.objectContaining({ vmid: 900 }),
+      ],
+      entityRefs: ['resource:default/pve.example.com-8006-pve1'],
+    });
+
+    await expect(
+      inventory.getDetails(
+        { instance: 'office.example.com:8006', kind: 'instance' },
+        credentials,
+      ),
+    ).resolves.toMatchObject({
+      type: 'instance',
+      connectionTitle: 'Office',
+      version: '9.0.3',
+      entityRefs: [],
+    });
+
+    await expect(
+      inventory.getDetails(
+        { instance: 'pve.example.com:8006', kind: 'guest', vmid: 555 },
+        credentials,
+      ),
+    ).rejects.toMatchObject({
+      name: 'NotFoundError',
+      message: expect.stringMatching(/"Homelab".*555/),
+    });
+    await expect(
+      inventory.getDetails(
+        { instance: 'other.example.com:8006', kind: 'guest', vmid: 100 },
+        credentials,
+      ),
+    ).rejects.toMatchObject({
+      name: 'NotFoundError',
+      message: expect.stringContaining('other.example.com:8006'),
+    });
+  });
+});

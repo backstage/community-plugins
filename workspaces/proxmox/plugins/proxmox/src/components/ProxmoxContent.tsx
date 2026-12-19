@@ -15,7 +15,7 @@
  */
 
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { Flex, Text } from '@backstage/ui';
+import { Flex, Header } from '@backstage/ui';
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
@@ -43,6 +43,8 @@ function Details(props: { details: ProxmoxEntityDetails }) {
   }
 }
 
+const HEADER_OUTDENT = { marginInline: 'calc(-1 * var(--bui-space-5))' };
+
 /** The "Proxmox" tab: everything Proxmox reports about the entity's object. */
 export function ProxmoxContent() {
   const { entity } = useEntity();
@@ -50,15 +52,20 @@ export function ProxmoxContent() {
 
   return (
     <Flex direction="column" gap="4">
-      <Flex justify="between" align="center" gap="4">
-        <Text as="h2" variant="title-small" weight="bold">
-          {value ? `${describeKind(value)} ${describeName(value)}` : 'Proxmox'}
-        </Text>
-        <Flex align="center" gap="3">
-          {value && <ProxmoxLink href={value.webUrl} />}
-          <RefreshButton loading={loading} onRefresh={refresh} />
-        </Flex>
-      </Flex>
+      {/* The header brings the inset of a page; the tab already has one. */}
+      <div style={HEADER_OUTDENT}>
+        <Header
+          title={
+            value ? `${describeKind(value)} ${describeName(value)}` : 'Proxmox'
+          }
+          customActions={
+            <Flex align="center" gap="3">
+              {value && <ProxmoxLink href={value.webUrl} />}
+              <RefreshButton loading={loading} onRefresh={refresh} />
+            </Flex>
+          }
+        />
+      </div>
 
       {value && <Details details={value} />}
       {!value && error && (

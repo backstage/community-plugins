@@ -3,7 +3,8 @@
 Shared by the Proxmox plugins, for use in both frontend and backend packages:
 
 - the names of the `proxmox.com/` entity annotations;
-- the types of the entity details that
+- the `proxmox.inventory.read` permission;
+- the types of the entity details and of the inventory that
   [`@backstage-community/plugin-proxmox-backend`](../proxmox-backend) returns
   and [`@backstage-community/plugin-proxmox`](../proxmox) shows.
 
@@ -16,3 +17,12 @@ Shared by the Proxmox plugins, for use in both frontend and backend packages:
 | `proxmox.com/vmid`     | Numeric id of a virtual machine or container                         |
 
 The [frontend plugin README](../proxmox/README.md) explains how they are used.
+
+## Permissions
+
+| Permission               | Allows                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `proxmox.inventory.read` | Viewing the Proxmox page: all instances, nodes, virtual machines and containers of every connection, with their full configuration |
+
+The Proxmox card and tab of a catalog entity do not need it; they are
+available to everyone who may read the entity.

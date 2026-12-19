@@ -22,6 +22,7 @@ import { act, renderHook } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { REFRESH_INTERVAL_MS, useProxmoxDetails } from './useProxmoxDetails';
+import { useProxmoxInventory } from './useProxmoxInventory';
 
 const entity = (name: string): Entity => ({
   apiVersion: 'backstage.io/v1alpha1',
@@ -189,5 +190,60 @@ describe('useProxmoxDetails', () => {
     await act(async () => fast.resolve(details('running')));
     await act(async () => slow.resolve(details('stale')));
     expect(result.current.value).toMatchObject({ status: 'running' });
+  });
+});
+
+describe('useProxmoxInventory', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps the previous inventory while refreshing, and does not poll when not allowed', async () => {
+    const first = { instances: [], nodes: [], guests: [] };
+    const second = deferred<typeof first>();
+    const getInventory = jest
+      .fn()
+      .mockResolvedValueOnce(first)
+      .mockReturnValueOnce(second.promise);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <TestApiProvider apis={[[proxmoxApiRef, { getInventory }]]}>
+        {children}
+      </TestApiProvider>
+    );
+
+    const { result, unmount } = renderHook(() => useProxmoxInventory(), {
+      wrapper,
+    });
+    expect(result.current.loading).toBe(true);
+    await act(async () => {});
+    expect(result.current).toMatchObject({ loading: false, value: first });
+
+    await act(async () => jest.advanceTimersByTime(REFRESH_INTERVAL_MS));
+    expect(getInventory).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject({ loading: true, value: first });
+
+    const next = { ...first, catalogError: 'x' };
+    await act(async () => second.resolve(next));
+    expect(result.current).toMatchObject({ loading: false, value: next });
+    unmount();
+
+    // A denied permission is not asked for again every 30 seconds.
+    const denied = jest
+      .fn()
+      .mockRejectedValue(
+        await ResponseError.fromResponse(
+          new Response('{}', { status: 403 }) as any,
+        ),
+      );
+    const { result: deniedResult } = renderHook(() => useProxmoxInventory(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <TestApiProvider apis={[[proxmoxApiRef, { getInventory: denied }]]}>
+          {children}
+        </TestApiProvider>
+      ),
+    });
+    await act(async () => {});
+    expect(deniedResult.current.error).toBeDefined();
+    await act(async () => jest.advanceTimersByTime(3 * REFRESH_INTERVAL_MS));
+    expect(denied).toHaveBeenCalledTimes(1);
   });
 });

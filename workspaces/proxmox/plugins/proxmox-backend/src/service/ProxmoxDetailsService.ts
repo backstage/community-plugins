@@ -36,7 +36,7 @@ import {
 import { ProxmoxTarget, resolveProxmoxTarget } from './resolveTarget';
 
 /** An entry of the Proxmox `/cluster/resources` inventory. */
-type Resource = {
+export type ProxmoxResource = {
   type: string;
   node?: string;
   vmid?: number;
@@ -84,7 +84,8 @@ type NodeStatus = {
   loadavg?: Array<string | number>;
 };
 
-type Connected = {
+/** A connection together with the client that talks to it. */
+export type ConnectedProxmox = {
   connection: SelectedProxmoxConnection;
   client: ProxmoxClient;
 };
@@ -94,13 +95,13 @@ const GUEST_TYPES: Record<string, 'vm' | 'container'> = {
   lxc: 'container',
 };
 
-function usage(used?: number, total?: number): ProxmoxUsage | undefined {
+export function usage(used?: number, total?: number): ProxmoxUsage | undefined {
   return typeof used === 'number' && typeof total === 'number' && total > 0
     ? { used, total }
     : undefined;
 }
 
-function guestSummary(resource: Resource): ProxmoxGuestSummary {
+export function guestSummary(resource: ProxmoxResource): ProxmoxGuestSummary {
   return {
     type: GUEST_TYPES[resource.type],
     vmid: resource.vmid!,
@@ -112,12 +113,12 @@ function guestSummary(resource: Resource): ProxmoxGuestSummary {
   };
 }
 
-function isGuest(resource: Resource): boolean {
+export function isGuest(resource: ProxmoxResource): boolean {
   return resource.type in GUEST_TYPES && resource.vmid !== undefined;
 }
 
 /** The figures of an offline node are stale or zero, so they are left out. */
-function nodeSummary(resource: Resource): ProxmoxNodeSummary {
+export function nodeSummary(resource: ProxmoxResource): ProxmoxNodeSummary {
   const status = resource.status ?? 'unknown';
   if (status === 'offline') {
     return { node: resource.node!, status };
@@ -129,6 +130,21 @@ function nodeSummary(resource: Resource): ProxmoxNodeSummary {
     cpus: resource.maxcpu,
     memory: usage(resource.mem, resource.maxmem),
     uptime: resource.uptime,
+  };
+}
+
+/** What every response says about the connection and where to find the object. */
+export function detailsBase(
+  connection: SelectedProxmoxConnection,
+  uiPath?: string,
+): ProxmoxDetailsBase {
+  const baseUrl = connection.baseUrl.replace(/\/+$/, '');
+  return {
+    connectionTitle: connection.title,
+    instance: connectionHost(connection),
+    webUrl: uiPath
+      ? `${baseUrl}/#v1:0:=${encodeURIComponent(uiPath)}`
+      : baseUrl,
   };
 }
 
@@ -154,8 +170,20 @@ export class ProxmoxDetailsService {
   async getDetails(
     annotations: Record<string, string> | undefined,
   ): Promise<ProxmoxEntityDetails> {
-    const target = resolveProxmoxTarget(annotations);
-    const connected = await this.connect(target);
+    return this.getDetailsOf(resolveProxmoxTarget(annotations), {
+      fromAnnotations: true,
+    });
+  }
+
+  /**
+   * Reads the details of a Proxmox object that is named directly instead of
+   * through the annotations of an entity.
+   */
+  async getDetailsOf(
+    target: ProxmoxTarget,
+    options?: { fromAnnotations?: boolean },
+  ): Promise<ProxmoxEntityDetails> {
+    const connected = await this.connect(target.instance, options);
 
     switch (target.kind) {
       case 'guest':
@@ -167,21 +195,31 @@ export class ProxmoxDetailsService {
     }
   }
 
-  private async connect(target: ProxmoxTarget): Promise<Connected> {
+  /**
+   * Selects the connection for an instance, given by host or title, or the
+   * only connection when none is given, and the client that talks to it.
+   */
+  async connect(
+    instance: string | undefined,
+    options?: { fromAnnotations?: boolean },
+  ): Promise<ConnectedProxmox> {
     let connection: SelectedProxmoxConnection;
     try {
       connection = await this.options.connections.find({
         type: 'proxmox',
-        query: target.instance ? { title: target.instance } : {},
+        query: instance ? { title: instance } : {},
         authMethods: ['token', 'password'],
       });
     } catch (error) {
-      if (target.instance && error instanceof NotFoundError) {
+      if (!options?.fromAnnotations) {
+        throw error;
+      }
+      if (instance && error instanceof NotFoundError) {
         throw new NotFoundError(
           `The "${PROXMOX_INSTANCE_ANNOTATION}" annotation of the entity does not match a configured connection. ${error.message}`,
         );
       }
-      if (!target.instance && error instanceof InputError) {
+      if (!instance && error instanceof InputError) {
         throw new InputError(
           `${error.message}. Set the "${PROXMOX_INSTANCE_ANNOTATION}" annotation of the entity to the host or title of one of them.`,
         );
@@ -201,27 +239,24 @@ export class ProxmoxDetailsService {
     return { connection, client };
   }
 
-  private base({ connection }: Connected, uiPath?: string): ProxmoxDetailsBase {
-    const baseUrl = connection.baseUrl.replace(/\/+$/, '');
-    return {
-      connectionTitle: connection.title,
-      instance: connectionHost(connection),
-      webUrl: uiPath
-        ? `${baseUrl}/#v1:0:=${encodeURIComponent(uiPath)}`
-        : baseUrl,
-    };
+  private base(
+    { connection }: ConnectedProxmox,
+    uiPath?: string,
+  ): ProxmoxDetailsBase {
+    return detailsBase(connection, uiPath);
   }
 
   private async guestDetails(
-    connected: Connected,
+    connected: ConnectedProxmox,
     vmid: number,
   ): Promise<ProxmoxGuestDetails> {
     const { client, connection } = connected;
     // The inventory says whether the id is a VM or a container, and on which
     // node it runs right now.
     const resources =
-      (await client.get<Resource[]>('/cluster/resources', { type: 'vm' })) ??
-      [];
+      (await client.get<ProxmoxResource[]>('/cluster/resources', {
+        type: 'vm',
+      })) ?? [];
     const resource = resources.find(r => isGuest(r) && r.vmid === vmid);
     if (!resource || !resource.node) {
       throw new NotFoundError(
@@ -265,12 +300,12 @@ export class ProxmoxDetailsService {
   }
 
   private async nodeDetails(
-    connected: Connected,
+    connected: ConnectedProxmox,
     node: string,
   ): Promise<ProxmoxNodeDetails> {
     const { client, connection } = connected;
     const resources =
-      (await client.get<Resource[]>('/cluster/resources')) ?? [];
+      (await client.get<ProxmoxResource[]>('/cluster/resources')) ?? [];
     const resource = resources.find(r => r.type === 'node' && r.node === node);
     if (!resource) {
       throw new NotFoundError(
@@ -310,7 +345,7 @@ export class ProxmoxDetailsService {
   }
 
   private async instanceDetails(
-    connected: Connected,
+    connected: ConnectedProxmox,
   ): Promise<ProxmoxInstanceDetails> {
     const { client } = connected;
     const [version, clusterStatus, resources] = await Promise.all([
@@ -319,7 +354,7 @@ export class ProxmoxDetailsService {
       client
         .get<Array<{ type?: string; name?: string }>>('/cluster/status')
         .catch(() => undefined),
-      client.get<Resource[]>('/cluster/resources'),
+      client.get<ProxmoxResource[]>('/cluster/resources'),
     ]);
     const guests = (resources ?? []).filter(isGuest);
 

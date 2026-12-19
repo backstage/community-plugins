@@ -198,12 +198,14 @@ export function DetailsError(props: {
   error: Error;
   loading: boolean;
   onRetry: () => void;
+  /** What could not be loaded; the Proxmox details by default. */
+  title?: string;
 }) {
   return (
     <Alert
       status="danger"
       icon
-      title="The Proxmox details could not be loaded"
+      title={props.title ?? 'The Proxmox details could not be loaded'}
       description={errorMessage(props.error)}
       customActions={
         <Button

@@ -17,7 +17,13 @@
 import { parseEntityRef } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxEntityDetails,
+  ProxmoxGuestDetails,
+  ProxmoxInstanceDetails,
+  ProxmoxInventory,
+  ProxmoxNodeDetails,
+} from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from './ProxmoxApi';
 
 /** Talks to the HTTP API of the Proxmox backend plugin. */
@@ -32,14 +38,41 @@ export class ProxmoxClient implements ProxmoxApi {
 
   async getEntityDetails(entityRef: string): Promise<ProxmoxEntityDetails> {
     const { kind, namespace, name } = parseEntityRef(entityRef);
-    const baseUrl = await this.discoveryApi.getBaseUrl('proxmox');
     const path = [kind.toLocaleLowerCase('en-US'), namespace, name]
       .map(encodeURIComponent)
       .join('/');
 
-    const response = await this.fetchApi.fetch(
-      `${baseUrl}/entities/${path}/details`,
+    return this.get(`entities/${path}/details`);
+  }
+
+  getInventory(): Promise<ProxmoxInventory> {
+    return this.get('inventory');
+  }
+
+  getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails> {
+    return this.get(`inventory/instances/${encodeURIComponent(instance)}`);
+  }
+
+  getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/nodes/${encodeURIComponent(node)}`,
     );
+  }
+
+  getGuestDetails(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestDetails> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(instance)}/guests/${vmid}`,
+    );
+  }
+
+  private async get<T>(path: string): Promise<T> {
+    const baseUrl = await this.discoveryApi.getBaseUrl('proxmox');
+    const response = await this.fetchApi.fetch(`${baseUrl}/${path}`);
     if (!response.ok) {
       throw await ResponseError.fromResponse(response);
     }

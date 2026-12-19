@@ -1,0 +1,387 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { mockApis, renderInTestApp } from '@backstage/frontend-test-utils';
+import { entityRouteRef } from '@backstage/plugin-catalog-react';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ReactNode } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { SWRConfig } from 'swr';
+import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
+import { inventory } from '../__fixtures__/inventory';
+import { proxmoxApiRef } from '../api/ProxmoxApi';
+import { InventoryPage } from './InventoryPage';
+import { sortRows } from './InventoryTables';
+
+// The header of the app renders the registered entries; here they are made
+// visible as plain links.
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
+  BreadcrumbEntry: (props: {
+    entry?: { href: string; label: string };
+    children: ReactNode;
+  }) => (
+    <>
+      {props.entry && (
+        <a rel="up" href={props.entry.href}>
+          {props.entry.label}
+        </a>
+      )}
+      {props.children}
+    </>
+  ),
+}));
+
+const HOMELAB = 'pve.example.com:8006';
+const HOMELAB_PATH = `/proxmox/instances/${encodeURIComponent(HOMELAB)}`;
+
+const api = {
+  getInventory: jest.fn(),
+  getInstanceDetails: jest.fn(),
+  getNodeDetails: jest.fn(),
+  getGuestDetails: jest.fn(),
+};
+
+function renderPage(
+  path: string,
+  options?: { result?: AuthorizeResult.ALLOW | AuthorizeResult.DENY },
+) {
+  return renderInTestApp(
+    // The permission hook remembers answers for the life of the page; every
+    // test starts without any.
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <Routes>
+        <Route path="/proxmox/*" element={<InventoryPage />} />
+      </Routes>
+    </SWRConfig>,
+    {
+      initialRouteEntries: [path],
+      apis: [
+        [proxmoxApiRef, api],
+        [
+          permissionApiRef,
+          mockApis.permission({
+            authorize: options?.result ?? AuthorizeResult.ALLOW,
+          }),
+        ],
+      ],
+      mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
+    },
+  );
+}
+
+/** The header cells of the rows of the table that is shown, in order. */
+async function rowNames(): Promise<string[]> {
+  const table = await screen.findByRole('grid');
+  return within(table)
+    .getAllByRole('rowheader')
+    .map(cell => cell.textContent ?? '');
+}
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  api.getInventory.mockResolvedValue(inventory);
+});
+
+describe('InventoryPage', () => {
+  it('requests nothing without the permission', async () => {
+    await renderPage(`${HOMELAB_PATH}/guests/100`, {
+      result: AuthorizeResult.DENY,
+    });
+    expect(
+      await screen.findByText(
+        'You are not allowed to view the Proxmox inventory',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/proxmox\.inventory\.read/)).toBeInTheDocument();
+    expect(api.getInventory).not.toHaveBeenCalled();
+    expect(api.getGuestDetails).not.toHaveBeenCalled();
+  });
+
+  it('opens the guests of all instances, with links to their pages and entities', async () => {
+    await renderPage('/proxmox');
+
+    expect(await rowNames()).toEqual([
+      'cache-01',
+      'db-01',
+      'debian-12template',
+      'files',
+      'web-01',
+      'web-proxy',
+    ]);
+    expect(
+      screen.getByRole('tab', {
+        name: 'Virtual machines and containers',
+        selected: true,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('6 guests')).toBeInTheDocument();
+    expect(api.getInventory).toHaveBeenCalledTimes(1);
+
+    // A guest with entities links to them; one without is marked.
+    const web = screen.getByRole('row', { name: /web-01/ });
+    expect(within(web).getByRole('link', { name: 'web-01' })).toHaveAttribute(
+      'href',
+      `${HOMELAB_PATH}/guests/100`,
+    );
+    expect(within(web).getByRole('link', { name: /shop/ })).toHaveAttribute(
+      'href',
+      '/catalog/default/component/shop',
+    );
+    expect(within(web).getByRole('link', { name: 'pve1' })).toHaveAttribute(
+      'href',
+      `${HOMELAB_PATH}/nodes/pve1`,
+    );
+    const cache = screen.getByRole('row', { name: /cache-01/ });
+    expect(within(cache).getByText('Not in catalog')).toBeInTheDocument();
+    expect(within(cache).getByText('stopped')).toBeInTheDocument();
+
+    // Sorting by another column, and back.
+    await userEvent.click(screen.getByRole('columnheader', { name: /^ID/ }));
+    expect((await rowNames())[5]).toBe('debian-12template');
+    await userEvent.click(screen.getByRole('columnheader', { name: /^ID/ }));
+    expect((await rowNames())[0]).toBe('debian-12template');
+  });
+
+  it('filters from the URL, keeps the filters between the lists, and clears them', async () => {
+    await renderPage('/proxmox/guests?status=stopped&tag=prod');
+
+    expect(await rowNames()).toEqual(['db-01']);
+    expect(screen.getByText('1 of 6 guests')).toBeInTheDocument();
+
+    // The status filter also applies to the nodes; none is "stopped".
+    await userEvent.click(screen.getByRole('tab', { name: 'Nodes' }));
+    expect(
+      await screen.findByText('No node matches the filters.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('0 of 3 nodes')).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Clear filters' })[0],
+    );
+    expect(await rowNames()).toEqual(['office1', 'pve1', 'pve2']);
+    expect(screen.getByText('3 nodes')).toBeInTheDocument();
+    const pve2 = screen.getByRole('row', { name: /pve2/ });
+    expect(within(pve2).getByText('offline')).toBeInTheDocument();
+    expect(
+      within(pve2).getByText('0 virtual machines, 2 containers'),
+    ).toBeInTheDocument();
+
+    // Searching by text.
+    await userEvent.type(screen.getByRole('searchbox'), 'off');
+    expect(await screen.findByText('1 of 3 nodes')).toBeInTheDocument();
+    expect(await rowNames()).toEqual(['office1']);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Instances' }));
+    expect(await rowNames()).toEqual([
+      `Homelab${HOMELAB}`,
+      'Officeoffice.example.com:8006',
+    ]);
+    const homelab = screen.getByRole('row', { name: /Homelab/ });
+    expect(within(homelab).getByText('lab')).toBeInTheDocument();
+    expect(within(homelab).getByText('1 of 2 online')).toBeInTheDocument();
+    expect(
+      within(homelab).getByText('3 virtual machines, 2 containers'),
+    ).toBeInTheDocument();
+    // One inventory request served all three lists.
+    expect(api.getInventory).toHaveBeenCalledTimes(1);
+  });
+
+  it('paginates long lists', async () => {
+    api.getInventory.mockResolvedValue({
+      ...inventory,
+      guests: Array.from({ length: 45 }, (_, index) => ({
+        ...inventory.guests[0],
+        vmid: 1000 + index,
+        name: `vm-${String(index).padStart(2, '0')}`,
+      })),
+    });
+    await renderPage('/proxmox/guests');
+
+    expect(await rowNames()).toHaveLength(20);
+    expect((await rowNames())[0]).toBe('vm-00');
+    await userEvent.click(screen.getByRole('button', { name: /next/i }));
+    expect((await rowNames())[0]).toBe('vm-20');
+  });
+
+  it('shows what could not be read next to what could, refreshes on request, and offers a retry', async () => {
+    api.getInventory.mockResolvedValue({
+      ...inventory,
+      instances: [
+        inventory.instances[0],
+        {
+          ...inventory.instances[1],
+          version: undefined,
+          error: {
+            name: 'AuthenticationError',
+            message: 'Proxmox connection "Office" rejected the credentials',
+          },
+        },
+      ],
+      guests: inventory.guests.slice(0, 5),
+      catalogError: 'The catalog could not be asked: catalog is down',
+    });
+    await renderPage('/proxmox/guests');
+
+    expect(await rowNames()).toHaveLength(5);
+    expect(
+      screen.getByText('Proxmox instance "Office" could not be read'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/rejected the credentials/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Catalog entities are not shown'),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Refresh Proxmox details' }),
+    );
+    expect(api.getInventory).toHaveBeenCalledTimes(2);
+  });
+
+  it('explains a failed inventory and offers a retry', async () => {
+    api.getInventory.mockRejectedValueOnce(new Error('backend is down'));
+    await renderPage('/proxmox/guests');
+    expect(
+      await screen.findByText('The Proxmox inventory could not be loaded'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('backend is down')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await rowNames()).toHaveLength(6);
+  });
+
+  it('explains an empty configuration', async () => {
+    api.getInventory.mockResolvedValue({
+      instances: [],
+      nodes: [],
+      guests: [],
+    });
+    await renderPage('/proxmox/nodes');
+    expect(
+      await screen.findByText('No Proxmox instance is configured'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+  });
+
+  it('shows the page of a guest, a node and an instance, also without an entity', async () => {
+    api.getGuestDetails.mockResolvedValue({ ...runningVm, entityRefs: [] });
+    const guest = await renderPage(`${HOMELAB_PATH}/guests/100`);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: `Virtual machine ${runningVm.name} (${runningVm.vmid})`,
+      }),
+    ).toBeInTheDocument();
+    expect(api.getGuestDetails).toHaveBeenCalledWith(HOMELAB, 100);
+    expect(screen.getByText('Not in catalog')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Settings' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Open in Proxmox/ }),
+    ).toHaveAttribute('href', runningVm.webUrl);
+    // Breadcrumbs: the instance, the node, and the guest itself.
+    expect(
+      Array.from(document.querySelectorAll('a[rel="up"]')).map(link => [
+        link.textContent,
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([
+      [runningVm.connectionTitle, HOMELAB_PATH],
+      [runningVm.node, `${HOMELAB_PATH}/nodes/${runningVm.node}`],
+      [
+        `Virtual machine ${runningVm.name} (${runningVm.vmid})`,
+        `${HOMELAB_PATH}/guests/100`,
+      ],
+    ]);
+    guest.unmount();
+
+    api.getNodeDetails.mockResolvedValue({
+      ...onlineNode,
+      entityRefs: ['resource:default/pve1'],
+    });
+    const node = await renderPage(`${HOMELAB_PATH}/nodes/pve1`);
+    expect(
+      await screen.findByRole('heading', { name: /^Node / }),
+    ).toBeInTheDocument();
+    expect(api.getNodeDetails).toHaveBeenCalledWith(HOMELAB, 'pve1');
+    expect(
+      document.querySelector('a[href="/catalog/default/resource/pve1"]'),
+    ).toHaveTextContent('pve1');
+    // Its guests link to their own pages.
+    const firstGuest = onlineNode.guests[0];
+    expect(screen.getByRole('link', { name: firstGuest.name })).toHaveAttribute(
+      'href',
+      `${HOMELAB_PATH}/guests/${firstGuest.vmid}`,
+    );
+    node.unmount();
+
+    api.getInstanceDetails.mockResolvedValue(cluster);
+    const instance = await renderPage(HOMELAB_PATH);
+    expect(
+      await screen.findByRole('heading', { name: /^Instance|^Cluster/ }),
+    ).toBeInTheDocument();
+    expect(api.getInstanceDetails).toHaveBeenCalledWith(HOMELAB);
+    expect(
+      screen.getByRole('link', { name: cluster.nodes[0].node }),
+    ).toHaveAttribute('href', `${HOMELAB_PATH}/nodes/${cluster.nodes[0].node}`);
+    instance.unmount();
+
+    // A resource that does not exist, and a page that does not exist.
+    api.getGuestDetails.mockRejectedValue(
+      new Error('Proxmox connection "Homelab" has no guest 555'),
+    );
+    const missing = await renderPage(`${HOMELAB_PATH}/guests/555`);
+    expect(
+      await screen.findByText(
+        'This Proxmox virtual machine or container could not be loaded',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/has no guest 555/)).toBeInTheDocument();
+    missing.unmount();
+
+    await renderPage('/proxmox/nope');
+    expect(
+      await screen.findByText('There is no such Proxmox page'),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('sortRows', () => {
+  it('sorts numbers and text in both directions, with missing values last', () => {
+    const rows = [{ v: 10 }, { v: undefined }, { v: 2 }];
+    const value = (row: { v?: number | string }) => row.v;
+    expect(sortRows(rows, value, 'ascending').map(value)).toEqual([
+      2,
+      10,
+      undefined,
+    ]);
+    expect(sortRows(rows, value, 'descending').map(value)).toEqual([
+      10,
+      2,
+      undefined,
+    ]);
+    expect(
+      sortRows(
+        [{ v: 'vm-10' }, { v: 'Vm-2' }, { v: 'a' }],
+        value,
+        'ascending',
+      ).map(value),
+    ).toEqual(['a', 'Vm-2', 'vm-10']);
+  });
+});

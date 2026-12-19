@@ -15,7 +15,13 @@
  */
 
 import { createApiRef } from '@backstage/frontend-plugin-api';
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxEntityDetails,
+  ProxmoxGuestDetails,
+  ProxmoxInstanceDetails,
+  ProxmoxInventory,
+  ProxmoxNodeDetails,
+} from '@backstage-community/plugin-proxmox-common';
 
 /**
  * Reads Proxmox details from the Proxmox backend plugin.
@@ -30,6 +36,31 @@ export interface ProxmoxApi {
    * @param entityRef - an entity reference such as `component:default/shop`
    */
   getEntityDetails(entityRef: string): Promise<ProxmoxEntityDetails>;
+
+  /**
+   * Reads the instances, nodes, virtual machines and containers of all
+   * configured Proxmox connections. Requires the
+   * `proxmox.inventory.read` permission.
+   */
+  getInventory(): Promise<ProxmoxInventory>;
+
+  /**
+   * Reads the details of an instance, given by its host and port. Requires
+   * the `proxmox.inventory.read` permission.
+   */
+  getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails>;
+
+  /**
+   * Reads the details of a node of an instance. Requires the
+   * `proxmox.inventory.read` permission.
+   */
+  getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails>;
+
+  /**
+   * Reads the details of a virtual machine or container of an instance.
+   * Requires the `proxmox.inventory.read` permission.
+   */
+  getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
 }
 
 /**

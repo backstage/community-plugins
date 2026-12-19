@@ -20,9 +20,12 @@ import {
 import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { registerProxmoxActions } from './actions';
+import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
+import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { createRouter } from './service/router';
 import {
+  connectionHost,
   DefaultProxmoxConnectionsService,
   resolveProxmoxConnections,
 } from '@backstage-community/plugin-proxmox-node';
@@ -48,6 +51,8 @@ export const proxmoxPlugin = createBackendPlugin({
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
+        permissions: coreServices.permissions,
+        permissionsRegistry: coreServices.permissionsRegistry,
       },
       async init({
         actionsRegistry,
@@ -56,6 +61,8 @@ export const proxmoxPlugin = createBackendPlugin({
         httpAuth,
         httpRouter,
         logger,
+        permissions,
+        permissionsRegistry,
       }) {
         const connections = resolveProxmoxConnections({
           config,
@@ -84,12 +91,25 @@ export const proxmoxPlugin = createBackendPlugin({
           logger,
         });
 
+        permissionsRegistry.addPermissions(proxmoxPermissions);
+
+        const details = new ProxmoxDetailsService({
+          connections: connectionsService,
+          logger,
+        });
         httpRouter.use(
           createRouter({
             httpAuth,
+            permissions,
             catalog,
-            details: new ProxmoxDetailsService({
-              connections: connectionsService,
+            details,
+            inventory: new ProxmoxInventoryService({
+              instances: connections.map(connection => ({
+                title: connection.title,
+                host: connectionHost(connection),
+              })),
+              details,
+              catalog,
               logger,
             }),
           }),

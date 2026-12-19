@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxInstanceDetails,
+  ProxmoxNodeSummary,
+} from '@backstage-community/plugin-proxmox-common';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { Cell, CellText, Table, Text } from '@backstage/ui';
 import {
@@ -53,7 +56,11 @@ export function InstanceSummary(props: { details: ProxmoxInstanceDetails }) {
 }
 
 /** Everything the plugin shows about an instance, for the tab. */
-export function InstanceDetails(props: { details: ProxmoxInstanceDetails }) {
+export function InstanceDetails(props: {
+  details: ProxmoxInstanceDetails;
+  /** Where the page of a node is, to make the nodes links. */
+  nodeHref?: (node: ProxmoxNodeSummary) => string;
+}) {
   const { details } = props;
   const nodes = details.nodes.map(node => ({ ...node, id: node.node }));
 
@@ -73,7 +80,9 @@ export function InstanceDetails(props: { details: ProxmoxInstanceDetails }) {
               id: 'node',
               label: 'Node',
               isRowHeader: true,
-              cell: node => <CellText title={node.node} />,
+              cell: node => (
+                <CellText title={node.node} href={props.nodeHref?.(node)} />
+              ),
             },
             {
               id: 'status',

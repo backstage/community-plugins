@@ -36,6 +36,11 @@ export type ProxmoxDetailsBase = {
   instance: string;
   /** Link to the object in the Proxmox web interface. */
   webUrl: string;
+  /**
+   * References of the catalog entities that refer to the object. Only set by
+   * the inventory API, and limited to entities the caller may read.
+   */
+  entityRefs?: string[];
 };
 
 /**
@@ -151,3 +156,80 @@ export type ProxmoxEntityDetails =
   | ProxmoxGuestDetails
   | ProxmoxNodeDetails
   | ProxmoxInstanceDetails;
+
+/**
+ * A Proxmox connection in the inventory.
+ *
+ * @public
+ */
+export type ProxmoxInventoryInstance = {
+  /** Title of the Proxmox connection. */
+  connectionTitle: string;
+  /** Host and port of the instance, for example `pve.example.com:8006`. */
+  instance: string;
+  /** Link to the Proxmox web interface. */
+  webUrl: string;
+  /** Proxmox VE version, for example `8.4.1`. */
+  version?: string;
+  /** Name of the cluster; absent for a standalone node. */
+  clusterName?: string;
+  nodeCount: number;
+  onlineNodeCount: number;
+  vmCount: number;
+  containerCount: number;
+  /** References of the catalog entities that refer to the instance. */
+  entityRefs: string[];
+  /** Why the instance could not be read; its counts are zero then. */
+  error?: { name: string; message: string };
+};
+
+/**
+ * A node in the inventory.
+ *
+ * @public
+ */
+export type ProxmoxInventoryNode = ProxmoxNodeSummary & {
+  connectionTitle: string;
+  /** Host and port of the instance the node belongs to. */
+  instance: string;
+  /** References of the catalog entities that refer to the node. */
+  entityRefs: string[];
+};
+
+/**
+ * A virtual machine or container in the inventory. Figures that Proxmox does
+ * not report are left out.
+ *
+ * @public
+ */
+export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
+  connectionTitle: string;
+  /** Host and port of the instance the guest belongs to. */
+  instance: string;
+  /** Current CPU usage as a fraction of the assigned CPUs, 0 to 1. */
+  cpu?: number;
+  /** Number of assigned CPUs. */
+  cpus?: number;
+  memory?: ProxmoxUsage;
+  /** Uptime in seconds. */
+  uptime?: number;
+  /** References of the catalog entities that refer to the guest. */
+  entityRefs: string[];
+};
+
+/**
+ * The instances, nodes, virtual machines and containers of all configured
+ * Proxmox connections.
+ *
+ * @public
+ */
+export type ProxmoxInventory = {
+  instances: ProxmoxInventoryInstance[];
+  nodes: ProxmoxInventoryNode[];
+  guests: ProxmoxInventoryGuest[];
+  /**
+   * Set when the catalog could not be asked which entities refer to the
+   * resources; every `entityRefs` is empty then.
+   */
+  catalogError?: string;
+};

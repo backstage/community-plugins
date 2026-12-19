@@ -56,6 +56,46 @@ describe('ProxmoxClient', () => {
     ]);
   });
 
+  it('reads the inventory and the details of single resources', async () => {
+    fetchMock.mockImplementation(async () => json({ ok: true }));
+
+    await expect(client.getInventory()).resolves.toEqual({ ok: true });
+    await client.getInstanceDetails('pve.example.com:8006');
+    await client.getNodeDetails('pve.example.com:8006', 'pve 1');
+    await client.getGuestDetails('pve.example.com:8006', 100);
+
+    const base = 'http://localhost:7007/api/proxmox/inventory';
+    expect(fetchMock.mock.calls).toEqual([
+      [base],
+      [`${base}/instances/pve.example.com%3A8006`],
+      [`${base}/instances/pve.example.com%3A8006/nodes/pve%201`],
+      [`${base}/instances/pve.example.com%3A8006/guests/100`],
+    ]);
+
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          error: {
+            name: 'NotAllowedError',
+            message:
+              'You are not allowed to view the Proxmox inventory; it requires the "proxmox.inventory.read" permission',
+          },
+          response: { statusCode: 403 },
+        },
+        403,
+      ),
+    );
+    await expect(client.getInventory()).rejects.toMatchObject({
+      name: 'ResponseError',
+      body: {
+        error: {
+          name: 'NotAllowedError',
+          message: expect.stringContaining('proxmox.inventory.read'),
+        },
+      },
+    });
+  });
+
   it('fails with the reason the backend gives', async () => {
     fetchMock.mockResolvedValueOnce(
       json(

@@ -22,26 +22,22 @@ import {
 } from '@backstage/backend-test-utils';
 import { Entity } from '@backstage/catalog-model';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
-import {
-  DefaultProxmoxConnectionsService,
-  ProxmoxClient,
-  resolveProxmoxConnections,
-} from '@backstage-community/plugin-proxmox-node';
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { proxmoxInventoryReadPermission } from '@backstage-community/plugin-proxmox-common';
 import express from 'express';
 import request from 'supertest';
 import { proxmoxPlugin } from '../plugin';
-import { ProxmoxDetailsService } from './ProxmoxDetailsService';
+import {
+  connection,
+  createInventory,
+  HOMELAB,
+  homelabProxmox,
+  OFFICE,
+  officeProxmox,
+  SECRET,
+} from './__testUtils__/inventory';
 import { createRouter } from './router';
-
-const SECRET = 'very-secret-token';
-
-const connection = (title: string, host: string) => ({
-  type: 'proxmox',
-  title,
-  baseUrl: `https://${host}`,
-  auth: [{ method: 'token', tokenId: 'root@pam!t', secret: SECRET }],
-});
 
 const entity = (
   kind: string,
@@ -80,10 +76,29 @@ function proxmoxWithVm() {
     .on('GET', '/nodes/pve1/qemu/100/config', { data: { cores: 2 } });
 }
 
-function setup(options?: { proxmox?: FakeProxmox; connections?: object[] }) {
+function setup(options?: {
+  proxmox?: FakeProxmox;
+  proxmoxByTitle?: Record<string, FakeProxmox>;
+  connections?: Array<ReturnType<typeof connection>>;
+  permission?: AuthorizeResult.ALLOW | AuthorizeResult.DENY;
+}) {
   const proxmox = options?.proxmox ?? proxmoxWithVm();
-  const catalog = catalogServiceMock({ entities });
+  const connections = options?.connections ?? [
+    connection('Homelab', 'pve.example.com:8006'),
+  ];
+  const { catalog, details, inventory, requests } = createInventory({
+    connections,
+    proxmox:
+      options?.proxmoxByTitle ??
+      Object.fromEntries(connections.map(c => [c.title, proxmox])),
+    entities,
+  });
   const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
+  const permissions = mockServices.permissions.mock({
+    authorize: jest.fn(async () => [
+      { result: options?.permission ?? AuthorizeResult.ALLOW } as const,
+    ]),
+  });
 
   const app = express();
   app.use(
@@ -92,34 +107,19 @@ function setup(options?: { proxmox?: FakeProxmox; connections?: object[] }) {
       httpAuth: mockServices.httpAuth({
         defaultCredentials: mockCredentials.none(),
       }),
+      permissions,
       catalog,
-      details: new ProxmoxDetailsService({
-        connections: DefaultProxmoxConnectionsService.create(
-          resolveProxmoxConnections({
-            config: mockServices.rootConfig({
-              data: {
-                connections: options?.connections ?? [
-                  connection('Homelab', 'pve.example.com:8006'),
-                ],
-              },
-            }),
-            pluginId: 'proxmox',
-          }),
-        ),
-        logger: mockServices.logger.mock(),
-        createClient: clientOptions =>
-          ProxmoxClient.create({ ...clientOptions, fetchApi: proxmox.fetch }),
-      }),
+      details,
+      inventory,
     }),
   );
   app.use(mockErrorHandler());
 
-  const get = (path: string) =>
-    request(app)
-      .get(`/entities/${path}/details`)
-      .set('Authorization', mockCredentials.user.header());
+  const asUser = (path: string) =>
+    request(app).get(path).set('Authorization', mockCredentials.user.header());
+  const get = (path: string) => asUser(`/entities/${path}/details`);
 
-  return { app, get, proxmox, getEntityByRef };
+  return { app, get, asUser, proxmox, getEntityByRef, permissions, requests };
 }
 
 describe('createRouter', () => {
@@ -221,6 +221,154 @@ describe('createRouter', () => {
   });
 });
 
+describe('createRouter inventory', () => {
+  const INVENTORY_ROUTES = [
+    '/inventory',
+    '/inventory/instances/pve.example.com:8006',
+    '/inventory/instances/pve.example.com:8006/nodes/pve1',
+    '/inventory/instances/pve.example.com:8006/guests/100',
+  ];
+  const twoInstances = () => ({
+    connections: [HOMELAB, OFFICE],
+    proxmoxByTitle: { Homelab: homelabProxmox(), Office: officeProxmox() },
+  });
+
+  it('serves the inventory and the details of any resource to an allowed user', async () => {
+    const { asUser, permissions } = setup(twoInstances());
+
+    const inventory = await asUser('/inventory');
+    expect(inventory.status).toBe(200);
+    expect(inventory.body.instances).toHaveLength(2);
+    expect(inventory.body.nodes).toHaveLength(3);
+    expect(inventory.body.guests).toHaveLength(4);
+    expect(permissions.authorize).toHaveBeenLastCalledWith(
+      [{ permission: proxmoxInventoryReadPermission }],
+      { credentials: mockCredentials.user() },
+    );
+
+    // Guest 900 has no catalog entity; it can be inspected all the same.
+    const guest = await asUser(
+      `/inventory/instances/${encodeURIComponent(
+        'pve.example.com:8006',
+      )}/guests/100`,
+    );
+    expect(guest.status).toBe(200);
+    expect(guest.body).toMatchObject({
+      type: 'vm',
+      vmid: 100,
+      name: 'web-01',
+      connectionTitle: 'Homelab',
+      config: { cores: 4 },
+      // The hand-annotated component names no instance, so with two
+      // connections it is not matched.
+      entityRefs: ['resource:default/pve.example.com-8006-100'],
+    });
+
+    const node = await asUser(
+      '/inventory/instances/pve.example.com:8006/nodes/pve1',
+    );
+    expect(node.status).toBe(200);
+    expect(node.body).toMatchObject({ type: 'node', node: 'pve1' });
+    expect(node.body.guests).toHaveLength(2);
+
+    const instance = await asUser(
+      '/inventory/instances/office.example.com:8006',
+    );
+    expect(instance.status).toBe(200);
+    expect(instance.body).toMatchObject({
+      type: 'instance',
+      connectionTitle: 'Office',
+      version: '9.0.3',
+      entityRefs: [],
+    });
+  });
+
+  it('rejects a denied user on every inventory route, but not on entity details', async () => {
+    const { asUser, get, requests } = setup({
+      ...twoInstances(),
+      permission: AuthorizeResult.DENY,
+    });
+
+    for (const route of INVENTORY_ROUTES) {
+      const response = await asUser(route);
+      expect(response.status).toBe(403);
+      expect(response.body.error.message).toMatch(/proxmox\.inventory\.read/);
+    }
+    expect(requests()).toHaveLength(0);
+
+    // Entity details follow catalog access, not this permission.
+    const entityDetails = await get(
+      'resource/default/pve.example.com-8006-100',
+    );
+    expect(entityDetails.status).toBe(200);
+    expect(entityDetails.body).toMatchObject({ type: 'vm', vmid: 100 });
+  });
+
+  it('rejects callers that are not users before anything is checked or read', async () => {
+    const { app, permissions, requests } = setup(twoInstances());
+
+    for (const route of INVENTORY_ROUTES) {
+      expect((await request(app).get(route)).status).toBe(401);
+      expect(
+        (
+          await request(app)
+            .get(route)
+            .set('Authorization', mockCredentials.service.header())
+        ).status,
+      ).toBe(403);
+    }
+    expect(permissions.authorize).not.toHaveBeenCalled();
+    expect(requests()).toHaveLength(0);
+  });
+
+  it('explains what could not be found, and reports a failing instance in place', async () => {
+    const { asUser } = setup({
+      connections: [HOMELAB, OFFICE],
+      proxmoxByTitle: {
+        Homelab: homelabProxmox(),
+        Office: FakeProxmox.create().on('GET', '/cluster/resources', {
+          status: 401,
+          raw: `invalid token value ${SECRET}`,
+        }),
+      },
+    });
+
+    const unknownInstance = await asUser(
+      '/inventory/instances/other.example.com:8006/guests/100',
+    );
+    expect(unknownInstance.status).toBe(404);
+    expect(unknownInstance.body.error.message).toMatch(
+      /other\.example\.com:8006/,
+    );
+
+    const unknownGuest = await asUser(
+      '/inventory/instances/pve.example.com:8006/guests/555',
+    );
+    expect(unknownGuest.status).toBe(404);
+    expect(unknownGuest.body.error.message).toMatch(/"Homelab".*555/);
+
+    const unknownNode = await asUser(
+      '/inventory/instances/pve.example.com:8006/nodes/nope',
+    );
+    expect(unknownNode.status).toBe(404);
+    expect(unknownNode.body.error.message).toMatch(/"Homelab".*"nope"/);
+
+    const invalidGuest = await asUser(
+      '/inventory/instances/pve.example.com:8006/guests/abc',
+    );
+    expect(invalidGuest.status).toBe(400);
+
+    const inventory = await asUser('/inventory');
+    expect(inventory.status).toBe(200);
+    expect(inventory.body.guests).toHaveLength(3);
+    expect(inventory.body.instances[1]).toMatchObject({
+      connectionTitle: 'Office',
+      error: { name: 'AuthenticationError' },
+    });
+    expect(JSON.stringify(inventory.body)).not.toContain(SECRET);
+  });
+});
+
 describe('proxmoxPlugin', () => {
   it('serves the details route and guards it with authentication', async () => {
     const { server } = await startTestBackend({
@@ -241,6 +389,22 @@ describe('proxmoxPlugin', () => {
       .set('Authorization', mockCredentials.user.header());
     expect(unrelated.status).toBe(404);
     expect(unrelated.body.error.message).toMatch(/no Proxmox annotations/);
+
+    // The inventory is served, empty without connections, and its permission
+    // is known to the permission framework.
+    const inventory = await request(server)
+      .get('/api/proxmox/inventory')
+      .set('Authorization', mockCredentials.user.header());
+    expect(inventory.status).toBe(200);
+    expect(inventory.body).toEqual({ instances: [], nodes: [], guests: [] });
+
+    const metadata = await request(server).get(
+      '/api/proxmox/.well-known/backstage/permissions/metadata',
+    );
+    expect(metadata.status).toBe(200);
+    expect(metadata.body.permissions).toContainEqual(
+      expect.objectContaining({ name: 'proxmox.inventory.read' }),
+    );
 
     // Without any connection, the answer says so.
     const shop = await request(server)

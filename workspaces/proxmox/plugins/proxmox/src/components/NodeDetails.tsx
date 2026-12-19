@@ -59,7 +59,11 @@ export function NodeSummary(props: { details: ProxmoxNodeDetails }) {
 }
 
 /** Everything Proxmox reports about a node, for the tab. */
-export function NodeDetails(props: { details: ProxmoxNodeDetails }) {
+export function NodeDetails(props: {
+  details: ProxmoxNodeDetails;
+  /** Where the page of a guest is, to make the guests links. */
+  guestHref?: (guest: ProxmoxGuestSummary) => string;
+}) {
   const { details } = props;
   const guests = details.guests.map(guest => ({ ...guest, id: guest.vmid }));
 
@@ -120,6 +124,7 @@ export function NodeDetails(props: { details: ProxmoxNodeDetails }) {
                 <CellText
                   title={guest.name ?? '—'}
                   description={guest.template ? 'template' : undefined}
+                  href={props.guestHref?.(guest)}
                 />
               ),
             },

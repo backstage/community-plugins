@@ -1057,6 +1057,7 @@ __metadata:
     "@backstage/backend-defaults": "npm:^0.20.0"
     "@backstage/backend-plugin-api": "npm:^1.12.1"
     "@backstage/backend-test-utils": "npm:^1.13.0"
+    "@backstage/catalog-client": "npm:^1.16.5"
     "@backstage/catalog-model": "npm:^1.10.4"
     "@backstage/cli": "npm:^0.37.0"
     "@backstage/config": "npm:^1.3.8"
@@ -1064,6 +1065,7 @@ __metadata:
     "@backstage/plugin-catalog-backend": "npm:^4.1.0"
     "@backstage/plugin-catalog-backend-module-scaffolder-entity-model": "npm:^0.2.27"
     "@backstage/plugin-catalog-node": "npm:^4.0.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
     "@backstage/plugin-scaffolder-backend": "npm:^4.3.2"
     "@backstage/types": "npm:^1.2.3"
     "@types/express": "npm:^4.17.6"
@@ -1081,6 +1083,7 @@ __metadata:
   resolution: "@backstage-community/plugin-proxmox-common@workspace:plugins/proxmox-common"
   dependencies:
     "@backstage/cli": "npm:^0.37.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
   languageName: unknown
   linkType: soft
 
@@ -1110,6 +1113,8 @@ __metadata:
     "@backstage/frontend-test-utils": "npm:^1.0.1"
     "@backstage/plugin-catalog": "npm:^2.2.0"
     "@backstage/plugin-catalog-react": "npm:^4.1.0"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-permission-react": "npm:^0.5.8"
     "@backstage/plugin-scaffolder": "npm:^1.41.1"
     "@backstage/plugin-user-settings": "npm:^0.9.10"
     "@backstage/ui": "npm:^0.20.1"
@@ -1121,6 +1126,7 @@ __metadata:
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-router-dom: "npm:^6.30.6"
+    swr: "npm:^2.5.1"
   peerDependencies:
     react: ^18.0.0
     react-router-dom: ^6.30.2
@@ -23997,7 +24003,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"swr@npm:^2.0.0":
+"swr@npm:^2.0.0, swr@npm:^2.5.1":
   version: 2.5.1
   resolution: "swr@npm:2.5.1"
   dependencies:

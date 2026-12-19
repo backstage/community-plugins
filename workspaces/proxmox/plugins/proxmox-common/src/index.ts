@@ -25,12 +25,20 @@ export {
   PROXMOX_NODE_ANNOTATION,
   PROXMOX_VMID_ANNOTATION,
 } from './annotations';
+export {
+  proxmoxInventoryReadPermission,
+  proxmoxPermissions,
+} from './permissions';
 export type {
   ProxmoxDetailsBase,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
   ProxmoxGuestSummary,
   ProxmoxInstanceDetails,
+  ProxmoxInventory,
+  ProxmoxInventoryGuest,
+  ProxmoxInventoryInstance,
+  ProxmoxInventoryNode,
   ProxmoxNodeDetails,
   ProxmoxNodeSummary,
   ProxmoxUsage,

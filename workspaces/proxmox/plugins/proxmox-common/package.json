@@ -29,6 +29,9 @@
     "prepack": "backstage-cli package prepack",
     "postpack": "backstage-cli package postpack"
   },
+  "dependencies": {
+    "@backstage/plugin-permission-common": "^0.9.14"
+  },
   "devDependencies": {
     "@backstage/cli": "^0.37.0"
   },

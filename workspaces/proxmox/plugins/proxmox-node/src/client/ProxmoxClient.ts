@@ -249,7 +249,12 @@ export class ProxmoxClient {
       ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
     }).catch(error => {
       // A request that never got an answer: DNS, connection or TLS failure.
-      const cause = error?.cause?.message ?? error?.message ?? String(error);
+      // A refused connection has a code (ECONNREFUSED) but an empty message.
+      const cause =
+        error?.cause?.message ||
+        error?.cause?.code ||
+        error?.message ||
+        String(error);
       throw new ServiceUnavailableError(
         this.redact(
           `Proxmox connection "${this.connection.title}" could not be reached to ${operation}: ${cause}`,

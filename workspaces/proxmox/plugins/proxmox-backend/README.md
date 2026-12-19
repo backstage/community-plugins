@@ -253,6 +253,66 @@ Things to know:
 - **Nothing is cached.** Each call issues up to three requests to Proxmox.
 - Failures use the same error mapping as the actions and never contain secrets.
 
+## Inventory API
+
+The Proxmox page of the [frontend plugin](../proxmox) looks across all
+connections at once, and at everything in them, whether the catalog knows it
+or not:
+
+```
+GET /api/proxmox/inventory
+GET /api/proxmox/inventory/instances/:instance
+GET /api/proxmox/inventory/instances/:instance/nodes/:node
+GET /api/proxmox/inventory/instances/:instance/guests/:vmid
+```
+
+`:instance` is the host and port of a connection, for example
+`pve.example.com:8006`.
+
+- `/inventory` returns every connection with its version, cluster name and
+  counts, and flat lists of all nodes and of all virtual machines and
+  containers. A connection that cannot be read is listed with the reason
+  instead of failing the request, so one broken instance does not hide the
+  others.
+- The other routes return the same details as the
+  [entity details API](#entity-details-api), for any instance, node or guest.
+- Every entry lists the catalog entities that refer to it through the
+  `proxmox.com/` annotations (`entityRefs`), limited to entities the caller
+  may read.
+- Like the entity details API it only sends `GET` requests to Proxmox, uses
+  the connection offered to the `proxmox` plugin, and caches nothing. One call
+  to `/inventory` issues up to three requests per connection.
+
+### Permission
+
+Because the inventory gives a deep look into Proxmox, it is guarded by a
+permission of its own:
+
+| Permission               | Type  | Guards                  |
+| ------------------------ | ----- | ----------------------- |
+| `proxmox.inventory.read` | basic | All `/inventory` routes |
+
+The entity details API is **not** guarded by it; it follows catalog access.
+
+Backstage allows every permission as long as no
+[permission policy](https://backstage.io/docs/permissions/overview) is
+installed, so without one every signed-in user can read the inventory. With a
+policy, allow it for the users who should see the Proxmox page:
+
+```ts
+import { proxmoxInventoryReadPermission } from '@backstage-community/plugin-proxmox-common';
+import { isPermission } from '@backstage/plugin-permission-common';
+
+// inside PermissionPolicy.handle(request, user)
+if (isPermission(request.permission, proxmoxInventoryReadPermission)) {
+  return {
+    result: user?.info.ownershipEntityRefs.includes('group:default/infra')
+      ? AuthorizeResult.ALLOW
+      : AuthorizeResult.DENY,
+  };
+}
+```
+
 ## Behaviour worth knowing
 
 `get-vm` reports `name` where `get-container` reports `hostname`.

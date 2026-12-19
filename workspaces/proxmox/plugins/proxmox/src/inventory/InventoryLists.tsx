@@ -1,0 +1,166 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import {
+  Alert,
+  Container,
+  Flex,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+} from '@backstage/ui';
+import { useNavigate } from 'react-router-dom';
+import {
+  DetailsError,
+  DetailsSkeleton,
+  RefreshButton,
+} from '../components/common';
+import { useProxmoxInventory } from '../hooks/useProxmoxInventory';
+import { INVENTORY_VIEWS, InventoryView } from '../routes';
+import { filterGuests, filterNodes, hasFilters } from './filters';
+import { InventoryFilterBar } from './InventoryFilterBar';
+import { GuestsTable, InstancesTable, NodesTable } from './InventoryTables';
+import { useInventoryFilters } from './useInventoryFilters';
+import { useInventoryPaths } from './useInventoryPaths';
+
+const VIEW_LABELS: Record<InventoryView, string> = {
+  guests: 'Virtual machines and containers',
+  nodes: 'Nodes',
+  instances: 'Instances',
+};
+
+/** The three lists of the inventory: guests, nodes and instances. */
+export function InventoryLists(props: { view: InventoryView }) {
+  const { view } = props;
+  const navigate = useNavigate();
+  const paths = useInventoryPaths();
+  const { value, error, loading, refresh } = useProxmoxInventory();
+  const { filters, setFilter, clearFilters, search } = useInventoryFilters();
+
+  const guests = value ? filterGuests(value.guests, filters) : [];
+  const nodes = value ? filterNodes(value.nodes, filters) : [];
+  const filtered = hasFilters(filters);
+  const failed = value?.instances.filter(instance => instance.error) ?? [];
+
+  return (
+    <Container>
+      <Tabs
+        selectedKey={view}
+        // The filters stay when changing between the lists.
+        onSelectionChange={key =>
+          navigate(paths.view(key as InventoryView, search))
+        }
+      >
+        <Flex justify="between" align="center" gap="4">
+          <TabList aria-label="Proxmox inventory">
+            {INVENTORY_VIEWS.map(id => (
+              <Tab key={id} id={id}>
+                {VIEW_LABELS[id]}
+              </Tab>
+            ))}
+          </TabList>
+          <RefreshButton loading={loading} onRefresh={refresh} />
+        </Flex>
+
+        <TabPanel id={view}>
+          <Flex direction="column" gap="4">
+            {!value && error && (
+              <DetailsError
+                title="The Proxmox inventory could not be loaded"
+                error={error}
+                loading={loading}
+                onRetry={refresh}
+              />
+            )}
+            {!value && !error && <DetailsSkeleton rows={8} />}
+
+            {value && error && (
+              <Alert
+                status="warning"
+                icon
+                title="The Proxmox inventory could not be refreshed"
+                description={`Showing what was read before. ${error.message}`}
+              />
+            )}
+            {failed.map(instance => (
+              <Alert
+                key={instance.instance}
+                status="danger"
+                icon
+                title={`Proxmox instance "${instance.connectionTitle}" could not be read`}
+                description={`Its nodes and guests are missing below. ${instance.error?.message}`}
+              />
+            ))}
+            {value?.catalogError && (
+              <Alert
+                status="warning"
+                icon
+                title="Catalog entities are not shown"
+                description={value.catalogError}
+              />
+            )}
+
+            {value && value.instances.length === 0 && (
+              <Alert
+                status="info"
+                icon
+                title="No Proxmox instance is configured"
+                description='Add a connection of type "proxmox" to the "connections" or "proxmox.connections" configuration of the backend to see its nodes, virtual machines and containers here.'
+              />
+            )}
+
+            {value && value.instances.length > 0 && (
+              <>
+                <InventoryFilterBar
+                  view={view}
+                  inventory={value}
+                  filters={filters}
+                  setFilter={setFilter}
+                  clearFilters={clearFilters}
+                  shown={view === 'nodes' ? nodes.length : guests.length}
+                  total={
+                    view === 'nodes' ? value.nodes.length : value.guests.length
+                  }
+                />
+                {view === 'guests' && (
+                  <GuestsTable
+                    guests={guests}
+                    paths={paths}
+                    filtered={filtered}
+                    onClearFilters={clearFilters}
+                  />
+                )}
+                {view === 'nodes' && (
+                  <NodesTable
+                    nodes={nodes}
+                    guests={value.guests}
+                    paths={paths}
+                    filtered={filtered}
+                    onClearFilters={clearFilters}
+                  />
+                )}
+                {view === 'instances' && (
+                  <InstancesTable instances={value.instances} paths={paths} />
+                )}
+              </>
+            )}
+          </Flex>
+        </TabPanel>
+      </Tabs>
+    </Container>
+  );
+}

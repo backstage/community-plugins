@@ -1,0 +1,257 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import {
+  BackstageCredentials,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
+import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
+import { CatalogService } from '@backstage/plugin-catalog-node';
+import {
+  PROXMOX_INSTANCE_ANNOTATION,
+  PROXMOX_NODE_ANNOTATION,
+  PROXMOX_VMID_ANNOTATION,
+  ProxmoxEntityDetails,
+  ProxmoxInventory,
+  ProxmoxInventoryGuest,
+  ProxmoxInventoryInstance,
+  ProxmoxInventoryNode,
+} from '@backstage-community/plugin-proxmox-common';
+import {
+  indexEntityLinks,
+  NO_ENTITY_LINKS,
+  ProxmoxEntityLinks,
+  ProxmoxInstanceIdentity,
+} from './entityLinks';
+import {
+  detailsBase,
+  guestSummary,
+  isGuest,
+  nodeSummary,
+  ProxmoxDetailsService,
+  ProxmoxResource,
+  usage,
+} from './ProxmoxDetailsService';
+import { ProxmoxTarget } from './resolveTarget';
+
+type InstanceInventory = {
+  instance: ProxmoxInventoryInstance;
+  nodes: ProxmoxInventoryNode[];
+  guests: ProxmoxInventoryGuest[];
+};
+
+/**
+ * Reads what all configured Proxmox connections contain, and the details of
+ * any single object, independent of the catalog. Only issues read requests.
+ */
+export class ProxmoxInventoryService {
+  constructor(
+    private readonly options: {
+      /** The connections available to the plugin. */
+      instances: ProxmoxInstanceIdentity[];
+      details: ProxmoxDetailsService;
+      catalog: CatalogService;
+      logger: LoggerService;
+    },
+  ) {}
+
+  async getInventory(
+    credentials: BackstageCredentials,
+  ): Promise<ProxmoxInventory> {
+    const [{ links, catalogError }, perInstance] = await Promise.all([
+      this.entityLinks(credentials),
+      Promise.all(
+        this.options.instances.map(instance => this.readInstance(instance)),
+      ),
+    ]);
+
+    const inventory: ProxmoxInventory = {
+      instances: [],
+      nodes: [],
+      guests: [],
+    };
+    for (const { instance, nodes, guests } of perInstance) {
+      const host = instance.instance;
+      inventory.instances.push({
+        ...instance,
+        entityRefs: links.forInstance(host),
+      });
+      inventory.nodes.push(
+        ...nodes.map(node => ({
+          ...node,
+          entityRefs: links.forNode(host, node.node),
+        })),
+      );
+      inventory.guests.push(
+        ...guests.map(guest => ({
+          ...guest,
+          entityRefs: links.forGuest(host, guest.vmid),
+        })),
+      );
+    }
+    if (catalogError) {
+      inventory.catalogError = catalogError;
+    }
+    return inventory;
+  }
+
+  /**
+   * Reads the details of the instance, node or guest named by the target, and
+   * the catalog entities that refer to it.
+   */
+  async getDetails(
+    target: ProxmoxTarget & { instance: string },
+    credentials: BackstageCredentials,
+  ): Promise<ProxmoxEntityDetails> {
+    const details = await this.options.details.getDetailsOf(target);
+    const { links } = await this.entityLinks(credentials);
+
+    let entityRefs: string[];
+    if (details.type === 'instance') {
+      entityRefs = links.forInstance(details.instance);
+    } else if (details.type === 'node') {
+      entityRefs = links.forNode(details.instance, details.node);
+    } else {
+      entityRefs = links.forGuest(details.instance, details.vmid);
+    }
+    return { ...details, entityRefs };
+  }
+
+  /** One connection; a failure is reported in its entry instead of thrown. */
+  private async readInstance(
+    identity: ProxmoxInstanceIdentity,
+  ): Promise<InstanceInventory> {
+    const empty = {
+      connectionTitle: identity.title,
+      instance: identity.host,
+      webUrl: `https://${identity.host}`,
+      nodeCount: 0,
+      onlineNodeCount: 0,
+      vmCount: 0,
+      containerCount: 0,
+      entityRefs: [],
+    };
+
+    try {
+      const { connection, client } = await this.options.details.connect(
+        identity.host,
+      );
+      const base = detailsBase(connection);
+
+      const [resources, version, clusterStatus] = await Promise.all([
+        client.get<ProxmoxResource[]>('/cluster/resources'),
+        client.get<{ version?: string }>('/version'),
+        // Needs Sys.Audit; the cluster name is not worth failing for.
+        client
+          .get<Array<{ type?: string; name?: string }>>('/cluster/status')
+          .catch(() => undefined),
+      ]);
+
+      const nodes = (resources ?? [])
+        .filter(resource => resource.type === 'node' && resource.node)
+        .map(resource => ({
+          ...nodeSummary(resource),
+          ...base,
+          entityRefs: [],
+        }))
+        .sort((a, b) => a.node.localeCompare(b.node));
+      const guests = (resources ?? [])
+        .filter(isGuest)
+        .map(resource => ({
+          ...guestSummary(resource),
+          ...base,
+          cpu: resource.cpu,
+          cpus: resource.maxcpu,
+          memory: usage(resource.mem, resource.maxmem),
+          uptime: resource.uptime,
+          entityRefs: [],
+        }))
+        .sort((a, b) => a.vmid - b.vmid);
+
+      return {
+        instance: {
+          ...empty,
+          ...base,
+          version: version?.version,
+          clusterName: clusterStatus?.find(entry => entry.type === 'cluster')
+            ?.name,
+          nodeCount: nodes.length,
+          onlineNodeCount: nodes.filter(node => node.status === 'online')
+            .length,
+          vmCount: guests.filter(guest => guest.type === 'vm').length,
+          containerCount: guests.filter(guest => guest.type === 'container')
+            .length,
+        },
+        nodes,
+        guests,
+      };
+    } catch (error) {
+      // The client has already removed secrets from its messages.
+      return {
+        instance: {
+          ...empty,
+          error: {
+            name: (error as Error).name ?? 'Error',
+            message: (error as Error).message ?? String(error),
+          },
+        },
+        nodes: [],
+        guests: [],
+      };
+    }
+  }
+
+  /**
+   * Asks the catalog, as the caller, for the entities with Proxmox
+   * annotations. The catalog must not be able to take the inventory down, so
+   * a failure only costs the links.
+   */
+  private async entityLinks(
+    credentials: BackstageCredentials,
+  ): Promise<{ links: ProxmoxEntityLinks; catalogError?: string }> {
+    try {
+      const { items } = await this.options.catalog.getEntities(
+        {
+          filter: [
+            PROXMOX_INSTANCE_ANNOTATION,
+            PROXMOX_NODE_ANNOTATION,
+            PROXMOX_VMID_ANNOTATION,
+          ].map(annotation => ({
+            [`metadata.annotations.${annotation}`]: CATALOG_FILTER_EXISTS,
+          })),
+          fields: [
+            'kind',
+            'metadata.namespace',
+            'metadata.name',
+            'metadata.annotations',
+          ],
+        },
+        { credentials },
+      );
+      return { links: indexEntityLinks(items, this.options.instances) };
+    } catch (error) {
+      this.options.logger.warn(
+        `Could not look up the catalog entities of Proxmox resources: ${error}`,
+      );
+      return {
+        links: NO_ENTITY_LINKS,
+        catalogError: `The catalog could not be asked which entities refer to these resources: ${
+          (error as Error).message ?? error
+        }`,
+      };
+    }
+  }
+}
