@@ -46,6 +46,22 @@ When seeding is done:
   `PVE_ROOT_PASSWORD` in `compose.yaml`
 - **API tokens**: exported to `./seed-output/tokens.env`
 
+### Logging in to the web UI
+
+The login dialog has a separate **Realm** dropdown, and the UI appends the
+selected realm to the user name itself. Enter only the bare user name and
+pick the matching realm:
+
+| User name               | Realm dropdown                    | Full user ID (API) |
+| ----------------------- | --------------------------------- | ------------------ |
+| `root`                  | Linux PAM standard authentication | `root@pam`         |
+| `alice`, `bob`, `carol` | Proxmox VE authentication server  | `alice@pve`, ...   |
+
+Typing the full ID (`root@pam`, `alice@pve`) into the user name field fails
+with _"Login failed. Please try again"_, because Proxmox then looks up
+`root@pam@pam` or `alice@pve@pam`. The full `user@realm` form is only used
+for the API (`username=alice@pve`) and for API tokens.
+
 Stop with `sudo podman compose down`; the Proxmox configuration (users,
 tokens, guests) is persisted in named volumes. **Full reset**:
 
@@ -206,6 +222,11 @@ self-signed certificate in dev.
 
 ## Troubleshooting
 
+- **Web UI login fails although the user exists** — enter the user name
+  without the `@pam` / `@pve` suffix and select the realm in the dropdown
+  (see [Logging in to the web UI](#logging-in-to-the-web-ui)). To confirm,
+  `podman exec proxmox journalctl -u pvedaemon | grep 'authentication failure'`
+  shows the doubled realm (`user=root@pam@pam`).
 - **Container restarts / `pve-cluster` fails** — check
   `sudo podman exec proxmox journalctl -u pve-cluster`. pmxcfs needs
   `/dev/fuse` and a hostname that resolves to a non-loopback IP; both are
