@@ -72,6 +72,8 @@ export type {
   ProxmoxInventoryInstance,
   ProxmoxInventoryNode,
   ProxmoxInventoryStorage,
+  ProxmoxMaintenance,
+  ProxmoxMaintenanceNode,
   ProxmoxNodeDetails,
   ProxmoxNodeSummary,
   ProxmoxPowerAction,

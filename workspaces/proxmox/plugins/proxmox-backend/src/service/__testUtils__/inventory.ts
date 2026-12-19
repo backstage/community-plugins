@@ -32,6 +32,7 @@ import { ProxmoxHealthService } from '../ProxmoxHealthService';
 import { ProxmoxPermissionResources } from '../ProxmoxPermissionResources';
 import { ProxmoxPowerService } from '../ProxmoxPowerService';
 import { ProxmoxCapacityService } from '../ProxmoxCapacityService';
+import { ProxmoxMaintenanceService } from '../ProxmoxMaintenanceService';
 import { ProxmoxReportService } from '../ProxmoxReportService';
 import { ProxmoxTasksService } from '../ProxmoxTasksService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
@@ -404,6 +405,12 @@ export function createInventory(options: {
     logger,
     now: () => new Date('2026-12-19T10:00:00Z'),
   });
+  const maintenance = new ProxmoxMaintenanceService({
+    inventory,
+    details,
+    logger,
+    now: () => new Date('2026-12-19T10:00:00Z'),
+  });
   const usage = new ProxmoxUsageHistoryService({ details });
   // The clock moves with every wait, so no test waits for real.
   let clock = 0;
@@ -433,6 +440,7 @@ export function createInventory(options: {
     health,
     reports,
     capacity,
+    maintenance,
     resources,
     logger,
     requests,

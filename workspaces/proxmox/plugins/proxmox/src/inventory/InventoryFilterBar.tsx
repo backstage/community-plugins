@@ -33,6 +33,7 @@ const FILTERS_OF: Record<InventoryView, ListFilter[]> = {
   storages: ['instance', 'node', 'status'],
   instances: [],
   capacity: [],
+  maintenance: [],
   reports: [],
 };
 
@@ -54,6 +55,7 @@ const STATUS_OPTIONS: Record<
   storages: options => options.storageStatus,
   instances: () => [],
   capacity: () => [],
+  maintenance: () => [],
   reports: () => [],
 };
 

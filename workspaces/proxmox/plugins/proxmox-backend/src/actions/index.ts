@@ -18,6 +18,7 @@ import { registerContainerActions } from './containers';
 import { registerWaitForGuestAddresses } from './guestAddresses';
 import { ProxmoxActionDeps } from './helpers';
 import { registerListNodes } from './listNodes';
+import { registerMigrationActions } from './migration';
 import {
   registerCreatePool,
   registerDeletePool,
@@ -44,6 +45,8 @@ export function registerProxmoxActions(
 
   registerWaitForTasks(actionsRegistry, deps);
   registerWaitForGuestAddresses(actionsRegistry, deps);
+
+  registerMigrationActions(actionsRegistry, deps);
 }
 
 /** The names of the actions this plugin registers, without the plugin prefix. */
@@ -64,4 +67,7 @@ export const PROXMOX_ACTION_NAMES = [
   'delete-pool',
   'wait-for-tasks',
   'wait-for-guest-addresses',
+  'migrate-vm',
+  'migrate-container',
+  'drain-node',
 ] as const;

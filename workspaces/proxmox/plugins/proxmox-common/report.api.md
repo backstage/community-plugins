@@ -359,6 +359,29 @@ export type ProxmoxInventoryStorage = {
 };
 
 // @public
+export type ProxmoxMaintenance = {
+  generatedAt: string;
+  nodes: ProxmoxMaintenanceNode[];
+  warnings: string[];
+  limited?: boolean;
+};
+
+// @public
+export type ProxmoxMaintenanceNode = {
+  connectionTitle: string;
+  instance: string;
+  node: string;
+  status: string;
+  version?: string;
+  uptime?: number;
+  runningKernel?: string;
+  newerKernel?: string;
+  pendingUpdates?: number;
+  guests: number;
+  runningGuests: number;
+};
+
+// @public
 export type ProxmoxNodeDetails = ProxmoxDetailsBase &
   ProxmoxNodeSummary & {
     consoleUrl?: string;

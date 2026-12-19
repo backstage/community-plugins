@@ -339,6 +339,12 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   month and when it is full at that rate, soonest first, marked when that
   is within 30 days. The figures are read when the tab is opened and on
   request.
+- **Maintenance** (`/proxmox/maintenance`) lists every node with its
+  Proxmox VE version, the kernel it runs, its pending package updates, its
+  uptime and how many guests run on it. A node that has a newer kernel
+  installed than it runs says "reboot pending" and names that kernel; those
+  nodes come first. To empty a node before a reboot, run the
+  `proxmox:drain-node` action of the backend plugin.
 - Four lists, each with an address of its own: **virtual machines and
   containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`), **storages**
   (`/proxmox/storages`) and **instances** (`/proxmox/instances`). The lists can

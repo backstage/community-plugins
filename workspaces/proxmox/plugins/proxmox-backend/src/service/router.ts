@@ -47,6 +47,7 @@ import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './ProxmoxGuestProtectionService';
 import { ProxmoxHealthService } from './ProxmoxHealthService';
 import { ProxmoxCapacityService } from './ProxmoxCapacityService';
+import { ProxmoxMaintenanceService } from './ProxmoxMaintenanceService';
 import { ProxmoxReportService } from './ProxmoxReportService';
 import {
   defaultPermissionRuleset,
@@ -90,6 +91,7 @@ export function createRouter(options: {
   health: ProxmoxHealthService;
   reports: ProxmoxReportService;
   capacity: ProxmoxCapacityService;
+  maintenance: ProxmoxMaintenanceService;
   auditor: AuditorService;
   resources: ProxmoxPermissionResources;
   /** The rules that conditions refer to; those of the plugin by default. */
@@ -109,6 +111,7 @@ export function createRouter(options: {
     health,
     reports,
     capacity,
+    maintenance,
     auditor,
     resources,
   } = options;
@@ -314,6 +317,23 @@ export function createRouter(options: {
     const { credentials, decision } = await inventoryAccess(req);
     res.json(
       await reports.getReport(
+        credentials,
+        decision.result === AuthorizeResult.CONDITIONAL
+          ? {
+              filter: everything =>
+                filterInventory(everything, resource =>
+                  matches(decision, resource),
+                ),
+            }
+          : undefined,
+      ),
+    );
+  });
+
+  router.get('/maintenance', async (req, res) => {
+    const { credentials, decision } = await inventoryAccess(req);
+    res.json(
+      await maintenance.getMaintenance(
         credentials,
         decision.result === AuthorizeResult.CONDITIONAL
           ? {

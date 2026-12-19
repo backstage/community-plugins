@@ -115,6 +115,7 @@ function setup(options?: {
     health,
     reports,
     capacity,
+    maintenance,
     resources,
     requests,
   } = createInventory({
@@ -172,6 +173,7 @@ function setup(options?: {
       health,
       reports,
       capacity,
+      maintenance,
       auditor,
       resources,
     }),
@@ -363,6 +365,44 @@ describe('createRouter inventory', () => {
         ],
       ),
     ).toEqual([['no-entity', 100]]);
+  });
+
+  it('serves what is pending on the nodes the user may see', async () => {
+    const INVENTORY = proxmoxInventoryReadPermission.name;
+    const allowed = setup(twoInstances());
+    const maintenance = await allowed.asUser('/maintenance');
+    expect(maintenance.status).toBe(200);
+    expect(maintenance.body.limited).toBeUndefined();
+    expect(maintenance.body.generatedAt).toEqual(expect.any(String));
+    expect(
+      maintenance.body.nodes.map((node: { node: string }) => node.node),
+    ).toEqual(['pve1', 'pve2', 'office1']);
+    expect(maintenance.body.nodes[0]).toEqual(
+      expect.objectContaining({
+        connectionTitle: 'Homelab',
+        guests: expect.any(Number),
+        runningGuests: expect.any(Number),
+      }),
+    );
+
+    const denied = setup({ ...twoInstances(), denied: [INVENTORY] });
+    expect((await denied.asUser('/maintenance')).status).toBe(403);
+    expect(denied.requests()).toEqual([]);
+
+    const one = setup({
+      ...twoInstances(),
+      conditions: {
+        [INVENTORY]: proxmoxConditions.isInstance({
+          instances: ['office.example.com:8006'],
+        }),
+      },
+    });
+    const limited = await one.asUser('/maintenance');
+    expect(limited.status).toBe(200);
+    expect(limited.body.limited).toBe(true);
+    expect(
+      limited.body.nodes.map((node: { node: string }) => node.node),
+    ).toEqual(['office1']);
   });
 
   it('serves the capacity of what the user may see of the inventory', async () => {

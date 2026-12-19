@@ -905,3 +905,55 @@ export type ProxmoxCapacity = {
    */
   limited?: boolean;
 };
+
+/**
+ * What there is to know about a node before it is patched and rebooted.
+ * What Proxmox would not say is left out.
+ *
+ * @public
+ */
+export type ProxmoxMaintenanceNode = {
+  connectionTitle: string;
+  /** Host and port of the instance the node belongs to. */
+  instance: string;
+  node: string;
+  /** Status as Proxmox reports it: `online`, `offline` or `unknown`. */
+  status: string;
+  /** Proxmox VE version of the node, for example `8.4.1`. */
+  version?: string;
+  /** Uptime in seconds. */
+  uptime?: number;
+  /** The kernel the node runs, for example `6.8.12-4-pve`. */
+  runningKernel?: string;
+  /**
+   * The newest installed kernel, when it is newer than the one the node
+   * runs: the node waits for a reboot.
+   */
+  newerKernel?: string;
+  /**
+   * How many package updates are pending, as of the last time the node
+   * refreshed its package lists.
+   */
+  pendingUpdates?: number;
+  /** Number of guests on the node, templates excepted, and of those that run. */
+  guests: number;
+  runningGuests: number;
+};
+
+/**
+ * The nodes of the Proxmox instances, and what is pending on them.
+ *
+ * @public
+ */
+export type ProxmoxMaintenance = {
+  /** When the figures were read, as an ISO 8601 timestamp. */
+  generatedAt: string;
+  nodes: ProxmoxMaintenanceNode[];
+  /** What could not be read, and why. */
+  warnings: string[];
+  /**
+   * Set when the permission of the caller covers only some resources, and
+   * the list is limited to those.
+   */
+  limited?: boolean;
+};

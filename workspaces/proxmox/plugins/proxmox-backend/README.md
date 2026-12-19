@@ -135,24 +135,27 @@ task id (`taskId`). The actions that create a guest also report `instance`,
 the host and port of the Proxmox instance, which is what the
 `proxmox.com/instance` annotation of a component takes.
 
-| Action                              | Read-only | Destructive | Idempotent | What it does                                          |
-| ----------------------------------- | --------- | ----------- | ---------- | ----------------------------------------------------- |
-| `proxmox:list-nodes`                | yes       | no          | yes        | Lists cluster nodes with status and usage             |
-| `proxmox:get-vm`                    | yes       | no          | yes        | Reads a VM's config and status                        |
-| `proxmox:get-container`             | yes       | no          | yes        | Reads a container's config and status                 |
-| `proxmox:create-vm`                 | no        | no          | no         | Creates a QEMU VM, allocating a VMID if none is given |
-| `proxmox:clone-vm`                  | no        | no          | no         | Clones a VM or template to a new VM                   |
-| `proxmox:create-container`          | no        | no          | no         | Creates an LXC container from an OS template          |
-| `proxmox:update-vm-config`          | no        | no          | yes        | Applies the given config fields to a VM               |
-| `proxmox:set-vm-power-state`        | no        | **yes**     | no         | start / stop / shutdown / reboot / suspend / resume   |
-| `proxmox:set-container-power-state` | no        | **yes**     | no         | start / stop / shutdown / reboot                      |
-| `proxmox:delete-vm`                 | no        | **yes**     | no         | Removes a VM                                          |
-| `proxmox:delete-container`          | no        | **yes**     | no         | Removes a container                                   |
-| `proxmox:create-pool`               | no        | no          | no         | Creates a resource pool                               |
-| `proxmox:update-pool`               | no        | no          | yes        | Changes a pool's comment and adds members             |
-| `proxmox:delete-pool`               | no        | **yes**     | no         | Removes a pool. Never deletes its members             |
-| `proxmox:wait-for-tasks`            | yes       | no          | yes        | Waits for a list of Proxmox tasks to finish           |
-| `proxmox:wait-for-guest-addresses`  | yes       | no          | yes        | Waits until a guest reports an IP address             |
+| Action                              | Read-only | Destructive | Idempotent | What it does                                                     |
+| ----------------------------------- | --------- | ----------- | ---------- | ---------------------------------------------------------------- |
+| `proxmox:list-nodes`                | yes       | no          | yes        | Lists cluster nodes with status and usage                        |
+| `proxmox:get-vm`                    | yes       | no          | yes        | Reads a VM's config and status                                   |
+| `proxmox:get-container`             | yes       | no          | yes        | Reads a container's config and status                            |
+| `proxmox:create-vm`                 | no        | no          | no         | Creates a QEMU VM, allocating a VMID if none is given            |
+| `proxmox:clone-vm`                  | no        | no          | no         | Clones a VM or template to a new VM                              |
+| `proxmox:create-container`          | no        | no          | no         | Creates an LXC container from an OS template                     |
+| `proxmox:update-vm-config`          | no        | no          | yes        | Applies the given config fields to a VM                          |
+| `proxmox:set-vm-power-state`        | no        | **yes**     | no         | start / stop / shutdown / reboot / suspend / resume              |
+| `proxmox:set-container-power-state` | no        | **yes**     | no         | start / stop / shutdown / reboot                                 |
+| `proxmox:delete-vm`                 | no        | **yes**     | no         | Removes a VM                                                     |
+| `proxmox:delete-container`          | no        | **yes**     | no         | Removes a container                                              |
+| `proxmox:create-pool`               | no        | no          | no         | Creates a resource pool                                          |
+| `proxmox:update-pool`               | no        | no          | yes        | Changes a pool's comment and adds members                        |
+| `proxmox:delete-pool`               | no        | **yes**     | no         | Removes a pool. Never deletes its members                        |
+| `proxmox:wait-for-tasks`            | yes       | no          | yes        | Waits for a list of Proxmox tasks to finish                      |
+| `proxmox:wait-for-guest-addresses`  | yes       | no          | yes        | Waits until a guest reports an IP address                        |
+| `proxmox:migrate-vm`                | no        | **yes**     | no         | Migrates a VM to another node, online when it runs               |
+| `proxmox:migrate-container`         | no        | **yes**     | no         | Migrates a container to another node; a running one is restarted |
+| `proxmox:drain-node`                | no        | **yes**     | no         | Moves every running guest off a node                             |
 
 VMs and containers have separate actions rather than one action that switches
 on a kind, so each schema describes exactly one thing — a VM has `cores` and
@@ -278,6 +281,38 @@ address", and shows the address in its result.
 - for the address, the QEMU guest agent installed in the image and enabled
   in the options (`qm set <vmid> --agent 1`). Without it the waiting step
   fails after its timeout. The virtual machine exists all the same.
+
+### Emptying a node
+
+`proxmox:drain-node` moves every running virtual machine and container off
+a node, for example before it is rebooted into a new kernel (the
+"Maintenance" tab of the Proxmox page says which nodes wait for that):
+
+```yaml
+- id: drain
+  action: proxmox:drain-node
+  input:
+    node: pve1
+    # target: pve2          # everything to one node
+    # includeStopped: true  # stopped guests too
+    # withLocalDisks: true  # VMs with disks on local storage
+```
+
+- Guests are moved one after the other, and each move is awaited
+  (`timeoutSeconds`, default 1800, is per guest).
+- Without `target`, each guest goes to the online node with the most free
+  memory, counting what was already sent there. That is a placement hint,
+  not a scheduler: it knows nothing of CPU, storage or HA groups.
+- A virtual machine that runs is migrated online. A container that runs is
+  stopped, moved and started again — Proxmox cannot move it otherwise.
+- A guest that cannot be moved does not stop the others. The action then
+  fails and names what stayed, so that a second run picks up exactly those.
+- Templates stay, and so do stopped guests unless `includeStopped` is set.
+
+`proxmox:migrate-vm` and `proxmox:migrate-container` move a single guest to
+a `target` node. All three need `VM.Migrate` on the guests, are marked
+destructive, and are therefore skipped by a dry run. The plugin does not
+install updates, reboot nodes or move guests back.
 
 ### Proxmox tasks
 
@@ -580,6 +615,53 @@ guest that has been running for a week, six at a time, plus one read per
 node and one per backup storage (a shared storage once). The thresholds are
 fixed. The memory of a virtual machine without ballooning reads as mostly
 used, so such a machine is not reported for memory.
+
+## Maintenance API
+
+What is pending on the nodes:
+
+```
+GET /api/proxmox/maintenance
+```
+
+```json
+{
+  "generatedAt": "2026-12-19T10:00:00.000Z",
+  "nodes": [
+    {
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "node": "pve1",
+      "status": "online",
+      "version": "8.4.1",
+      "uptime": 3456000,
+      "runningKernel": "6.8.12-4-pve",
+      "newerKernel": "6.8.12-10-pve",
+      "pendingUpdates": 12,
+      "guests": 3,
+      "runningGuests": 2
+    }
+  ],
+  "warnings": []
+}
+```
+
+- `newerKernel` is set when the newest installed kernel package is newer
+  than the kernel the node runs: the node waits for a reboot. Proxmox has
+  no flag for that, so it is derived from the package list; a node that
+  lists no kernel packages is never said to wait.
+- `pendingUpdates` is as of the last time the node refreshed its package
+  lists (`apt update`); the plugin does not refresh them.
+- `guests` and `runningGuests` count every guest of the node, templates
+  excepted: what has to move before a reboot.
+
+Each node is asked three things, six nodes at a time; a node that is
+offline is not asked. What a node would not say is left out and named in
+`warnings`. Version, kernel and packages need `Sys.Audit`, which
+`PVEAuditor` has. **The pending updates need `Sys.Modify` in Proxmox VE 8**,
+which a read-only token does not have: they are then left out with one
+warning, and the rest is still shown. The endpoint requires
+`proxmox.inventory.read` and lists the nodes a conditional decision covers.
 
 ## Capacity API
 
@@ -937,6 +1019,18 @@ Also confirmed end to end:
   not recorded a month. Its token sees neither the CPUs nor the memory of
   the node, so the ratios show as "—" there. Commitment figures, trends and
   the day a storage is full are covered by unit tests.
+- **Maintenance.** `GET /maintenance` against the dev instance (read
+  requests only) lists its node with version 8.4.21, its kernel, uptime, no
+  pending updates and six guests, none running. With the read-only token of
+  the dev instance Proxmox refuses the pending updates (`Sys.Modify`); the
+  dev backend uses the administrator token. The dev node is containerised
+  and lists no kernel packages, so a pending reboot is covered by unit
+  tests only.
+- **Draining.** Run against the scripted stand-in with three nodes: the two
+  running virtual machines were migrated online and the running container
+  by restart, one after the other and each awaited, to the nodes with the
+  most free memory; a second run found nothing to move. Not verified
+  against a real cluster.
 - **Self-service.** A request with only the required values sends no empty
   pool, tags or description; the sizes arrive as numbers; the start step is
   skipped unless asked for; a component name that is no valid entity name is
@@ -949,8 +1043,8 @@ Also confirmed end to end:
   "start" the waiting step is skipped and the result says so; a request
   without user and keys sends no cloud-init setting. Not verified against a
   real cloud-init image.
-- **Catalog.** All 19 templates register — 16 `proxmox-action`, one
-  `proxmox-showcase`, two `proxmox-self-service` — and all 16 actions appear
+- **Catalog.** All 22 templates register — 19 `proxmox-action`, one
+  `proxmox-showcase`, two `proxmox-self-service` — and all 19 actions appear
   in the scaffolder.
 
 ## Development

@@ -26,6 +26,7 @@ import {
   ProxmoxInstanceDetails,
   ProxmoxInstanceHealth,
   ProxmoxInventory,
+  ProxmoxMaintenance,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
@@ -75,6 +76,10 @@ export class ProxmoxClient implements ProxmoxApi {
 
   getCapacity(): Promise<ProxmoxCapacity> {
     return this.get('capacity');
+  }
+
+  getMaintenance(): Promise<ProxmoxMaintenance> {
+    return this.get('maintenance');
   }
 
   getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails> {

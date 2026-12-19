@@ -26,6 +26,7 @@ import { ProxmoxGuestProtection } from '@backstage-community/plugin-proxmox-comm
 import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInstanceHealth } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxMaintenance } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerResult } from '@backstage-community/plugin-proxmox-common';
@@ -101,6 +102,7 @@ export interface ProxmoxApi {
     timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
   getInventory(): Promise<ProxmoxInventory>;
+  getMaintenance(): Promise<ProxmoxMaintenance>;
   getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails>;
   getNodeTasks(
     instance: string,

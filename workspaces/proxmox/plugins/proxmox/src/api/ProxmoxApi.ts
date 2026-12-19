@@ -24,6 +24,7 @@ import {
   ProxmoxInstanceDetails,
   ProxmoxInstanceHealth,
   ProxmoxInventory,
+  ProxmoxMaintenance,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
@@ -67,6 +68,13 @@ export interface ProxmoxApi {
    * `proxmox.inventory.read` permission, and lists what it covers.
    */
   getCapacity(): Promise<ProxmoxCapacity>;
+
+  /**
+   * Reads what is pending on the nodes: package updates, and a reboot into
+   * a newer kernel. Requires the `proxmox.inventory.read` permission, and
+   * lists the nodes it covers.
+   */
+  getMaintenance(): Promise<ProxmoxMaintenance>;
 
   /**
    * Reads the details of an instance, given by its host and port. Requires

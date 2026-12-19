@@ -48,6 +48,7 @@ import {
   StoragesTable,
 } from './InventoryTables';
 import { InventoryCapacity } from '../capacity/InventoryCapacity';
+import { InventoryMaintenance } from '../maintenance/InventoryMaintenance';
 import { InventoryReports } from '../reports/InventoryReports';
 import { useInventoryFilters } from './useInventoryFilters';
 import { useInventoryPaths } from './useInventoryPaths';
@@ -58,6 +59,7 @@ const VIEW_LABELS: Record<InventoryView, string> = {
   storages: 'Storages',
   instances: 'Instances',
   capacity: 'Capacity',
+  maintenance: 'Maintenance',
   reports: 'Reports',
 };
 
@@ -80,8 +82,11 @@ export function InventoryLists(props: { view: InventoryView }) {
     storages: [storages.length, allStorages.length],
     instances: [0, 0],
     capacity: [0, 0],
+    maintenance: [0, 0],
     reports: [0, 0],
   };
+  // The other views read for themselves, when they are opened.
+  const isList = !['capacity', 'maintenance', 'reports'].includes(view);
   const filtered = hasFilters(filters);
   const failed = value?.instances.filter(instance => instance.error) ?? [];
   // Someone whose permissions cover some guests may see no instance at all.
@@ -114,15 +119,14 @@ export function InventoryLists(props: { view: InventoryView }) {
               </Tab>
             ))}
           </TabList>
-          {view !== 'reports' && view !== 'capacity' && (
-            <RefreshButton loading={loading} onRefresh={refresh} />
-          )}
+          {isList && <RefreshButton loading={loading} onRefresh={refresh} />}
         </Flex>
 
         <TabPanel id={view}>
           {view === 'reports' && <InventoryReports paths={paths} />}
           {view === 'capacity' && <InventoryCapacity paths={paths} />}
-          {view !== 'reports' && view !== 'capacity' && (
+          {view === 'maintenance' && <InventoryMaintenance paths={paths} />}
+          {isList && (
             <Flex direction="column" gap="4">
               {!value && error && (
                 <DetailsError
