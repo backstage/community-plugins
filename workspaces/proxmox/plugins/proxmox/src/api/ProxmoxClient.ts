@@ -22,6 +22,7 @@ import {
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
   ProxmoxGuestProtection,
+  ProxmoxTaskList,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
@@ -37,6 +38,10 @@ function entityPath(entityRef: string): string {
     .map(encodeURIComponent)
     .join('/')}`;
 }
+
+/** Asks for the tasks that did not succeed only. */
+const errorsQuery = (options?: { errorsOnly?: boolean }) =>
+  options?.errorsOnly ? '?errors=true' : '';
 
 /** Talks to the HTTP API of the Proxmox backend plugin. */
 export class ProxmoxClient implements ProxmoxApi {
@@ -161,6 +166,41 @@ export class ProxmoxClient implements ProxmoxApi {
       `inventory/instances/${encodeURIComponent(
         instance,
       )}/guests/${vmid}/protection`,
+    );
+  }
+
+  async getEntityTasks(
+    entityRef: string,
+    options?: { vmid?: number; errorsOnly?: boolean },
+  ): Promise<ProxmoxTaskList> {
+    return this.get(
+      `${entityPath(entityRef)}${
+        options?.vmid === undefined ? '' : `/guests/${options.vmid}`
+      }/tasks${errorsQuery(options)}`,
+    );
+  }
+
+  getGuestTasks(
+    instance: string,
+    vmid: number,
+    options?: { errorsOnly?: boolean },
+  ): Promise<ProxmoxTaskList> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/guests/${vmid}/tasks${errorsQuery(options)}`,
+    );
+  }
+
+  getNodeTasks(
+    instance: string,
+    node: string,
+    options?: { errorsOnly?: boolean },
+  ): Promise<ProxmoxTaskList> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/nodes/${encodeURIComponent(node)}/tasks${errorsQuery(options)}`,
     );
   }
 

@@ -283,6 +283,28 @@ export type ProxmoxPowerResult = {
 };
 
 // @public
+export type ProxmoxTask = {
+  id: string;
+  type: string;
+  subject?: string;
+  user?: string;
+  node: string;
+  startTime: number;
+  endTime?: number;
+  outcome: 'running' | 'ok' | 'warning' | 'failed';
+  message?: string;
+};
+
+// @public
+export type ProxmoxTaskList = {
+  type: 'vm' | 'container' | 'node';
+  vmid?: number;
+  node: string;
+  errorsOnly: boolean;
+  tasks: ProxmoxTask[];
+};
+
+// @public
 export type ProxmoxUsage = {
   used: number;
   total: number;

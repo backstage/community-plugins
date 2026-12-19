@@ -62,6 +62,7 @@ const entities = [
   entity('Component', 'shop-pair', { 'proxmox.com/vmid': '101, 102' }),
   entity('Component', 'shop-web', { 'proxmox.com/vmid': '101' }),
   entity('Component', 'shop-tagged', { 'proxmox.com/tag': 'shop' }),
+  entity('Resource', 'shop-node', { 'proxmox.com/node': 'pve1' }),
   entity('Component', 'unrelated', { 'backstage.io/techdocs-ref': 'dir:.' }),
   entity('Component', 'elsewhere', {
     'proxmox.com/instance': 'other.example.com:8006',
@@ -100,6 +101,7 @@ function setup(options?: {
     power,
     guestInfo,
     protection,
+    tasks,
     requests,
   } = createInventory({
     connections,
@@ -138,6 +140,7 @@ function setup(options?: {
       power,
       guestInfo,
       protection,
+      tasks,
       auditor,
     }),
   );
@@ -1038,6 +1041,138 @@ describe('createRouter protection', () => {
     expect(refused.body.error.name).toBe('NotAllowedError');
     expect(denied.requests()).toEqual([]);
     expect((await denied.asUser(SINGLE)).status).toBe(200);
+    expect((await denied.asUser(MEMBER)).status).toBe(200);
+  });
+});
+
+describe('createRouter tasks', () => {
+  const GUEST = '/entities/component/default/shop-web/tasks';
+  const NODE = '/entities/resource/default/shop-node/tasks';
+  const MEMBER = '/entities/component/default/shop-pair/guests/101/tasks';
+  const BY_ID = '/inventory/instances/pve.example.com:8006/guests/101/tasks';
+  const BY_NAME = '/inventory/instances/pve.example.com:8006/nodes/pve1/tasks';
+
+  const withTasks = () =>
+    FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          { type: 'node', node: 'pve1', status: 'online' },
+          { type: 'qemu', vmid: 101, name: 'web-01', node: 'pve1' },
+          { type: 'qemu', vmid: 102, name: 'db-01', node: 'pve1' },
+          { type: 'qemu', vmid: 300, name: 'other', node: 'pve1' },
+        ],
+      })
+      .on('GET', '/nodes/pve1/tasks', asked => ({
+        data: [
+          {
+            upid: 'UPID:pve1:1:2:3:qmstart:101:root@pam:',
+            type: 'qmstart',
+            id: '101',
+            user: 'root@pam',
+            starttime: 1_700_000_000,
+            endtime: 1_700_000_001,
+            status: 'start failed: QEMU exited with code 1',
+          },
+          ...(asked.query.get('errors') === '1'
+            ? []
+            : [
+                {
+                  upid: 'UPID:pve1:1:2:4:qmcreate:101:root@pam:',
+                  type: 'qmcreate',
+                  id: '101',
+                  starttime: 1_699_999_000,
+                  endtime: 1_699_999_001,
+                  status: 'OK',
+                },
+              ]),
+        ],
+      }));
+
+  it('answers for a guest and a node, by entity, by group member and by address', async () => {
+    const { asUser, requests } = setup({ proxmox: withTasks() });
+
+    for (const path of [GUEST, MEMBER, BY_ID]) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, 200]);
+      expect(response.body).toMatchObject({
+        type: 'vm',
+        vmid: 101,
+        node: 'pve1',
+        errorsOnly: false,
+      });
+      expect(
+        response.body.tasks.map((task: { outcome: string }) => task.outcome),
+      ).toEqual(['failed', 'ok']);
+    }
+    for (const path of [NODE, BY_NAME]) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, 200]);
+      expect(response.body).toMatchObject({ type: 'node', node: 'pve1' });
+      expect(response.body).not.toHaveProperty('vmid');
+    }
+
+    // Failures only, when asked for.
+    for (const path of [GUEST, NODE, MEMBER, BY_ID, BY_NAME]) {
+      const failed = await asUser(`${path}?errors=true`);
+      expect(failed.body.errorsOnly).toBe(true);
+      expect(failed.body.tasks).toHaveLength(1);
+      expect(failed.body.tasks[0].message).toBe(
+        'start failed: QEMU exited with code 1',
+      );
+      expect((await asUser(`${path}?errors=false`)).body.tasks).toHaveLength(2);
+    }
+    expect(requests().every(r => r.method === 'GET')).toBe(true);
+  });
+
+  it('follows the access rules of the details next to it and checks its input', async () => {
+    const { app, asUser, requests } = setup({ proxmox: withTasks() });
+
+    for (const path of [GUEST, NODE, BY_ID, BY_NAME]) {
+      expect((await request(app).get(path)).status).toBe(401);
+    }
+    expect(requests()).toEqual([]);
+
+    for (const [path, status, name] of [
+      // Neither a single guest nor a node.
+      ['/entities/component/default/shop-pair/tasks', 400, 'InputError'],
+      ['/entities/component/default/shop-tagged/tasks', 400, 'InputError'],
+      ['/entities/component/default/missing/tasks', 404, 'NotFoundError'],
+      [
+        '/entities/component/default/shop-pair/guests/300/tasks',
+        404,
+        'NotFoundError',
+      ],
+      [
+        '/inventory/instances/pve.example.com:8006/guests/999/tasks',
+        404,
+        'NotFoundError',
+      ],
+      [
+        '/inventory/instances/pve.example.com:8006/nodes/nope/tasks',
+        404,
+        'NotFoundError',
+      ],
+      [`${GUEST}?errors=yes`, 400, 'InputError'],
+      [`${BY_NAME}?errors=1`, 400, 'InputError'],
+    ] as const) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, status]);
+      expect(response.body.error.name).toBe(name);
+    }
+
+    // By address it takes the inventory permission; by entity it does not.
+    const denied = setup({
+      proxmox: withTasks(),
+      denied: [proxmoxInventoryReadPermission.name],
+    });
+    for (const path of [BY_ID, BY_NAME]) {
+      const refused = await denied.asUser(path);
+      expect(refused.status).toBe(403);
+      expect(refused.body.error.name).toBe('NotAllowedError');
+    }
+    expect(denied.requests()).toEqual([]);
+    expect((await denied.asUser(GUEST)).status).toBe(200);
+    expect((await denied.asUser(NODE)).status).toBe(200);
     expect((await denied.asUser(MEMBER)).status).toBe(200);
   });
 });

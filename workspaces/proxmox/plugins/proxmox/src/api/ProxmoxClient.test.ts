@@ -165,6 +165,41 @@ describe('ProxmoxClient', () => {
     ]);
   });
 
+  it('reads the tasks of an entity, a group member, a guest and a node, all or the failed ones', async () => {
+    const tasks = { type: 'vm', vmid: 100, node: 'pve1', tasks: [] };
+    const base = 'http://localhost:7007/api/proxmox';
+    fetchMock.mockImplementation(async () => json(tasks));
+
+    await expect(
+      client.getEntityTasks('Component:default/my shop'),
+    ).resolves.toEqual(tasks);
+    await client.getEntityTasks('Component:default/shop', {
+      vmid: 102,
+      errorsOnly: true,
+    });
+    await client.getEntityTasks('Resource:default/node', { errorsOnly: false });
+    await client.getGuestTasks('pve.example.com:8006', 100);
+    await client.getGuestTasks('pve.example.com:8006', 100, {
+      errorsOnly: true,
+    });
+    await client.getNodeTasks('pve.example.com:8006', 'pve 1', {
+      errorsOnly: true,
+    });
+
+    expect(fetchMock.mock.calls).toEqual([
+      [`${base}/entities/component/default/my%20shop/tasks`],
+      [`${base}/entities/component/default/shop/guests/102/tasks?errors=true`],
+      [`${base}/entities/resource/default/node/tasks`],
+      [`${base}/inventory/instances/pve.example.com%3A8006/guests/100/tasks`],
+      [
+        `${base}/inventory/instances/pve.example.com%3A8006/guests/100/tasks?errors=true`,
+      ],
+      [
+        `${base}/inventory/instances/pve.example.com%3A8006/nodes/pve%201/tasks?errors=true`,
+      ],
+    ]);
+  });
+
   it('posts power requests for an entity, a group member and a guest by address', async () => {
     const result = { action: 'start', vmid: 101, finished: true };
     fetchMock.mockImplementation(async () => json(result));

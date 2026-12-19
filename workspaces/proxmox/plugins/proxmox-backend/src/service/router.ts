@@ -35,6 +35,7 @@ import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './ProxmoxGuestProtectionService';
+import { ProxmoxTasksService } from './ProxmoxTasksService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
 import { resolveProxmoxTarget } from './resolveTarget';
@@ -62,6 +63,7 @@ export function createRouter(options: {
   power: ProxmoxPowerService;
   guestInfo: ProxmoxGuestInfoService;
   protection: ProxmoxGuestProtectionService;
+  tasks: ProxmoxTasksService;
   auditor: AuditorService;
 }): express.Router {
   const {
@@ -74,6 +76,7 @@ export function createRouter(options: {
     power,
     guestInfo,
     protection,
+    tasks,
     auditor,
   } = options;
   const router = Router();
@@ -301,6 +304,81 @@ export function createRouter(options: {
   );
   guestRoutes('protection', (target, readOptions) =>
     protection.getProtection(target, readOptions),
+  );
+
+  /** Whether only the tasks that did not succeed are asked for. */
+  const errorsOnly = (req: express.Request): boolean => {
+    const { errors } = req.query;
+    if (errors !== undefined && errors !== 'true' && errors !== 'false') {
+      throw new InputError(
+        `The parameter "errors" must be "true" or "false", but is "${errors}"`,
+      );
+    }
+    return errors === 'true';
+  };
+
+  router.get('/entities/:kind/:namespace/:name/tasks', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const failures = errorsOnly(req);
+    const { kind, namespace, name } = req.params;
+    const entityRef = stringifyEntityRef({ kind, namespace, name });
+    const entity = await catalog.getEntityByRef(entityRef, { credentials });
+    if (!entity) {
+      throw new NotFoundError(`No entity "${entityRef}" was found`);
+    }
+    const target = resolveProxmoxTarget(entity.metadata.annotations);
+    if (target.kind !== 'guest' && target.kind !== 'node') {
+      throw new InputError(
+        `The entity "${entityRef}" refers neither to a single virtual machine or container nor to a node, so there are no tasks to list`,
+      );
+    }
+    res.json(
+      await tasks.getTasks(target, {
+        errorsOnly: failures,
+        fromAnnotations: true,
+      }),
+    );
+  });
+
+  router.get(
+    '/entities/:kind/:namespace/:name/guests/:vmid/tasks',
+    async (req, res) => {
+      const failures = errorsOnly(req);
+      res.json(
+        await tasks.getTasks(await memberTarget(req), {
+          errorsOnly: failures,
+          fromAnnotations: true,
+        }),
+      );
+    },
+  );
+
+  router.get(
+    '/inventory/instances/:instance/guests/:vmid/tasks',
+    async (req, res) => {
+      await authorizeInventory(req);
+      const { instance, vmid } = req.params;
+      res.json(
+        await tasks.getTasks(
+          { instance, kind: 'guest', vmid: guestId(vmid) },
+          { errorsOnly: errorsOnly(req) },
+        ),
+      );
+    },
+  );
+
+  router.get(
+    '/inventory/instances/:instance/nodes/:node/tasks',
+    async (req, res) => {
+      await authorizeInventory(req);
+      const { instance, node } = req.params;
+      res.json(
+        await tasks.getTasks(
+          { instance, kind: 'node', node },
+          { errorsOnly: errorsOnly(req) },
+        ),
+      );
+    },
   );
 
   router.get('/inventory/instances/:instance/usage', async (req, res) => {

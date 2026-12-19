@@ -27,6 +27,7 @@ import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerResult } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxTaskList } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common';
 import { ReactElement } from 'react';
 import { RouteRef } from '@backstage/frontend-plugin-api';
@@ -54,6 +55,13 @@ export interface ProxmoxApi {
     entityRef: string,
     vmid: number,
   ): Promise<ProxmoxUsageHistory>;
+  getEntityTasks(
+    entityRef: string,
+    options?: {
+      vmid?: number;
+      errorsOnly?: boolean;
+    },
+  ): Promise<ProxmoxTaskList>;
   getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
   getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo>;
@@ -61,6 +69,13 @@ export interface ProxmoxApi {
     instance: string,
     vmid: number,
   ): Promise<ProxmoxGuestProtection>;
+  getGuestTasks(
+    instance: string,
+    vmid: number,
+    options?: {
+      errorsOnly?: boolean;
+    },
+  ): Promise<ProxmoxTaskList>;
   getGuestUsageHistory(
     instance: string,
     vmid: number,
@@ -69,6 +84,13 @@ export interface ProxmoxApi {
   getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory>;
   getInventory(): Promise<ProxmoxInventory>;
   getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails>;
+  getNodeTasks(
+    instance: string,
+    node: string,
+    options?: {
+      errorsOnly?: boolean;
+    },
+  ): Promise<ProxmoxTaskList>;
   getNodeUsageHistory(
     instance: string,
     node: string,

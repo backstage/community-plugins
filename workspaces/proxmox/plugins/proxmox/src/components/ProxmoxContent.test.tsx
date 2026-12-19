@@ -32,7 +32,12 @@ import {
 } from '../__fixtures__/details';
 import { protectedGuest, unprotectedGuest } from '../__fixtures__/protection';
 import { agentDisabledInfo, vmGuestInfo } from '../__fixtures__/guestInfo';
-import { groupHistory, guestHistory } from '../__fixtures__/usage';
+import { failedGuestTasks, guestTasks, nodeTasks } from '../__fixtures__/tasks';
+import {
+  groupHistory,
+  guestHistory,
+  stoppedHistory,
+} from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { ProxmoxContent } from './ProxmoxContent';
 
@@ -43,6 +48,7 @@ const getEntityGuestUsageHistory = jest.fn();
 const setEntityGuestPower = jest.fn();
 const getEntityGuestInfo = jest.fn();
 const getEntityGuestProtection = jest.fn();
+const getEntityTasks = jest.fn();
 
 function renderContent(route?: string) {
   return renderInTestApp(
@@ -61,6 +67,7 @@ function renderContent(route?: string) {
             setEntityGuestPower,
             getEntityGuestInfo,
             getEntityGuestProtection,
+            getEntityTasks,
           },
         ],
       ],
@@ -100,6 +107,11 @@ describe('ProxmoxContent', () => {
     setEntityGuestPower.mockReset();
     getEntityGuestInfo.mockReset().mockResolvedValue(vmGuestInfo);
     getEntityGuestProtection.mockReset().mockResolvedValue(protectedGuest);
+    getEntityTasks
+      .mockReset()
+      .mockImplementation(async (_ref, options) =>
+        options?.errorsOnly ? failedGuestTasks : guestTasks,
+      );
   });
 
   it('shows everything about a virtual machine', async () => {
@@ -185,6 +197,8 @@ describe('ProxmoxContent', () => {
 
   it('shows a container with its mount points, and marks a template', async () => {
     getEntityDetails.mockResolvedValue(stoppedContainer);
+    // What Proxmox records for a guest that does not run: nothing to draw.
+    getEntityUsageHistory.mockResolvedValue(stoppedHistory);
     const { unmount } = renderContent();
 
     expect(
@@ -764,5 +778,72 @@ describe('ProxmoxContent', () => {
       view.unmount();
     }
     expect(getEntityGuestProtection).not.toHaveBeenCalled();
+  });
+
+  it('shows the recent tasks of a guest, a group member and a node, and of nothing else', async () => {
+    const START_FAILED = 'start failed: QEMU exited with code 1';
+    getEntityDetails.mockResolvedValue(runningVm);
+    const vm = renderContent();
+    expect(await screen.findByText(START_FAILED)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
+    expect(getEntityTasks).toHaveBeenCalledWith('component:default/shop', {
+      errorsOnly: false,
+    });
+    expect(screen.getByText('WARNINGS: 2')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Failed only' }));
+    // The card reads again, and lists what comes back.
+    expect(await screen.findByText(START_FAILED)).toBeInTheDocument();
+    expect(screen.queryByText('WARNINGS: 2')).not.toBeInTheDocument();
+    expect(getEntityTasks).toHaveBeenLastCalledWith('component:default/shop', {
+      errorsOnly: true,
+    });
+    vm.unmount();
+
+    // A failure stays in its card.
+    getEntityTasks.mockReset().mockRejectedValue(new Error('gateway timeout'));
+    const failed = renderContent();
+    expect(
+      await screen.findByText('The tasks could not be read: gateway timeout'),
+    ).toBeInTheDocument();
+    expect(valueOf('Status', 'Status')).toHaveTextContent('running');
+    expect(await screen.findByText('before-upgrade')).toBeInTheDocument();
+    failed.unmount();
+
+    // A guest of a group is asked about through the entity.
+    getEntityTasks.mockReset().mockResolvedValue(guestTasks);
+    getEntityGuestDetails.mockResolvedValue(runningVm);
+    const member = renderContent('/?vmid=100');
+    expect(await screen.findByText(START_FAILED)).toBeInTheDocument();
+    expect(getEntityTasks).toHaveBeenCalledWith('component:default/shop', {
+      vmid: 100,
+      errorsOnly: false,
+    });
+    member.unmount();
+
+    // A node has tasks of its own, about anything on it.
+    getEntityTasks.mockReset().mockResolvedValue(nodeTasks);
+    getEntityDetails.mockResolvedValue(onlineNode);
+    const node = renderContent();
+    expect(
+      await screen.findByText("bridge 'vmbr0' does not exist"),
+    ).toBeInTheDocument();
+    expect(screen.getByText('CT 201')).toBeInTheDocument();
+    expect(getEntityTasks).toHaveBeenCalledWith('component:default/shop', {
+      errorsOnly: false,
+    });
+    node.unmount();
+
+    getEntityTasks.mockClear();
+    for (const details of [cluster, shopGroup]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderContent();
+      expect(await screen.findByText('Connection')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Tasks' }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+    }
+    expect(getEntityTasks).not.toHaveBeenCalled();
   });
 });

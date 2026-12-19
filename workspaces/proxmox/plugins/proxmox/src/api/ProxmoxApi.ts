@@ -20,6 +20,7 @@ import {
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
   ProxmoxGuestProtection,
+  ProxmoxTaskList,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
@@ -123,6 +124,34 @@ export interface ProxmoxApi {
     instance: string,
     vmid: number,
   ): Promise<ProxmoxGuestProtection>;
+  /**
+   * Reads the recent Proxmox tasks of the virtual machine, container or node
+   * a catalog entity refers to; with an id, those of one of the guests of an
+   * entity that refers to several. With `errorsOnly`, the recent tasks that
+   * did not succeed.
+   */
+  getEntityTasks(
+    entityRef: string,
+    options?: { vmid?: number; errorsOnly?: boolean },
+  ): Promise<ProxmoxTaskList>;
+  /**
+   * Reads the recent tasks of a virtual machine or container of an instance.
+   * Requires the `proxmox.inventory.read` permission.
+   */
+  getGuestTasks(
+    instance: string,
+    vmid: number,
+    options?: { errorsOnly?: boolean },
+  ): Promise<ProxmoxTaskList>;
+  /**
+   * Reads the recent tasks of a node of an instance. Requires the
+   * `proxmox.inventory.read` permission.
+   */
+  getNodeTasks(
+    instance: string,
+    node: string,
+    options?: { errorsOnly?: boolean },
+  ): Promise<ProxmoxTaskList>;
   /**
    * Starts, shuts down, reboots or stops the virtual machine or container a
    * catalog entity refers to, or, with an id, one of the guests of an entity

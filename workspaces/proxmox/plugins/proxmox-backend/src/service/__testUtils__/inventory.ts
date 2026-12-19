@@ -29,6 +29,7 @@ import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from '../ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from '../ProxmoxGuestProtectionService';
 import { ProxmoxPowerService } from '../ProxmoxPowerService';
+import { ProxmoxTasksService } from '../ProxmoxTasksService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
 
 export const SECRET = 'very-secret-token';
@@ -396,6 +397,7 @@ export function createInventory(options: {
     Object.values(options.proxmox).flatMap(fake => fake.requests);
   const guestInfo = new ProxmoxGuestInfoService({ details });
   const protection = new ProxmoxGuestProtectionService({ details });
+  const tasks = new ProxmoxTasksService({ details });
   return {
     catalog,
     details,
@@ -404,6 +406,7 @@ export function createInventory(options: {
     power,
     guestInfo,
     protection,
+    tasks,
     logger,
     requests,
   };

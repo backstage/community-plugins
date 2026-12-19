@@ -234,6 +234,29 @@ shown as empty; see the
 [backend plugin](../proxmox-backend/README.md#protection-api) for the
 privileges.
 
+## Tasks
+
+The "Proxmox" tab of a virtual machine, container or node, the view of an
+opened guest of a group, and the guest and node pages of the Proxmox page
+have a **Tasks** card: the last 25 things Proxmox did to the guest or on the
+node, newest first.
+
+- Each task is listed with what it was ("Start", "Backup", "Migrate"; a task
+  the plugin has no name for keeps the one Proxmox gives it), what it was
+  about, when it started, how long it took and who started it.
+- The **result** is "OK", "running", "warnings" or "failed". A failed task
+  shows the reason Proxmox gives, for example "start failed: QEMU exited with
+  code 1".
+- **Failed only** asks Proxmox for the last failures, so they are found even
+  when many successful tasks, or console sessions on a node, came after them.
+- The tasks of a guest are those on the node it is on now.
+- The card reads on its own every 30 seconds; when it fails, the rest of the
+  view is not affected.
+
+The log of a task, and stopping one, stay in Proxmox. What the connection may
+see is described in the
+[backend README](../proxmox-backend/README.md#tasks-api).
+
 ## Power menu
 
 Wherever a single virtual machine or container is shown — the card, the tab

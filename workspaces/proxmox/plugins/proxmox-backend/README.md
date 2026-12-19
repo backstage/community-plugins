@@ -432,6 +432,38 @@ template, at the cost of one more request per instance.
 The result of a single backup run is not part of this: a job that backs up
 several guests is one Proxmox task.
 
+## Tasks API
+
+The most recent Proxmox tasks of a guest or node: what was done, by whom,
+when, and how it ended.
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/tasks
+GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/tasks
+GET /api/proxmox/inventory/instances/:instance/guests/:vmid/tasks
+GET /api/proxmox/inventory/instances/:instance/nodes/:node/tasks
+```
+
+Each route has the access rules of the details route next to it, and all of
+them only read. The first one answers for an entity that refers to a single
+guest or to a node, and with an input error for an instance or a group.
+
+- The response lists up to 25 `tasks`, newest first: for a guest those about
+  it on the node it is on, for a node all of its tasks, finished and running.
+- Every task has its Proxmox `id` (UPID), `type` (`qmstart`, `vzdump`, …),
+  `subject` (usually a guest id), `user`, `node`, `startTime`, `endTime` once
+  it has ended, and an `outcome`: `running`, `ok`, `warning` or `failed`.
+  For warnings and failures `message` is what Proxmox says about it.
+- `?errors=true` returns the most recent tasks that did not succeed instead.
+  Proxmox does the filtering, so a failure is found behind any number of
+  successful tasks.
+- One read is two requests to Proxmox.
+
+**Proxmox privileges.** A connection sees the tasks of a guest with `VM.Audit`
+on it and all tasks of a node with `Sys.Audit` on the node. Without them
+Proxmox lists only the tasks the connection started itself, and does not say
+that it left something out.
+
 ## Power API
 
 The power menu of the frontend plugin starts, shuts down, reboots and stops

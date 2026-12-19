@@ -167,6 +167,8 @@ export function GuestDetails(props: {
   guestSystem?: ReactNode;
   /** The snapshots and backups, shown below the guest system. */
   protection?: ReactNode;
+  /** The recent tasks, shown below the snapshots and backups. */
+  tasks?: ReactNode;
 }) {
   const { details } = props;
   const running = details.status === 'running';
@@ -235,6 +237,8 @@ export function GuestDetails(props: {
       {props.guestSystem}
 
       {props.protection}
+
+      {props.tasks}
 
       <EntityInfoCard title={isContainer ? 'Mount points' : 'Disks'}>
         <Table

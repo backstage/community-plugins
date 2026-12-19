@@ -542,3 +542,44 @@ export type ProxmoxGuestProtection = {
   /** The parts that could not be read. Empty when everything was read. */
   warnings: ProxmoxGuestProtectionWarning[];
 };
+
+/**
+ * Something Proxmox did, or is doing, to a guest or on a node.
+ *
+ * @public
+ */
+export type ProxmoxTask = {
+  /** The id Proxmox gives the task (UPID). */
+  id: string;
+  /** The kind of task as Proxmox names it, for example `qmstart`, `vzdump`. */
+  type: string;
+  /** What the task was about, usually the id of a guest. */
+  subject?: string;
+  /** Who started it, for example `root@pam`. */
+  user?: string;
+  node: string;
+  /** In seconds since the epoch. */
+  startTime: number;
+  /** In seconds since the epoch; left out while the task runs. */
+  endTime?: number;
+  outcome: 'running' | 'ok' | 'warning' | 'failed';
+  /** What Proxmox says about a task that failed or ended with warnings. */
+  message?: string;
+};
+
+/**
+ * The most recent tasks of a virtual machine, container or node, newest
+ * first.
+ *
+ * @public
+ */
+export type ProxmoxTaskList = {
+  type: 'vm' | 'container' | 'node';
+  /** Set for a guest. */
+  vmid?: number;
+  /** The node the tasks were read from. */
+  node: string;
+  /** Whether only tasks that did not succeed were asked for. */
+  errorsOnly: boolean;
+  tasks: ProxmoxTask[];
+};

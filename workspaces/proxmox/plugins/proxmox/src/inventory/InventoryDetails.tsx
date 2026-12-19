@@ -45,6 +45,7 @@ import {
 import { GuestDetails } from '../components/GuestDetails';
 import { GuestSystem } from '../guestInfo/GuestSystem';
 import { GuestProtection } from '../protection/GuestProtection';
+import { TasksCard } from '../tasks/TasksCard';
 import { InstanceDetails } from '../components/InstanceDetails';
 import { NodeDetails } from '../components/NodeDetails';
 import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
@@ -166,6 +167,13 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
     () => proxmoxApi.getGuestProtection(instance, vmid),
     [proxmoxApi, instance, vmid],
   );
+  const fetchTasks = useCallback(
+    (errorsOnly: boolean) =>
+      kind === 'node'
+        ? proxmoxApi.getNodeTasks(instance, node, { errorsOnly })
+        : proxmoxApi.getGuestTasks(instance, vmid, { errorsOnly }),
+    [proxmoxApi, kind, instance, node, vmid],
+  );
 
   const power = usePowerControl(
     value,
@@ -243,12 +251,14 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
                       fetchProtection={fetchProtection}
                     />
                   }
+                  tasks={<TasksCard fetchTasks={fetchTasks} />}
                 />
               )}
               {value?.type === 'node' && (
                 <NodeDetails
                   details={value}
                   usage={usage}
+                  tasks={<TasksCard fetchTasks={fetchTasks} />}
                   guestHref={guest => paths.guest(instance, guest.vmid)}
                 />
               )}

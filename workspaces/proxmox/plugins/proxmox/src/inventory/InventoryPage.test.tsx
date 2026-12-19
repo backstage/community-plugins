@@ -26,6 +26,7 @@ import { SWRConfig } from 'swr';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
 import { protectedGuest } from '../__fixtures__/protection';
 import { vmGuestInfo } from '../__fixtures__/guestInfo';
+import { guestTasks, nodeTasks } from '../__fixtures__/tasks';
 import { inventory } from '../__fixtures__/inventory';
 import {
   guestHistory,
@@ -69,6 +70,8 @@ const api = {
   setGuestPower: jest.fn(),
   getGuestInfo: jest.fn(),
   getGuestProtection: jest.fn(),
+  getGuestTasks: jest.fn(),
+  getNodeTasks: jest.fn(),
 };
 
 function renderPage(
@@ -115,6 +118,8 @@ beforeEach(() => {
   api.getInstanceUsageHistory.mockResolvedValue(instanceHistory);
   api.getGuestInfo.mockResolvedValue(vmGuestInfo);
   api.getGuestProtection.mockResolvedValue(protectedGuest);
+  api.getGuestTasks.mockResolvedValue(guestTasks);
+  api.getNodeTasks.mockResolvedValue(nodeTasks);
 });
 
 describe('InventoryPage', () => {
@@ -501,6 +506,15 @@ describe('InventoryPage', () => {
       screen.getByRole('heading', { name: 'Backups' }),
     ).toBeInTheDocument();
     expect(api.getGuestProtection).toHaveBeenCalledWith(HOMELAB, 100);
+    // What was done to it lately, and how that ended.
+    expect(
+      await screen.findByText('start failed: QEMU exited with code 1'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tasks' })).toBeInTheDocument();
+    expect(api.getGuestTasks).toHaveBeenCalledWith(HOMELAB, 100, {
+      errorsOnly: false,
+    });
+    expect(api.getNodeTasks).not.toHaveBeenCalled();
     // Breadcrumbs: the instance, the node, and the guest itself.
     expect(
       Array.from(document.querySelectorAll('a[rel="up"]')).map(link => [
@@ -539,6 +553,12 @@ describe('InventoryPage', () => {
     expect(
       document.querySelector('a[href="/catalog/default/resource/pve1"]'),
     ).toHaveTextContent('pve1');
+    expect(
+      await screen.findByText("bridge 'vmbr0' does not exist"),
+    ).toBeInTheDocument();
+    expect(api.getNodeTasks).toHaveBeenCalledWith(HOMELAB, 'pve1', {
+      errorsOnly: false,
+    });
     // Its guests link to their own pages.
     const firstGuest = onlineNode.guests[0];
     expect(screen.getByRole('link', { name: firstGuest.name })).toHaveAttribute(

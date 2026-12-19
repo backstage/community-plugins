@@ -114,6 +114,8 @@ export function NodeDetails(props: {
   guestHref?: (guest: ProxmoxGuestSummary) => string;
   /** The usage graphs, shown below the status. */
   usage?: ReactNode;
+  /** The recent tasks, shown below the usage. */
+  tasks?: ReactNode;
 }) {
   const { details } = props;
   const guests = details.guests.map(guest => ({ ...guest, id: guest.vmid }));
@@ -167,6 +169,8 @@ export function NodeDetails(props: {
       </EntityInfoCard>
 
       {props.usage}
+
+      {props.tasks}
 
       <EntityInfoCard title={`Guests (${countGuests(details.guests)})`}>
         <Table

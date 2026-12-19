@@ -43,6 +43,7 @@ import { GuestSystem } from '../guestInfo/GuestSystem';
 import { GuestInfoFetcher } from '../guestInfo/useGuestInfo';
 import { GuestProtection } from '../protection/GuestProtection';
 import { GuestProtectionFetcher } from '../protection/useGuestProtection';
+import { TasksCard, TasksFetcher } from '../tasks/TasksCard';
 import { GuestDetails } from './GuestDetails';
 import { GuestGroupDetails } from './GuestGroupDetails';
 import { InstanceDetails } from './InstanceDetails';
@@ -56,6 +57,7 @@ function Details(props: {
   usage: ReactNode;
   fetchGuestInfo: GuestInfoFetcher;
   fetchProtection: GuestProtectionFetcher;
+  fetchTasks: TasksFetcher;
   guestHref: (guest: ProxmoxGuestSummary) => string;
 }) {
   const { details, usage } = props;
@@ -75,6 +77,7 @@ function Details(props: {
               fetchProtection={props.fetchProtection}
             />
           }
+          tasks={<TasksCard fetchTasks={props.fetchTasks} />}
         />
       );
     case 'guests':
@@ -86,7 +89,13 @@ function Details(props: {
         />
       );
     case 'node':
-      return <NodeDetails details={details} usage={usage} />;
+      return (
+        <NodeDetails
+          details={details}
+          usage={usage}
+          tasks={<TasksCard fetchTasks={props.fetchTasks} />}
+        />
+      );
     default:
       return <InstanceDetails details={details} usage={usage} />;
   }
@@ -178,6 +187,11 @@ function EntityContent() {
     () => proxmoxApi.getEntityGuestProtection(entityRef),
     [proxmoxApi, entityRef],
   );
+  const fetchTasks = useCallback(
+    (errorsOnly: boolean) =>
+      proxmoxApi.getEntityTasks(entityRef, { errorsOnly }),
+    [proxmoxApi, entityRef],
+  );
 
   return (
     <ContentLayout {...details} sendPower={sendPower}>
@@ -188,6 +202,7 @@ function EntityContent() {
           guestHref={guestHref}
           fetchGuestInfo={fetchGuestInfo}
           fetchProtection={fetchProtection}
+          fetchTasks={fetchTasks}
         />
       )}
     </ContentLayout>
@@ -233,6 +248,11 @@ function MemberContent(props: { vmid: number }) {
     () => proxmoxApi.getEntityGuestProtection(entityRef, vmid),
     [proxmoxApi, entityRef, vmid],
   );
+  const fetchTasks = useCallback(
+    (errorsOnly: boolean) =>
+      proxmoxApi.getEntityTasks(entityRef, { vmid, errorsOnly }),
+    [proxmoxApi, entityRef, vmid],
+  );
 
   return (
     <ContentLayout
@@ -260,6 +280,7 @@ function MemberContent(props: { vmid: number }) {
               fetchProtection={fetchProtection}
             />
           }
+          tasks={<TasksCard fetchTasks={fetchTasks} />}
         />
       )}
     </ContentLayout>

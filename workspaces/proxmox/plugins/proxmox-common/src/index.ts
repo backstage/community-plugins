@@ -58,6 +58,8 @@ export type {
   ProxmoxNodeDetails,
   ProxmoxNodeSummary,
   ProxmoxPowerAction,
+  ProxmoxTask,
+  ProxmoxTaskList,
   ProxmoxPowerResult,
   ProxmoxUsage,
 } from './types';
