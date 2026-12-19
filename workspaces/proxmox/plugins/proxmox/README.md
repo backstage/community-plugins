@@ -402,7 +402,10 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
 - The lists show the usage of every guest, node and instance as bars, and
   for instances the storage of all nodes together.
 - The lists are read when the page is opened, on "refresh", and every
-  30 seconds while the page is visible; a detail page every 5 seconds.
+  30 seconds while the page is visible; a detail page every 5 seconds. The
+  backend shares what it read from Proxmox between everybody for a few
+  seconds, so a list can be that much behind; "refresh" asks for what
+  Proxmox says now.
 
 ### Permission
 

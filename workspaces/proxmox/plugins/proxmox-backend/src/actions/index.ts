@@ -38,9 +38,28 @@ export {
  * the inventory are registered by `registerProxmoxInventoryActions`.
  */
 export function registerProxmoxActions(
-  actionsRegistry: ActionsRegistryService,
+  registry: ActionsRegistryService,
   deps: ProxmoxActionDeps,
 ): void {
+  const { afterAction } = deps;
+  // One place to hear that an action ended, instead of one in every action.
+  const actionsRegistry: ActionsRegistryService = afterAction
+    ? {
+        register(options) {
+          registry.register({
+            ...options,
+            action: async context => {
+              try {
+                return await options.action(context);
+              } finally {
+                afterAction();
+              }
+            },
+          });
+        },
+      }
+    : registry;
+
   registerListNodes(actionsRegistry, deps);
 
   registerVmActions(actionsRegistry, deps);

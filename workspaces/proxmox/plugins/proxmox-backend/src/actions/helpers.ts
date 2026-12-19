@@ -38,6 +38,11 @@ export type ProxmoxActionDeps = {
   /** Overridable so tests do not have to wait for real poll intervals. */
   sleep?: (ms: number) => Promise<void>;
   /**
+   * Called when an action ends, however it ends: what it did may show in
+   * what others have read from Proxmox.
+   */
+  afterAction?: () => void;
+  /**
    * Called when `proxmox:drain-node` is about to move guests, before the
    * first one moves. Awaited; a failure is logged and does not stop the
    * drain.

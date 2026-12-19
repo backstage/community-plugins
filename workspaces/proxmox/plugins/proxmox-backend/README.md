@@ -482,9 +482,31 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
   `proxmox.com/` annotations (`entityRefs`), limited to entities the caller
   may read. Guests also list the owners of those entities (`ownerRefs`):
   what the catalog resolved as `ownedBy`, each once.
-- Like the entity details API it only sends `GET` requests to Proxmox, uses
-  the connection offered to the `proxmox` plugin, and caches nothing. One call
-  to `/inventory` issues up to four requests per connection.
+- Like the entity details API it only sends `GET` requests to Proxmox and
+  uses the connection offered to the `proxmox` plugin. One read issues up to
+  four requests per connection.
+- **What was read from Proxmox is shared for a moment:** 10 seconds by
+  default, per connection, between everybody who asks, and requests that
+  arrive during a read wait for it instead of starting another. Twenty open
+  pages cost Proxmox what one does. The reports, the capacity and
+  maintenance views, the notifications and `proxmox:list-guests` are made
+  from the same read. What a caller may see — the permission decision, the
+  catalog entities — is still decided per request, and a read that failed is
+  not kept.
+
+  ```yaml
+  proxmox:
+    inventory:
+      cacheSeconds: 10 # 0 reads from Proxmox on every request
+  ```
+
+  A change made through Backstage shows at once: a power action of this
+  plugin and every `proxmox:` action make the backend forget what it kept.
+  A change made in Proxmox itself shows up to that many seconds later in
+  the lists; `GET /inventory?fresh=true` reads now, which is what the
+  refresh button of the Proxmox page does. The details of a single
+  instance, node or guest are never kept. It is kept in the memory of each
+  backend instance.
 
 A node that the cluster lists without figures — where the cluster does not
 know its state, or the token may not see it there — is asked for its own

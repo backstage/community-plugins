@@ -72,6 +72,14 @@ describe('ProxmoxClient', () => {
       [`${base}/instances/pve.example.com%3A8006/guests/100`],
     ]);
 
+    // What Proxmox says now, not what the backend read a moment ago.
+    await client.getInventory({ fresh: true });
+    await client.getInventory({ fresh: false });
+    expect(fetchMock.mock.calls.slice(4)).toEqual([
+      [`${base}?fresh=true`],
+      [base],
+    ]);
+
     fetchMock.mockResolvedValueOnce(
       json(
         {

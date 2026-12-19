@@ -101,7 +101,7 @@ export interface ProxmoxApi {
     instance: string,
     timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
-  getInventory(): Promise<ProxmoxInventory>;
+  getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory>;
   getMaintenance(): Promise<ProxmoxMaintenance>;
   getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails>;
   getNodeTasks(

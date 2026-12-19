@@ -98,6 +98,8 @@ function setup(options?: {
   denied?: string[];
   /** The permissions that are decided with conditions, and the conditions. */
   conditions?: Record<string, PermissionCriteria<PermissionCondition>>;
+  /** How long the inventory keeps what it read; nothing when left out. */
+  cacheTtlMs?: number;
 }) {
   const proxmox = options?.proxmox ?? proxmoxWithVm();
   const connections = options?.connections ?? [
@@ -124,6 +126,7 @@ function setup(options?: {
       options?.proxmoxByTitle ??
       Object.fromEntries(connections.map(c => [c.title, proxmox])),
     entities,
+    cacheTtlMs: options?.cacheTtlMs,
   });
   const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
   const permissions = mockServices.permissions.mock({
@@ -1031,6 +1034,35 @@ describe('createRouter power', () => {
     requests()
       .filter(r => r.method === 'POST')
       .map(r => r.path);
+
+  it('answers the lists from what it read a moment ago, unless asked for a fresh read or something was changed', async () => {
+    const { asUser, post, requests } = setup({
+      proxmox: powered(),
+      cacheTtlMs: 60_000,
+    });
+    const reads = () =>
+      requests().filter(r => r.path === '/cluster/resources').length;
+
+    expect((await asUser('/inventory')).body.guests).toHaveLength(5);
+    expect(reads()).toBe(1);
+    // The report and the views are made from the same read.
+    expect((await asUser('/inventory')).status).toBe(200);
+    expect((await asUser('/capacity')).status).toBe(200);
+    expect((await asUser('/maintenance')).status).toBe(200);
+    expect(reads()).toBe(1);
+
+    // The refresh button of the page.
+    expect((await asUser('/inventory?fresh=true')).status).toBe(200);
+    expect(reads()).toBe(2);
+    expect((await asUser('/inventory?fresh=no')).status).toBe(200);
+    expect(reads()).toBe(2);
+
+    // What was just done is to show at once.
+    expect((await post(ADDRESS, { action: 'start' })).status).toBe(200);
+    const before = reads();
+    expect((await asUser('/inventory')).status).toBe(200);
+    expect(reads()).toBe(before + 1);
+  });
 
   it('changes the power state by entity, by group member and by address, and audits it', async () => {
     const { post, requests, auditor, auditEvent, permissions } = setup({

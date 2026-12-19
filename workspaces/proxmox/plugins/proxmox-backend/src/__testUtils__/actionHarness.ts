@@ -62,6 +62,8 @@ export function setupActions(options?: {
   connections?: object[];
   /** What `proxmox:drain-node` announces a drain to. */
   onDrain?: (event: any) => Promise<unknown>;
+  /** Called when an action ends. */
+  afterAction?: () => void;
 }) {
   const proxmox = options?.proxmox ?? FakeProxmox.create();
   const registry = actionsRegistryServiceMock();
@@ -81,6 +83,7 @@ export function setupActions(options?: {
       ProxmoxClient.create({ connection, fetchApi: proxmox.fetch }),
     sleep: async () => {},
     onDrain: options?.onDrain,
+    afterAction: options?.afterAction,
   });
 
   // The actions that read the inventory, for a caller who may see all of it.

@@ -242,13 +242,39 @@ export class ProxmoxInventoryService {
       details: ProxmoxDetailsService;
       catalog: CatalogService;
       logger: LoggerService;
+      /**
+       * How long what was read from Proxmox is kept and shared between
+       * callers, in milliseconds. Nothing is kept when left out or zero.
+       */
+      cacheTtlMs?: number;
+      /** The clock of the cache; overridable so tests do not have to wait. */
+      now?: () => number;
     },
   ) {}
 
+  /**
+   * What was read from each connection, and when the read was started. The
+   * promise is kept, so that callers who arrive during a read share it.
+   */
+  private readonly kept = new Map<
+    string,
+    { since: number; read: Promise<InstanceInventory> }
+  >();
+
+  /**
+   * Forgets what was read from Proxmox, so that the next caller reads
+   * again: for when something is known to have changed.
+   */
+  forget(): void {
+    this.kept.clear();
+  }
+
   async getInventory(
     credentials: BackstageCredentials,
+    options?: { fresh?: boolean },
   ): Promise<ProxmoxInventory> {
-    return (await this.getInventoryWithEntities(credentials)).inventory;
+    return (await this.getInventoryWithEntities(credentials, options))
+      .inventory;
   }
 
   /**
@@ -257,11 +283,17 @@ export class ProxmoxInventoryService {
    */
   async getInventoryWithEntities(
     credentials: BackstageCredentials,
+    options?: {
+      /** Reads from Proxmox whatever is kept, and keeps the new answer. */
+      fresh?: boolean;
+    },
   ): Promise<{ inventory: ProxmoxInventory; entities: Entity[] }> {
     const [{ links, entities, catalogError }, perInstance] = await Promise.all([
       this.entityLinks(credentials),
       Promise.all(
-        this.options.instances.map(instance => this.readInstance(instance)),
+        this.options.instances.map(instance =>
+          this.sharedRead(instance, options?.fresh),
+        ),
       ),
     ]);
 
@@ -283,7 +315,8 @@ export class ProxmoxInventoryService {
           entityRefs: links.forNode(host, node.node),
         })),
       );
-      inventory.storages.push(...storages);
+      // What is kept is shared between callers and not handed out.
+      inventory.storages.push(...storages.map(storage => ({ ...storage })));
       inventory.guests.push(
         ...guests.map(guest => {
           const entityRefs = links.forGuest(host, guest);
@@ -324,6 +357,37 @@ export class ProxmoxInventoryService {
       entityRefs = links.forGuest(details.instance, details);
     }
     return { ...details, entityRefs };
+  }
+
+  /**
+   * What Proxmox says about one connection: read now, or what was read a
+   * moment ago for whoever asked. The connection's own token reads it, so
+   * the answer is the same for every caller; what a caller may see of it is
+   * decided afterwards, per request.
+   */
+  private sharedRead(
+    identity: ProxmoxInstanceIdentity,
+    fresh?: boolean,
+  ): Promise<InstanceInventory> {
+    const ttl = this.options.cacheTtlMs ?? 0;
+    if (ttl <= 0) {
+      return this.readInstance(identity);
+    }
+    const now = (this.options.now ?? Date.now)();
+    const kept = this.kept.get(identity.host);
+    if (kept && !fresh && now - kept.since < ttl) {
+      return kept.read;
+    }
+    const read = this.readInstance(identity);
+    const entry = { since: now, read };
+    this.kept.set(identity.host, entry);
+    // An instance that could not be read is asked again by the next caller.
+    read.then(result => {
+      if (result.instance.error && this.kept.get(identity.host) === entry) {
+        this.kept.delete(identity.host);
+      }
+    });
+    return read;
   }
 
   /** One connection; a failure is reported in its entry instead of thrown. */

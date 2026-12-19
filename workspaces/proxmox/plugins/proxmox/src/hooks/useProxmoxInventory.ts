@@ -16,17 +16,30 @@
 
 import { useApi } from '@backstage/frontend-plugin-api';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { PolledValue, usePolledValue } from './usePolledValue';
 
 /**
  * Reads the inventory of all Proxmox connections when the page is shown,
- * again on request, and periodically while the page is visible.
+ * again on request, and periodically while the page is visible. The backend
+ * may answer from what it read a few seconds ago; a read on request asks it
+ * for what Proxmox says now.
  */
 export function useProxmoxInventory(): PolledValue<ProxmoxInventory> {
   const proxmoxApi = useApi(proxmoxApiRef);
-  return usePolledValue(
-    useCallback(() => proxmoxApi.getInventory(), [proxmoxApi]),
+  const requested = useRef(false);
+  const polled = usePolledValue(
+    useCallback(() => {
+      const fresh = requested.current;
+      requested.current = false;
+      return proxmoxApi.getInventory(fresh ? { fresh: true } : undefined);
+    }, [proxmoxApi]),
   );
+  const { refresh: read } = polled;
+  const refresh = useCallback(() => {
+    requested.current = true;
+    read();
+  }, [read]);
+  return { ...polled, refresh };
 }

@@ -18,6 +18,14 @@ import { SchedulerServiceTaskScheduleDefinitionConfig } from '@backstage/backend
 
 export interface Config {
   proxmox?: {
+    inventory?: {
+      /**
+       * How long what was read from Proxmox for the inventory is kept and
+       * shared between everybody who asks, in seconds. Defaults to 10; `0`
+       * reads from Proxmox on every request.
+       */
+      cacheSeconds?: number;
+    };
     /**
      * Tells the owners of Proxmox guests about their guests, through
      * Backstage notifications. Nothing is sent unless it is asked for here.

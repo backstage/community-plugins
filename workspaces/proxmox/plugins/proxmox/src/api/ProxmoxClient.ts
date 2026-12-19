@@ -66,8 +66,8 @@ export class ProxmoxClient implements ProxmoxApi {
     return this.get(`${entityPath(entityRef)}/details`);
   }
 
-  getInventory(): Promise<ProxmoxInventory> {
-    return this.get('inventory');
+  getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory> {
+    return this.get(options?.fresh ? 'inventory?fresh=true' : 'inventory');
   }
 
   getReport(): Promise<ProxmoxReport> {

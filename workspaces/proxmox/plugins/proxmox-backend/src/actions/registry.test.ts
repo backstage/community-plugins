@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 import { PROXMOX_ACTION_NAMES } from './index';
 import { setupActions } from '../__testUtils__/actionHarness';
 
@@ -112,6 +113,29 @@ describe('Proxmox action registration', () => {
       'wait-for-guest-addresses',
       'wait-for-tasks',
     ]);
+  });
+
+  it('says when an action ended, whether it worked or not', async () => {
+    const afterAction = jest.fn();
+    const proxmox = FakeProxmox.create()
+      .on('GET', '/nodes', { data: [{ node: 'pve', status: 'online' }] })
+      .on('GET', '/nodes/pve/lxc/201/status/current', {
+        data: { status: 'running' },
+      });
+    const { invoke } = setupActions({ proxmox, afterAction });
+
+    await invoke('list-nodes', {});
+    expect(afterAction).toHaveBeenCalledTimes(1);
+
+    // A running container is not deleted; the action ended all the same.
+    await expect(
+      invoke('delete-container', { node: 'pve', vmid: 201 }),
+    ).rejects.toThrow(/is running/);
+    expect(afterAction).toHaveBeenCalledTimes(2);
+
+    // The actions that read the inventory are not what changes it.
+    await invoke('get-health', {}).catch(() => {});
+    expect(afterAction).toHaveBeenCalledTimes(2);
   });
 
   it('declares no secrets schema, which templates cannot supply', async () => {

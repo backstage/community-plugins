@@ -297,7 +297,10 @@ export function createRouter(options: {
 
   router.get('/inventory', async (req, res) => {
     const { credentials, decision } = await inventoryAccess(req);
-    const everything = await inventory.getInventory(credentials);
+    // The refresh button of the page asks for what Proxmox says right now.
+    const everything = await inventory.getInventory(credentials, {
+      fresh: req.query.fresh === 'true',
+    });
     res.json(
       decision.result === AuthorizeResult.CONDITIONAL
         ? filterInventory(everything, resource => matches(decision, resource))
@@ -644,6 +647,8 @@ export function createRouter(options: {
         }
       }
       const result = await power.setPower(target, action, powerOptions);
+      // The lists are to show what was just done.
+      inventory.forget();
       await event.success({
         meta: { vmid: result.vmid, node: result.node, taskId: result.taskId },
       });

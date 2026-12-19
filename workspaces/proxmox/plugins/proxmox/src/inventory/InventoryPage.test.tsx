@@ -397,8 +397,12 @@ describe('InventoryPage', () => {
         { node: 'office1', pendingUpdates: 0 },
       ],
     });
+    // The page read the inventory by itself so far: whatever the backend
+    // had. Asking for it is asking for what Proxmox says now.
+    expect(api.getInventory.mock.calls).toEqual([[undefined]]);
     await userEvent.click(screen.getByRole('button', { name: /refresh/i }));
     expect(await findings.findByText('No findings')).toBeInTheDocument();
+    expect(api.getInventory).toHaveBeenLastCalledWith({ fresh: true });
     expect(await nodes.findByText('2')).toBeInTheDocument();
     expect(nodes.getByText('1 node waits for a reboot')).toBeInTheDocument();
     expect(nodes.getByText('2 nodes have updates pending')).toBeInTheDocument();

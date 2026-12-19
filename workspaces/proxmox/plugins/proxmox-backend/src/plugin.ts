@@ -49,6 +49,9 @@ import {
   resolveProxmoxConnections,
 } from '@backstage-community/plugin-proxmox-node';
 
+/** How long the inventory read from Proxmox is shared, unless configured. */
+const DEFAULT_INVENTORY_CACHE_SECONDS = 10;
+
 /**
  * The Proxmox backend plugin.
  *
@@ -127,6 +130,10 @@ export const proxmoxPlugin = createBackendPlugin({
           details,
           catalog,
           logger,
+          // What Proxmox says is shared between callers for a moment.
+          cacheTtlMs:
+            (config.getOptionalNumber('proxmox.inventory.cacheSeconds') ??
+              DEFAULT_INVENTORY_CACHE_SECONDS) * 1000,
         });
 
         // Both permissions are decided per resource, so that a policy can
@@ -163,6 +170,8 @@ export const proxmoxPlugin = createBackendPlugin({
         registerProxmoxActions(actionsRegistry, {
           connections: connectionsService,
           logger,
+          // What an action did is to show in the lists at once.
+          afterAction: () => inventory.forget(),
           onDrain: notify?.getOptionalBoolean('drains')
             ? event => notifier.notifyDrain(event)
             : undefined,

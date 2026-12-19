@@ -51,9 +51,10 @@ export interface ProxmoxApi {
   /**
    * Reads the instances, nodes, virtual machines and containers of all
    * configured Proxmox connections. Requires the
-   * `proxmox.inventory.read` permission.
+   * `proxmox.inventory.read` permission. The backend may answer from what
+   * it read from Proxmox a few seconds ago; `fresh` asks it to read now.
    */
-  getInventory(): Promise<ProxmoxInventory>;
+  getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory>;
 
   /**
    * Reads the report: where Proxmox and the catalog have drifted apart, and

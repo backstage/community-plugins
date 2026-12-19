@@ -461,6 +461,98 @@ describe('ProxmoxInventoryService', () => {
     ]);
   });
 
+  it('shares what it read from Proxmox for a while, and decides per caller what to make of it', async () => {
+    let now = 1_000_000;
+    const { inventory, catalog, requests } = createInventory({
+      connections: [HOMELAB, OFFICE],
+      proxmox: { Homelab: homelabProxmox(), Office: officeProxmox() },
+      entities: [
+        entity('Resource', 'web-01', {
+          'proxmox.com/instance': 'pve.example.com:8006',
+          'proxmox.com/vmid': '100',
+        }),
+      ],
+      cacheTtlMs: 10_000,
+      now: () => now,
+    });
+    const asCaller = jest.spyOn(catalog, 'getEntities');
+
+    const first = await inventory.getInventory(credentials);
+    const once = requests().length;
+    expect(once).toBeGreaterThan(0);
+
+    // Within the time: Proxmox is not asked, the catalog is, as the caller.
+    now += 9_999;
+    const second = await inventory.getInventory(credentials);
+    expect(requests()).toHaveLength(once);
+    expect(asCaller).toHaveBeenCalledTimes(2);
+    expect(second).toEqual(first);
+    // What is kept is not what is handed out.
+    for (const list of ['instances', 'nodes', 'storages', 'guests'] as const) {
+      expect(second[list][0]).not.toBe(first[list][0]);
+    }
+    second.guests[0].name = 'changed by a caller';
+    second.storages[0].storage = 'changed by a caller';
+    expect(await inventory.getInventory(credentials)).toEqual(first);
+
+    // After the time, on request, and when something is known to have
+    // changed: asked again.
+    now += 1;
+    await inventory.getInventory(credentials);
+    expect(requests()).toHaveLength(2 * once);
+    await inventory.getInventory(credentials, { fresh: true });
+    expect(requests()).toHaveLength(3 * once);
+    await inventory.getInventory(credentials);
+    expect(requests()).toHaveLength(3 * once);
+    inventory.forget();
+    // Callers that arrive during a read share it.
+    await Promise.all([
+      inventory.getInventory(credentials),
+      inventory.getInventory(credentials),
+      inventory.getInventoryWithEntities(credentials),
+    ]);
+    expect(requests()).toHaveLength(4 * once);
+
+    // Nothing is kept unless a time is given.
+    const plain = createInventory({
+      connections: [OFFICE],
+      proxmox: { Office: officeProxmox() },
+    });
+    await plain.inventory.getInventory(credentials);
+    const each = plain.requests().length;
+    await plain.inventory.getInventory(credentials);
+    expect(plain.requests()).toHaveLength(2 * each);
+  });
+
+  it('does not keep the answer of an instance that could not be read', async () => {
+    let attempts = 0;
+    const flaky = FakeProxmox.create()
+      .on('GET', '/cluster/resources', () => {
+        attempts += 1;
+        return attempts === 1
+          ? { status: 500, raw: 'the cluster is not ready' }
+          : { data: [{ type: 'node', node: 'office1', status: 'online' }] };
+      })
+      .on('GET', '/version', { data: { version: '8.4.1' } });
+    const { inventory } = createInventory({
+      connections: [OFFICE],
+      proxmox: { Office: flaky },
+      cacheTtlMs: 10_000,
+      now: () => 0,
+    });
+
+    const failed = await inventory.getInventory(credentials);
+    expect(failed.instances[0].error).toBeDefined();
+    expect(failed.nodes).toEqual([]);
+
+    // The very next caller asks again, and that answer is kept.
+    const read = await inventory.getInventory(credentials);
+    expect(read.instances[0].error).toBeUndefined();
+    expect(read.nodes.map(node => node.node)).toEqual(['office1']);
+    await inventory.getInventory(credentials);
+    expect(attempts).toBe(2);
+  });
+
   it('says who owns a guest: the owners of the entities that refer to it', async () => {
     const owned = (
       kind: string,

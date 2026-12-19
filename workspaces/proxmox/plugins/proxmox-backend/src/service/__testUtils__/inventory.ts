@@ -364,6 +364,10 @@ export function createInventory(options: {
   connections: Array<ReturnType<typeof connection>>;
   proxmox: Record<string, FakeProxmox>;
   entities?: Entity[];
+  /** How long the inventory keeps what it read; nothing when left out. */
+  cacheTtlMs?: number;
+  /** The clock of that cache. */
+  now?: () => number;
 }) {
   const resolved = resolveProxmoxConnections({
     config: mockServices.rootConfig({
@@ -391,6 +395,8 @@ export function createInventory(options: {
     details,
     catalog,
     logger,
+    cacheTtlMs: options.cacheTtlMs,
+    now: options.now,
   });
   const reports = new ProxmoxReportService({
     inventory,
