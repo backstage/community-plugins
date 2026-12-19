@@ -30,7 +30,7 @@ function NotFound() {
         icon
         title="There is no such Proxmox page"
         description={
-          <Link href={paths.view('guests')}>Go to the Proxmox inventory</Link>
+          <Link href={paths.view('overview')}>Go to the Proxmox inventory</Link>
         }
       />
     </Container>
@@ -43,7 +43,7 @@ function InventoryRoutes() {
     <Routes>
       <Route
         path="/"
-        element={<Navigate to={{ pathname: 'guests', search }} replace />}
+        element={<Navigate to={{ pathname: 'overview', search }} replace />}
       />
       {INVENTORY_VIEWS.map(view => (
         <Route

@@ -176,7 +176,7 @@ describe('InventoryPage', () => {
         'You are not allowed to view this part of the Proxmox inventory; your "proxmox.inventory.read" permission does not cover it',
       ),
     );
-    const limited = await renderPage('/proxmox');
+    const limited = await renderPage('/proxmox/guests');
     expect(await rowNames()).toHaveLength(1);
     expect(
       screen.getByText(
@@ -194,8 +194,125 @@ describe('InventoryPage', () => {
     expect(screen.getByText(/does not cover it\. Ask an/)).toBeInTheDocument();
   });
 
-  it('opens the guests of all instances, with links to their pages and entities', async () => {
+  it('opens on the overview: the inventory in figures, and a card per node', async () => {
     await renderPage('/proxmox');
+
+    expect(
+      await screen.findByRole('tab', { name: 'Overview', selected: true }),
+    ).toBeInTheDocument();
+    const card = (name: string) => within(screen.getByRole('group', { name }));
+    expect(card('Nodes online').getByText('2 / 3')).toBeInTheDocument();
+    expect(card('Nodes online').getByText('1 not online')).toBeInTheDocument();
+    expect(
+      card('Virtual machines running').getByText('1 / 2'),
+    ).toBeInTheDocument();
+    expect(card('Containers running').getByText('2 / 3')).toBeInTheDocument();
+    expect(card('Instances reachable').getByText('2 / 2')).toBeInTheDocument();
+    expect(
+      card('CPU in use').getByRole('meter', { name: 'CPU' }),
+    ).toHaveAttribute('aria-valuetext', '45 % of 20 CPUs');
+    expect(
+      card('Memory in use').getByRole('meter', { name: 'Memory' }),
+    ).toHaveAttribute('aria-valuetext', '25 % - 18 GiB of 72 GiB');
+    expect(
+      card('Storage used').getByRole('meter', { name: 'Storage' }),
+    ).toHaveAttribute('aria-valuetext', expect.stringMatching(/^82/));
+    // The figures lead to the rows behind them.
+    expect(
+      card('Containers running').getByRole('link', {
+        name: 'Containers running',
+      }),
+    ).toHaveAttribute('href', '/proxmox/guests?type=container');
+    expect(
+      card('Storage used').getByRole('link', { name: 'Storage used' }),
+    ).toHaveAttribute('href', '/proxmox/storages');
+
+    // The node that is not online comes first, and reports nothing.
+    const nodes = screen.getAllByRole('group', { name: /^Node / });
+    expect(nodes.map(node => node.getAttribute('aria-label'))).toEqual([
+      'Node pve2 of Homelab',
+      'Node pve1 of Homelab',
+      'Node office1 of Office',
+    ]);
+    const offline = within(nodes[0]);
+    expect(offline.getByText('offline')).toBeInTheDocument();
+    expect(offline.queryByRole('meter')).not.toBeInTheDocument();
+    expect(offline.getByText('1 of 2 running')).toBeInTheDocument();
+    const online = within(nodes[1]);
+    expect(online.getByText('online')).toBeInTheDocument();
+    expect(online.getByRole('meter', { name: 'CPU' })).toHaveAttribute(
+      'aria-valuetext',
+      '50 % of 16 CPUs',
+    );
+    expect(
+      online.getByRole('meter', { name: 'Root filesystem' }),
+    ).toHaveAttribute('aria-valuetext', '80 % - 80 GiB of 100 GiB');
+    expect(online.getByText('1 of 2 running')).toBeInTheDocument();
+    expect(online.getByRole('link', { name: 'pve1' })).toHaveAttribute(
+      'href',
+      `${HOMELAB_PATH}/nodes/pve1`,
+    );
+    // The overview is a summary of everything: nothing to filter.
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Nodes' }));
+    expect(await rowNames()).toHaveLength(3);
+  });
+
+  it('shows on the overview what could be read, and says what is missing', async () => {
+    api.getInventory.mockResolvedValue({
+      ...inventory,
+      limited: true,
+      instances: [
+        inventory.instances[0],
+        { ...inventory.instances[1], error: { message: 'timeout' } },
+      ],
+      nodes: inventory.nodes
+        .slice(0, 2)
+        .map(node => ({ ...node, cpu: undefined, memory: undefined })),
+      storages: [],
+      guests: inventory.guests.filter(guest => guest.instance === HOMELAB),
+    });
+    const page = await renderPage('/proxmox/overview');
+
+    const card = async (name: string) =>
+      within(await screen.findByRole('group', { name }));
+    expect(
+      (await card('Instances reachable')).getByText('1 / 2'),
+    ).toBeInTheDocument();
+    expect(
+      (await card('Instances reachable')).getByText('1 not reachable'),
+    ).toBeInTheDocument();
+    // Nothing reported is not the same as nothing used.
+    for (const name of ['CPU in use', 'Memory in use', 'Storage used']) {
+      expect((await card(name)).getByText('unavailable')).toBeInTheDocument();
+      expect((await card(name)).queryByRole('meter')).toBeNull();
+    }
+    expect(
+      screen.getByText('Proxmox instance "Office" could not be read'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Your permissions cover a part of the Proxmox inventory/,
+      ),
+    ).toBeInTheDocument();
+    page.unmount();
+
+    api.getInventory.mockResolvedValue({
+      instances: [],
+      nodes: [],
+      storages: [],
+      guests: [],
+    });
+    await renderPage('/proxmox/overview');
+    expect(
+      await screen.findByText('No Proxmox instance is configured'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+  });
+
+  it('opens the guests of all instances, with links to their pages and entities', async () => {
+    await renderPage('/proxmox/guests');
 
     expect(await rowNames()).toEqual([
       'cache-01',

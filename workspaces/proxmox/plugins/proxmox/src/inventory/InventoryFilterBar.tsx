@@ -28,6 +28,7 @@ type ListFilter = Exclude<keyof InventoryFilters, 'q'>;
 
 /** Which filters each list offers; instances are few and not filtered. */
 const FILTERS_OF: Record<InventoryView, ListFilter[]> = {
+  overview: [],
   guests: ['instance', 'node', 'type', 'status', 'tag'],
   nodes: ['instance', 'status'],
   storages: ['instance', 'node', 'status'],
@@ -50,6 +51,7 @@ const STATUS_OPTIONS: Record<
   InventoryView,
   (options: ReturnType<typeof deriveFilterOptions>) => FilterOption[]
 > = {
+  overview: () => [],
   guests: options => options.guestStatus,
   nodes: options => options.nodeStatus,
   storages: options => options.storageStatus,
@@ -88,7 +90,7 @@ export function InventoryFilterBar(props: {
   };
   const noun = view === 'guests' ? 'guests' : view;
 
-  if (view === 'instances') {
+  if (view === 'instances' || view === 'overview') {
     return null;
   }
 

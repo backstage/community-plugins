@@ -24,6 +24,7 @@ export const DEFAULT_ROOT_PATH = '/proxmox';
 
 /** The views of the Proxmox page, each with a path of its own. */
 export const INVENTORY_VIEWS = [
+  'overview',
   'guests',
   'nodes',
   'storages',

@@ -48,12 +48,14 @@ import {
   StoragesTable,
 } from './InventoryTables';
 import { InventoryCapacity } from '../capacity/InventoryCapacity';
+import { InventoryOverview } from '../overview/InventoryOverview';
 import { InventoryMaintenance } from '../maintenance/InventoryMaintenance';
 import { InventoryReports } from '../reports/InventoryReports';
 import { useInventoryFilters } from './useInventoryFilters';
 import { useInventoryPaths } from './useInventoryPaths';
 
 const VIEW_LABELS: Record<InventoryView, string> = {
+  overview: 'Overview',
   guests: 'Virtual machines and containers',
   nodes: 'Nodes',
   storages: 'Storages',
@@ -63,7 +65,10 @@ const VIEW_LABELS: Record<InventoryView, string> = {
   reports: 'Reports',
 };
 
-/** The lists of the inventory: guests, nodes, storages and instances. */
+/**
+ * The views of the inventory: the overview, and the lists of guests, nodes,
+ * storages and instances.
+ */
 export function InventoryLists(props: { view: InventoryView }) {
   const { view } = props;
   const navigate = useNavigate();
@@ -77,6 +82,7 @@ export function InventoryLists(props: { view: InventoryView }) {
   const allStorages = value?.storages ?? [];
   const storages = filterStorages(allStorages, filters);
   const counts: Record<InventoryView, [shown: number, total: number]> = {
+    overview: [0, 0],
     guests: [guests.length, value?.guests.length ?? 0],
     nodes: [nodes.length, value?.nodes.length ?? 0],
     storages: [storages.length, allStorages.length],
@@ -190,6 +196,9 @@ export function InventoryLists(props: { view: InventoryView }) {
                     shown={counts[view][0]}
                     total={counts[view][1]}
                   />
+                  {view === 'overview' && (
+                    <InventoryOverview inventory={value} paths={paths} />
+                  )}
                   {view === 'guests' && (
                     <GuestsTable
                       guests={guests}

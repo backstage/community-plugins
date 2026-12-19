@@ -320,6 +320,17 @@ page — a **Power** menu offers:
 
 The page at `/proxmox` looks into all configured Proxmox instances at once.
 
+- **Overview** (`/proxmox/overview`, where the page opens) answers "is
+  everything up, and how full are we?" at a glance. Summary cards count the
+  nodes that are online, the virtual machines and containers that run
+  (templates are not counted) and the instances that could be read, and add
+  up the CPU and memory in use on the nodes and the space used on the
+  storages. A figure that nothing reports says "unavailable" and is not
+  shown as zero. The cards lead to the lists behind them. Below, every node
+  has a card with its status, its CPU, memory and root filesystem usage, its
+  uptime and how many of its guests run; nodes that are not online come
+  first. The storage total adds up what Proxmox reports per storage, so two
+  storages that are directories on one disk count that disk twice.
 - **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
   drifted apart and which guests hold resources they do not use: guests that
   no catalog entity refers to, entities whose annotations name a guest, node
