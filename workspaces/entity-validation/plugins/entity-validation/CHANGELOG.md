@@ -1,5 +1,11 @@
 # @backstage-community/plugin-entity-validation
 
+## 1.0.0
+
+### Major Changes
+
+- b6a5ef7: **BREAKING** Migrated from Material UI (MUI) to Backstage UI (BUI). This means that Backstage UI is now a requirement for this plugin, see the Backstage UI [installation documentation](https://ui.backstage.io/get-started/installation) for more details.
+
 ## 0.26.1
 
 ### Patch Changes
