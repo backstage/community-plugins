@@ -143,7 +143,9 @@ const DeploymentSummary = ({
         title: `${columnTitles.server}`,
         field: 'server',
         render: (row: Application): ReactNode => {
-          return <>{row.spec.destination.server}</>;
+          return (
+            <>{row.spec.destination.server || row.spec.destination.name}</>
+          );
         },
       },
       {
