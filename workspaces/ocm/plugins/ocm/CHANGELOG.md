@@ -1,5 +1,11 @@
 # @backstage-community/plugin-ocm
 
+## 5.23.1
+
+### Patch Changes
+
+- @backstage-community/plugin-ocm-common@5.23.1
+
 ## 5.23.0
 
 ### Minor Changes
