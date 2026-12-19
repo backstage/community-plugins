@@ -23,6 +23,9 @@ import { StorageBucket } from '../../lib/storage';
 import { GraphiQLIcon } from '../../GraphiQLIcon';
 import { GraphiQLBrowser } from './GraphiQLBrowser';
 
+// Monaco worker setup relies on bundler-only features
+jest.mock('./setupMonacoWorkers', () => ({}));
+
 jest.mock('graphiql', () => ({
   GraphiQL: ({
     fetcher,

@@ -16,15 +16,17 @@
 
 import { lazy, useState, Suspense } from 'react';
 import { Tabs, TabList, Tab, TabPanel, Text } from '@backstage/ui';
-import 'graphiql/graphiql.css';
+import 'graphiql/style.css';
 import { StorageBucket } from '../../lib/storage';
 import { GraphQLEndpoint } from '../../lib/api';
 import { Progress } from '@backstage/core-components';
 import styles from './GraphiQLBrowser.module.css';
 
-const GraphiQL = lazy(() =>
-  import('graphiql').then(m => ({ default: m.GraphiQL })),
-);
+const GraphiQL = lazy(async () => {
+  await import('./setupMonacoWorkers');
+  const m = await import('graphiql');
+  return { default: m.GraphiQL };
+});
 
 type GraphiQLBrowserProps = {
   endpoints: GraphQLEndpoint[];
