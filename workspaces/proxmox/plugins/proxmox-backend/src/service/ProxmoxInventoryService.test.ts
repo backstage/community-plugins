@@ -27,6 +27,7 @@ import {
   SECRET,
   shopProxmox,
 } from './__testUtils__/inventory';
+import { storagesOf } from './ProxmoxInventoryService';
 
 const credentials = mockCredentials.user();
 
@@ -53,7 +54,7 @@ const entities = [
 ];
 
 describe('ProxmoxInventoryService', () => {
-  it('lists the instances, nodes and guests of all connections', async () => {
+  it('lists the instances, nodes, storages and guests of all connections', async () => {
     const { inventory, requests } = createInventory({
       connections: [HOMELAB, OFFICE],
       proxmox: { Homelab: homelabProxmox(), Office: officeProxmox() },
@@ -183,6 +184,45 @@ describe('ProxmoxInventoryService', () => {
         entityRefs: [],
       }),
     ]);
+    // Storages: a shared one once with all its nodes, a local one per node.
+    expect(result.storages).toEqual([
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006/#v1:0:=storage%2Fpve1%2Flocal',
+        storage: 'local',
+        nodes: ['pve1'],
+        shared: false,
+        type: 'dir',
+        content: ['backup', 'iso', 'vztmpl'],
+        status: 'available',
+        usage: { used: 10 * GIB, total: 100 * GIB },
+      },
+      // Not available: no status and no sizes.
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006/#v1:0:=storage%2Fpve2%2Flocal',
+        storage: 'local',
+        nodes: ['pve2'],
+        shared: false,
+        content: [],
+        status: 'unknown',
+      },
+      {
+        connectionTitle: 'Homelab',
+        instance: 'pve.example.com:8006',
+        webUrl: 'https://pve.example.com:8006/#v1:0:=storage%2Fpve1%2Fnfs',
+        storage: 'nfs',
+        nodes: ['pve1', 'pve2'],
+        shared: true,
+        type: 'nfs',
+        content: ['images'],
+        status: 'available',
+        usage: { used: 200 * GIB, total: 1024 * GIB },
+      },
+    ]);
+
     // A template is not expected in a backup job, and the office connection
     // could not say which guests are in one: neither is flagged.
     expect(result.guests[2]).not.toHaveProperty('backupJob');
@@ -209,6 +249,7 @@ describe('ProxmoxInventoryService', () => {
     await expect(none.inventory.getInventory(credentials)).resolves.toEqual({
       instances: [],
       nodes: [],
+      storages: [],
       guests: [],
     });
   });
@@ -410,5 +451,46 @@ describe('ProxmoxInventoryService', () => {
       'component:default/shop',
       'system:default/production',
     ]);
+  });
+
+  it('lists a shared storage once, and says when not every node can reach it', async () => {
+    const { details } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: homelabProxmox() },
+    });
+    const { connection } = await details.connect('pve.example.com:8006');
+    const storage = (node: string, values: object) => ({
+      type: 'storage',
+      storage: 'ceph',
+      shared: 1,
+      node,
+      ...values,
+    });
+
+    const [ceph, ...rest] = storagesOf(connection, [
+      // The node that cannot reach it comes first and has no sizes.
+      storage('pve3', { status: 'unknown' }),
+      storage('pve1', {
+        status: 'available',
+        plugintype: 'rbd',
+        content: 'rootdir, images',
+        disk: GIB,
+        maxdisk: 4 * GIB,
+      }),
+      storage('pve2', { status: 'available', disk: GIB, maxdisk: 4 * GIB }),
+      // Not storages, or not usable as such.
+      { type: 'node', node: 'pve1' },
+      { type: 'storage', storage: 'orphan' },
+    ]);
+    expect(rest).toEqual([]);
+    expect(ceph).toMatchObject({
+      storage: 'ceph',
+      nodes: ['pve1', 'pve2', 'pve3'],
+      shared: true,
+      status: 'partly available',
+      // From the first node that reports sizes.
+      usage: { used: GIB, total: 4 * GIB },
+    });
+    expect(storagesOf(connection, [])).toEqual([]);
   });
 });

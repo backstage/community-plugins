@@ -19,6 +19,7 @@ import {
   deriveFilterOptions,
   filterGuests,
   filterNodes,
+  filterStorages,
   hasFilters,
   InventoryFilters,
   NO_FILTERS,
@@ -91,6 +92,39 @@ describe('inventory filters', () => {
     ]);
   });
 
+  it('filters storages by instance, node, status and name', () => {
+    const storages = (filters: Partial<InventoryFilters>) =>
+      filterStorages(inventory.storages, { ...NO_FILTERS, ...filters }).map(
+        storage => `${storage.storage}@${storage.nodes.join('+')}`,
+      );
+
+    expect(storages({})).toEqual([
+      'local@pve1',
+      'local@pve2',
+      'nfs@pve1+pve2',
+      'tank@office1',
+    ]);
+    expect(storages({ instance: [OFFICE] })).toEqual(['tank@office1']);
+    // A shared storage belongs to each of its nodes.
+    expect(storages({ node: ['pve2'] })).toEqual([
+      'local@pve2',
+      'nfs@pve1+pve2',
+    ]);
+    expect(storages({ node: ['pve1', 'office1'] })).toEqual([
+      'local@pve1',
+      'nfs@pve1+pve2',
+      'tank@office1',
+    ]);
+    expect(storages({ status: ['unknown'] })).toEqual(['local@pve2']);
+    expect(storages({ q: ' LOC ' })).toEqual(['local@pve1', 'local@pve2']);
+    expect(storages({ node: ['pve2'], status: ['available'] })).toEqual([
+      'nfs@pve1+pve2',
+    ]);
+    // Filters of the guests do not apply.
+    expect(storages({ tag: ['prod'], type: ['vm'] })).toHaveLength(4);
+    expect(storages({ q: 'nothing' })).toEqual([]);
+  });
+
   it('offers the options the inventory contains', () => {
     expect(deriveFilterOptions(inventory, [])).toEqual({
       instance: [
@@ -114,6 +148,10 @@ describe('inventory filters', () => {
         { id: 'offline', label: 'offline' },
         { id: 'online', label: 'online' },
       ],
+      storageStatus: [
+        { id: 'available', label: 'available' },
+        { id: 'unknown', label: 'unknown' },
+      ],
       tag: ['cache', 'db', 'dev', 'prod', 'web'].map(tag => ({
         id: tag,
         label: tag,
@@ -126,7 +164,16 @@ describe('inventory filters', () => {
     ]);
 
     expect(
-      deriveFilterOptions({ instances: [], nodes: [], guests: [] }, []),
+      deriveFilterOptions(
+        { instances: [], nodes: [], storages: [], guests: [] },
+        [],
+      ),
     ).toMatchObject({ instance: [], node: [], guestStatus: [], tag: [] });
+
+    // A backend that does not list storages yet.
+    const { storages: _, ...older } = inventory;
+    expect(deriveFilterOptions(older as typeof inventory, [])).toMatchObject({
+      storageStatus: [],
+    });
   });
 });

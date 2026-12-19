@@ -29,10 +29,11 @@ import {
   ProxmoxInventoryGuest,
   ProxmoxInventoryInstance,
   ProxmoxInventoryNode,
+  ProxmoxInventoryStorage,
 } from '@backstage-community/plugin-proxmox-common';
 import { StatusDot } from '../components/common';
 import { formatGuestCounts } from '../components/NodeDetails';
-import { formatDuration } from '../format';
+import { formatBytes, formatDuration } from '../format';
 import { AmountUsage, CpuUsage } from '../usage/UsageBar';
 import { InventoryPaths } from '../routes';
 import { EntityLinks } from './EntityLinks';
@@ -289,6 +290,133 @@ export function GuestsTable(props: {
         props.filtered
           ? 'No virtual machine or container matches the filters.'
           : 'The Proxmox instances contain no virtual machines or containers.'
+      }
+      onClearFilters={props.filtered ? props.onClearFilters : undefined}
+    />
+  );
+}
+
+/** All storages that pass the filters, with how full they are. */
+export function StoragesTable(props: {
+  storages: ProxmoxInventoryStorage[];
+  paths: InventoryPaths;
+  filtered: boolean;
+  onClearFilters: () => void;
+}) {
+  const { paths } = props;
+  const rows = props.storages.map(storage => ({
+    ...storage,
+    id: `${storage.instance}/${storage.shared ? '' : storage.nodes[0]}/${
+      storage.storage
+    }`,
+  }));
+  type Row = (typeof rows)[number];
+
+  const columns: Column<Row>[] = [
+    {
+      id: 'storage',
+      label: 'Storage',
+      isRowHeader: true,
+      sortValue: storage => storage.storage,
+      cell: storage => (
+        <CellText
+          title={storage.storage}
+          description={storage.shared ? 'shared' : undefined}
+        />
+      ),
+    },
+    {
+      id: 'type',
+      label: 'Type',
+      sortValue: storage => storage.type,
+      cell: storage => <CellText title={storage.type ?? '—'} />,
+    },
+    {
+      id: 'content',
+      label: 'Content',
+      // Wraps: a directory storage holds six kinds of content.
+      cell: storage => (
+        <Cell>
+          <Text variant="body-medium">{storage.content.join(', ') || '—'}</Text>
+        </Cell>
+      ),
+    },
+    {
+      id: 'status',
+      label: 'Status',
+      sortValue: storage => storage.status,
+      cell: storage => (
+        <Cell>
+          <StatusDot status={storage.status} />
+        </Cell>
+      ),
+    },
+    {
+      id: 'instance',
+      label: 'Instance',
+      sortValue: instanceLabel,
+      cell: storage => (
+        <CellText
+          title={storage.connectionTitle}
+          href={paths.instance(storage.instance)}
+        />
+      ),
+    },
+    {
+      id: 'nodes',
+      label: 'Nodes',
+      sortValue: storage => storage.nodes.join(', '),
+      cell: storage => (
+        <CellText
+          title={storage.nodes.join(', ')}
+          // A shared storage belongs to no single node.
+          href={
+            storage.nodes.length === 1
+              ? paths.node(storage.instance, storage.nodes[0])
+              : undefined
+          }
+        />
+      ),
+    },
+    {
+      id: 'usage',
+      label: 'Usage',
+      // By how full it is, not by how much it holds.
+      sortValue: storage =>
+        storage.usage && storage.usage.total > 0
+          ? storage.usage.used / storage.usage.total
+          : undefined,
+      cell: storage => (
+        <Cell>
+          <AmountUsage compact usage={storage.usage} label="Storage" />
+        </Cell>
+      ),
+    },
+    {
+      id: 'size',
+      label: 'Used',
+      sortValue: storage => storage.usage?.used,
+      cell: storage => (
+        <CellText
+          title={storage.usage ? formatBytes(storage.usage.used) : '—'}
+          description={
+            storage.usage ? `of ${formatBytes(storage.usage.total)}` : undefined
+          }
+        />
+      ),
+    },
+  ];
+
+  return (
+    <InventoryTable
+      label="Storages"
+      rows={rows}
+      columns={columns}
+      initialSort="storage"
+      empty={
+        props.filtered
+          ? 'No storage matches the filters.'
+          : 'The Proxmox instances report no storages.'
       }
       onClearFilters={props.filtered ? props.onClearFilters : undefined}
     />

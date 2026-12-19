@@ -31,6 +31,7 @@ import {
   ProxmoxInventoryGuest,
   ProxmoxInventoryInstance,
   ProxmoxInventoryNode,
+  ProxmoxInventoryStorage,
 } from '@backstage-community/plugin-proxmox-common';
 import {
   indexEntityLinks,
@@ -38,6 +39,7 @@ import {
   ProxmoxEntityLinks,
   ProxmoxInstanceIdentity,
 } from './entityLinks';
+import { SelectedProxmoxConnection } from '@backstage-community/plugin-proxmox-node';
 import {
   detailsBase,
   guestSummary,
@@ -56,8 +58,71 @@ import { ProxmoxTarget } from './resolveTarget';
 type InstanceInventory = {
   instance: ProxmoxInventoryInstance;
   nodes: ProxmoxInventoryNode[];
+  storages: ProxmoxInventoryStorage[];
   guests: ProxmoxInventoryGuest[];
 };
+
+/**
+ * The storages of an instance. Every node reports a shared storage; it is
+ * listed once, with all of them.
+ */
+export function storagesOf(
+  connection: SelectedProxmoxConnection,
+  resources: ProxmoxResource[],
+): ProxmoxInventoryStorage[] {
+  const storages = new Map<
+    string,
+    ProxmoxInventoryStorage & { statuses: Set<string> }
+  >();
+  for (const resource of resources) {
+    if (resource.type !== 'storage' || !resource.storage || !resource.node) {
+      continue;
+    }
+    const shared = Boolean(resource.shared);
+    const key = shared
+      ? resource.storage
+      : `${resource.node}/${resource.storage}`;
+    const status = resource.status || 'unknown';
+    const size = usage(resource.disk, resource.maxdisk);
+    const known = storages.get(key);
+    if (known) {
+      known.nodes.push(resource.node);
+      known.statuses.add(status);
+      known.usage ??= size;
+      continue;
+    }
+    storages.set(key, {
+      ...detailsBase(
+        connection,
+        `storage/${resource.node}/${resource.storage}`,
+      ),
+      storage: resource.storage,
+      nodes: [resource.node],
+      shared,
+      ...(resource.plugintype ? { type: resource.plugintype } : {}),
+      content: (resource.content ?? '')
+        .split(',')
+        .map(kind => kind.trim())
+        .filter(Boolean)
+        .sort(),
+      status,
+      ...(size ? { usage: size } : {}),
+      statuses: new Set([status]),
+    });
+  }
+  return [...storages.values()]
+    .map(({ statuses, ...storage }) => ({
+      ...storage,
+      nodes: storage.nodes.sort((a, b) => a.localeCompare(b)),
+      // Available on one node and not on another.
+      status: statuses.size > 1 ? 'partly available' : storage.status,
+    }))
+    .sort(
+      (a, b) =>
+        a.storage.localeCompare(b.storage) ||
+        a.nodes[0].localeCompare(b.nodes[0]),
+    );
+}
 
 /**
  * The usage of an instance: its nodes taken together, and all its storages,
@@ -140,9 +205,10 @@ export class ProxmoxInventoryService {
     const inventory: ProxmoxInventory = {
       instances: [],
       nodes: [],
+      storages: [],
       guests: [],
     };
-    for (const { instance, nodes, guests } of perInstance) {
+    for (const { instance, nodes, storages, guests } of perInstance) {
       const host = instance.instance;
       inventory.instances.push({
         ...instance,
@@ -154,6 +220,7 @@ export class ProxmoxInventoryService {
           entityRefs: links.forNode(host, node.node),
         })),
       );
+      inventory.storages.push(...storages);
       inventory.guests.push(
         ...guests.map(guest => ({
           ...guest,
@@ -266,6 +333,7 @@ export class ProxmoxInventoryService {
           ...aggregateUsage(nodes, resources ?? []),
         },
         nodes,
+        storages: storagesOf(connection, resources ?? []),
         guests,
       };
     } catch (error) {
@@ -279,6 +347,7 @@ export class ProxmoxInventoryService {
           },
         },
         nodes: [],
+        storages: [],
         guests: [],
       };
     }

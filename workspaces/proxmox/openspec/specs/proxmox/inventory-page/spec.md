@@ -36,7 +36,7 @@ The page SHALL check the `proxmox.inventory.read` permission. Without it, the pa
 
 ### Requirement: The page lists instances, nodes and guests across all instances
 
-The page SHALL have three views that the user can switch between, each with its own URL: instances, nodes, and virtual machines and containers. Each view SHALL show the resources of all configured instances together.
+The page SHALL have four views that the user can switch between, each with its own URL: instances, nodes, storages, and virtual machines and containers. Each view SHALL show the resources of all configured instances together.
 
 #### Scenario: Instances view
 
@@ -47,6 +47,11 @@ The page SHALL have three views that the user can switch between, each with its 
 
 - **WHEN** the nodes view is shown
 - **THEN** it lists the nodes of all instances with name, instance, status, CPU and memory usage and uptime
+
+#### Scenario: Storages view
+
+- **WHEN** the storages view is shown
+- **THEN** it lists the storages of all instances with name, type, contents, status, instance, nodes and usage, and marks shared storages
 
 #### Scenario: Guests view
 
@@ -205,3 +210,27 @@ The page SHALL be built from Backstage UI components, SHALL follow the app's the
 
 - **WHEN** the app is switched to dark mode
 - **THEN** the lists, the filter bar and the detail pages follow the dark theme
+
+### Requirement: Storages show how full they are
+
+The storages view SHALL show the usage of each storage as a bar with the percentage, with the used and total size available, and SHALL be sortable by how full the storages are. A storage without sizes SHALL be shown without a bar. The view SHALL be filterable by instance, node and status and by a text search over the name; the node filter SHALL keep a shared storage when any of its nodes is selected.
+
+#### Scenario: Fullest first
+
+- **WHEN** the user sorts the storages view by usage, descending
+- **THEN** the storage with the highest share of used space is listed first
+
+#### Scenario: Storage without sizes
+
+- **WHEN** a storage reports no sizes
+- **THEN** its row shows that the usage is unavailable instead of an empty bar
+
+#### Scenario: Node filter and shared storages
+
+- **WHEN** the user selects the node `pve2` and the shared storage `nfs` is reported by `pve1` and `pve2`
+- **THEN** `nfs` is listed together with the local storages of `pve2`
+
+#### Scenario: Backend without storages
+
+- **WHEN** the backend plugin is older and its inventory carries no storages
+- **THEN** the storages view is empty and the other views work as before

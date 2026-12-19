@@ -292,6 +292,83 @@ describe('InventoryPage', () => {
     expect(api.getInventory).toHaveBeenCalledTimes(1);
   });
 
+  it('lists the storages of all instances with how full they are', async () => {
+    await renderPage('/proxmox/storages');
+
+    // By name; the two local storages are told apart by their node.
+    expect(await rowNames()).toEqual(['local', 'local', 'nfsshared', 'tank']);
+    expect(screen.getByText('4 storages')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Storages' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    const nfs = within(screen.getByRole('row', { name: /nfs/ }));
+    expect(nfs.getByRole('meter', { name: 'Storage' })).toHaveAttribute(
+      'aria-valuenow',
+      '90',
+    );
+    expect(nfs.getByText('921.6 GiB')).toBeInTheDocument();
+    expect(nfs.getByText('of 1 TiB')).toBeInTheDocument();
+    expect(nfs.getByText('images, rootdir')).toBeInTheDocument();
+    expect(nfs.getByText('available')).toBeInTheDocument();
+    expect(nfs.getByRole('link', { name: 'Homelab' })).toHaveAttribute(
+      'href',
+      HOMELAB_PATH,
+    );
+    // A shared storage belongs to no single node.
+    expect(nfs.getByText('pve1, pve2')).toBeInTheDocument();
+    expect(nfs.queryByRole('link', { name: /pve1/ })).not.toBeInTheDocument();
+
+    const tank = within(screen.getByRole('row', { name: /tank/ }));
+    expect(tank.getByRole('link', { name: 'office1' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/\/nodes\/office1$/),
+    );
+    expect(tank.getByText('zfspool')).toBeInTheDocument();
+
+    // A storage that is not available has no bar that looks empty.
+    const down = within(screen.getAllByRole('row', { name: /^local/ })[1]);
+    expect(down.getByText('unknown')).toBeInTheDocument();
+    expect(down.queryByRole('meter')).not.toBeInTheDocument();
+    expect(down.getByText('unavailable')).toBeInTheDocument();
+
+    // Fullest first; what reports no sizes comes last either way.
+    const usage = screen.getByRole('columnheader', { name: /^Usage/ });
+    await userEvent.click(usage);
+    await userEvent.click(usage);
+    expect((await rowNames()).slice(0, 3)).toEqual([
+      'nfsshared',
+      'tank',
+      'local',
+    ]);
+  });
+
+  it('filters the storages, a shared one with any of its nodes', async () => {
+    await renderPage('/proxmox/storages?node=pve2');
+    expect(await rowNames()).toEqual(['local', 'nfsshared']);
+    expect(screen.getByText('2 of 4 storages')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('searchbox'), 'tape');
+    expect(
+      await screen.findByText('No storage matches the filters.'),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Clear filters' })[0],
+    );
+    expect(await rowNames()).toHaveLength(4);
+
+    // A backend that does not list storages yet: empty, and nothing breaks.
+    const { storages: _, ...older } = inventory;
+    api.getInventory.mockResolvedValue(older);
+    await userEvent.click(screen.getByRole('button', { name: /Refresh/ }));
+    expect(
+      await screen.findByText('The Proxmox instances report no storages.'),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Nodes' }));
+    expect(await rowNames()).toEqual(['office1', 'pve1', 'pve2']);
+  });
+
   it('paginates long lists', async () => {
     api.getInventory.mockResolvedValue({
       ...inventory,

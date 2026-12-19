@@ -62,6 +62,10 @@ export type ProxmoxResource = {
   /** Name of a storage. */
   storage?: string;
   shared?: number | boolean;
+  /** The kind of a storage, for example `dir`. */
+  plugintype?: string;
+  /** What a storage holds, separated by commas. */
+  content?: string;
 };
 
 type GuestStatus = {

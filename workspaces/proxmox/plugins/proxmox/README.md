@@ -265,15 +265,21 @@ page — a **Power** menu offers:
 
 The page at `/proxmox` looks into all configured Proxmox instances at once.
 
-- Three lists, each with an address of its own: **virtual machines and
-  containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`) and
-  **instances** (`/proxmox/instances`). The lists can be sorted and are shown
-  in pages of 20 rows.
+- Four lists, each with an address of its own: **virtual machines and
+  containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`), **storages**
+  (`/proxmox/storages`) and **instances** (`/proxmox/instances`). The lists can
+  be sorted and are shown in pages of 20 rows.
+- The **storages** list shows every storage with its type, what it holds, its
+  status, its nodes and how full it is; sort by "Usage" to see which one runs
+  full. A shared storage, which every node reports, is one row. Storages the
+  Proxmox connection may not audit (`Datastore.Audit`) are not reported by
+  Proxmox and therefore missing.
 - A **filter bar** for the instance, node, type, status and tags, and a text
   search on the name or id. Different filters narrow the list, several values
   of one filter widen it. The filters are part of the address, so a filtered
   list can be bookmarked and shared:
-  `/proxmox/guests?status=stopped&tag=prod`.
+  `/proxmox/guests?status=stopped&tag=prod`. Nodes are filtered by instance
+  and status, storages by instance, node and status.
 - Every row opens a **page of its own** with the same details as the entity
   tab, for every resource, also for those without a catalog entity. Resources
   with catalog entities link to them; the others are marked "Not in catalog".

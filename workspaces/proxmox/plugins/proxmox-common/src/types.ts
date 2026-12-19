@@ -285,14 +285,45 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
 };
 
 /**
- * The instances, nodes, virtual machines and containers of all configured
- * Proxmox connections.
+ * A storage in the inventory. A shared storage, which every node reports, is
+ * one entry.
+ *
+ * @public
+ */
+export type ProxmoxInventoryStorage = {
+  connectionTitle: string;
+  /** Host and port of the instance the storage belongs to. */
+  instance: string;
+  /** Link to the storage in the Proxmox web interface. */
+  webUrl: string;
+  /** Name of the storage. */
+  storage: string;
+  /** The nodes that have the storage; several for a shared one. */
+  nodes: string[];
+  shared: boolean;
+  /** The kind of storage, for example `dir`, `lvmthin`, `zfspool`, `nfs`. */
+  type?: string;
+  /** What it holds, for example `images`, `rootdir`, `backup`, `iso`. */
+  content: string[];
+  /**
+   * Status as Proxmox reports it, usually `available`; `unknown` when it
+   * reports none, and `partly available` when the nodes of a shared storage
+   * disagree.
+   */
+  status: string;
+  usage?: ProxmoxUsage;
+};
+
+/**
+ * The instances, nodes, storages, virtual machines and containers of all
+ * configured Proxmox connections.
  *
  * @public
  */
 export type ProxmoxInventory = {
   instances: ProxmoxInventoryInstance[];
   nodes: ProxmoxInventoryNode[];
+  storages: ProxmoxInventoryStorage[];
   guests: ProxmoxInventoryGuest[];
   /**
    * Set when the catalog could not be asked which entities refer to the

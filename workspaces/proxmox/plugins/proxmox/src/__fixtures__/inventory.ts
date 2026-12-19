@@ -97,6 +97,52 @@ export const inventory: ProxmoxInventory = {
       entityRefs: [],
     },
   ],
+  storages: [
+    {
+      ...homelab,
+      webUrl: 'https://pve.example.com:8006/#v1:0:=storage%2Fpve1%2Flocal',
+      storage: 'local',
+      nodes: ['pve1'],
+      shared: false,
+      type: 'dir',
+      content: ['backup', 'iso', 'vztmpl'],
+      status: 'available',
+      usage: { used: 10 * GIB, total: 100 * GIB },
+    },
+    // Not available: no sizes.
+    {
+      ...homelab,
+      webUrl: 'https://pve.example.com:8006/#v1:0:=storage%2Fpve2%2Flocal',
+      storage: 'local',
+      nodes: ['pve2'],
+      shared: false,
+      content: [],
+      status: 'unknown',
+    },
+    // Shared, and nearly full.
+    {
+      ...homelab,
+      webUrl: 'https://pve.example.com:8006/#v1:0:=storage%2Fpve1%2Fnfs',
+      storage: 'nfs',
+      nodes: ['pve1', 'pve2'],
+      shared: true,
+      type: 'nfs',
+      content: ['images', 'rootdir'],
+      status: 'available',
+      usage: { used: 921.6 * GIB, total: 1024 * GIB },
+    },
+    {
+      ...office,
+      webUrl: 'https://office.example.com:8006/#v1:0:=storage%2Foffice1%2Ftank',
+      storage: 'tank',
+      nodes: ['office1'],
+      shared: false,
+      type: 'zfspool',
+      content: ['images', 'rootdir'],
+      status: 'available',
+      usage: { used: 2 * GIB, total: 8 * GIB },
+    },
+  ],
   guests: [
     guest(homelab, {
       vmid: 100,

@@ -630,7 +630,12 @@ describe('proxmoxPlugin', () => {
       .get('/api/proxmox/inventory')
       .set('Authorization', mockCredentials.user.header());
     expect(inventory.status).toBe(200);
-    expect(inventory.body).toEqual({ instances: [], nodes: [], guests: [] });
+    expect(inventory.body).toEqual({
+      instances: [],
+      nodes: [],
+      storages: [],
+      guests: [],
+    });
 
     const metadata = await request(server).get(
       '/api/proxmox/.well-known/backstage/permissions/metadata',

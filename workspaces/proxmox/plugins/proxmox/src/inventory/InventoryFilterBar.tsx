@@ -30,6 +30,7 @@ type ListFilter = Exclude<keyof InventoryFilters, 'q'>;
 const FILTERS_OF: Record<InventoryView, ListFilter[]> = {
   guests: ['instance', 'node', 'type', 'status', 'tag'],
   nodes: ['instance', 'status'],
+  storages: ['instance', 'node', 'status'],
   instances: [],
 };
 
@@ -39,6 +40,17 @@ const LABELS: Record<ListFilter, string> = {
   type: 'Type',
   status: 'Status',
   tag: 'Tags',
+};
+
+/** The statuses a list can be filtered by are those of what it lists. */
+const STATUS_OPTIONS: Record<
+  InventoryView,
+  (options: ReturnType<typeof deriveFilterOptions>) => FilterOption[]
+> = {
+  guests: options => options.guestStatus,
+  nodes: options => options.nodeStatus,
+  storages: options => options.storageStatus,
+  instances: () => [],
 };
 
 const FILTER_WIDTH = { minWidth: 180, flex: '1 1 180px', maxWidth: 260 };
@@ -65,10 +77,10 @@ export function InventoryFilterBar(props: {
     instance: options.instance,
     node: options.node,
     type: options.type,
-    status: view === 'nodes' ? options.nodeStatus : options.guestStatus,
+    status: STATUS_OPTIONS[view](options),
     tag: options.tag,
   };
-  const noun = view === 'nodes' ? 'nodes' : 'guests';
+  const noun = view === 'guests' ? 'guests' : view;
 
   if (view === 'instances') {
     return null;
@@ -81,7 +93,7 @@ export function InventoryFilterBar(props: {
           <SearchField
             aria-label={`Search ${noun}`}
             label="Search"
-            placeholder={view === 'nodes' ? 'Name' : 'Name or ID'}
+            placeholder={view === 'guests' ? 'Name or ID' : 'Name'}
             size="small"
             value={filters.q}
             onChange={value => setFilter('q', value)}

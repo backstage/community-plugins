@@ -52,6 +52,7 @@ export type {
   ProxmoxInventoryGuest,
   ProxmoxInventoryInstance,
   ProxmoxInventoryNode,
+  ProxmoxInventoryStorage,
   ProxmoxUsageHistory,
   ProxmoxUsagePoint,
   ProxmoxNodeDetails,

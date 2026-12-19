@@ -179,6 +179,7 @@ export type ProxmoxInstanceDetails = ProxmoxDetailsBase & {
 export type ProxmoxInventory = {
   instances: ProxmoxInventoryInstance[];
   nodes: ProxmoxInventoryNode[];
+  storages: ProxmoxInventoryStorage[];
   guests: ProxmoxInventoryGuest[];
   catalogError?: string;
 };
@@ -223,6 +224,20 @@ export type ProxmoxInventoryNode = ProxmoxNodeSummary & {
 
 // @public
 export const proxmoxInventoryReadPermission: BasicPermission;
+
+// @public
+export type ProxmoxInventoryStorage = {
+  connectionTitle: string;
+  instance: string;
+  webUrl: string;
+  storage: string;
+  nodes: string[];
+  shared: boolean;
+  type?: string;
+  content: string[];
+  status: string;
+  usage?: ProxmoxUsage;
+};
 
 // @public
 export type ProxmoxNodeDetails = ProxmoxDetailsBase &

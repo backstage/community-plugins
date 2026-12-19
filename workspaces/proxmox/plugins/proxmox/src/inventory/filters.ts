@@ -18,6 +18,7 @@ import {
   ProxmoxInventory,
   ProxmoxInventoryGuest,
   ProxmoxInventoryNode,
+  ProxmoxInventoryStorage,
 } from '@backstage-community/plugin-proxmox-common';
 
 /**
@@ -108,6 +109,25 @@ export function filterNodes(
   );
 }
 
+/**
+ * The storages that pass the instance, node, status and text filters. A
+ * shared storage passes the node filter with any of its nodes.
+ */
+export function filterStorages(
+  storages: ProxmoxInventoryStorage[],
+  filters: InventoryFilters,
+): ProxmoxInventoryStorage[] {
+  const search = filters.q.trim().toLocaleLowerCase('en-US');
+  return storages.filter(
+    storage =>
+      matches(filters.instance, storage.instance) &&
+      (filters.node.length === 0 ||
+        storage.nodes.some(node => filters.node.includes(node))) &&
+      matches(filters.status, storage.status) &&
+      (search === '' || contains(storage.storage, search)),
+  );
+}
+
 const sorted = (values: Iterable<string>): FilterOption[] =>
   [...new Set(values)]
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
@@ -123,6 +143,7 @@ export function deriveFilterOptions(
   type: FilterOption[];
   guestStatus: FilterOption[];
   nodeStatus: FilterOption[];
+  storageStatus: FilterOption[];
   tag: FilterOption[];
 } {
   return {
@@ -145,6 +166,10 @@ export function deriveFilterOptions(
     ],
     guestStatus: sorted(inventory.guests.map(guest => guest.status)),
     nodeStatus: sorted(inventory.nodes.map(node => node.status)),
+    // An older backend does not list storages.
+    storageStatus: sorted(
+      (inventory.storages ?? []).map(storage => storage.status),
+    ),
     tag: sorted(inventory.guests.flatMap(guest => guest.tags)),
   };
 }

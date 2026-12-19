@@ -290,8 +290,9 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
 `pve.example.com:8006`.
 
 - `/inventory` returns every connection with its version, cluster name,
-  counts and the CPU, memory and storage usage of its nodes taken together, and flat lists of all nodes and of all virtual machines and
-  containers. A connection that cannot be read is listed with the reason
+  counts and the CPU, memory and storage usage of its nodes taken together, and
+  flat lists of all nodes, of all storages and of all virtual machines and
+  containers. A shared storage is listed once, with all nodes that report it. A connection that cannot be read is listed with the reason
   instead of failing the request, so one broken instance does not hide the
   others.
 - The other routes return the same details as the
@@ -301,7 +302,7 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
   may read.
 - Like the entity details API it only sends `GET` requests to Proxmox, uses
   the connection offered to the `proxmox` plugin, and caches nothing. One call
-  to `/inventory` issues up to three requests per connection.
+  to `/inventory` issues up to four requests per connection.
 
 ### Usage history
 

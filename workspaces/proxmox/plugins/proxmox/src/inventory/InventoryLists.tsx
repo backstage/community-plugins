@@ -31,19 +31,30 @@ import {
 } from '../components/common';
 import { useProxmoxInventory } from '../hooks/useProxmoxInventory';
 import { INVENTORY_VIEWS, InventoryView } from '../routes';
-import { filterGuests, filterNodes, hasFilters } from './filters';
+import {
+  filterGuests,
+  filterNodes,
+  filterStorages,
+  hasFilters,
+} from './filters';
 import { InventoryFilterBar } from './InventoryFilterBar';
-import { GuestsTable, InstancesTable, NodesTable } from './InventoryTables';
+import {
+  GuestsTable,
+  InstancesTable,
+  NodesTable,
+  StoragesTable,
+} from './InventoryTables';
 import { useInventoryFilters } from './useInventoryFilters';
 import { useInventoryPaths } from './useInventoryPaths';
 
 const VIEW_LABELS: Record<InventoryView, string> = {
   guests: 'Virtual machines and containers',
   nodes: 'Nodes',
+  storages: 'Storages',
   instances: 'Instances',
 };
 
-/** The three lists of the inventory: guests, nodes and instances. */
+/** The lists of the inventory: guests, nodes, storages and instances. */
 export function InventoryLists(props: { view: InventoryView }) {
   const { view } = props;
   const navigate = useNavigate();
@@ -53,6 +64,15 @@ export function InventoryLists(props: { view: InventoryView }) {
 
   const guests = value ? filterGuests(value.guests, filters) : [];
   const nodes = value ? filterNodes(value.nodes, filters) : [];
+  // An older backend does not list storages.
+  const allStorages = value?.storages ?? [];
+  const storages = filterStorages(allStorages, filters);
+  const counts: Record<InventoryView, [shown: number, total: number]> = {
+    guests: [guests.length, value?.guests.length ?? 0],
+    nodes: [nodes.length, value?.nodes.length ?? 0],
+    storages: [storages.length, allStorages.length],
+    instances: [0, 0],
+  };
   const filtered = hasFilters(filters);
   const failed = value?.instances.filter(instance => instance.error) ?? [];
 
@@ -131,10 +151,8 @@ export function InventoryLists(props: { view: InventoryView }) {
                   filters={filters}
                   setFilter={setFilter}
                   clearFilters={clearFilters}
-                  shown={view === 'nodes' ? nodes.length : guests.length}
-                  total={
-                    view === 'nodes' ? value.nodes.length : value.guests.length
-                  }
+                  shown={counts[view][0]}
+                  total={counts[view][1]}
                 />
                 {view === 'guests' && (
                   <GuestsTable
@@ -148,6 +166,14 @@ export function InventoryLists(props: { view: InventoryView }) {
                   <NodesTable
                     nodes={nodes}
                     guests={value.guests}
+                    paths={paths}
+                    filtered={filtered}
+                    onClearFilters={clearFilters}
+                  />
+                )}
+                {view === 'storages' && (
+                  <StoragesTable
+                    storages={storages}
                     paths={paths}
                     filtered={filtered}
                     onClearFilters={clearFilters}
