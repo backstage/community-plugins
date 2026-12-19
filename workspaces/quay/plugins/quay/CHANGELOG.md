@@ -1,5 +1,11 @@
 # @backstage-community/plugin-quay
 
+## 1.40.1
+
+### Patch Changes
+
+- f37f3e0: Updated dependency `@playwright/test` to `1.66.0`.
+
 ## 1.40.0
 
 ### Minor Changes
