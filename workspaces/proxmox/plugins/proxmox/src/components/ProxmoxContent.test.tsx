@@ -106,6 +106,10 @@ describe('ProxmoxContent', () => {
     expect(
       screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', runningVm.webUrl);
+    expect(screen.getByRole('link', { name: /Open console/ })).toHaveAttribute(
+      'href',
+      runningVm.consoleUrl,
+    );
 
     expect(valueOf('Status', 'Status')).toHaveTextContent('running');
     expect(valueOf('Status', 'Node')).toHaveTextContent('pve1');
@@ -532,6 +536,10 @@ describe('ProxmoxContent', () => {
     expect(getEntityDetails).not.toHaveBeenCalled();
     expect(getEntityUsageHistory).not.toHaveBeenCalled();
 
+    expect(screen.getByRole('link', { name: /Open console/ })).toHaveAttribute(
+      'href',
+      runningVm.consoleUrl,
+    );
     expect(valueOf('Status', 'Status')).toHaveTextContent('running');
     expect(
       screen.getByRole('heading', { name: 'Settings' }),

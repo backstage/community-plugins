@@ -382,6 +382,10 @@ describe('InventoryPage', () => {
     expect(
       screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', runningVm.webUrl);
+    expect(screen.getByRole('link', { name: /Open console/ })).toHaveAttribute(
+      'href',
+      runningVm.consoleUrl,
+    );
     // Breadcrumbs: the instance, the node, and the guest itself.
     expect(
       Array.from(document.querySelectorAll('a[rel="up"]')).map(link => [

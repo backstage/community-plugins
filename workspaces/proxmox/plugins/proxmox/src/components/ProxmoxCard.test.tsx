@@ -130,6 +130,10 @@ describe('ProxmoxCard', () => {
     expect(
       screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', 'https://pve.example.com:8006/#v1:0:=qemu%2F100');
+    expect(screen.getByRole('link', { name: /Open console/ })).toHaveAttribute(
+      'href',
+      runningVm.consoleUrl,
+    );
     expect(screen.getByRole('link', { name: 'View details' })).toHaveAttribute(
       'href',
       '/proxmox',
@@ -407,5 +411,34 @@ describe('ProxmoxCard', () => {
     // The details were read again and show the new status.
     expect(await screen.findByText('stopped')).toBeInTheDocument();
     expect(getEntityDetails).toHaveBeenCalledTimes(2);
+  });
+
+  it('links to the shell of a node, and to no console of what is not running', async () => {
+    getEntityDetails.mockResolvedValue(onlineNode);
+    const node = renderCard();
+    const shell = await screen.findByRole('link', { name: /Open shell/ });
+    expect(shell).toHaveAttribute('href', onlineNode.consoleUrl);
+    // A new tab that cannot reach back into Backstage.
+    expect(shell).toHaveAttribute('target', '_blank');
+    expect(shell).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByRole('link', { name: /Open console/ })).toBeNull();
+    node.unmount();
+
+    for (const details of [
+      stoppedContainer,
+      templateVm,
+      offlineNode,
+      cluster,
+    ]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderCard();
+      expect(
+        await screen.findByRole('link', { name: /Open in Proxmox VE/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /Open (console|shell)/ }),
+      ).toBeNull();
+      view.unmount();
+    }
   });
 });

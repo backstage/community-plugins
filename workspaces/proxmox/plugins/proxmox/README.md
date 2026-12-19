@@ -128,7 +128,14 @@ metadata:
 | Node                          | Status, connection, CPU, memory, root filesystem, swap, load, uptime, number of guests  | Versions, CPU model, CPU, memory, root filesystem, swap, load, uptime; a table of its virtual machines and containers                        |
 | Instance                      | Connection, version, cluster, number of nodes and of guests                             | The same plus a table of the nodes with status and usage                                                                                     |
 
-Both views link to the object in the Proxmox web interface.
+Both views link to the object in the Proxmox web interface. For a running
+virtual machine or container they also offer **Open console**, and for a node
+**Open shell**: the link opens the noVNC console, the container terminal or
+the node shell of Proxmox in a new browser tab. The console is Proxmox's own
+page, so it asks for a Proxmox sign-in and needs the privileges for the
+console there (`VM.Console`, or `Sys.Console` for a node); Backstage neither
+proxies it nor decides who may use it. Stopped guests and templates have no
+console link.
 
 Things to know:
 

@@ -30,6 +30,7 @@ import { useResolvedPath } from 'react-router-dom';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import { usePowerControl } from '../power/usePowerControl';
 import {
+  ConsoleLink,
   describeKind,
   describeName,
   DetailsError,
@@ -107,6 +108,7 @@ export function ProxmoxCard() {
         value && (
           <Flex align="center" gap="4">
             <Link href={tabPath}>View details</Link>
+            <ConsoleLink details={value} />
             <ProxmoxLink href={value.webUrl} />
           </Flex>
         )

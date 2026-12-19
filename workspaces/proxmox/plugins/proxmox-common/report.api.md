@@ -58,6 +58,7 @@ export type ProxmoxGuestDetails = ProxmoxDetailsBase &
     uptime?: number;
     lock?: string;
     haState?: string;
+    consoleUrl?: string;
     config: Record<string, string | number>;
   };
 
@@ -161,6 +162,7 @@ export const proxmoxInventoryReadPermission: BasicPermission;
 // @public
 export type ProxmoxNodeDetails = ProxmoxDetailsBase &
   ProxmoxNodeSummary & {
+    consoleUrl?: string;
     type: 'node';
     pveVersion?: string;
     kernelVersion?: string;

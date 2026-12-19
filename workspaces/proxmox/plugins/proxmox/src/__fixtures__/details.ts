@@ -31,6 +31,8 @@ const base = {
 
 export const runningVm: ProxmoxGuestDetails = {
   ...base,
+  consoleUrl:
+    'https://pve.example.com:8006/?console=kvm&novnc=1&vmid=100&vmname=web-01&node=pve1&resize=off&cmd=',
   webUrl: 'https://pve.example.com:8006/#v1:0:=qemu%2F100',
   type: 'vm',
   vmid: 100,
@@ -153,6 +155,8 @@ const guests: ProxmoxNodeDetails['guests'] = [
 
 export const onlineNode: ProxmoxNodeDetails = {
   ...base,
+  consoleUrl:
+    'https://pve.example.com:8006/?console=shell&xtermjs=1&node=pve1&resize=off&cmd=',
   webUrl: 'https://pve.example.com:8006/#v1:0:=node%2Fpve1',
   type: 'node',
   node: 'pve1',

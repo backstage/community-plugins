@@ -267,6 +267,10 @@ Things to know:
   the same one as the actions, but sends nothing but `GET` requests. For this
   API alone the Proxmox privileges `VM.Audit` and `Sys.Audit` are enough.
 - **Nothing is cached.** Each call issues up to three requests to Proxmox.
+- A running guest and a node that is not offline carry a `consoleUrl`, the
+  address that opens their console or shell in the Proxmox web interface. It
+  is built from the connection's `baseUrl`; if users reach Proxmox under
+  another address than the backend does, the link will not work for them.
 - Failures use the same error mapping as the actions and never contain secrets.
 
 ## Inventory API

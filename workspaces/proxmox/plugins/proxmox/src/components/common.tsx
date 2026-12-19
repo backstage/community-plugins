@@ -224,6 +224,27 @@ export function ProxmoxLink(props: { href: string }) {
   );
 }
 
+/**
+ * A link that opens the console of a running guest, or the shell of a node,
+ * in the Proxmox web interface. Nothing when there is none to open.
+ */
+export function ConsoleLink(props: { details: ProxmoxEntityDetails }) {
+  const { details } = props;
+  if (!('consoleUrl' in details) || !details.consoleUrl) {
+    return null;
+  }
+  return (
+    <Link href={details.consoleUrl} target="_blank" rel="noopener noreferrer">
+      {details.type === 'node' ? 'Open shell' : 'Open console'}
+      <RiExternalLinkLine
+        size={16}
+        aria-hidden
+        style={{ verticalAlign: 'text-bottom', marginLeft: 4 }}
+      />
+    </Link>
+  );
+}
+
 /** Shown in place of the values until the first result arrives. */
 export function DetailsSkeleton(props: { rows?: number }) {
   return (

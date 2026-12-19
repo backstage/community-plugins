@@ -179,6 +179,8 @@ describe('ProxmoxDetailsService', () => {
       connectionTitle: 'Homelab',
       instance: 'pve.example.com:8006',
       webUrl: 'https://pve.example.com:8006/#v1:0:=qemu%2F100',
+      consoleUrl:
+        'https://pve.example.com:8006/?console=kvm&novnc=1&vmid=100&vmname=web-01&node=pve1&resize=off&cmd=',
       type: 'vm',
       vmid: 100,
       name: 'web-01',
@@ -256,6 +258,8 @@ describe('ProxmoxDetailsService', () => {
       connectionTitle: 'Homelab',
       instance: 'pve.example.com:8006',
       webUrl: 'https://pve.example.com:8006/#v1:0:=node%2Fpve1',
+      consoleUrl:
+        'https://pve.example.com:8006/?console=shell&xtermjs=1&node=pve1&resize=off&cmd=',
       type: 'node',
       node: 'pve1',
       status: 'online',
@@ -524,5 +528,33 @@ describe('ProxmoxDetailsService', () => {
       runningCount: 0,
       missing: [],
     });
+  });
+
+  it('links to the console of what can be connected to, and of nothing else', async () => {
+    const proxmox = fakeProxmox();
+    const { service } = setup(proxmox);
+    const consoleOf = async (annotations: Record<string, string>) => {
+      const details = await service.getDetails(annotations);
+      return 'consoleUrl' in details ? details.consoleUrl : undefined;
+    };
+
+    // A stopped container, a template and an offline node have no console.
+    expect(await consoleOf({ [VMID]: '201' })).toBeUndefined();
+    expect(await consoleOf({ [VMID]: '900' })).toBeUndefined();
+    expect(await consoleOf({ [NODE]: 'pve2' })).toBeUndefined();
+    expect(await consoleOf({ [INSTANCE]: 'Homelab' })).toBeUndefined();
+
+    // A running container gets the terminal, on the node it is on right now.
+    proxmox.on('GET', '/nodes/pve2/lxc/201/status/current', {
+      data: { status: 'running', name: 'dns & co' },
+    });
+    expect(await consoleOf({ [VMID]: '201' })).toBe(
+      'https://pve.example.com:8006/?console=lxc&xtermjs=1&vmid=201&vmname=dns+%26+co&node=pve2&resize=off&cmd=',
+    );
+    // A paused virtual machine cannot be talked to.
+    proxmox.on('GET', '/nodes/pve1/qemu/100/status/current', {
+      data: { status: 'paused' },
+    });
+    expect(await consoleOf({ [VMID]: '100' })).toBeUndefined();
   });
 });

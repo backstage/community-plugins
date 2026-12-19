@@ -31,6 +31,7 @@ import {
 } from '@backstage-community/plugin-proxmox-common';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
+  ConsoleLink,
   describeKind,
   describeName,
   DetailsError,
@@ -98,6 +99,7 @@ function ContentLayout(props: {
           }
           customActions={
             <Flex align="center" gap="3">
+              {value && <ConsoleLink details={value} />}
               {value && <ProxmoxLink href={value.webUrl} />}
               {power.menu}
               <RefreshButton loading={loading} onRefresh={refresh} />

@@ -96,6 +96,11 @@ export type ProxmoxGuestDetails = ProxmoxDetailsBase &
     lock?: string;
     /** High availability state, when the guest is managed by HA. */
     haState?: string;
+    /**
+     * Link to the console of the guest in the Proxmox web interface; only
+     * while the guest is running.
+     */
+    consoleUrl?: string;
     /** The complete configuration, exactly as Proxmox reports it. */
     config: Record<string, string | number>;
   };
@@ -128,6 +133,11 @@ export type ProxmoxNodeSummary = {
  */
 export type ProxmoxNodeDetails = ProxmoxDetailsBase &
   ProxmoxNodeSummary & {
+    /**
+     * Link to the shell of the node in the Proxmox web interface; not for a
+     * node that is offline.
+     */
+    consoleUrl?: string;
     type: 'node';
     /** Version of the Proxmox VE software on the node. */
     pveVersion?: string;

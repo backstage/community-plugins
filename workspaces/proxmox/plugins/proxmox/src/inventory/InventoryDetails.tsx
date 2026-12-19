@@ -33,6 +33,7 @@ import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import {
+  ConsoleLink,
   describeKind,
   describeName,
   DetailsError,
@@ -200,6 +201,7 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
             metadata={value && headerMetadata(value, paths)}
             customActions={
               <Flex align="center" gap="3">
+                {value && <ConsoleLink details={value} />}
                 {value && <ProxmoxLink href={value.webUrl} />}
                 {power.menu}
                 <RefreshButton loading={loading} onRefresh={refresh} />

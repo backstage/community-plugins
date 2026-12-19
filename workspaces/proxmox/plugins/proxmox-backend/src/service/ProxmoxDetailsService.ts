@@ -233,6 +233,35 @@ export function detailsBase(
 }
 
 /**
+ * The address that opens a console in the Proxmox web interface right away:
+ * the graphical console of a virtual machine, the terminal of a container,
+ * or the shell of a node.
+ */
+export function consoleUrl(
+  connection: SelectedProxmoxConnection,
+  target: { node: string } & (
+    | { kind: 'qemu' | 'lxc'; vmid: number; name?: string }
+    | { kind: 'node' }
+  ),
+): string {
+  const params: Record<string, string> =
+    target.kind === 'node'
+      ? { console: 'shell', xtermjs: '1', node: target.node }
+      : {
+          console: target.kind === 'qemu' ? 'kvm' : 'lxc',
+          [target.kind === 'qemu' ? 'novnc' : 'xtermjs']: '1',
+          vmid: String(target.vmid),
+          vmname: target.name ?? '',
+          node: target.node,
+        };
+  return `${connection.baseUrl.replace(/\/+$/, '')}/?${new URLSearchParams({
+    ...params,
+    resize: 'off',
+    cmd: '',
+  })}`;
+}
+
+/**
  * Reads the live details of the Proxmox object a catalog entity refers to.
  * Only issues read requests.
  */
@@ -376,6 +405,16 @@ export class ProxmoxDetailsService {
       uptime: status?.uptime,
       lock: status?.lock,
       haState: status?.ha?.managed ? status.ha.state : undefined,
+      ...((status?.status ?? summary.status) === 'running' && !summary.template
+        ? {
+            consoleUrl: consoleUrl(connection, {
+              kind: resource.type as 'qemu' | 'lxc',
+              vmid,
+              name: status?.name ?? summary.name,
+              node: resource.node,
+            }),
+          }
+        : {}),
       config: Object.fromEntries(
         Object.entries(config ?? {}).filter(
           (entry): entry is [string, string | number] =>
@@ -458,6 +497,9 @@ export class ProxmoxDetailsService {
       swap: usage(status?.swap?.used, status?.swap?.total),
       rootFs: usage(status?.rootfs?.used, status?.rootfs?.total),
       loadAverage: status?.loadavg?.map(Number),
+      ...(summary.status === 'offline'
+        ? {}
+        : { consoleUrl: consoleUrl(connection, { kind: 'node', node }) }),
       guests: resources
         .filter(r => isGuest(r) && r.node === node)
         .map(guestSummary)
