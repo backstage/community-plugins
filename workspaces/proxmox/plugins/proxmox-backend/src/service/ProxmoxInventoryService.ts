@@ -137,8 +137,9 @@ const NODE_STATUS_BATCH = 6;
  * Fills in the usage of the nodes the cluster says nothing about. That
  * happens where the cluster does not know the state of a node although the
  * node answers, for example with a token that may not see it there. Such a
- * node is asked itself, as its own page does. A node that reports figures
- * is not asked, so a healthy cluster costs no request more, and a node that
+ * node is asked itself, as its own page does, and one that answers is
+ * online whatever the cluster knows. A node that reports figures and a
+ * status is not asked, so a healthy cluster costs no request more, and a node that
  * does not answer stays as the cluster reported it.
  */
 async function fillNodeFigures(
@@ -148,8 +149,8 @@ async function fillNodeFigures(
   const silent = nodes.filter(
     node =>
       node.status !== 'offline' &&
-      node.cpu === undefined &&
-      node.memory === undefined,
+      (node.status === 'unknown' ||
+        (node.cpu === undefined && node.memory === undefined)),
   );
   for (let at = 0; at < silent.length; at += NODE_STATUS_BATCH) {
     await Promise.all(
@@ -159,6 +160,10 @@ async function fillNodeFigures(
           .catch(() => undefined);
         if (!status) {
           return;
+        }
+        // The cluster does not know, but the node answered for itself.
+        if (node.status === 'unknown') {
+          node.status = 'online';
         }
         node.cpu = status.cpu ?? node.cpu;
         node.cpus = status.cpuinfo?.cpus ?? node.cpus;

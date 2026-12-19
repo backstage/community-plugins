@@ -250,6 +250,32 @@ describe('ProxmoxDetailsService', () => {
     expect(createClient).toHaveBeenCalledTimes(1);
   });
 
+  it('takes a node the cluster knows nothing about as online when it answers', async () => {
+    const silent = (answer: object) =>
+      FakeProxmox.create()
+        .on('GET', '/cluster/resources', {
+          data: [{ type: 'node', node: 'pve' }],
+        })
+        .on('GET', '/nodes/pve/status', answer);
+
+    await expect(
+      setup(
+        silent({ data: { cpu: 0.25, uptime: 60, cpuinfo: { cpus: 8 } } }),
+      ).service.getDetails({ [NODE]: 'pve' }),
+    ).resolves.toMatchObject({
+      status: 'online',
+      cpu: 0.25,
+      cpus: 8,
+      uptime: 60,
+    });
+    // It does not answer either: that is all there is to say, not an error.
+    const quiet = await setup(
+      silent({ status: 403, raw: 'Permission check failed' }),
+    ).service.getDetails({ [NODE]: 'pve' });
+    expect(quiet).toMatchObject({ node: 'pve', status: 'unknown' });
+    expect((quiet as { cpu?: number }).cpu).toBeUndefined();
+  });
+
   it('reads an online node with its guests, and an offline node without figures', async () => {
     const proxmox = fakeProxmox();
     const { service } = setup(proxmox);

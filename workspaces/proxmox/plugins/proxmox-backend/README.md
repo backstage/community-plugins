@@ -456,8 +456,10 @@ A node that the cluster lists without figures — where the cluster does not
 know its state, or the token may not see it there — is asked for its own
 status (`/nodes/<node>/status`, six nodes at a time), as the page of the
 node does, so that the lists and the overview show its CPU, memory, root
-filesystem and uptime. Its status stays what the cluster reports. A node
-that reports figures, or is offline, is not asked.
+filesystem and uptime. A node whose status the cluster does not know and
+that answers is reported as `online`, here, on its page and in the health
+of its instance; one that does not answer stays `unknown`. A node that
+reports figures and a status, or is offline, is not asked.
 
 ### Usage history
 

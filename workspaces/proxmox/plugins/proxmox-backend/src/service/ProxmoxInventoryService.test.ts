@@ -500,7 +500,8 @@ describe('ProxmoxInventoryService', () => {
     expect(result.nodes).toEqual([
       expect.objectContaining({
         node: 'pve1',
-        status: 'unknown',
+        // The cluster does not say, but the node answered.
+        status: 'online',
         cpu: 0.25,
         cpus: 8,
         memory: { used: 2 * GIB, total: 8 * GIB },
@@ -515,6 +516,8 @@ describe('ProxmoxInventoryService', () => {
     expect(result.nodes[1].cpu).toBeUndefined();
     // The instance adds up what its nodes report, the asked one included.
     expect(result.instances[0]).toMatchObject({
+      nodeCount: 4,
+      onlineNodeCount: 2,
       cpus: 12,
       memory: { used: 3 * GIB, total: 12 * GIB },
     });

@@ -330,6 +330,47 @@ describe('ProxmoxHealthService', () => {
     ]);
   });
 
+  it('takes a node the cluster knows nothing about as online when it answers', async () => {
+    const silent = (answer: object) =>
+      FakeProxmox.create()
+        .on('GET', '/cluster/resources', {
+          data: [{ type: 'node', node: 'pve', status: 'unknown' }],
+        })
+        .on('GET', '/cluster/status', {
+          data: [{ type: 'node', name: 'pve', online: 1 }],
+        })
+        .on('GET', '/cluster/ha/status/current', {
+          data: [{ id: 'quorum', type: 'quorum', quorate: '1' }],
+        })
+        .on('GET', '/cluster/ceph/status', NO_CEPH)
+        .on('GET', '/nodes/pve/apt/update', { data: [] })
+        .on('GET', '/nodes/pve/status', answer);
+
+    await expect(
+      setup(silent({ data: { uptime: 60 } })).health.getHealth(undefined),
+    ).resolves.toMatchObject({
+      level: 'ok',
+      nodes: [{ node: 'pve', status: 'online', pendingUpdates: 0 }],
+    });
+    // No answer is no evidence: the node stays what the cluster said.
+    await expect(
+      setup(silent({ status: 595, raw: 'no route to host' })).health.getHealth(
+        undefined,
+      ),
+    ).resolves.toMatchObject({
+      level: 'warning',
+      nodes: [{ node: 'pve', status: 'unknown' }],
+    });
+    // A node with a status is not asked.
+    const { health, proxmox } = setup(cluster({ offline: ['pve2'] }));
+    await health.getHealth(undefined);
+    expect(
+      proxmox.requests.filter(request =>
+        /^\/nodes\/[^/]+\/status$/.test(request.path),
+      ),
+    ).toEqual([]);
+  });
+
   it('keeps what it can read when parts fail', async () => {
     const denied = {
       status: 403,

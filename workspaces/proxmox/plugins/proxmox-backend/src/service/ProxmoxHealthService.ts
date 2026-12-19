@@ -176,6 +176,7 @@ export class ProxmoxHealthService {
         status: resource.status ?? 'unknown',
       }))
       .sort((a, b) => a.node.localeCompare(b.node));
+    await this.askSilentNodes(client, nodes);
     await this.readUpdates(client, nodes, warnings);
 
     const haEntries = Array.isArray(haStatus) ? haStatus : undefined;
@@ -238,6 +239,29 @@ export class ProxmoxHealthService {
       return {};
     }
     return { cluster: quorate === undefined ? {} : { quorate } };
+  }
+
+  /**
+   * A node whose state the cluster does not know is asked itself: one that
+   * answers is online. Six nodes at a time.
+   */
+  private async askSilentNodes(
+    client: { get<T>(path: string): Promise<T> },
+    nodes: ProxmoxInstanceHealthNode[],
+  ): Promise<void> {
+    const silent = nodes.filter(node => node.status === 'unknown');
+    for (let at = 0; at < silent.length; at += 6) {
+      await Promise.all(
+        silent.slice(at, at + 6).map(async node => {
+          const answer = await client
+            .get<unknown>(`/nodes/${encodeURIComponent(node.node)}/status`)
+            .catch(() => undefined);
+          if (answer) {
+            node.status = 'online';
+          }
+        }),
+      );
+    }
   }
 
   /**

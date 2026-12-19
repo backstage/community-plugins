@@ -479,12 +479,19 @@ export class ProxmoxDetailsService {
     }
 
     const summary = nodeSummary(resource);
-    const status =
+    const reading =
       summary.status === 'offline'
         ? undefined
-        : await client.get<NodeStatus>(
-            `/nodes/${encodeURIComponent(node)}/status`,
-          );
+        : client.get<NodeStatus>(`/nodes/${encodeURIComponent(node)}/status`);
+    // A node the cluster knows nothing about may not answer either; that
+    // is then all there is to say. One that answers is online.
+    const status =
+      summary.status === 'unknown'
+        ? await reading?.catch(() => undefined)
+        : await reading;
+    if (summary.status === 'unknown' && status) {
+      summary.status = 'online';
+    }
 
     return {
       ...this.base(connected, `node/${node}`),
