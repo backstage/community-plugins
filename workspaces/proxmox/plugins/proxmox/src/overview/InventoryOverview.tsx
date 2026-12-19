@@ -29,6 +29,7 @@ import {
 } from '../format';
 import { InventoryPaths } from '../routes';
 import { AmountUsage, CpuUsage, UsageBar, usageLevel } from '../usage/UsageBar';
+import { AttentionCards } from './AttentionCards';
 import { guestsOfNode, Ratio, sortNodes, summarize } from './summary';
 
 const SUMMARY_GRID = {
@@ -132,6 +133,8 @@ function UsageValue(props: {
 export function InventoryOverview(props: {
   inventory: ProxmoxInventory;
   paths: InventoryPaths;
+  /** Changes when the user asks for a refresh. */
+  refreshToken?: number;
 }) {
   const { inventory, paths } = props;
   const summary = summarize(inventory);
@@ -199,6 +202,13 @@ export function InventoryOverview(props: {
           <RatioValue ratio={summary.instances} missing="not reachable" />
         </SummaryCard>
       </div>
+
+      <Flex direction="column" gap="3">
+        <Text as="h2" variant="title-small">
+          Needs attention
+        </Text>
+        <AttentionCards paths={paths} refreshToken={props.refreshToken ?? 0} />
+      </Flex>
 
       <Flex direction="column" gap="3">
         <Text as="h2" variant="title-small">

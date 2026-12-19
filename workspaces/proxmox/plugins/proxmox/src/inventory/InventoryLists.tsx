@@ -24,6 +24,7 @@ import {
   Tabs,
   Text,
 } from '@backstage/ui';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   DetailsError,
@@ -75,6 +76,12 @@ export function InventoryLists(props: { view: InventoryView }) {
   const paths = useInventoryPaths();
   const { value, error, loading, refresh } = useProxmoxInventory();
   const { filters, setFilter, clearFilters, search } = useInventoryFilters();
+  // What the overview reads for itself is read again with the inventory.
+  const [refreshToken, setRefreshToken] = useState(0);
+  const refreshAll = () => {
+    refresh();
+    setRefreshToken(token => token + 1);
+  };
 
   const guests = value ? filterGuests(value.guests, filters) : [];
   const nodes = value ? filterNodes(value.nodes, filters) : [];
@@ -125,7 +132,7 @@ export function InventoryLists(props: { view: InventoryView }) {
               </Tab>
             ))}
           </TabList>
-          {isList && <RefreshButton loading={loading} onRefresh={refresh} />}
+          {isList && <RefreshButton loading={loading} onRefresh={refreshAll} />}
         </Flex>
 
         <TabPanel id={view}>
@@ -197,7 +204,11 @@ export function InventoryLists(props: { view: InventoryView }) {
                     total={counts[view][1]}
                   />
                   {view === 'overview' && (
-                    <InventoryOverview inventory={value} paths={paths} />
+                    <InventoryOverview
+                      inventory={value}
+                      paths={paths}
+                      refreshToken={refreshToken}
+                    />
                   )}
                   {view === 'guests' && (
                     <GuestsTable

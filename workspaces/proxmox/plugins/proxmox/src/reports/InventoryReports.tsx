@@ -40,7 +40,8 @@ import { InventoryPaths } from '../routes';
 
 type Row = ProxmoxReportFinding & { id: string };
 
-const KINDS: Record<
+/** How the kinds of findings are called and explained. */
+export const KINDS: Record<
   ProxmoxReportFindingKind,
   { title: string; description: string; nothing: string }
 > = {

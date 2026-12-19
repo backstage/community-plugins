@@ -72,6 +72,9 @@ const api = {
   getGuestTasks: jest.fn(),
   getInstanceHealth: jest.fn(),
   getNodeTasks: jest.fn(),
+  getReport: jest.fn(),
+  getMaintenance: jest.fn(),
+  getCapacity: jest.fn(),
 };
 
 /** What the client throws when the backend answers with "not allowed". */
@@ -119,6 +122,23 @@ beforeEach(() => {
   api.getGuestTasks.mockResolvedValue(guestTasks);
   api.getInstanceHealth.mockResolvedValue(healthyCluster);
   api.getNodeTasks.mockResolvedValue(nodeTasks);
+  api.getReport.mockResolvedValue({
+    generatedAt: '',
+    findings: [],
+    warnings: [],
+  });
+  api.getMaintenance.mockResolvedValue({
+    generatedAt: '',
+    nodes: [],
+    warnings: [],
+  });
+  api.getCapacity.mockResolvedValue({
+    generatedAt: '',
+    instances: [],
+    nodes: [],
+    storages: [],
+    warnings: [],
+  });
 });
 
 describe('InventoryPage', () => {
@@ -257,6 +277,92 @@ describe('InventoryPage', () => {
 
     await userEvent.click(screen.getByRole('tab', { name: 'Nodes' }));
     expect(await rowNames()).toHaveLength(3);
+  });
+
+  it('says on the overview what needs attention, each part on its own', async () => {
+    const finding = (kind: string) => ({ kind, message: 'x' });
+    api.getReport.mockResolvedValue({
+      generatedAt: '',
+      warnings: [],
+      findings: [
+        finding('no-backup-job'),
+        finding('oversized'),
+        finding('no-backup-job'),
+        finding('stale-backup'),
+        finding('stale-backup'),
+        finding('no-backup-job'),
+      ],
+    });
+    api.getMaintenance.mockRejectedValue(new Error('pve1 timed out'));
+    let answerCapacity: (value: object) => void = () => {};
+    api.getCapacity.mockReturnValue(
+      new Promise(resolve => {
+        answerCapacity = resolve;
+      }),
+    );
+    await renderPage('/proxmox/overview');
+
+    const card = async (name: string) =>
+      within(await screen.findByRole('group', { name }));
+    const findings = await card('Report findings');
+    expect(await findings.findByText('6')).toBeInTheDocument();
+    expect(findings.getByText('3 × No backup job')).toBeInTheDocument();
+    expect(findings.getByText('2 × No recent backup')).toBeInTheDocument();
+    expect(findings.queryByText(/Oversized/)).not.toBeInTheDocument();
+    expect(
+      findings.getByRole('link', { name: 'Report findings' }),
+    ).toHaveAttribute('href', '/proxmox/reports');
+
+    // One part fails, one is still on its way: the rest is there.
+    const nodes = await card('Nodes to maintain');
+    expect(await nodes.findByText('could not be read')).toBeInTheDocument();
+    expect(nodes.getByText('pve1 timed out')).toBeInTheDocument();
+    const storages = await card('Storages running full');
+    expect(storages.queryByText('All have room')).not.toBeInTheDocument();
+    expect((await card('Nodes online')).getByText('2 / 3')).toBeInTheDocument();
+
+    const soon = Date.now() / 1000 + 12 * 24 * 60 * 60;
+    answerCapacity({
+      generatedAt: '',
+      instances: [],
+      nodes: [],
+      warnings: [],
+      storages: [
+        { storage: 'nfs', usage: { used: 95, total: 100 } },
+        { storage: 'tank', usage: { used: 50, total: 100 }, fullAt: soon },
+        { storage: 'local', usage: { used: 10, total: 100 } },
+      ],
+    });
+    expect(await storages.findByText('2')).toBeInTheDocument();
+    expect(storages.getByText('1 at 90 % or more')).toBeInTheDocument();
+    expect(storages.getByText('1 full within 30 days')).toBeInTheDocument();
+    expect(
+      storages.getByRole('link', { name: 'Storages running full' }),
+    ).toHaveAttribute('href', '/proxmox/capacity');
+
+    // The refresh of the page reads the three again, and says when there is
+    // nothing to do.
+    api.getReport.mockResolvedValue({
+      generatedAt: '',
+      findings: [],
+      warnings: [],
+    });
+    api.getMaintenance.mockResolvedValue({
+      generatedAt: '',
+      warnings: [],
+      nodes: [
+        { node: 'pve1', newerKernel: '6.8.12-10-pve', pendingUpdates: 3 },
+        { node: 'pve2', pendingUpdates: 1 },
+        { node: 'office1', pendingUpdates: 0 },
+      ],
+    });
+    await userEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    expect(await findings.findByText('No findings')).toBeInTheDocument();
+    expect(await nodes.findByText('2')).toBeInTheDocument();
+    expect(nodes.getByText('1 node waits for a reboot')).toBeInTheDocument();
+    expect(nodes.getByText('2 nodes have updates pending')).toBeInTheDocument();
+    expect(api.getReport).toHaveBeenCalledTimes(2);
+    expect(api.getCapacity).toHaveBeenCalledTimes(2);
   });
 
   it('shows on the overview what could be read, and says what is missing', async () => {

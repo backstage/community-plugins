@@ -331,6 +331,12 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   uptime and how many of its guests run; nodes that are not online come
   first. The storage total adds up what Proxmox reports per storage, so two
   storages that are directories on one disk count that disk twice.
+  Between the two, a row "Needs attention" counts the findings of the
+  report, the nodes that wait for a reboot or have updates pending, and the
+  storages that are 90 % full or will be within 30 days at their rate of
+  growth, each with a link to its tab. These three are read when the
+  overview is opened and with the refresh control, not every 30 seconds,
+  and each on its own: one that cannot be read says so.
 - **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
   drifted apart and which guests hold resources they do not use: guests that
   no catalog entity refers to, entities whose annotations name a guest, node
