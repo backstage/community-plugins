@@ -1,5 +1,11 @@
 # @backstage-community/plugin-sonarqube-backend
 
+## 1.6.0
+
+### Minor Changes
+
+- e1b1cef: Added support for the `sonarqube.org/branch` annotation. When set, findings are now fetched for that branch instead of always using the project's main branch.
+
 ## 1.5.0
 
 ### Minor Changes
