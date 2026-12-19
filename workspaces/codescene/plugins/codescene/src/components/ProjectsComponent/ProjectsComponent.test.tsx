@@ -25,6 +25,7 @@ import {
 import { CodeSceneApi, codesceneApiRef } from '../../api/api';
 import { ApiProvider } from '@backstage/core-app-api';
 import { FetchProjectsResponse, Analysis } from '../../api/types';
+import { fireEvent, screen } from '@testing-library/react';
 
 describe('ProjectsComponent', () => {
   const server = setupServer();
@@ -45,6 +46,11 @@ describe('ProjectsComponent', () => {
         {
           id: 123,
           name: 'test-project',
+        },
+        {
+          id: 456,
+          name: 'payment-service',
+          description: 'Handles invoices',
         },
       ],
     };
@@ -80,7 +86,10 @@ describe('ProjectsComponent', () => {
       codesceneApiRef,
       {
         fetchProjects: jest.fn(() => projectsResponse),
-        fetchLatestAnalysis: jest.fn(() => analysis),
+        fetchLatestAnalysis: jest.fn((projectId: number) => ({
+          ...analysis,
+          project_id: projectId,
+        })),
       } as unknown as CodeSceneApi,
     ]);
   });
@@ -97,5 +106,34 @@ describe('ProjectsComponent', () => {
     );
     expect(await rendered.findByText('Projects')).toBeInTheDocument();
     expect(await rendered.findByText('test-project')).toBeInTheDocument();
+  });
+
+  it('filters projects by name and description and restores them when cleared', async () => {
+    await renderInTestApp(
+      <ApiProvider apis={apis}>
+        <ProjectsComponent />
+      </ApiProvider>,
+      {
+        mountedRoutes: {
+          '/codescene': rootRouteRef,
+        },
+      },
+    );
+
+    expect(await screen.findByText('test-project')).toBeInTheDocument();
+    expect(await screen.findByText('payment-service')).toBeInTheDocument();
+
+    const filter = screen.getByRole('searchbox', { name: 'Filter projects' });
+    fireEvent.change(filter, { target: { value: 'TEST' } });
+    expect(screen.getByText('test-project')).toBeInTheDocument();
+    expect(screen.queryByText('payment-service')).not.toBeInTheDocument();
+
+    fireEvent.change(filter, { target: { value: 'payment invoices' } });
+    expect(screen.getByText('payment-service')).toBeInTheDocument();
+    expect(screen.queryByText('test-project')).not.toBeInTheDocument();
+
+    fireEvent.change(filter, { target: { value: '' } });
+    expect(screen.getByText('test-project')).toBeInTheDocument();
+    expect(screen.getByText('payment-service')).toBeInTheDocument();
   });
 });
