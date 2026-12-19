@@ -6,7 +6,7 @@
     "node": "22 || 24"
   },
   "scripts": {
-    "start": "backstage-cli repo start",
+    "start": "yarn workspaces foreach -A --include @backstage-community/plugin-proxmox --include @backstage-community/plugin-proxmox-backend --parallel -v -i run start",
     "tsc": "tsc",
     "tsc:full": "tsc --skipLibCheck false --incremental false",
     "build:all": "backstage-cli repo build --all",
@@ -46,7 +46,9 @@
   },
   "resolutions": {
     "@types/react": "^18",
-    "@types/react-dom": "^18"
+    "@types/react-dom": "^18",
+    "react-aria": "~3.53.0",
+    "react-aria-components": "~1.22.0"
   },
   "prettier": "@backstage/cli/config/prettier",
   "lint-staged": {

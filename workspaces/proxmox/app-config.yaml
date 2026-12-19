@@ -1,0 +1,41 @@
+# Configuration for the dev apps started with `yarn start`:
+# plugins/proxmox/dev (frontend, port 3000) and
+# plugins/proxmox-backend/dev (backend, port 7007).
+#
+# Put your Proxmox connections into an untracked app-config.local.yaml.
+app:
+  title: Proxmox Plugin Dev App
+  baseUrl: http://localhost:3000
+  extensions:
+    - page:catalog:
+        config:
+          path: /
+    # Render the scaffolder forms with the experimental Backstage UI theme.
+    - sub-page:scaffolder/templates:
+        config:
+          enableBackstageUi: true
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+  actions:
+    pluginSources:
+      - proxmox
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template, User, Group]
+  locations:
+    # Paths are relative to plugins/proxmox-backend, where the dev backend runs.
+    - type: file
+      target: ../../examples/proxmox-templates/*.yaml
+    - type: file
+      target: ../../examples/proxmox-templates/showcase/*.yaml
