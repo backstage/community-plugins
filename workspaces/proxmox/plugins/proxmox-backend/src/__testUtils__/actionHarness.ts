@@ -15,10 +15,20 @@
  */
 import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
 import { mockServices } from '@backstage/backend-test-utils';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { JsonObject } from '@backstage/types';
 import { ConfigReader } from '@backstage/config';
-import { registerProxmoxActions } from '../actions';
+import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import {
+  registerProxmoxActions,
+  registerProxmoxInventoryActions,
+} from '../actions';
+import { ProxmoxDetailsService } from '../service/ProxmoxDetailsService';
+import { ProxmoxHealthService } from '../service/ProxmoxHealthService';
+import { ProxmoxInventoryService } from '../service/ProxmoxInventoryService';
+import { ProxmoxReportService } from '../service/ProxmoxReportService';
+import {
+  connectionHost,
   DefaultProxmoxConnectionsService,
   ProxmoxClient,
   resolveProxmoxConnections,
@@ -52,14 +62,13 @@ export function setupActions(options?: {
   const proxmox = options?.proxmox ?? FakeProxmox.create();
   const registry = actionsRegistryServiceMock();
 
-  const connections = DefaultProxmoxConnectionsService.create(
-    resolveProxmoxConnections({
-      config: new ConfigReader({
-        connections: options?.connections ?? [DEV_CONNECTION],
-      }),
-      pluginId: 'proxmox',
+  const resolved = resolveProxmoxConnections({
+    config: new ConfigReader({
+      connections: options?.connections ?? [DEV_CONNECTION],
     }),
-  );
+    pluginId: 'proxmox',
+  });
+  const connections = DefaultProxmoxConnectionsService.create(resolved);
 
   registerProxmoxActions(registry, {
     connections,
@@ -67,6 +76,39 @@ export function setupActions(options?: {
     createClient: ({ connection }) =>
       ProxmoxClient.create({ connection, fetchApi: proxmox.fetch }),
     sleep: async () => {},
+  });
+
+  // The actions that read the inventory, for a caller who may see all of it.
+  const logger = mockServices.logger.mock();
+  const details = new ProxmoxDetailsService({
+    connections,
+    logger,
+    createClient: clientOptions =>
+      ProxmoxClient.create({ ...clientOptions, fetchApi: proxmox.fetch }),
+  });
+  const instances = resolved.map(connection => ({
+    title: connection.title,
+    host: connectionHost(connection),
+  }));
+  const inventory = new ProxmoxInventoryService({
+    instances,
+    details,
+    catalog: catalogServiceMock({ entities: [] }),
+    logger,
+  });
+  registerProxmoxInventoryActions(registry, {
+    permissions: mockServices.permissions.mock({
+      authorizeConditional: async () => [{ result: AuthorizeResult.ALLOW }],
+    }),
+    inventory,
+    reports: new ProxmoxReportService({
+      inventory,
+      details,
+      instances,
+      logger,
+    }),
+    health: new ProxmoxHealthService({ details }),
+    instances,
   });
 
   const invoke = (name: string, input: JsonObject = {}) =>

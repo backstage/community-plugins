@@ -41,6 +41,7 @@ import {
 } from '@backstage-community/plugin-proxmox-common';
 import express from 'express';
 import Router from 'express-promise-router';
+import { decideInventoryAccess } from './inventoryAccess';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
@@ -268,15 +269,7 @@ export function createRouter(options: {
     decision: PolicyDecision;
   }> => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const [decision] = await permissions.authorizeConditional(
-      [{ permission: proxmoxInventoryReadPermission }],
-      { credentials },
-    );
-    if (decision.result === AuthorizeResult.DENY) {
-      throw new NotAllowedError(
-        `You are not allowed to view the Proxmox inventory; it requires the "${proxmoxInventoryReadPermission.name}" permission`,
-      );
-    }
+    const decision = await decideInventoryAccess(permissions, credentials);
     return { credentials, decision };
   };
 

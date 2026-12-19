@@ -28,8 +28,15 @@ import { registerVmActions } from './vms';
 import { registerWaitForTasks } from './waitForTasks';
 
 export { type ProxmoxActionDeps } from './helpers';
+export {
+  type ProxmoxInventoryActionDeps,
+  registerProxmoxInventoryActions,
+} from './inventory';
 
-/** Registers every Proxmox action in the actions registry. */
+/**
+ * Registers the Proxmox actions that act on one connection. Those that read
+ * the inventory are registered by `registerProxmoxInventoryActions`.
+ */
 export function registerProxmoxActions(
   actionsRegistry: ActionsRegistryService,
   deps: ProxmoxActionDeps,
@@ -70,4 +77,7 @@ export const PROXMOX_ACTION_NAMES = [
   'migrate-vm',
   'migrate-container',
   'drain-node',
+  'list-guests',
+  'get-report',
+  'get-health',
 ] as const;

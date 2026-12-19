@@ -156,6 +156,9 @@ the host and port of the Proxmox instance, which is what the
 | `proxmox:migrate-vm`                | no        | **yes**     | no         | Migrates a VM to another node, online when it runs               |
 | `proxmox:migrate-container`         | no        | **yes**     | no         | Migrates a container to another node; a running one is restarted |
 | `proxmox:drain-node`                | no        | **yes**     | no         | Moves every running guest off a node                             |
+| `proxmox:list-guests`               | **yes**   | no          | **yes**    | Lists the guests the caller may see, with filters                |
+| `proxmox:get-report`                | **yes**   | no          | **yes**    | The findings of the report                                       |
+| `proxmox:get-health`                | **yes**   | no          | **yes**    | Quorum, nodes, HA and Ceph of every instance                     |
 
 VMs and containers have separate actions rather than one action that switches
 on a kind, so each schema describes exactly one thing — a VM has `cores` and
@@ -313,6 +316,36 @@ a node, for example before it is rebooted into a new kernel (the
 a `target` node. All three need `VM.Migrate` on the guests, are marked
 destructive, and are therefore skipped by a dry run. The plugin does not
 install updates, reboot nodes or move guests back.
+
+### Reading the inventory, for agents and templates
+
+Three actions answer from what the Proxmox page shows. They are what an
+agent that reaches the actions through MCP needs to look before it acts:
+
+| Action                | Answers                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxmox:list-guests` | The virtual machines and containers, narrowed by `status`, `guestType` (`vm` or `container`), `node`, `pool`, `tag` and `name` (a part of the name, or the id) together |
+| `proxmox:get-report`  | The findings of the [report](#reports-api), all or of some `kinds`, with the number of findings of every kind                                                           |
+| `proxmox:get-health`  | The [health](#health-api) of every instance; one that cannot be read is listed with its `error`                                                                         |
+
+They follow other rules than the actions above:
+
+- **They ask all instances.** `connection` is a filter here; left out,
+  every configured instance is asked, and `connectionTitle` names them all.
+- **They require `proxmox.inventory.read` of whoever invokes them**, like
+  the endpoints they correspond to, while the other actions act with the
+  rights of the Proxmox connection and check no Backstage permission. With
+  a [conditional decision](#permissions-for-some-resources-only) they
+  answer about what it covers and say so with `limited: true`. Health is
+  about an instance as a whole, so it is given for the instances the
+  decision covers as such. A scaffolder task runs with the credentials of
+  the user who started it. A backend that invokes the actions with its own
+  service credentials is allowed by the permission framework, and sees
+  everything.
+- `list-guests` leaves out templates unless `includeTemplates` is set, and
+  lists 200 guests at most (`limit`, up to 1000); `total` says how many
+  match. It has no usage figures: ask `proxmox:get-vm` or
+  `proxmox:get-container` for one guest.
 
 ### Proxmox tasks
 
@@ -1031,6 +1064,13 @@ Also confirmed end to end:
   by restart, one after the other and each awaited, to the nodes with the
   most free memory; a second run found nothing to move. Not verified
   against a real cluster.
+- **Reading actions.** The example templates of `proxmox:list-guests`,
+  `proxmox:get-report` and `proxmox:get-health` ran through the scaffolder
+  against the dev instance (read requests only): the two stopped containers
+  with their pools and catalog entities, the six guests without a backup
+  with the counts of every kind, and the health of the instance. An unknown
+  connection fails the task. Permissions that are denied or conditional are
+  covered by unit tests only; the dev backend allows everything.
 - **Self-service.** A request with only the required values sends no empty
   pool, tags or description; the sizes arrive as numbers; the start step is
   skipped unless asked for; a component name that is no valid entity name is
@@ -1043,8 +1083,8 @@ Also confirmed end to end:
   "start" the waiting step is skipped and the result says so; a request
   without user and keys sends no cloud-init setting. Not verified against a
   real cloud-init image.
-- **Catalog.** All 22 templates register — 19 `proxmox-action`, one
-  `proxmox-showcase`, two `proxmox-self-service` — and all 19 actions appear
+- **Catalog.** All 25 templates register — 22 `proxmox-action`, one
+  `proxmox-showcase`, two `proxmox-self-service` — and all 22 actions appear
   in the scaffolder.
 
 ## Development

@@ -1,0 +1,444 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { PermissionsService } from '@backstage/backend-plugin-api';
+import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
+import { InputError } from '@backstage/errors';
+import {
+  AuthorizeResult,
+  PolicyDecision,
+} from '@backstage/plugin-permission-common';
+import {
+  createConditionAuthorizer,
+  PermissionRuleset,
+} from '@backstage/plugin-permission-node';
+import {
+  PROXMOX_REPORT_FINDING_KINDS,
+  ProxmoxInventory,
+  ProxmoxReportFindingKind,
+} from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxPermissionResource } from '@backstage-community/plugin-proxmox-node';
+import { ProxmoxInstanceIdentity } from '../service/entityLinks';
+import { decideInventoryAccess } from '../service/inventoryAccess';
+import { ProxmoxHealthService } from '../service/ProxmoxHealthService';
+import { ProxmoxInventoryService } from '../service/ProxmoxInventoryService';
+import {
+  defaultPermissionRuleset,
+  filterInventory,
+} from '../service/ProxmoxPermissionResources';
+import { ProxmoxReportService } from '../service/ProxmoxReportService';
+import { Zod } from './helpers';
+
+/** What the actions that read the inventory need from the plugin. */
+export type ProxmoxInventoryActionDeps = {
+  permissions: PermissionsService;
+  inventory: ProxmoxInventoryService;
+  reports: ProxmoxReportService;
+  health: ProxmoxHealthService;
+  /** The configured instances, by title and host. */
+  instances: ProxmoxInstanceIdentity[];
+  /** The rules that conditions refer to; those of the plugin by default. */
+  permissionRules?: PermissionRuleset<ProxmoxPermissionResource>;
+};
+
+const ATTRIBUTES = { readOnly: true, idempotent: true, destructive: false };
+const PERMISSION_NOTE =
+  'Requires the proxmox.inventory.read permission of whoever invokes it, and answers about what that permission covers.';
+
+function instanceField(z: Zod) {
+  return {
+    connection: z
+      .string()
+      .optional()
+      .describe(
+        'Title or host of one Proxmox connection to ask. Left out, all configured connections are asked.',
+      ),
+  };
+}
+
+function commonOutput(z: Zod) {
+  return {
+    connectionTitle: z
+      .string()
+      .describe('Titles of the Proxmox connections that were asked'),
+    limited: z
+      .boolean()
+      .describe(
+        'Whether the permission of the caller covers a part of the inventory only, and the answer is about that part',
+      ),
+  };
+}
+
+/** The instances an action is about: the one that is named, or all. */
+function selectInstances(
+  instances: ProxmoxInstanceIdentity[],
+  connection: string | undefined,
+): ProxmoxInstanceIdentity[] {
+  const wanted = connection?.trim().toLocaleLowerCase('en-US');
+  if (!wanted) {
+    return instances;
+  }
+  const selected = instances.filter(
+    instance =>
+      instance.title.toLocaleLowerCase('en-US') === wanted ||
+      instance.host.toLocaleLowerCase('en-US') === wanted,
+  );
+  if (selected.length === 0) {
+    throw new InputError(
+      `There is no Proxmox connection "${connection}". Configured are: ${
+        instances.map(i => `"${i.title}" (${i.host})`).join(', ') || 'none'
+      }`,
+    );
+  }
+  return selected;
+}
+
+export function registerProxmoxInventoryActions(
+  actionsRegistry: ActionsRegistryService,
+  deps: ProxmoxInventoryActionDeps,
+) {
+  const matches = createConditionAuthorizer(
+    deps.permissionRules ?? defaultPermissionRuleset,
+  );
+  const isConditional = (decision: PolicyDecision) =>
+    decision.result === AuthorizeResult.CONDITIONAL;
+  /** Cuts an inventory down to what a conditional decision covers. */
+  const filterFor = (decision: PolicyDecision) =>
+    isConditional(decision)
+      ? (everything: ProxmoxInventory) =>
+          filterInventory(everything, resource => matches(decision, resource))
+      : undefined;
+  const titles = (instances: ProxmoxInstanceIdentity[]) =>
+    instances.map(instance => instance.title).join(', ');
+
+  actionsRegistry.register({
+    name: 'list-guests',
+    title: 'List Proxmox Guests',
+    description: [
+      'Lists the virtual machines and containers of the configured Proxmox instances, with where they run, their status, their size and the catalog entities that refer to them.',
+      'The filters narrow the list together.',
+      PERMISSION_NOTE,
+    ].join(' '),
+    attributes: ATTRIBUTES,
+    schema: {
+      input: z =>
+        z.object({
+          ...instanceField(z),
+          status: z
+            .string()
+            .optional()
+            .describe('Only guests in this status, for example "running"'),
+          guestType: z
+            .enum(['vm', 'container'])
+            .optional()
+            .describe('Only virtual machines, or only containers'),
+          node: z.string().optional().describe('Only guests on this node'),
+          pool: z
+            .string()
+            .optional()
+            .describe('Only guests in this resource pool'),
+          tag: z.string().optional().describe('Only guests with this tag'),
+          name: z
+            .string()
+            .optional()
+            .describe('Only guests whose name contains this, or with this id'),
+          includeTemplates: z
+            .boolean()
+            .optional()
+            .default(false)
+            .describe('Also list templates'),
+          limit: z
+            .number()
+            .int()
+            .min(1)
+            .max(1000)
+            .optional()
+            .default(200)
+            .describe('How many guests to list at most'),
+        }),
+      output: z =>
+        z.object({
+          ...commonOutput(z),
+          total: z
+            .number()
+            .describe('How many guests match, also when fewer are listed'),
+          guests: z.array(
+            z.object({
+              connectionTitle: z.string(),
+              instance: z
+                .string()
+                .describe('Host and port of the Proxmox instance'),
+              type: z.enum(['vm', 'container']),
+              vmid: z.number(),
+              name: z.string().optional(),
+              node: z.string(),
+              status: z.string(),
+              template: z.boolean().optional(),
+              tags: z.array(z.string()),
+              pool: z.string().optional(),
+              cpus: z.number().optional(),
+              memory: z.number().optional().describe('Memory in bytes'),
+              entityRefs: z
+                .array(z.string())
+                .describe('The catalog entities that refer to the guest'),
+            }),
+          ),
+          warnings: z
+            .array(z.string())
+            .describe('The instances that could not be read, and why'),
+        }),
+    },
+    action: async ({ input, credentials }) => {
+      const selected = selectInstances(deps.instances, input.connection);
+      const decision = await decideInventoryAccess(
+        deps.permissions,
+        credentials,
+      );
+      const everything = await deps.inventory.getInventory(credentials);
+      const inventory = filterFor(decision)?.(everything) ?? everything;
+      const hosts = selected.map(instance => instance.host);
+      const name = input.name?.trim().toLocaleLowerCase('en-US');
+      const tag = input.tag?.trim().toLocaleLowerCase('en-US');
+
+      const guests = inventory.guests
+        .filter(
+          guest =>
+            hosts.includes(guest.instance) &&
+            (input.includeTemplates || !guest.template) &&
+            (!input.status || guest.status === input.status) &&
+            (!input.guestType || guest.type === input.guestType) &&
+            (!input.node || guest.node === input.node) &&
+            (!input.pool || guest.pool === input.pool) &&
+            (!tag ||
+              guest.tags.some(t => t.toLocaleLowerCase('en-US') === tag)) &&
+            (!name ||
+              String(guest.vmid) === name ||
+              (guest.name ?? '').toLocaleLowerCase('en-US').includes(name)),
+        )
+        .sort(
+          (a, b) =>
+            a.connectionTitle.localeCompare(b.connectionTitle) ||
+            a.vmid - b.vmid,
+        );
+
+      return {
+        output: {
+          connectionTitle: titles(selected),
+          limited: isConditional(decision),
+          total: guests.length,
+          guests: guests.slice(0, input.limit).map(guest => ({
+            connectionTitle: guest.connectionTitle,
+            instance: guest.instance,
+            type: guest.type,
+            vmid: guest.vmid,
+            ...(guest.name ? { name: guest.name } : {}),
+            node: guest.node,
+            status: guest.status,
+            ...(guest.template ? { template: true } : {}),
+            tags: guest.tags,
+            ...(guest.pool ? { pool: guest.pool } : {}),
+            ...(guest.cpus === undefined ? {} : { cpus: guest.cpus }),
+            ...(guest.memory ? { memory: guest.memory.total } : {}),
+            entityRefs: guest.entityRefs,
+          })),
+          warnings: inventory.instances
+            .filter(
+              instance => instance.error && hosts.includes(instance.instance),
+            )
+            .map(
+              instance =>
+                `Proxmox instance "${
+                  instance.connectionTitle
+                }" could not be read: ${instance.error!.message}`,
+            ),
+        },
+      };
+    },
+  });
+
+  actionsRegistry.register({
+    name: 'get-report',
+    title: 'Get Proxmox Report',
+    description: [
+      'Reports where Proxmox and the catalog have drifted apart and which guests deserve a look: guests without a catalog entity, entities that point at nothing, stopped guests that hold disk, oversized guests, guests without a backup job and guests without a recent backup.',
+      PERMISSION_NOTE,
+    ].join(' '),
+    attributes: ATTRIBUTES,
+    schema: {
+      input: z =>
+        z.object({
+          ...instanceField(z),
+          kinds: z
+            .array(
+              z.enum(
+                PROXMOX_REPORT_FINDING_KINDS as [
+                  ProxmoxReportFindingKind,
+                  ...ProxmoxReportFindingKind[],
+                ],
+              ),
+            )
+            .optional()
+            .describe(
+              'Only findings of these kinds. Left out, all are listed.',
+            ),
+        }),
+      output: z =>
+        z.object({
+          ...commonOutput(z),
+          generatedAt: z.string().describe('When the report was made'),
+          counts: z
+            .record(z.number())
+            .describe('How many findings there are of each kind'),
+          findings: z.array(
+            z
+              .object({
+                kind: z.string(),
+                message: z.string().describe('The finding in a sentence'),
+                connectionTitle: z.string().optional(),
+                instance: z.string().optional(),
+                guest: z
+                  .object({
+                    type: z.enum(['vm', 'container']),
+                    vmid: z.number(),
+                    name: z.string().optional(),
+                    node: z.string(),
+                    status: z.string(),
+                  })
+                  .passthrough()
+                  .optional(),
+                entityRef: z.string().optional(),
+              })
+              .passthrough(),
+          ),
+          warnings: z
+            .array(z.string())
+            .describe('What could not be checked, and why'),
+        }),
+    },
+    action: async ({ input, credentials }) => {
+      const selected = selectInstances(deps.instances, input.connection);
+      const decision = await decideInventoryAccess(
+        deps.permissions,
+        credentials,
+      );
+      const report = await deps.reports.getReport(credentials, {
+        filter: filterFor(decision),
+      });
+      const hosts = selected.map(instance => instance.host);
+      // An entity that names an instance that is not configured belongs to
+      // none, and is reported when all instances are asked.
+      const findings = report.findings.filter(finding =>
+        finding.instance ? hosts.includes(finding.instance) : !input.connection,
+      );
+      const counts = Object.fromEntries(
+        PROXMOX_REPORT_FINDING_KINDS.map(kind => [
+          kind,
+          findings.filter(finding => finding.kind === kind).length,
+        ]),
+      );
+      return {
+        output: {
+          connectionTitle: titles(selected),
+          limited: isConditional(decision),
+          generatedAt: report.generatedAt,
+          counts,
+          findings: findings.filter(
+            finding => !input.kinds || input.kinds.includes(finding.kind),
+          ),
+          warnings: report.warnings,
+        },
+      };
+    },
+  });
+
+  actionsRegistry.register({
+    name: 'get-health',
+    title: 'Get Proxmox Health',
+    description: [
+      'Says how the Proxmox instances are doing: the overall level (ok, warning or critical), whether the cluster has quorum, the nodes with their status and pending updates, the HA services and the health of Ceph.',
+      PERMISSION_NOTE,
+    ].join(' '),
+    attributes: ATTRIBUTES,
+    schema: {
+      input: z => z.object({ ...instanceField(z) }),
+      output: z =>
+        z.object({
+          ...commonOutput(z),
+          instances: z.array(
+            z
+              .object({
+                connectionTitle: z.string(),
+                instance: z
+                  .string()
+                  .describe('Host and port of the Proxmox instance'),
+                level: z
+                  .string()
+                  .optional()
+                  .describe('"ok", "warning" or "critical"'),
+                error: z
+                  .string()
+                  .optional()
+                  .describe('Why the instance could not be read'),
+              })
+              .passthrough(),
+          ),
+        }),
+    },
+    action: async ({ input, credentials }) => {
+      const selected = selectInstances(deps.instances, input.connection);
+      const decision = await decideInventoryAccess(
+        deps.permissions,
+        credentials,
+      );
+      // Health is about an instance as a whole, as on the Proxmox page.
+      const visible = selected.filter(
+        instance =>
+          !isConditional(decision) ||
+          matches(decision, {
+            kind: 'instance',
+            instance: instance.host,
+            tags: [],
+          }),
+      );
+      const instances = await Promise.all(
+        visible.map(async instance => {
+          const identity = {
+            connectionTitle: instance.title,
+            instance: instance.host,
+          };
+          try {
+            return {
+              ...identity,
+              ...(await deps.health.getHealth(instance.host)),
+            };
+          } catch (error) {
+            return {
+              ...identity,
+              error: error instanceof Error ? error.message : String(error),
+            };
+          }
+        }),
+      );
+      return {
+        output: {
+          connectionTitle: titles(selected),
+          limited: isConditional(decision),
+          instances,
+        },
+      };
+    },
+  });
+}

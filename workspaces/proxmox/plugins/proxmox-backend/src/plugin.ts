@@ -19,7 +19,10 @@ import {
 } from '@backstage/backend-plugin-api';
 import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
-import { registerProxmoxActions } from './actions';
+import {
+  registerProxmoxActions,
+  registerProxmoxInventoryActions,
+} from './actions';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPermissionResources } from './service/ProxmoxPermissionResources';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
@@ -130,6 +133,25 @@ export const proxmoxPlugin = createBackendPlugin({
           rules: Object.values(proxmoxPermissionRules),
           getResources: refs => resources.findByRefs(refs),
         });
+        const health = new ProxmoxHealthService({ details });
+        const reports = new ProxmoxReportService({
+          inventory,
+          details,
+          instances,
+          logger,
+        });
+        // Includes the rules that modules add to the resource type.
+        const permissionRules = permissionsRegistry.getPermissionRuleset(
+          proxmoxPermissionResourceRef,
+        );
+        registerProxmoxInventoryActions(actionsRegistry, {
+          permissions,
+          inventory,
+          reports,
+          health,
+          instances,
+          permissionRules,
+        });
         httpRouter.use(
           createRouter({
             httpAuth,
@@ -141,20 +163,12 @@ export const proxmoxPlugin = createBackendPlugin({
             guestInfo: new ProxmoxGuestInfoService({ details }),
             protection: new ProxmoxGuestProtectionService({ details }),
             tasks: new ProxmoxTasksService({ details }),
-            health: new ProxmoxHealthService({ details }),
+            health,
             auditor,
             resources,
-            // Includes the rules that modules add to the resource type.
-            permissionRules: permissionsRegistry.getPermissionRuleset(
-              proxmoxPermissionResourceRef,
-            ),
+            permissionRules,
             inventory,
-            reports: new ProxmoxReportService({
-              inventory,
-              details,
-              instances,
-              logger,
-            }),
+            reports,
             capacity: new ProxmoxCapacityService({
               inventory,
               details,

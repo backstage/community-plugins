@@ -1,0 +1,55 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-get-report
+  title: Proxmox — Get Report
+  description: |
+    Reports where Proxmox and the catalog have drifted apart and which guests deserve a look.
+    Invokes the `proxmox:get-report` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: What to ask
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of one Proxmox connection. Leave empty to ask all of them.
+        kinds:
+          title: Only these kinds of findings
+          type: array
+          items:
+            type: string
+            enum:
+              - no-entity
+              - missing-target
+              - stopped-with-disk
+              - oversized
+              - no-backup-job
+              - stale-backup
+
+  steps:
+    - id: action
+      name: Get report
+      action: proxmox:get-report
+      input:
+        connection: ${{ parameters.connection }}
+        kinds: ${{ parameters.kinds }}
+
+  output:
+    text:
+      - title: Proxmox instances
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Findings of each kind
+        content: |
+          ${{ steps['action'].output.counts | dump }}
+      - title: Findings
+        content: |
+          ${{ steps['action'].output.findings | dump }}
+      - title: Warnings
+        content: |
+          ${{ steps['action'].output.warnings | dump }}
