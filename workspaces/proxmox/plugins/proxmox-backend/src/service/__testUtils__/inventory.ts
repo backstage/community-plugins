@@ -31,6 +31,7 @@ import { ProxmoxGuestProtectionService } from '../ProxmoxGuestProtectionService'
 import { ProxmoxHealthService } from '../ProxmoxHealthService';
 import { ProxmoxPermissionResources } from '../ProxmoxPermissionResources';
 import { ProxmoxPowerService } from '../ProxmoxPowerService';
+import { ProxmoxReportService } from '../ProxmoxReportService';
 import { ProxmoxTasksService } from '../ProxmoxTasksService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
 
@@ -379,11 +380,22 @@ export function createInventory(options: {
         fetchApi: options.proxmox[clientOptions.connection.title].fetch,
       }),
   });
+  const instances = resolved.map(c => ({
+    title: c.title,
+    host: connectionHost(c),
+  }));
   const inventory = new ProxmoxInventoryService({
-    instances: resolved.map(c => ({ title: c.title, host: connectionHost(c) })),
+    instances,
     details,
     catalog,
     logger,
+  });
+  const reports = new ProxmoxReportService({
+    inventory,
+    details,
+    instances,
+    logger,
+    now: () => new Date('2026-12-19T10:00:00Z'),
   });
   const usage = new ProxmoxUsageHistoryService({ details });
   // The clock moves with every wait, so no test waits for real.
@@ -412,6 +424,7 @@ export function createInventory(options: {
     protection,
     tasks,
     health,
+    reports,
     resources,
     logger,
     requests,

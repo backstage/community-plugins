@@ -24,6 +24,7 @@ import {
   ProxmoxTaskList,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
+  ProxmoxReport,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
@@ -51,6 +52,13 @@ export interface ProxmoxApi {
    * `proxmox.inventory.read` permission.
    */
   getInventory(): Promise<ProxmoxInventory>;
+
+  /**
+   * Reads the report: where Proxmox and the catalog have drifted apart, and
+   * which guests hold resources they do not use. Requires the
+   * `proxmox.inventory.read` permission, and is about what it covers.
+   */
+  getReport(): Promise<ProxmoxReport>;
 
   /**
    * Reads the details of an instance, given by its host and port. Requires

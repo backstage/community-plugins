@@ -14,3 +14,10 @@
  * limitations under the License.
  */
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
+
+// The pages are rendered in a whole test app. Next to the other suites, on
+// all cores, that takes several times as long as on its own; the defaults
+// (one second to find something, five for a test) are then too short.
+configure({ asyncUtilTimeout: 5_000 });
+jest.setTimeout(30_000);

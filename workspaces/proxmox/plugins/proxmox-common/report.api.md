@@ -28,6 +28,9 @@ export const PROXMOX_POWER_ACTIONS: readonly [
 ];
 
 // @public
+export const PROXMOX_REPORT_FINDING_KINDS: readonly ProxmoxReportFindingKind[];
+
+// @public
 export const PROXMOX_RESOURCE_TYPE = 'proxmox-resource';
 
 // @public
@@ -254,6 +257,7 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   instance: string;
   uptime?: number;
   backupJob?: boolean;
+  diskSize?: number;
   entityRefs: string[];
 };
 
@@ -345,6 +349,45 @@ export type ProxmoxPowerResult = {
   taskId: string;
   finished: boolean;
 };
+
+// @public
+export type ProxmoxReport = {
+  generatedAt: string;
+  findings: ProxmoxReportFinding[];
+  warnings: string[];
+  limited?: boolean;
+};
+
+// @public
+export type ProxmoxReportFinding = {
+  kind: ProxmoxReportFindingKind;
+  message: string;
+  connectionTitle?: string;
+  instance?: string;
+  guest?: {
+    type: 'vm' | 'container';
+    vmid: number;
+    name?: string;
+    node: string;
+    status: string;
+    pool?: string;
+    tags: string[];
+  };
+  entityRef?: string;
+  diskSize?: number;
+  oversized?: Array<'cpu' | 'memory'>;
+  cpus?: number;
+  cpu?: number;
+  memory?: ProxmoxUsage;
+};
+
+// @public
+export type ProxmoxReportFindingKind =
+  | 'no-entity'
+  | 'missing-target'
+  | 'stopped-with-disk'
+  | 'oversized'
+  | 'no-backup-job';
 
 // @public
 export type ProxmoxResourceKind = 'instance' | 'node' | 'storage' | 'guest';

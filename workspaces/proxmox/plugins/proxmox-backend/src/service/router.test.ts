@@ -113,6 +113,7 @@ function setup(options?: {
     protection,
     tasks,
     health,
+    reports,
     resources,
     requests,
   } = createInventory({
@@ -168,6 +169,7 @@ function setup(options?: {
       protection,
       tasks,
       health,
+      reports,
       auditor,
       resources,
     }),
@@ -307,6 +309,58 @@ describe('createRouter inventory', () => {
   const twoInstances = () => ({
     connections: [HOMELAB, OFFICE],
     proxmoxByTitle: { Homelab: homelabProxmox(), Office: officeProxmox() },
+  });
+
+  it('serves the report about what the user may see of the inventory', async () => {
+    const INVENTORY = proxmoxInventoryReadPermission.name;
+    const allowed = setup(twoInstances());
+    const report = await allowed.asUser('/reports');
+    expect(report.status).toBe(200);
+    expect(report.body.limited).toBeUndefined();
+    expect(report.body.generatedAt).toEqual(expect.any(String));
+    const kindsOf = (body: { findings: Array<{ kind: string }> }) => [
+      ...new Set(body.findings.map(finding => finding.kind)),
+    ];
+    // The stopped container holds 8 GiB and is in no backup job; several
+    // entities name guests that do not exist.
+    expect(kindsOf(report.body)).toEqual([
+      'no-entity',
+      'missing-target',
+      'stopped-with-disk',
+      'no-backup-job',
+    ]);
+    expect(
+      report.body.findings.filter(
+        (finding: { kind: string }) => finding.kind === 'stopped-with-disk',
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        instance: 'pve.example.com:8006',
+        guest: expect.objectContaining({ vmid: 201, type: 'container' }),
+        diskSize: 8 * 1024 ** 3,
+      }),
+    ]);
+
+    const denied = setup({ ...twoInstances(), denied: [INVENTORY] });
+    expect((await denied.asUser('/reports')).status).toBe(403);
+    expect(denied.requests()).toEqual([]);
+
+    // Guests tagged prod only: none of them has a finding but 'no entity'.
+    const tagged = setup({
+      ...twoInstances(),
+      conditions: { [INVENTORY]: proxmoxConditions.hasTag({ tags: ['prod'] }) },
+    });
+    const limited = await tagged.asUser('/reports');
+    expect(limited.status).toBe(200);
+    expect(limited.body.limited).toBe(true);
+    expect(
+      limited.body.findings.map(
+        (finding: { kind: string; guest?: { vmid: number } }) => [
+          finding.kind,
+          finding.guest?.vmid,
+        ],
+      ),
+    ).toEqual([['no-entity', 100]]);
   });
 
   it('serves the inventory and the details of any resource to an allowed user', async () => {

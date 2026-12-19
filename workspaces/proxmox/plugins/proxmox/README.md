@@ -320,6 +320,14 @@ page — a **Power** menu offers:
 
 The page at `/proxmox` looks into all configured Proxmox instances at once.
 
+- **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
+  drifted apart and which guests hold resources they do not use: guests that
+  no catalog entity refers to, entities whose annotations name a guest, node
+  or instance that does not exist, stopped guests that still have disk space
+  allocated, guests that ran all week on less than 10 % of their CPUs or
+  30 % of their memory, and guests without a backup job. Every row links to
+  the guest or the entity. The report is made when the tab is opened and on
+  request, and is about what your permissions cover.
 - Four lists, each with an address of its own: **virtual machines and
   containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`), **storages**
   (`/proxmox/storages`) and **instances** (`/proxmox/instances`). The lists can

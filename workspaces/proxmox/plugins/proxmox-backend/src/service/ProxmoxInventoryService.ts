@@ -19,6 +19,7 @@ import {
   LoggerService,
 } from '@backstage/backend-plugin-api';
 import { CATALOG_FILTER_EXISTS } from '@backstage/catalog-client';
+import { Entity } from '@backstage/catalog-model';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   PROXMOX_INSTANCE_ANNOTATION,
@@ -195,7 +196,17 @@ export class ProxmoxInventoryService {
   async getInventory(
     credentials: BackstageCredentials,
   ): Promise<ProxmoxInventory> {
-    const [{ links, catalogError }, perInstance] = await Promise.all([
+    return (await this.getInventoryWithEntities(credentials)).inventory;
+  }
+
+  /**
+   * The inventory, and the catalog entities with Proxmox annotations it was
+   * linked to; none when the catalog could not be asked.
+   */
+  async getInventoryWithEntities(
+    credentials: BackstageCredentials,
+  ): Promise<{ inventory: ProxmoxInventory; entities: Entity[] }> {
+    const [{ links, entities, catalogError }, perInstance] = await Promise.all([
       this.entityLinks(credentials),
       Promise.all(
         this.options.instances.map(instance => this.readInstance(instance)),
@@ -231,7 +242,7 @@ export class ProxmoxInventoryService {
     if (catalogError) {
       inventory.catalogError = catalogError;
     }
-    return inventory;
+    return { inventory, entities };
   }
 
   /**
@@ -309,6 +320,7 @@ export class ProxmoxInventoryService {
           ...guestSummary(resource),
           ...base,
           uptime: resource.uptime,
+          ...(resource.maxdisk ? { diskSize: resource.maxdisk } : {}),
           // Templates are not meant to be backed up by a schedule.
           ...(notBackedUp && !resource.template
             ? { backupJob: !notBackedUp.has(Number(resource.vmid)) }
@@ -358,9 +370,11 @@ export class ProxmoxInventoryService {
    * annotations. The catalog must not be able to take the inventory down, so
    * a failure only costs the links.
    */
-  private async entityLinks(
-    credentials: BackstageCredentials,
-  ): Promise<{ links: ProxmoxEntityLinks; catalogError?: string }> {
+  private async entityLinks(credentials: BackstageCredentials): Promise<{
+    links: ProxmoxEntityLinks;
+    entities: Entity[];
+    catalogError?: string;
+  }> {
     try {
       const { items } = await this.options.catalog.getEntities(
         {
@@ -382,13 +396,17 @@ export class ProxmoxInventoryService {
         },
         { credentials },
       );
-      return { links: indexEntityLinks(items, this.options.instances) };
+      return {
+        links: indexEntityLinks(items, this.options.instances),
+        entities: items,
+      };
     } catch (error) {
       this.options.logger.warn(
         `Could not look up the catalog entities of Proxmox resources: ${error}`,
       );
       return {
         links: NO_ENTITY_LINKS,
+        entities: [],
         catalogError: `The catalog could not be asked which entities refer to these resources: ${
           (error as Error).message ?? error
         }`,

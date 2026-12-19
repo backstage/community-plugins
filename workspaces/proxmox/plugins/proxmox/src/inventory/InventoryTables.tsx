@@ -44,7 +44,7 @@ export const PAGE_SIZE = 20;
 type SortValue = string | number | undefined;
 
 /** A column that knows the value its rows are sorted by. */
-type Column<T extends TableItem> = ColumnConfig<T> & {
+export type Column<T extends TableItem> = ColumnConfig<T> & {
   sortValue?: (item: T) => SortValue;
 };
 
@@ -75,7 +75,7 @@ export function sortRows<T>(
   });
 }
 
-function InventoryTable<T extends TableItem>(props: {
+export function InventoryTable<T extends TableItem>(props: {
   label: string;
   rows: T[];
   columns: Column<T>[];

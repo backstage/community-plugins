@@ -26,6 +26,7 @@ import {
   ProxmoxTaskList,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
+  ProxmoxReport,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
@@ -65,6 +66,10 @@ export class ProxmoxClient implements ProxmoxApi {
 
   getInventory(): Promise<ProxmoxInventory> {
     return this.get('inventory');
+  }
+
+  getReport(): Promise<ProxmoxReport> {
+    return this.get('reports');
   }
 
   getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails> {

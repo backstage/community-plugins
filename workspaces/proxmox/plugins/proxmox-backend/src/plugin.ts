@@ -27,6 +27,7 @@ import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './service/ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './service/ProxmoxGuestProtectionService';
 import { ProxmoxHealthService } from './service/ProxmoxHealthService';
+import { ProxmoxReportService } from './service/ProxmoxReportService';
 import { ProxmoxPowerService } from './service/ProxmoxPowerService';
 import { ProxmoxTasksService } from './service/ProxmoxTasksService';
 import { ProxmoxUsageHistoryService } from './service/ProxmoxUsageHistoryService';
@@ -107,6 +108,16 @@ export const proxmoxPlugin = createBackendPlugin({
           logger,
         });
         const resources = new ProxmoxPermissionResources({ details, logger });
+        const instances = connections.map(connection => ({
+          title: connection.title,
+          host: connectionHost(connection),
+        }));
+        const inventory = new ProxmoxInventoryService({
+          instances,
+          details,
+          catalog,
+          logger,
+        });
 
         // Both permissions are decided per resource, so that a policy can
         // answer with conditions. The permission framework asks back about
@@ -135,13 +146,11 @@ export const proxmoxPlugin = createBackendPlugin({
             permissionRules: permissionsRegistry.getPermissionRuleset(
               proxmoxPermissionResourceRef,
             ),
-            inventory: new ProxmoxInventoryService({
-              instances: connections.map(connection => ({
-                title: connection.title,
-                host: connectionHost(connection),
-              })),
+            inventory,
+            reports: new ProxmoxReportService({
+              inventory,
               details,
-              catalog,
+              instances,
               logger,
             }),
           }),

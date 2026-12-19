@@ -22,12 +22,13 @@ export const rootRouteRef = createRouteRef();
 /** Where the page is when its route cannot be resolved. */
 export const DEFAULT_ROOT_PATH = '/proxmox';
 
-/** The views of the inventory, each with a path of its own. */
+/** The views of the Proxmox page, each with a path of its own. */
 export const INVENTORY_VIEWS = [
   'guests',
   'nodes',
   'storages',
   'instances',
+  'reports',
 ] as const;
 export type InventoryView = (typeof INVENTORY_VIEWS)[number];
 

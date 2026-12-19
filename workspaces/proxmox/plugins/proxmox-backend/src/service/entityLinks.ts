@@ -117,3 +117,130 @@ export function indexEntityLinks(
       ].sort(),
   };
 }
+
+/** An entity whose Proxmox annotations name something that is not there. */
+export type MissingProxmoxTarget = {
+  entityRef: string;
+  /** The instance the entity belongs to; left out when it names none. */
+  host?: string;
+  /** What is missing, as the rest of a sentence about the entity. */
+  problem: string;
+};
+
+/** What exists on the instances that could be read. */
+export type KnownProxmoxResources = {
+  /** The hosts that were read; entities of other hosts are not judged. */
+  hosts: string[];
+  nodes: Array<{ instance: string; node: string }>;
+  guests: Array<GroupCandidate & { instance: string }>;
+};
+
+/**
+ * The entities whose annotations point at nothing: an instance that is not
+ * configured, a node or guest that does not exist, a tag or pool that
+ * selects no guest, or annotations that cannot be understood. Instances are
+ * resolved as {@link indexEntityLinks} does.
+ */
+export function findMissingTargets(
+  entities: Entity[],
+  instances: ProxmoxInstanceIdentity[],
+  known: KnownProxmoxResources,
+): MissingProxmoxTarget[] {
+  const missing: MissingProxmoxTarget[] = [];
+  if (instances.length === 0) {
+    return missing;
+  }
+  const titleOf = (host: string) =>
+    instances.find(instance => instance.host === host)?.title ?? host;
+
+  for (const entity of entities) {
+    const entityRef = stringifyEntityRef(entity);
+    let target;
+    try {
+      target = resolveProxmoxTarget(entity.metadata.annotations);
+    } catch (error) {
+      missing.push({
+        entityRef,
+        problem: `has Proxmox annotations that cannot be understood: ${
+          (error as Error).message
+        }`,
+      });
+      continue;
+    }
+
+    let host: string | undefined;
+    if (target.instance) {
+      const wanted = target.instance.toLocaleLowerCase('en-US');
+      host = instances.find(
+        candidate =>
+          candidate.host.toLocaleLowerCase('en-US') === wanted ||
+          candidate.title.toLocaleLowerCase('en-US') === wanted,
+      )?.host;
+      if (!host) {
+        missing.push({
+          entityRef,
+          problem: `names the Proxmox instance "${target.instance}", which is not configured`,
+        });
+        continue;
+      }
+    } else if (instances.length === 1) {
+      host = instances[0].host;
+    } else {
+      missing.push({
+        entityRef,
+        problem: `names no Proxmox instance, and ${instances.length} are configured`,
+      });
+      continue;
+    }
+    // Nothing can be said about an instance that was not read.
+    if (!known.hosts.includes(host)) {
+      continue;
+    }
+
+    const on = `on "${titleOf(host)}"`;
+    const guests = known.guests.filter(guest => guest.instance === host);
+    const exists = (vmid: number) => guests.some(guest => guest.vmid === vmid);
+    let problem: string | undefined;
+
+    if (target.kind === 'guest') {
+      if (!exists(target.vmid)) {
+        problem = `names the guest ${target.vmid}, which does not exist ${on}`;
+      }
+    } else if (target.kind === 'node') {
+      const { node } = target;
+      if (!known.nodes.some(n => n.instance === host && n.node === node)) {
+        problem = `names the node "${node}", which does not exist ${on}`;
+      }
+    } else if (target.kind === 'guests' && target.vmids) {
+      const gone = target.vmids.filter(vmid => !exists(vmid));
+      if (gone.length === 1) {
+        problem = `names the guest ${gone[0]}, which does not exist ${on}`;
+      } else if (gone.length > 1) {
+        problem = `names the guests ${gone.join(
+          ', ',
+        )}, which do not exist ${on}`;
+      }
+    } else if (target.kind === 'guests') {
+      const selector: ProxmoxGuestGroupSelector = target;
+      if (!guests.some(guest => isGroupMember(selector, guest))) {
+        const by = [
+          selector.tags?.length
+            ? `the tag${selector.tags.length > 1 ? 's' : ''} ${selector.tags
+                .map(tag => `"${tag}"`)
+                .join(', ')}`
+            : undefined,
+          selector.pool ? `the pool "${selector.pool}"` : undefined,
+        ]
+          .filter(Boolean)
+          .join(' and ');
+        problem = `selects ${by}, which matches no guest ${on}`;
+      }
+    }
+
+    if (problem) {
+      missing.push({ entityRef, host, problem });
+    }
+  }
+
+  return missing.sort((a, b) => a.entityRef.localeCompare(b.entityRef));
+}

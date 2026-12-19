@@ -28,6 +28,7 @@ import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerResult } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxReport } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxTaskList } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxUsageTimeframe } from '@backstage-community/plugin-proxmox-common';
@@ -111,6 +112,7 @@ export interface ProxmoxApi {
     node: string,
     timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
+  getReport(): Promise<ProxmoxReport>;
   setEntityGuestPower(
     entityRef: string,
     action: ProxmoxPowerAction,

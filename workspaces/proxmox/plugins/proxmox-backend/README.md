@@ -477,6 +477,61 @@ What a conditional decision means:
   `instance:<host>:<port>`; `stringifyProxmoxResourceRef` from the common
   package writes them.
 
+## Reports API
+
+`GET /api/proxmox/reports` points out where Proxmox and the catalog have
+drifted apart, and which guests hold resources they do not use. It only
+reads, and needs the `proxmox.inventory.read` permission; under a
+[conditional decision](#permissions-for-some-resources-only) the report is
+about the part of the inventory the decision covers, and says so with
+`limited: true`.
+
+```json
+{
+  "generatedAt": "2026-12-19T10:00:00.000Z",
+  "findings": [
+    {
+      "kind": "oversized",
+      "message": "This virtual machine used on average 3 % of its 8 CPUs over the last week.",
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "guest": {
+        "type": "vm",
+        "vmid": 101,
+        "name": "web-01",
+        "node": "pve1",
+        "status": "running",
+        "tags": []
+      },
+      "oversized": ["cpu"],
+      "cpus": 8,
+      "cpu": 0.03,
+      "memory": { "used": 10307921510, "total": 17179869184 }
+    }
+  ],
+  "warnings": []
+}
+```
+
+| Kind                | What is reported                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-entity`         | A guest that no catalog entity refers to, neither by its id nor through a tag or pool.                                                                                                      |
+| `missing-target`    | An entity whose `proxmox.com/` annotations name an instance that is not configured, a node or guest that does not exist, a tag or pool that selects no guest, or that cannot be understood. |
+| `stopped-with-disk` | A stopped guest that has disk space allocated, with the size (`diskSize`).                                                                                                                  |
+| `oversized`         | A guest with an uptime of a week or more that used, on average over that week, less than 10 % of its CPUs (with two or more) or less than 30 % of its memory (with 2 GiB or more).          |
+| `no-backup-job`     | A guest that no backup job covers.                                                                                                                                                          |
+
+Templates are never reported. What could not be checked is said in
+`warnings` instead of being guessed: an instance that did not answer (its
+entities are not called missing), a catalog that could not be asked, a token
+that may not read the backup coverage, a usage history that could not be
+read.
+
+A report costs what the inventory costs, plus one usage-history read per
+guest that has been running for a week, six at a time. The thresholds are
+fixed. The memory of a virtual machine without ballooning reads as mostly
+used, so such a machine is not reported for memory.
+
 ## Guest information API
 
 What a running guest reports from the inside — its network interfaces with
@@ -742,6 +797,13 @@ Also confirmed end to end:
   showcase dry-runs cleanly: its two create steps are skipped and the awaiting
   step ignores the placeholder values the dry run substitutes for their
   outputs, making no Proxmox call.
+- **Reports.** `GET /reports` against the dev instance (read requests
+  only): its two stopped containers are reported as holding disk (its
+  virtual machines have none), all six guests as without a backup job, and
+  the three entities of the dev catalog that name a guest or tag that does
+  not exist as missing in Proxmox; no guest is without an entity, as the
+  catalog module ingests them all. Oversized guests are covered by unit
+  tests only, as the dev instance cannot run a guest for a week.
 - **Self-service.** A request with only the required values sends no empty
   pool, tags or description; the sizes arrive as numbers; the start step is
   skipped unless asked for; a component name that is no valid entity name is

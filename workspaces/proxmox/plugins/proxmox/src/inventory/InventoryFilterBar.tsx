@@ -32,6 +32,7 @@ const FILTERS_OF: Record<InventoryView, ListFilter[]> = {
   nodes: ['instance', 'status'],
   storages: ['instance', 'node', 'status'],
   instances: [],
+  reports: [],
 };
 
 const LABELS: Record<ListFilter, string> = {
@@ -51,6 +52,7 @@ const STATUS_OPTIONS: Record<
   nodes: options => options.nodeStatus,
   storages: options => options.storageStatus,
   instances: () => [],
+  reports: () => [],
 };
 
 const FILTER_WIDTH = { minWidth: 180, flex: '1 1 180px', maxWidth: 260 };

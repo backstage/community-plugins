@@ -280,6 +280,8 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
    * Proxmox could not be asked.
    */
   backupJob?: boolean;
+  /** Allocated size of the disk in bytes, as far as Proxmox reports it. */
+  diskSize?: number;
   /** References of the catalog entities that refer to the guest. */
   entityRefs: string[];
 };
@@ -703,4 +705,95 @@ export type ProxmoxInstanceHealth = {
   };
   /** The parts that could not be read, and why. */
   warnings: ProxmoxInstanceHealthWarning[];
+};
+
+/**
+ * What a finding of the report says:
+ *
+ * - `no-entity`: no catalog entity refers to the guest.
+ * - `missing-target`: the Proxmox annotations of an entity name something
+ *   that does not exist.
+ * - `stopped-with-disk`: the guest is stopped and has disk space allocated.
+ * - `oversized`: the guest ran all week and used little of what it has.
+ * - `no-backup-job`: no backup job covers the guest.
+ *
+ * @public
+ */
+export type ProxmoxReportFindingKind =
+  | 'no-entity'
+  | 'missing-target'
+  | 'stopped-with-disk'
+  | 'oversized'
+  | 'no-backup-job';
+
+/**
+ * The kinds of findings, in the order the report lists them.
+ *
+ * @public
+ */
+export const PROXMOX_REPORT_FINDING_KINDS: readonly ProxmoxReportFindingKind[] =
+  [
+    'no-entity',
+    'missing-target',
+    'stopped-with-disk',
+    'oversized',
+    'no-backup-job',
+  ];
+
+/**
+ * A finding of the report: a guest, or an entity, that deserves a look.
+ *
+ * @public
+ */
+export type ProxmoxReportFinding = {
+  kind: ProxmoxReportFindingKind;
+  /** The finding in a sentence. */
+  message: string;
+  /**
+   * Title and host of the instance the finding is about. Left out for an
+   * entity that names an instance that is not configured.
+   */
+  connectionTitle?: string;
+  instance?: string;
+  /** The guest the finding is about; every kind but `missing-target`. */
+  guest?: {
+    type: 'vm' | 'container';
+    vmid: number;
+    name?: string;
+    node: string;
+    status: string;
+    pool?: string;
+    tags: string[];
+  };
+  /** The entity the finding is about; `missing-target` only. */
+  entityRef?: string;
+  /** Allocated disk space in bytes; `stopped-with-disk` only. */
+  diskSize?: number;
+  /** What the guest uses too little of; `oversized` only. */
+  oversized?: Array<'cpu' | 'memory'>;
+  /** Number of assigned CPUs; `oversized` only. */
+  cpus?: number;
+  /** Average CPU usage of the week, 0 to 1; `oversized` only. */
+  cpu?: number;
+  /** Average memory usage of the week, in bytes; `oversized` only. */
+  memory?: ProxmoxUsage;
+};
+
+/**
+ * Where Proxmox and the catalog have drifted apart, and which guests hold
+ * resources they do not use.
+ *
+ * @public
+ */
+export type ProxmoxReport = {
+  /** When the report was made, as an ISO 8601 timestamp. */
+  generatedAt: string;
+  findings: ProxmoxReportFinding[];
+  /** What could not be checked, and why. */
+  warnings: string[];
+  /**
+   * Set when the permission of the caller covers only some resources, and
+   * the report is about those.
+   */
+  limited?: boolean;
 };

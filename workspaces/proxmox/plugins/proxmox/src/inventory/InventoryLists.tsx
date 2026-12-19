@@ -47,6 +47,7 @@ import {
   NodesTable,
   StoragesTable,
 } from './InventoryTables';
+import { InventoryReports } from '../reports/InventoryReports';
 import { useInventoryFilters } from './useInventoryFilters';
 import { useInventoryPaths } from './useInventoryPaths';
 
@@ -55,6 +56,7 @@ const VIEW_LABELS: Record<InventoryView, string> = {
   nodes: 'Nodes',
   storages: 'Storages',
   instances: 'Instances',
+  reports: 'Reports',
 };
 
 /** The lists of the inventory: guests, nodes, storages and instances. */
@@ -75,6 +77,7 @@ export function InventoryLists(props: { view: InventoryView }) {
     nodes: [nodes.length, value?.nodes.length ?? 0],
     storages: [storages.length, allStorages.length],
     instances: [0, 0],
+    reports: [0, 0],
   };
   const filtered = hasFilters(filters);
   const failed = value?.instances.filter(instance => instance.error) ?? [];
@@ -108,104 +111,110 @@ export function InventoryLists(props: { view: InventoryView }) {
               </Tab>
             ))}
           </TabList>
-          <RefreshButton loading={loading} onRefresh={refresh} />
+          {view !== 'reports' && (
+            <RefreshButton loading={loading} onRefresh={refresh} />
+          )}
         </Flex>
 
         <TabPanel id={view}>
-          <Flex direction="column" gap="4">
-            {!value && error && (
-              <DetailsError
-                title="The Proxmox inventory could not be loaded"
-                error={error}
-                loading={loading}
-                onRetry={refresh}
-              />
-            )}
-            {!value && !error && <DetailsSkeleton rows={8} />}
-
-            {value && error && (
-              <Alert
-                status="warning"
-                icon
-                title="The Proxmox inventory could not be refreshed"
-                description={`Showing what was read before. ${error.message}`}
-              />
-            )}
-            {failed.map(instance => (
-              <Alert
-                key={instance.instance}
-                status="danger"
-                icon
-                title={`Proxmox instance "${instance.connectionTitle}" could not be read`}
-                description={`Its nodes and guests are missing below. ${instance.error?.message}`}
-              />
-            ))}
-            {value?.catalogError && (
-              <Alert
-                status="warning"
-                icon
-                title="Catalog entities are not shown"
-                description={value.catalogError}
-              />
-            )}
-
-            {value?.limited && (
-              <Text color="secondary">
-                Your permissions cover a part of the Proxmox inventory; only
-                that part is listed.
-              </Text>
-            )}
-            {value && !listed && (
-              <Alert
-                status="info"
-                icon
-                title="No Proxmox instance is configured"
-                description='Add a connection of type "proxmox" to the "connections" or "proxmox.connections" configuration of the backend to see its nodes, virtual machines and containers here.'
-              />
-            )}
-
-            {value && listed && (
-              <>
-                <InventoryFilterBar
-                  view={view}
-                  inventory={value}
-                  filters={filters}
-                  setFilter={setFilter}
-                  clearFilters={clearFilters}
-                  shown={counts[view][0]}
-                  total={counts[view][1]}
+          {view === 'reports' ? (
+            <InventoryReports paths={paths} />
+          ) : (
+            <Flex direction="column" gap="4">
+              {!value && error && (
+                <DetailsError
+                  title="The Proxmox inventory could not be loaded"
+                  error={error}
+                  loading={loading}
+                  onRetry={refresh}
                 />
-                {view === 'guests' && (
-                  <GuestsTable
-                    guests={guests}
-                    paths={paths}
-                    filtered={filtered}
-                    onClearFilters={clearFilters}
+              )}
+              {!value && !error && <DetailsSkeleton rows={8} />}
+
+              {value && error && (
+                <Alert
+                  status="warning"
+                  icon
+                  title="The Proxmox inventory could not be refreshed"
+                  description={`Showing what was read before. ${error.message}`}
+                />
+              )}
+              {failed.map(instance => (
+                <Alert
+                  key={instance.instance}
+                  status="danger"
+                  icon
+                  title={`Proxmox instance "${instance.connectionTitle}" could not be read`}
+                  description={`Its nodes and guests are missing below. ${instance.error?.message}`}
+                />
+              ))}
+              {value?.catalogError && (
+                <Alert
+                  status="warning"
+                  icon
+                  title="Catalog entities are not shown"
+                  description={value.catalogError}
+                />
+              )}
+
+              {value?.limited && (
+                <Text color="secondary">
+                  Your permissions cover a part of the Proxmox inventory; only
+                  that part is listed.
+                </Text>
+              )}
+              {value && !listed && (
+                <Alert
+                  status="info"
+                  icon
+                  title="No Proxmox instance is configured"
+                  description='Add a connection of type "proxmox" to the "connections" or "proxmox.connections" configuration of the backend to see its nodes, virtual machines and containers here.'
+                />
+              )}
+
+              {value && listed && (
+                <>
+                  <InventoryFilterBar
+                    view={view}
+                    inventory={value}
+                    filters={filters}
+                    setFilter={setFilter}
+                    clearFilters={clearFilters}
+                    shown={counts[view][0]}
+                    total={counts[view][1]}
                   />
-                )}
-                {view === 'nodes' && (
-                  <NodesTable
-                    nodes={nodes}
-                    guests={value.guests}
-                    paths={paths}
-                    filtered={filtered}
-                    onClearFilters={clearFilters}
-                  />
-                )}
-                {view === 'storages' && (
-                  <StoragesTable
-                    storages={storages}
-                    paths={paths}
-                    filtered={filtered}
-                    onClearFilters={clearFilters}
-                  />
-                )}
-                {view === 'instances' && (
-                  <InstancesTable instances={value.instances} paths={paths} />
-                )}
-              </>
-            )}
-          </Flex>
+                  {view === 'guests' && (
+                    <GuestsTable
+                      guests={guests}
+                      paths={paths}
+                      filtered={filtered}
+                      onClearFilters={clearFilters}
+                    />
+                  )}
+                  {view === 'nodes' && (
+                    <NodesTable
+                      nodes={nodes}
+                      guests={value.guests}
+                      paths={paths}
+                      filtered={filtered}
+                      onClearFilters={clearFilters}
+                    />
+                  )}
+                  {view === 'storages' && (
+                    <StoragesTable
+                      storages={storages}
+                      paths={paths}
+                      filtered={filtered}
+                      onClearFilters={clearFilters}
+                    />
+                  )}
+                  {view === 'instances' && (
+                    <InstancesTable instances={value.instances} paths={paths} />
+                  )}
+                </>
+              )}
+            </Flex>
+          )}
         </TabPanel>
       </Tabs>
     </Container>

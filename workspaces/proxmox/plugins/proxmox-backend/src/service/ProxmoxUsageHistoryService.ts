@@ -33,7 +33,7 @@ import { ProxmoxTarget } from './resolveTarget';
 export type ProxmoxRrdRow = Record<string, unknown>;
 
 /** What Proxmox is asked for: the averages it recorded for a timeframe. */
-const rrdQuery = (timeframe: ProxmoxUsageTimeframe) => ({
+export const rrdQuery = (timeframe: ProxmoxUsageTimeframe) => ({
   timeframe,
   cf: 'AVERAGE',
 });
