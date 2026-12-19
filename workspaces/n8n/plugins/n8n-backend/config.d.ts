@@ -28,5 +28,13 @@ export interface Config {
      * @visibility secret
      */
     apiKey: string;
+
+    /**
+     * Run the plugin in read-only mode. The backend does not register the
+     * routes that activate or deactivate workflows, and the frontend hides the
+     * matching controls. Defaults to false.
+     * @visibility frontend
+     */
+    readOnly?: boolean;
   };
 }
