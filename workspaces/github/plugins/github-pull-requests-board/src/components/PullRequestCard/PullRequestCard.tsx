@@ -27,7 +27,7 @@ type Props = {
   title: string;
   createdAt: string;
   updatedAt?: string;
-  author: Author;
+  author: Author | null;
   url: string;
   reviews: Reviews;
   status?: Status[];
@@ -61,8 +61,8 @@ const PullRequestCard: FunctionComponent<Props> = (props: Props) => {
       title={title}
       createdAt={createdAt}
       updatedAt={updatedAt}
-      authorName={author.login}
-      authorAvatar={author.avatarUrl}
+      authorName={author?.login ?? 'ghost'}
+      authorAvatar={author?.avatarUrl}
       repositoryName={repositoryName}
       prUrl={url}
       isDraft={isDraft}
