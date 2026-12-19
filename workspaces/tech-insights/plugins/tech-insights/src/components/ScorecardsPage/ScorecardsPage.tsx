@@ -73,7 +73,7 @@ export const ScorecardsPage = (props: { badge?: boolean; dense?: boolean }) => {
 
   const { value, loading, error } = useAsync(async () => {
     const checks = await api.getAllChecks();
-    const result = await api.runBulkChecks([], filterSelectedChecks);
+    const result = await api.runBulkChecks(undefined, filterSelectedChecks);
 
     let filteredResult = result;
 
