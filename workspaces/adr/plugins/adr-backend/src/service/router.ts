@@ -15,19 +15,33 @@
  */
 
 import path from 'path';
-import { NotModifiedError, stringifyError } from '@backstage/errors';
+import {
+  InputError,
+  NotAllowedError,
+  NotFoundError,
+  NotModifiedError,
+  stringifyError,
+} from '@backstage/errors';
 import express from 'express';
 import Router from 'express-promise-router';
 import {
   AdrInfo,
   AdrInfoParser,
+  getAdrLocationUrl,
+  isAdrAvailable,
+  isUrlInEntityRepository,
   madrParser,
 } from '@backstage-community/plugin-adr-common';
 import {
   CacheService,
+  HttpAuthService,
   LoggerService,
+  RootConfigService,
   UrlReaderService,
 } from '@backstage/backend-plugin-api';
+import { CatalogService } from '@backstage/plugin-catalog-node';
+import { Entity } from '@backstage/catalog-model';
+import { ScmIntegrations } from '@backstage/integration';
 
 /** @public */
 export type AdrRouterOptions = {
@@ -35,24 +49,58 @@ export type AdrRouterOptions = {
   cacheClient: CacheService;
   logger: LoggerService;
   parser?: AdrInfoParser;
+  config: RootConfigService;
+  catalog: CatalogService;
+  httpAuth: HttpAuthService;
 };
 
 /** @public */
 export async function createRouter(
   options: AdrRouterOptions,
 ): Promise<express.Router> {
-  const { reader, cacheClient, logger, parser } = options;
+  const { reader, cacheClient, logger, parser, config, catalog, httpAuth } =
+    options;
+  const scmIntegrations = ScmIntegrations.fromConfig(config);
 
   const router = Router();
   router.use(express.json());
 
-  router.get('/list', async (req, res) => {
-    const urlToProcess = req.query.url as string;
-    if (!urlToProcess) {
-      res.statusCode = 400;
-      res.json({ message: 'No URL provided' });
-      return;
+  const getStringParam = (req: express.Request, name: string) => {
+    const value = req.query[name];
+    if (typeof value !== 'string' || !value) {
+      throw new InputError(`Missing or invalid ${name} parameter`);
     }
+    return value;
+  };
+
+  /**
+   * Loads the entity given in the `entityRef` query parameter, using the
+   * credentials of the caller.
+   */
+  const getEntity = async (req: express.Request): Promise<Entity> => {
+    const entityRef = getStringParam(req, 'entityRef');
+    const entity = await catalog.getEntityByRef(entityRef, {
+      credentials: await httpAuth.credentials(req),
+    });
+    if (!entity) {
+      throw new NotFoundError(`Entity ${entityRef} not found`);
+    }
+    if (!isAdrAvailable(entity)) {
+      throw new NotFoundError(`Entity ${entityRef} has no ADRs`);
+    }
+    return entity;
+  };
+
+  const getAdrUrl = (entity: Entity, adrFilePath?: string) => {
+    try {
+      return getAdrLocationUrl(entity, scmIntegrations, adrFilePath);
+    } catch (error) {
+      throw new NotAllowedError(stringifyError(error));
+    }
+  };
+
+  router.get('/list', async (req, res) => {
+    const urlToProcess = getAdrUrl(await getEntity(req));
 
     const cachedTree = (await cacheClient.get(urlToProcess)) as {
       data: {
@@ -113,12 +161,8 @@ export async function createRouter(
   });
 
   router.get('/file', async (req, res) => {
-    const urlToProcess = req.query.url as string;
-    if (!urlToProcess) {
-      res.statusCode = 400;
-      res.json({ message: 'No URL provided' });
-      return;
-    }
+    const entity = await getEntity(req);
+    const urlToProcess = getAdrUrl(entity, getStringParam(req, 'path'));
 
     const cachedFileContent = (await cacheClient.get(urlToProcess)) as {
       data: string;
@@ -152,11 +196,20 @@ export async function createRouter(
   });
 
   router.get('/image', async (req, res) => {
-    const urlToProcess = req.query.url as string;
-    if (!urlToProcess) {
-      res.statusCode = 400;
-      res.json({ message: 'No URL provided' });
-      return;
+    const entity = await getEntity(req);
+    let urlToProcess: string;
+    try {
+      urlToProcess = new URL(getStringParam(req, 'url')).toString();
+    } catch (error) {
+      if (error instanceof InputError) {
+        throw error;
+      }
+      throw new InputError('Invalid url parameter');
+    }
+    if (!isUrlInEntityRepository(entity, scmIntegrations, urlToProcess)) {
+      throw new NotAllowedError(
+        'Images must be in the same repository as the entity source location',
+      );
     }
 
     const imageTypeMap: Record<string, string> = {
