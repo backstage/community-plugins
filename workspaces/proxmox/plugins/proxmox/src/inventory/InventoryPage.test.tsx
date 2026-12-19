@@ -276,6 +276,24 @@ describe('InventoryPage', () => {
       'href',
       `${HOMELAB_PATH}/nodes/pve1`,
     );
+    // Who uses the most: by cores and bytes in use, running guests only.
+    const names = (title: string) =>
+      within(screen.getByRole('group', { name: title }))
+        .getAllByRole('listitem')
+        .map(row => within(row).getByRole('link').textContent);
+    expect(names('Most CPU in use')).toEqual(['web-proxy', 'web-01', 'files']);
+    expect(names('Most memory in use')).toEqual([
+      'files',
+      'web-01',
+      'web-proxy',
+    ]);
+    expect(
+      within(screen.getByRole('group', { name: 'Most CPU in use' })).getByRole(
+        'link',
+        { name: 'web-01' },
+      ),
+    ).toHaveAttribute('href', `${HOMELAB_PATH}/guests/100`);
+
     // The overview is a summary of everything: nothing to filter.
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 

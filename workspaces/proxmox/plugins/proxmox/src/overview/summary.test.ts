@@ -15,7 +15,7 @@
  */
 
 import { inventory } from '../__fixtures__/inventory';
-import { guestsOfNode, sortNodes, summarize } from './summary';
+import { guestsOfNode, sortNodes, summarize, topConsumers } from './summary';
 
 const GIB = 1024 ** 3;
 
@@ -48,6 +48,45 @@ describe('the summary of the inventory', () => {
       'pve1',
       'office1',
     ]);
+  });
+
+  it('ranks the running guests by what they use, not by how full they are', () => {
+    const guest = (vmid: number, values: object) =>
+      ({
+        ...inventory.guests[0],
+        vmid,
+        status: 'running',
+        template: false,
+        cpu: undefined,
+        memory: undefined,
+        ...values,
+      } as (typeof inventory.guests)[number]);
+    const guests = [
+      guest(1, { cpu: 0.9, cpus: 2, memory: { used: GIB, total: 2 * GIB } }),
+      guest(2, {
+        cpu: 0.5,
+        cpus: 16,
+        memory: { used: 8 * GIB, total: 64 * GIB },
+      }),
+      guest(3, { cpu: 0.9, cpus: 2, memory: { used: GIB, total: 2 * GIB } }),
+      // Neither a stopped guest nor a template, nor one that reports nothing.
+      guest(4, { status: 'stopped', cpu: 1, cpus: 64 }),
+      guest(5, { template: true, cpu: 1, cpus: 64 }),
+      guest(6, {}),
+      guest(7, { cpu: 0, cpus: 4, memory: { used: 0, total: GIB } }),
+      ...[8, 9, 10, 11].map(vmid =>
+        guest(vmid, { cpu: 0.1, cpus: 1, memory: { used: 1, total: GIB } }),
+      ),
+    ];
+
+    expect(topConsumers(guests, 'cpu').map(g => g.vmid)).toEqual([
+      2, 1, 3, 8, 9,
+    ]);
+    expect(topConsumers(guests, 'memory').map(g => g.vmid)).toEqual([
+      2, 1, 3, 8, 9,
+    ]);
+    expect(topConsumers(guests, 'memory', 2).map(g => g.vmid)).toEqual([2, 1]);
+    expect(topConsumers([guest(4, { status: 'stopped' })], 'cpu')).toEqual([]);
   });
 
   it('says nothing about what nobody reports, and counts a failed instance', () => {

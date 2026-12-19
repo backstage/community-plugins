@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxInventory,
+  ProxmoxInventoryGuest,
+} from '@backstage-community/plugin-proxmox-common';
 import { Card, CardBody, CardHeader, Flex, Link, Text } from '@backstage/ui';
 import { ReactNode } from 'react';
 import { KeyValueList, StatusDot } from '../components/common';
@@ -31,7 +34,13 @@ import { InventoryPaths } from '../routes';
 import { AmountUsage, CpuUsage, UsageBar, usageLevel } from '../usage/UsageBar';
 import { AttentionCards } from './AttentionCards';
 import { InstanceHealthCards } from './InstanceHealthCards';
-import { guestsOfNode, Ratio, sortNodes, summarize } from './summary';
+import {
+  guestsOfNode,
+  Ratio,
+  sortNodes,
+  summarize,
+  topConsumers,
+} from './summary';
 
 const SUMMARY_GRID = {
   display: 'grid',
@@ -43,6 +52,22 @@ const NODE_GRID = {
   display: 'grid',
   // Wide enough for a usage with its amounts on one line.
   gridTemplateColumns: 'repeat(auto-fill, minmax(min(28rem, 100%), 1fr))',
+  gap: 'var(--bui-space-4)',
+} as const;
+
+const TOP_LIST = {
+  listStyle: 'none',
+  margin: 0,
+  padding: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--bui-space-3)',
+} as const;
+
+const TOP_ROW = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  alignItems: 'center',
   gap: 'var(--bui-space-4)',
 } as const;
 
@@ -127,6 +152,44 @@ function UsageValue(props: {
   );
 }
 
+/** The guests that use the most of something, with what they use. */
+function TopList(props: {
+  title: string;
+  guests: ProxmoxInventoryGuest[];
+  paths: InventoryPaths;
+  usage: (guest: ProxmoxInventoryGuest) => ReactNode;
+}) {
+  return (
+    <Card role="group" aria-label={props.title}>
+      <CardHeader>
+        <Text variant="body-medium" color="secondary">
+          {props.title}
+        </Text>
+      </CardHeader>
+      <CardBody>
+        <ol style={TOP_LIST}>
+          {props.guests.map(guest => (
+            <li key={`${guest.instance}/${guest.vmid}`} style={TOP_ROW}>
+              <Flex direction="column" gap="0" style={{ minWidth: 0 }}>
+                <Link
+                  href={props.paths.guest(guest.instance, guest.vmid)}
+                  variant="body-medium"
+                >
+                  {guest.name ?? String(guest.vmid)}
+                </Link>
+                <Text variant="body-small" color="secondary">
+                  {`${guest.vmid} on ${guest.node}`}
+                </Text>
+              </Flex>
+              {props.usage(guest)}
+            </li>
+          ))}
+        </ol>
+      </CardBody>
+    </Card>
+  );
+}
+
 /**
  * The overview of the Proxmox page: the inventory in a few figures, and a
  * card per node. Everything is computed from the inventory the lists show.
@@ -140,6 +203,8 @@ export function InventoryOverview(props: {
   const { inventory, paths } = props;
   const summary = summarize(inventory);
   const nodes = sortNodes(inventory.nodes);
+  const byCpu = topConsumers(inventory.guests, 'cpu');
+  const byMemory = topConsumers(inventory.guests, 'memory');
 
   return (
     <Flex direction="column" gap="6">
@@ -221,6 +286,34 @@ export function InventoryOverview(props: {
             paths={paths}
             refreshToken={props.refreshToken ?? 0}
           />
+        </Flex>
+      )}
+
+      {(byCpu.length > 0 || byMemory.length > 0) && (
+        <Flex direction="column" gap="3">
+          <Text as="h2" variant="title-small">
+            Top consumers
+          </Text>
+          <div style={NODE_GRID}>
+            {byCpu.length > 0 && (
+              <TopList
+                title="Most CPU in use"
+                guests={byCpu}
+                paths={paths}
+                usage={guest => <CpuUsage cpu={guest.cpu} cpus={guest.cpus} />}
+              />
+            )}
+            {byMemory.length > 0 && (
+              <TopList
+                title="Most memory in use"
+                guests={byMemory}
+                paths={paths}
+                usage={guest => (
+                  <AmountUsage usage={guest.memory} label="Memory" />
+                )}
+              />
+            )}
+          </div>
         </Flex>
       )}
 

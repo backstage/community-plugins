@@ -342,6 +342,9 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   of the instance. The health is read per instance, also once and on
   refresh; with a permission that does not cover an instance as a whole
   its card says that the health could not be read.
+  "Top consumers" names the five running guests that use the most CPU and
+  the five that use the most memory right now, ranked by cores and bytes
+  in use and not by percentage, so that it answers who loads the nodes.
 - **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
   drifted apart and which guests hold resources they do not use: guests that
   no catalog entity refers to, entities whose annotations name a guest, node

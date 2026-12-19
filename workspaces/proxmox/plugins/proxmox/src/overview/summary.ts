@@ -102,6 +102,41 @@ export function summarize(inventory: ProxmoxInventory): InventorySummary {
   };
 }
 
+/** What a guest uses right now, in cores or in bytes. */
+function consumption(
+  guest: ProxmoxInventoryGuest,
+  by: 'cpu' | 'memory',
+): number | undefined {
+  if (by === 'memory') {
+    return isNumber(guest.memory?.used) ? guest.memory!.used : undefined;
+  }
+  return isNumber(guest.cpu) ? guest.cpu * (guest.cpus ?? 1) : undefined;
+}
+
+/**
+ * The running guests that use the most CPU, in cores, or memory, in bytes:
+ * who loads the nodes, whatever their size. Guests that report nothing or
+ * use nothing are left out.
+ */
+export function topConsumers(
+  guests: ProxmoxInventoryGuest[],
+  by: 'cpu' | 'memory',
+  limit: number = 5,
+): ProxmoxInventoryGuest[] {
+  return guests
+    .filter(guest => guest.status === 'running' && !guest.template)
+    .map(guest => ({ guest, used: consumption(guest, by) ?? 0 }))
+    .filter(({ used }) => used > 0)
+    .sort(
+      (a, b) =>
+        b.used - a.used ||
+        a.guest.instance.localeCompare(b.guest.instance) ||
+        a.guest.vmid - b.guest.vmid,
+    )
+    .slice(0, limit)
+    .map(({ guest }) => guest);
+}
+
 /** How many of the guests of a node run; templates are not counted. */
 export function guestsOfNode(
   guests: ProxmoxInventoryGuest[],
