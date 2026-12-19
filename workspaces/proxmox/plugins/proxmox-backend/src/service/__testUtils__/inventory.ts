@@ -28,6 +28,7 @@ import { ProxmoxDetailsService } from '../ProxmoxDetailsService';
 import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from '../ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from '../ProxmoxGuestProtectionService';
+import { ProxmoxHealthService } from '../ProxmoxHealthService';
 import { ProxmoxPowerService } from '../ProxmoxPowerService';
 import { ProxmoxTasksService } from '../ProxmoxTasksService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
@@ -398,6 +399,7 @@ export function createInventory(options: {
   const guestInfo = new ProxmoxGuestInfoService({ details });
   const protection = new ProxmoxGuestProtectionService({ details });
   const tasks = new ProxmoxTasksService({ details });
+  const health = new ProxmoxHealthService({ details });
   return {
     catalog,
     details,
@@ -407,6 +409,7 @@ export function createInventory(options: {
     guestInfo,
     protection,
     tasks,
+    health,
     logger,
     requests,
   };

@@ -46,6 +46,7 @@ import {
 import { GuestDetails } from '../components/GuestDetails';
 import { GuestSystem } from '../guestInfo/GuestSystem';
 import { GuestProtection } from '../protection/GuestProtection';
+import { InstanceHealthCard } from '../health/InstanceHealthCard';
 import { TasksCard } from '../tasks/TasksCard';
 import { InstanceDetails } from '../components/InstanceDetails';
 import { NodeDetails } from '../components/NodeDetails';
@@ -171,6 +172,10 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
     () => proxmoxApi.getGuestProtection(instance, vmid),
     [proxmoxApi, instance, vmid],
   );
+  const fetchHealth = useCallback(
+    () => proxmoxApi.getInstanceHealth(instance),
+    [proxmoxApi, instance],
+  );
   const fetchTasks = useCallback(
     (errorsOnly: boolean) =>
       kind === 'node'
@@ -270,6 +275,7 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
                 <InstanceDetails
                   details={value}
                   usage={usage}
+                  health={<InstanceHealthCard fetchHealth={fetchHealth} />}
                   nodeHref={item => paths.node(instance, item.node)}
                 />
               )}

@@ -604,3 +604,98 @@ export type ProxmoxTaskList = {
   errorsOnly: boolean;
   tasks: ProxmoxTask[];
 };
+
+/**
+ * How healthy a Proxmox instance is, taken as a whole.
+ *
+ * @public
+ */
+export type ProxmoxHealthLevel = 'ok' | 'warning' | 'critical';
+
+/**
+ * A node of an instance, as its health sees it.
+ *
+ * @public
+ */
+export type ProxmoxInstanceHealthNode = {
+  node: string;
+  /** As Proxmox reports it: `online`, `offline` or `unknown`. */
+  status: string;
+  /**
+   * How many package updates are pending, as of the last time the node
+   * refreshed its package lists. Left out when it is not known.
+   */
+  pendingUpdates?: number;
+};
+
+/**
+ * A service Proxmox keeps available (high availability).
+ *
+ * @public
+ */
+export type ProxmoxHaService = {
+  /** For example `vm:100` or `ct:201`. */
+  id: string;
+  /** As Proxmox names it: `started`, `stopped`, `error`, `fence`, … */
+  state: string;
+  node?: string;
+};
+
+/**
+ * One of the health checks Ceph reports.
+ *
+ * @public
+ */
+export type ProxmoxCephCheck = {
+  /** For example `OSD_DOWN`. */
+  name: string;
+  /** `HEALTH_WARN` or `HEALTH_ERR`. */
+  severity: string;
+  summary?: string;
+};
+
+/**
+ * A part of the health of an instance that could not be read.
+ *
+ * @public
+ */
+export type ProxmoxInstanceHealthWarning = {
+  part: 'quorum' | 'ha' | 'ceph' | 'updates';
+  message: string;
+};
+
+/**
+ * The health of a Proxmox instance: quorum and nodes, high availability,
+ * Ceph and pending updates.
+ *
+ * @public
+ */
+export type ProxmoxInstanceHealth = {
+  /**
+   * `critical` without quorum, with a Ceph error or an HA service in an
+   * error or fence state; `warning` with a node not online, a Ceph warning or
+   * an HA service in recovery. Pending updates do not count.
+   */
+  level: ProxmoxHealthLevel;
+  /** Left out for a standalone node. */
+  cluster?: {
+    name?: string;
+    /** Left out when Proxmox could not be asked. */
+    quorate?: boolean;
+  };
+  nodes: ProxmoxInstanceHealthNode[];
+  /** Left out when it could not be read; without services it is not used. */
+  ha?: {
+    /** The node that manages the services. */
+    manager?: string;
+    services: ProxmoxHaService[];
+  };
+  /** Left out when the instance does not run Ceph. */
+  ceph?: {
+    /** `HEALTH_OK`, `HEALTH_WARN` or `HEALTH_ERR`. */
+    status: string;
+    checks: ProxmoxCephCheck[];
+  };
+  /** The parts that could not be read, and why. */
+  warnings: ProxmoxInstanceHealthWarning[];
+};

@@ -22,6 +22,7 @@ import {
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
   ProxmoxGuestProtection,
+  ProxmoxInstanceHealth,
   ProxmoxTaskList,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
@@ -188,6 +189,16 @@ export class ProxmoxClient implements ProxmoxApi {
       `inventory/instances/${encodeURIComponent(
         instance,
       )}/guests/${vmid}/protection`,
+    );
+  }
+
+  async getEntityHealth(entityRef: string): Promise<ProxmoxInstanceHealth> {
+    return this.get(`${entityPath(entityRef)}/health`);
+  }
+
+  getInstanceHealth(instance: string): Promise<ProxmoxInstanceHealth> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(instance)}/health`,
     );
   }
 

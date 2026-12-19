@@ -240,6 +240,31 @@ shown as empty; see the
 [backend plugin](../proxmox-backend/README.md#protection-api) for the
 privileges.
 
+## Health of an instance
+
+The "Proxmox" tab of an entity that refers to an instance, and the instance
+page of the Proxmox page, have a **Health** card:
+
+- **Overall**: "healthy", "needs attention" (a node is not online, Ceph reports
+  a warning, an HA service is being recovered) or "critical" (the cluster has
+  no quorum, Ceph reports an error, an HA service is in the state `error` or
+  `fence`).
+- **Quorum**, and for a standalone node that none is needed.
+- **Nodes**: how many are online, and which are offline or in a state
+  Proxmox does not know.
+- **High availability**: how many services Proxmox manages and which of them
+  are in trouble; "not used" when none is defined.
+- **Ceph**, only when the instance runs it: the status and the health checks
+  Ceph reports.
+- **Updates**: the pending package updates per node, as of the last time the
+  node refreshed its package lists (Proxmox does that daily). They do not
+  change the overall level.
+
+A part that cannot be read is named below the list with the reason, and the
+other parts are shown all the same. The card reads once a minute. What the
+connection needs to see each part is described in the
+[backend README](../proxmox-backend/README.md#health-api).
+
 ## Tasks
 
 The "Proxmox" tab of a virtual machine, container or node, the view of an

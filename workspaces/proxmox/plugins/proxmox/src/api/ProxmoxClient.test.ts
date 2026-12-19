@@ -165,6 +165,23 @@ describe('ProxmoxClient', () => {
     ]);
   });
 
+  it('reads the health of an instance by entity and by host', async () => {
+    const health = { level: 'ok', nodes: [], warnings: [] };
+    fetchMock.mockImplementation(async () => json(health));
+    const base = 'http://localhost:7007/api/proxmox';
+
+    await expect(
+      client.getEntityHealth('Resource:default/my cluster'),
+    ).resolves.toEqual(health);
+    await expect(
+      client.getInstanceHealth('pve.example.com:8006'),
+    ).resolves.toEqual(health);
+    expect(fetchMock.mock.calls).toEqual([
+      [`${base}/entities/resource/default/my%20cluster/health`],
+      [`${base}/inventory/instances/pve.example.com%3A8006/health`],
+    ]);
+  });
+
   it('asks for a timeframe of the usage history, unless it is the hour', async () => {
     const history = { type: 'vm', timeframe: 'week', points: [] };
     fetchMock.mockImplementation(async () => json(history));

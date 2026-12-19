@@ -25,6 +25,7 @@ import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './service/ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './service/ProxmoxGuestProtectionService';
+import { ProxmoxHealthService } from './service/ProxmoxHealthService';
 import { ProxmoxPowerService } from './service/ProxmoxPowerService';
 import { ProxmoxTasksService } from './service/ProxmoxTasksService';
 import { ProxmoxUsageHistoryService } from './service/ProxmoxUsageHistoryService';
@@ -115,6 +116,7 @@ export const proxmoxPlugin = createBackendPlugin({
             guestInfo: new ProxmoxGuestInfoService({ details }),
             protection: new ProxmoxGuestProtectionService({ details }),
             tasks: new ProxmoxTasksService({ details }),
+            health: new ProxmoxHealthService({ details }),
             auditor,
             inventory: new ProxmoxInventoryService({
               instances: connections.map(connection => ({

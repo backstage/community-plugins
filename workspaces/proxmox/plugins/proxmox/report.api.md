@@ -23,6 +23,7 @@ import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common'
 import { ProxmoxGuestInfo } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxGuestProtection } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxInstanceHealth } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
@@ -57,6 +58,7 @@ export interface ProxmoxApi {
     vmid: number,
     timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
+  getEntityHealth(entityRef: string): Promise<ProxmoxInstanceHealth>;
   getEntityTasks(
     entityRef: string,
     options?: {
@@ -87,6 +89,7 @@ export interface ProxmoxApi {
     timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
   getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails>;
+  getInstanceHealth(instance: string): Promise<ProxmoxInstanceHealth>;
   getInstanceUsageHistory(
     instance: string,
     timeframe?: ProxmoxUsageTimeframe,

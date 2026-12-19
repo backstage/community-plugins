@@ -58,6 +58,8 @@ export function InstanceDetails(props: {
   nodeHref?: (node: ProxmoxNodeSummary) => string;
   /** The usage graphs, shown below the facts. */
   usage?: ReactNode;
+  /** The health card, shown below the facts. */
+  health?: ReactNode;
 }) {
   const { details } = props;
   const nodes = details.nodes.map(node => ({ ...node, id: node.node }));
@@ -67,6 +69,8 @@ export function InstanceDetails(props: {
       <EntityInfoCard title="Instance">
         <KeyValueList items={instanceFacts(details)} />
       </EntityInfoCard>
+
+      {props.health}
 
       {props.usage}
 

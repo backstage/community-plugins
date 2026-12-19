@@ -37,6 +37,7 @@ import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './ProxmoxGuestProtectionService';
+import { ProxmoxHealthService } from './ProxmoxHealthService';
 import { ProxmoxTasksService } from './ProxmoxTasksService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
@@ -66,6 +67,7 @@ export function createRouter(options: {
   guestInfo: ProxmoxGuestInfoService;
   protection: ProxmoxGuestProtectionService;
   tasks: ProxmoxTasksService;
+  health: ProxmoxHealthService;
   auditor: AuditorService;
 }): express.Router {
   const {
@@ -79,6 +81,7 @@ export function createRouter(options: {
     guestInfo,
     protection,
     tasks,
+    health,
     auditor,
   } = options;
   const router = Router();
@@ -317,6 +320,30 @@ export function createRouter(options: {
   guestRoutes('protection', (target, readOptions) =>
     protection.getProtection(target, readOptions),
   );
+
+  router.get('/entities/:kind/:namespace/:name/health', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const { kind, namespace, name } = req.params;
+    const entityRef = stringifyEntityRef({ kind, namespace, name });
+    const entity = await catalog.getEntityByRef(entityRef, { credentials });
+    if (!entity) {
+      throw new NotFoundError(`No entity "${entityRef}" was found`);
+    }
+    const target = resolveProxmoxTarget(entity.metadata.annotations);
+    if (target.kind !== 'instance') {
+      throw new InputError(
+        `The entity "${entityRef}" does not refer to a Proxmox instance as a whole, so there is no health to report`,
+      );
+    }
+    res.json(
+      await health.getHealth(target.instance, { fromAnnotations: true }),
+    );
+  });
+
+  router.get('/inventory/instances/:instance/health', async (req, res) => {
+    await authorizeInventory(req);
+    res.json(await health.getHealth(req.params.instance));
+  });
 
   /** Whether only the tasks that did not succeed are asked for. */
   const errorsOnly = (req: express.Request): boolean => {

@@ -32,6 +32,13 @@ export const PROXMOX_USAGE_TIMEFRAMES: readonly ProxmoxUsageTimeframe[];
 export const PROXMOX_VMID_ANNOTATION = 'proxmox.com/vmid';
 
 // @public
+export type ProxmoxCephCheck = {
+  name: string;
+  severity: string;
+  summary?: string;
+};
+
+// @public
 export type ProxmoxDetailsBase = {
   connectionTitle: string;
   instance: string;
@@ -169,6 +176,16 @@ export type ProxmoxGuestSummary = {
 };
 
 // @public
+export type ProxmoxHaService = {
+  id: string;
+  state: string;
+  node?: string;
+};
+
+// @public
+export type ProxmoxHealthLevel = 'ok' | 'warning' | 'critical';
+
+// @public
 export type ProxmoxInstanceDetails = ProxmoxDetailsBase & {
   type: 'instance';
   version?: string;
@@ -176,6 +193,38 @@ export type ProxmoxInstanceDetails = ProxmoxDetailsBase & {
   nodes: ProxmoxNodeSummary[];
   vmCount: number;
   containerCount: number;
+};
+
+// @public
+export type ProxmoxInstanceHealth = {
+  level: ProxmoxHealthLevel;
+  cluster?: {
+    name?: string;
+    quorate?: boolean;
+  };
+  nodes: ProxmoxInstanceHealthNode[];
+  ha?: {
+    manager?: string;
+    services: ProxmoxHaService[];
+  };
+  ceph?: {
+    status: string;
+    checks: ProxmoxCephCheck[];
+  };
+  warnings: ProxmoxInstanceHealthWarning[];
+};
+
+// @public
+export type ProxmoxInstanceHealthNode = {
+  node: string;
+  status: string;
+  pendingUpdates?: number;
+};
+
+// @public
+export type ProxmoxInstanceHealthWarning = {
+  part: 'quorum' | 'ha' | 'ceph' | 'updates';
+  message: string;
 };
 
 // @public

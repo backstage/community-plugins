@@ -32,6 +32,7 @@ import {
 } from '../__fixtures__/details';
 import { protectedGuest, unprotectedGuest } from '../__fixtures__/protection';
 import { agentDisabledInfo, vmGuestInfo } from '../__fixtures__/guestInfo';
+import { healthyCluster, troubledCluster } from '../__fixtures__/health';
 import { failedGuestTasks, guestTasks, nodeTasks } from '../__fixtures__/tasks';
 import {
   groupHistory,
@@ -49,6 +50,7 @@ const setEntityGuestPower = jest.fn();
 const getEntityGuestInfo = jest.fn();
 const getEntityGuestProtection = jest.fn();
 const getEntityTasks = jest.fn();
+const getEntityHealth = jest.fn();
 
 function renderContent(route?: string) {
   return renderInTestApp(
@@ -68,6 +70,7 @@ function renderContent(route?: string) {
             getEntityGuestInfo,
             getEntityGuestProtection,
             getEntityTasks,
+            getEntityHealth,
           },
         ],
       ],
@@ -107,6 +110,7 @@ describe('ProxmoxContent', () => {
     setEntityGuestPower.mockReset();
     getEntityGuestInfo.mockReset().mockResolvedValue(vmGuestInfo);
     getEntityGuestProtection.mockReset().mockResolvedValue(protectedGuest);
+    getEntityHealth.mockReset().mockResolvedValue(healthyCluster);
     getEntityTasks
       .mockReset()
       .mockImplementation(async (_ref, options) =>
@@ -847,5 +851,49 @@ describe('ProxmoxContent', () => {
       view.unmount();
     }
     expect(getEntityTasks).not.toHaveBeenCalled();
+  });
+
+  it('shows the health of an instance, and of nothing else', async () => {
+    getEntityDetails.mockResolvedValue(cluster);
+    const healthy = renderContent();
+    expect(await screen.findByText('healthy')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Health' })).toBeInTheDocument();
+    expect(valueOf('Health', 'Quorum')).toHaveTextContent('quorate');
+    expect(valueOf('Health', 'Updates')).toHaveTextContent('pve1: 12 pending');
+    expect(getEntityHealth).toHaveBeenCalledWith('component:default/shop');
+    healthy.unmount();
+
+    getEntityHealth.mockResolvedValue(troubledCluster);
+    const troubled = renderContent();
+    expect(await screen.findByText('critical')).toBeInTheDocument();
+    expect(valueOf('Health', 'High availability')).toHaveTextContent(
+      'vm:100 on pve2: error',
+    );
+    expect(valueOf('Health', 'Ceph')).toHaveTextContent(
+      'OSD_DOWN: 1 osds down',
+    );
+    troubled.unmount();
+
+    // A failure stays in its card.
+    getEntityHealth.mockRejectedValue(new Error('gateway timeout'));
+    const failed = renderContent();
+    expect(
+      await screen.findByText('The health could not be read: gateway timeout'),
+    ).toBeInTheDocument();
+    expect(valueOf('Instance', 'Connection')).toHaveTextContent('Homelab');
+    expect(screen.getByRole('heading', { name: 'Nodes' })).toBeInTheDocument();
+    failed.unmount();
+
+    getEntityHealth.mockClear();
+    for (const details of [runningVm, onlineNode, shopGroup]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderContent();
+      expect(await screen.findByText('Connection')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Health' }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+    }
+    expect(getEntityHealth).not.toHaveBeenCalled();
   });
 });

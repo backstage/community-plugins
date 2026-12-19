@@ -20,6 +20,7 @@ import {
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
   ProxmoxGuestProtection,
+  ProxmoxInstanceHealth,
   ProxmoxTaskList,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
@@ -129,6 +130,16 @@ export interface ProxmoxApi {
     instance: string,
     vmid: number,
   ): Promise<ProxmoxGuestProtection>;
+  /**
+   * Reads the health of the instance a catalog entity refers to: quorum and
+   * nodes, high availability, Ceph and pending updates.
+   */
+  getEntityHealth(entityRef: string): Promise<ProxmoxInstanceHealth>;
+  /**
+   * Reads the health of an instance. Requires the `proxmox.inventory.read`
+   * permission.
+   */
+  getInstanceHealth(instance: string): Promise<ProxmoxInstanceHealth>;
   /**
    * Reads the recent Proxmox tasks of the virtual machine, container or node
    * a catalog entity refers to; with an id, those of one of the guests of an

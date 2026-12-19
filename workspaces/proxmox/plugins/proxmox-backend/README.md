@@ -436,6 +436,47 @@ template, at the cost of one more request per instance.
 The result of a single backup run is not part of this: a job that backs up
 several guests is one Proxmox task.
 
+## Health API
+
+The health of an instance: quorum and nodes, high availability, Ceph and
+pending updates.
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/health
+GET /api/proxmox/inventory/instances/:instance/health
+```
+
+Each route has the access rules of the details route next to it, and both
+only read. The first one answers for an entity that refers to an instance as a
+whole, and with an input error for a guest, a group or a node.
+
+- `level`: `critical` when the cluster is not quorate, Ceph reports
+  `HEALTH_ERR` or an HA service is in the state `error` or `fence`; `warning`
+  when a node is not online, Ceph reports a warning or an HA service is in
+  `recovery`; `ok` otherwise. Pending updates do not count.
+- `cluster`: the name and whether it is `quorate`; left out for a standalone
+  node.
+- `nodes`: each with its `status` (`online`, `offline` or `unknown`) and, when
+  known, `pendingUpdates`: the number
+  of packages Proxmox lists as upgradable from the node's package cache. The
+  backend does not make a node refresh its package lists.
+- `ha`: the node that manages the services and the `services` with their
+  state; an empty list when high availability is not used.
+- `ceph`: the `status` and health `checks` Ceph reports; left out when the
+  instance does not run Ceph.
+- `warnings`: the parts that could not be read (`quorum`, `ha`, `ceph`,
+  `updates`) with the reason. The rest of the response is still there. When
+  the cluster status cannot be read, the quorum is taken from the HA status.
+- One read costs four requests to Proxmox plus one per node that is not
+  offline, at most
+  eight at a time. Nothing is cached.
+
+**Proxmox privileges.** Quorum, high availability and Ceph need `Sys.Audit`
+on `/`. Proxmox lists pending updates only to a connection with `Sys.Modify`
+on the node, a privilege that also allows changing the node's settings.
+Whether a count of updates is worth that is your call: without it the
+response says that the updates are not known, and everything else works.
+
 ## Tasks API
 
 The most recent Proxmox tasks of a guest or node: what was done, by whom,

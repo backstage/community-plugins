@@ -26,6 +26,7 @@ import { SWRConfig } from 'swr';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
 import { protectedGuest } from '../__fixtures__/protection';
 import { vmGuestInfo } from '../__fixtures__/guestInfo';
+import { healthyCluster } from '../__fixtures__/health';
 import { guestTasks, nodeTasks } from '../__fixtures__/tasks';
 import { inventory } from '../__fixtures__/inventory';
 import {
@@ -71,6 +72,7 @@ const api = {
   getGuestInfo: jest.fn(),
   getGuestProtection: jest.fn(),
   getGuestTasks: jest.fn(),
+  getInstanceHealth: jest.fn(),
   getNodeTasks: jest.fn(),
 };
 
@@ -119,6 +121,7 @@ beforeEach(() => {
   api.getGuestInfo.mockResolvedValue(vmGuestInfo);
   api.getGuestProtection.mockResolvedValue(protectedGuest);
   api.getGuestTasks.mockResolvedValue(guestTasks);
+  api.getInstanceHealth.mockResolvedValue(healthyCluster);
   api.getNodeTasks.mockResolvedValue(nodeTasks);
 });
 
@@ -592,6 +595,10 @@ describe('InventoryPage', () => {
     expect(
       screen.getByRole('link', { name: cluster.nodes[0].node }),
     ).toHaveAttribute('href', `${HOMELAB_PATH}/nodes/${cluster.nodes[0].node}`);
+    // Its health, read by the address as well.
+    expect(await screen.findByText('healthy')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Health' })).toBeInTheDocument();
+    expect(api.getInstanceHealth).toHaveBeenCalledWith(HOMELAB);
     // A longer timeframe is read by the address as well.
     await userEvent.click(screen.getByRole('radio', { name: 'Year' }));
     expect(api.getInstanceUsageHistory).toHaveBeenLastCalledWith(

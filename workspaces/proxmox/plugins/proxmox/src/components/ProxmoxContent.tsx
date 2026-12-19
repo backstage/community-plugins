@@ -44,6 +44,10 @@ import { GuestSystem } from '../guestInfo/GuestSystem';
 import { GuestInfoFetcher } from '../guestInfo/useGuestInfo';
 import { GuestProtection } from '../protection/GuestProtection';
 import { GuestProtectionFetcher } from '../protection/useGuestProtection';
+import {
+  InstanceHealthCard,
+  InstanceHealthFetcher,
+} from '../health/InstanceHealthCard';
 import { TasksCard, TasksFetcher } from '../tasks/TasksCard';
 import { GuestDetails } from './GuestDetails';
 import { GuestGroupDetails } from './GuestGroupDetails';
@@ -59,6 +63,7 @@ function Details(props: {
   fetchGuestInfo: GuestInfoFetcher;
   fetchProtection: GuestProtectionFetcher;
   fetchTasks: TasksFetcher;
+  fetchHealth: InstanceHealthFetcher;
   guestHref: (guest: ProxmoxGuestSummary) => string;
 }) {
   const { details, usage } = props;
@@ -98,7 +103,13 @@ function Details(props: {
         />
       );
     default:
-      return <InstanceDetails details={details} usage={usage} />;
+      return (
+        <InstanceDetails
+          details={details}
+          usage={usage}
+          health={<InstanceHealthCard fetchHealth={props.fetchHealth} />}
+        />
+      );
   }
 }
 
@@ -194,6 +205,10 @@ function EntityContent() {
       proxmoxApi.getEntityTasks(entityRef, { errorsOnly }),
     [proxmoxApi, entityRef],
   );
+  const fetchHealth = useCallback(
+    () => proxmoxApi.getEntityHealth(entityRef),
+    [proxmoxApi, entityRef],
+  );
 
   return (
     <ContentLayout {...details} sendPower={sendPower}>
@@ -205,6 +220,7 @@ function EntityContent() {
           fetchGuestInfo={fetchGuestInfo}
           fetchProtection={fetchProtection}
           fetchTasks={fetchTasks}
+          fetchHealth={fetchHealth}
         />
       )}
     </ContentLayout>

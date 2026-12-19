@@ -34,6 +34,12 @@ export {
 } from './permissions';
 export { PROXMOX_POWER_ACTIONS, PROXMOX_USAGE_TIMEFRAMES } from './types';
 export type {
+  ProxmoxCephCheck,
+  ProxmoxHaService,
+  ProxmoxHealthLevel,
+  ProxmoxInstanceHealth,
+  ProxmoxInstanceHealthNode,
+  ProxmoxInstanceHealthWarning,
   ProxmoxDetailsBase,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,

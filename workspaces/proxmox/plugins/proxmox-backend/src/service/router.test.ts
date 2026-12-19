@@ -63,6 +63,9 @@ const entities = [
   entity('Component', 'shop-web', { 'proxmox.com/vmid': '101' }),
   entity('Component', 'shop-tagged', { 'proxmox.com/tag': 'shop' }),
   entity('Resource', 'shop-node', { 'proxmox.com/node': 'pve1' }),
+  entity('Resource', 'shop-instance', {
+    'proxmox.com/instance': 'pve.example.com:8006',
+  }),
   entity('Component', 'unrelated', { 'backstage.io/techdocs-ref': 'dir:.' }),
   entity('Component', 'elsewhere', {
     'proxmox.com/instance': 'other.example.com:8006',
@@ -102,6 +105,7 @@ function setup(options?: {
     guestInfo,
     protection,
     tasks,
+    health,
     requests,
   } = createInventory({
     connections,
@@ -141,6 +145,7 @@ function setup(options?: {
       guestInfo,
       protection,
       tasks,
+      health,
       auditor,
     }),
   );
@@ -1199,5 +1204,81 @@ describe('createRouter tasks', () => {
     expect((await denied.asUser(GUEST)).status).toBe(200);
     expect((await denied.asUser(NODE)).status).toBe(200);
     expect((await denied.asUser(MEMBER)).status).toBe(200);
+  });
+});
+
+describe('createRouter health', () => {
+  const INSTANCE_ENTITY = '/entities/resource/default/shop-instance/health';
+  const BY_HOST = '/inventory/instances/pve.example.com:8006/health';
+
+  const healthy = () =>
+    FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          { type: 'node', node: 'pve1', status: 'online' },
+          { type: 'qemu', vmid: 101, name: 'web-01', node: 'pve1' },
+        ],
+      })
+      .on('GET', '/cluster/status', {
+        data: [{ type: 'cluster', name: 'lab', quorate: 1 }],
+      })
+      .on('GET', '/cluster/ha/status/current', { data: [] })
+      .on('GET', '/cluster/ceph/status', {
+        data: { health: { status: 'HEALTH_OK', checks: {} } },
+      })
+      .on('GET', '/nodes/pve1/apt/update', { data: [{}, {}] });
+
+  it('answers for an instance by entity and by host, and for nothing else', async () => {
+    const { app, asUser, requests } = setup({ proxmox: healthy() });
+
+    for (const path of [INSTANCE_ENTITY, BY_HOST]) {
+      expect((await request(app).get(path)).status).toBe(401);
+    }
+    expect(requests()).toEqual([]);
+
+    for (const path of [INSTANCE_ENTITY, BY_HOST]) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, 200]);
+      expect(response.body).toEqual({
+        level: 'ok',
+        cluster: { name: 'lab', quorate: true },
+        nodes: [{ node: 'pve1', status: 'online', pendingUpdates: 2 }],
+        ha: { services: [] },
+        ceph: { status: 'HEALTH_OK', checks: [] },
+        warnings: [],
+      });
+    }
+    expect(requests().every(r => r.method === 'GET')).toBe(true);
+
+    // A guest, a group and a node have no health of an instance.
+    const before = requests().length;
+    for (const [path, status, name] of [
+      ['/entities/component/default/shop-web/health', 400, 'InputError'],
+      ['/entities/component/default/shop-pair/health', 400, 'InputError'],
+      ['/entities/resource/default/shop-node/health', 400, 'InputError'],
+      ['/entities/component/default/missing/health', 404, 'NotFoundError'],
+      ['/entities/component/default/unrelated/health', 404, 'NotFoundError'],
+      [
+        '/inventory/instances/other.example.com:8006/health',
+        404,
+        'NotFoundError',
+      ],
+    ] as const) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, status]);
+      expect(response.body.error.name).toBe(name);
+    }
+    expect(requests()).toHaveLength(before);
+
+    // By host it takes the inventory permission; by entity it does not.
+    const denied = setup({
+      proxmox: healthy(),
+      denied: [proxmoxInventoryReadPermission.name],
+    });
+    const refused = await denied.asUser(BY_HOST);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.name).toBe('NotAllowedError');
+    expect(denied.requests()).toEqual([]);
+    expect((await denied.asUser(INSTANCE_ENTITY)).status).toBe(200);
   });
 });
