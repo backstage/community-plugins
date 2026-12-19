@@ -188,6 +188,28 @@ as text, and a stopped guest shows what it may use instead of an empty bar.
 On the card, CPU and memory of a guest or node also get a small graph of the
 last hour.
 
+## IP addresses and guest system
+
+For a running virtual machine or container, the overview card lists its
+**IP addresses** (without link-local ones), and the tab and the guest page show
+a **Guest system** card: hostname, operating system and kernel, and the network
+interfaces with their IP and MAC addresses.
+
+- A **container** reports its interfaces through Proxmox; nothing has to be
+  installed.
+- A **virtual machine** is asked through the
+  [QEMU guest agent](https://pve.proxmox.com/wiki/Qemu-guest-agent), which has
+  to be installed in the guest and enabled in the options of the virtual
+  machine. Without it the card says so; Proxmox has no other way to learn the
+  addresses.
+
+The card explains itself when there is nothing to show: the guest is not
+running, the agent is not enabled or does not answer, or the Proxmox connection
+is not allowed to ask (see the
+[backend plugin](../proxmox-backend/README.md#guest-information-api)). The guest
+is asked once a minute, apart from the status and the graphs, so that a guest
+that is slow to answer holds nothing else up.
+
 ## Power menu
 
 Wherever a single virtual machine or container is shown — the card, the tab

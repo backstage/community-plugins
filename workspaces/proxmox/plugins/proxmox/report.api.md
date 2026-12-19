@@ -20,6 +20,7 @@ import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxGuestInfo } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
@@ -40,12 +41,17 @@ export interface ProxmoxApi {
     entityRef: string,
     vmid: number,
   ): Promise<ProxmoxGuestDetails>;
+  getEntityGuestInfo(
+    entityRef: string,
+    vmid?: number,
+  ): Promise<ProxmoxGuestInfo>;
   getEntityGuestUsageHistory(
     entityRef: string,
     vmid: number,
   ): Promise<ProxmoxUsageHistory>;
   getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
+  getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo>;
   getGuestUsageHistory(
     instance: string,
     vmid: number,

@@ -32,6 +32,7 @@ import {
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
+import { agentDisabledInfo, vmGuestInfo } from '../__fixtures__/guestInfo';
 import { guestHistory, stoppedHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { ProxmoxCard } from './ProxmoxCard';
@@ -39,6 +40,7 @@ import { ProxmoxCard } from './ProxmoxCard';
 const getEntityDetails = jest.fn();
 const getEntityUsageHistory = jest.fn();
 const setEntityGuestPower = jest.fn();
+const getEntityGuestInfo = jest.fn();
 
 function renderCard() {
   return renderInTestApp(
@@ -49,7 +51,12 @@ function renderCard() {
       apis: [
         [
           proxmoxApiRef,
-          { getEntityDetails, getEntityUsageHistory, setEntityGuestPower },
+          {
+            getEntityDetails,
+            getEntityUsageHistory,
+            setEntityGuestPower,
+            getEntityGuestInfo,
+          },
         ],
       ],
     },
@@ -84,6 +91,7 @@ describe('ProxmoxCard', () => {
     getEntityDetails.mockReset();
     getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
     setEntityGuestPower.mockReset();
+    getEntityGuestInfo.mockReset().mockResolvedValue(agentDisabledInfo);
   });
 
   it('summarizes a running virtual machine', async () => {
@@ -440,5 +448,43 @@ describe('ProxmoxCard', () => {
       ).toBeNull();
       view.unmount();
     }
+  });
+
+  it('lists the addresses of a running guest, and asks no other', async () => {
+    getEntityDetails.mockResolvedValue(runningVm);
+    getEntityGuestInfo.mockResolvedValue(vmGuestInfo);
+    const running = renderCard();
+    // Without the link-local ones, and without prefix.
+    expect(await screen.findByText('IP addresses')).toBeInTheDocument();
+    expect(valueOf('IP addresses')).toHaveTextContent(
+      /^10\.0\.0\.5, 172\.17\.0\.1, 2001:db8::5$/,
+    );
+    expect(getEntityGuestInfo).toHaveBeenCalledTimes(1);
+    expect(getEntityGuestInfo).toHaveBeenCalledWith('component:default/shop');
+    running.unmount();
+
+    // Nothing known, or nothing readable: the card is as it was.
+    for (const answer of [
+      () => getEntityGuestInfo.mockResolvedValue(agentDisabledInfo),
+      () => getEntityGuestInfo.mockRejectedValue(new Error('no answer')),
+    ]) {
+      answer();
+      const view = renderCard();
+      expect(await screen.findByText('Uptime')).toBeInTheDocument();
+      expect(valueOf('Status')).toHaveTextContent('running');
+      expect(screen.queryByText('IP addresses')).not.toBeInTheDocument();
+      expect(screen.queryByText(/no answer/)).not.toBeInTheDocument();
+      view.unmount();
+    }
+
+    getEntityGuestInfo.mockClear();
+    for (const details of [stoppedContainer, templateVm, onlineNode, cluster]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderCard();
+      expect(await screen.findByText('Connection')).toBeInTheDocument();
+      expect(screen.queryByText('IP addresses')).not.toBeInTheDocument();
+      view.unmount();
+    }
+    expect(getEntityGuestInfo).not.toHaveBeenCalled();
   });
 });

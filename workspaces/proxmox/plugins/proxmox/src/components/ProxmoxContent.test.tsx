@@ -30,6 +30,7 @@ import {
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
+import { agentDisabledInfo, vmGuestInfo } from '../__fixtures__/guestInfo';
 import { groupHistory, guestHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { ProxmoxContent } from './ProxmoxContent';
@@ -39,6 +40,7 @@ const getEntityUsageHistory = jest.fn();
 const getEntityGuestDetails = jest.fn();
 const getEntityGuestUsageHistory = jest.fn();
 const setEntityGuestPower = jest.fn();
+const getEntityGuestInfo = jest.fn();
 
 function renderContent(route?: string) {
   return renderInTestApp(
@@ -55,6 +57,7 @@ function renderContent(route?: string) {
             getEntityGuestDetails,
             getEntityGuestUsageHistory,
             setEntityGuestPower,
+            getEntityGuestInfo,
           },
         ],
       ],
@@ -92,6 +95,7 @@ describe('ProxmoxContent', () => {
     getEntityGuestDetails.mockReset();
     getEntityGuestUsageHistory.mockReset().mockResolvedValue(guestHistory);
     setEntityGuestPower.mockReset();
+    getEntityGuestInfo.mockReset().mockResolvedValue(vmGuestInfo);
   });
 
   it('shows everything about a virtual machine', async () => {
@@ -547,6 +551,12 @@ describe('ProxmoxContent', () => {
     expect(
       await screen.findByRole('region', { name: 'Usage' }),
     ).toBeInTheDocument();
+    // The member is asked about itself through the entity.
+    expect(await screen.findByText('web-01.example.com')).toBeInTheDocument();
+    expect(getEntityGuestInfo).toHaveBeenCalledWith(
+      'component:default/shop',
+      100,
+    );
     expect(
       screen.getByRole('link', { name: 'All guests of this entity' }),
     ).toHaveAttribute('href', '/');
@@ -639,5 +649,57 @@ describe('ProxmoxContent', () => {
       await screen.findByRole('heading', { name: 'Guests tagged shop' }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Power' })).toBeNull();
+  });
+
+  it('shows the guest system of a guest, and of nothing else', async () => {
+    getEntityDetails.mockResolvedValue(runningVm);
+    const vm = renderContent();
+    expect(
+      await screen.findByRole('heading', { name: 'Guest system' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('web-01.example.com')).toBeInTheDocument();
+    expect(valueOf('Guest system', 'Operating system')).toHaveTextContent(
+      'Debian GNU/Linux 12 (bookworm)',
+    );
+    expect(valueOf('Guest system', 'Kernel')).toHaveTextContent(
+      '6.1.0-18-amd64',
+    );
+    expect(screen.getByRole('rowheader', { name: 'eth0' })).toBeInTheDocument();
+    expect(getEntityGuestInfo).toHaveBeenCalledWith('component:default/shop');
+    vm.unmount();
+
+    // The reason for nothing; the rest of the view is not affected.
+    getEntityGuestInfo.mockResolvedValue(agentDisabledInfo);
+    const disabled = renderContent();
+    expect(
+      await screen.findByText(/The QEMU guest agent is not enabled for web-01/),
+    ).toBeInTheDocument();
+    expect(valueOf('Status', 'Status')).toHaveTextContent('running');
+    disabled.unmount();
+
+    getEntityGuestInfo.mockRejectedValue(new Error('gateway timeout'));
+    const failed = renderContent();
+    expect(
+      await screen.findByText(
+        'The guest system could not be read: gateway timeout',
+      ),
+    ).toBeInTheDocument();
+    expect(valueOf('Status', 'Status')).toHaveTextContent('running');
+    expect(
+      screen.getByRole('heading', { name: 'Settings' }),
+    ).toBeInTheDocument();
+    failed.unmount();
+
+    getEntityGuestInfo.mockClear();
+    for (const details of [onlineNode, cluster, shopGroup]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderContent();
+      expect(await screen.findByText('Connection')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Guest system' }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+    }
+    expect(getEntityGuestInfo).not.toHaveBeenCalled();
   });
 });

@@ -4,7 +4,8 @@ Shared by the Proxmox plugins, for use in both frontend and backend packages:
 
 - the names of the `proxmox.com/` entity annotations;
 - the `proxmox.inventory.read` permission;
-- the types of the entity details and of the inventory that
+- the types of the entity details, of the guest information and of the
+  inventory that
   [`@backstage-community/plugin-proxmox-backend`](../proxmox-backend) returns
   and [`@backstage-community/plugin-proxmox`](../proxmox) shows.
 

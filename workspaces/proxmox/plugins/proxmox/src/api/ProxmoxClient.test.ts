@@ -137,6 +137,26 @@ describe('ProxmoxClient', () => {
     });
   });
 
+  it('reads the guest information of an entity, a group member and a guest by address', async () => {
+    const info = { type: 'vm', vmid: 100, interfaces: [] };
+    fetchMock.mockImplementation(async () => json(info));
+
+    await expect(
+      client.getEntityGuestInfo('Component:default/my shop'),
+    ).resolves.toEqual(info);
+    await client.getEntityGuestInfo('Component:default/shop', 102);
+    await client.getGuestInfo('pve.example.com:8006', 100);
+
+    const base = 'http://localhost:7007/api/proxmox';
+    expect(fetchMock.mock.calls).toEqual([
+      [`${base}/entities/component/default/my%20shop/guest-info`],
+      [`${base}/entities/component/default/shop/guests/102/guest-info`],
+      [
+        `${base}/inventory/instances/pve.example.com%3A8006/guests/100/guest-info`,
+      ],
+    ]);
+  });
+
   it('posts power requests for an entity, a group member and a guest by address', async () => {
     const result = { action: 'start', vmid: 101, finished: true };
     fetchMock.mockImplementation(async () => json(result));

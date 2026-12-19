@@ -384,3 +384,55 @@ export type ProxmoxPowerResult = {
   /** Whether the task ended, successfully, while the backend waited for it. */
   finished: boolean;
 };
+
+/**
+ * A network interface as the guest itself reports it.
+ *
+ * @public
+ */
+export type ProxmoxGuestInterface = {
+  name: string;
+  /** Hardware (MAC) address. */
+  macAddress?: string;
+  /** IP addresses with their prefix length, for example `10.0.0.5/24`. */
+  addresses: string[];
+};
+
+/**
+ * Why a guest reports nothing about itself.
+ *
+ * @public
+ */
+export type ProxmoxGuestInfoUnavailable = {
+  /**
+   * `stopped`: the guest is not running. `agent-disabled`: the QEMU guest
+   * agent is not enabled for the virtual machine. `agent-unreachable`: it is
+   * enabled, but does not answer. `not-permitted`: the Proxmox connection
+   * may not ask.
+   */
+  reason: 'stopped' | 'agent-disabled' | 'agent-unreachable' | 'not-permitted';
+  /** The reason in words, ready to be shown. */
+  message: string;
+};
+
+/**
+ * What a virtual machine or container reports from the inside: its network
+ * interfaces and, where the QEMU guest agent provides it, its hostname and
+ * operating system.
+ *
+ * @public
+ */
+export type ProxmoxGuestInfo = {
+  type: 'vm' | 'container';
+  vmid: number;
+  name?: string;
+  /** Without the loopback interface. Empty when nothing is known. */
+  interfaces: ProxmoxGuestInterface[];
+  hostname?: string;
+  /** Name and version of the operating system, as the guest calls it. */
+  os?: string;
+  /** Kernel release. */
+  kernel?: string;
+  /** Set when there is nothing to report, with the reason. */
+  unavailable?: ProxmoxGuestInfoUnavailable;
+};

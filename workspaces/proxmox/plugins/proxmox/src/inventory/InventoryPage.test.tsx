@@ -24,6 +24,7 @@ import { ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { SWRConfig } from 'swr';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
+import { vmGuestInfo } from '../__fixtures__/guestInfo';
 import { inventory } from '../__fixtures__/inventory';
 import {
   guestHistory,
@@ -65,6 +66,7 @@ const api = {
   getNodeUsageHistory: jest.fn(),
   getGuestUsageHistory: jest.fn(),
   setGuestPower: jest.fn(),
+  getGuestInfo: jest.fn(),
 };
 
 function renderPage(
@@ -109,6 +111,7 @@ beforeEach(() => {
   api.getGuestUsageHistory.mockResolvedValue(guestHistory);
   api.getNodeUsageHistory.mockResolvedValue(nodeHistory);
   api.getInstanceUsageHistory.mockResolvedValue(instanceHistory);
+  api.getGuestInfo.mockResolvedValue(vmGuestInfo);
 });
 
 describe('InventoryPage', () => {
@@ -386,6 +389,12 @@ describe('InventoryPage', () => {
       'href',
       runningVm.consoleUrl,
     );
+    // What the guest says about itself, read by the address as well.
+    expect(await screen.findByText('web-01.example.com')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Guest system' }),
+    ).toBeInTheDocument();
+    expect(api.getGuestInfo).toHaveBeenCalledWith(HOMELAB, 100);
     // Breadcrumbs: the instance, the node, and the guest itself.
     expect(
       Array.from(document.querySelectorAll('a[rel="up"]')).map(link => [

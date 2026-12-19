@@ -38,6 +38,7 @@ import {
   ProxmoxLink,
   RefreshButton,
 } from './common';
+import { reachableAddresses, useGuestInfo } from '../guestInfo/useGuestInfo';
 import { GuestSummary } from './GuestDetails';
 import { GuestGroupSummary } from './GuestGroupDetails';
 import { InstanceSummary } from './InstanceDetails';
@@ -46,12 +47,19 @@ import { NodeSummary } from './NodeDetails';
 function Summary(props: {
   details: ProxmoxEntityDetails;
   history?: ProxmoxUsagePoint[];
+  addresses?: string[];
 }) {
   const { details, history } = props;
   switch (details.type) {
     case 'vm':
     case 'container':
-      return <GuestSummary details={details} history={history} />;
+      return (
+        <GuestSummary
+          details={details}
+          history={history}
+          addresses={props.addresses}
+        />
+      );
     case 'guests':
       return <GuestGroupSummary details={details} />;
     case 'node':
@@ -80,6 +88,14 @@ export function ProxmoxCard() {
       [proxmoxApi, entityRef, hasSparklines],
     ),
     { intervalMs: HISTORY_INTERVAL_MS },
+  );
+  // The addresses of a running guest; without them the card is as before.
+  const guestInfo = useGuestInfo(
+    value,
+    useCallback(
+      () => proxmoxApi.getEntityGuestInfo(entityRef),
+      [proxmoxApi, entityRef],
+    ),
   );
   const power = usePowerControl(
     value,
@@ -117,7 +133,11 @@ export function ProxmoxCard() {
       {value && (
         <Flex direction="column" gap="3">
           {power.feedback}
-          <Summary details={value} history={history.value?.points} />
+          <Summary
+            details={value}
+            history={history.value?.points}
+            addresses={reachableAddresses(guestInfo.value)}
+          />
         </Flex>
       )}
       {!value && error && (

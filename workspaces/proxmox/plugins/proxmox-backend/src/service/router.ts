@@ -33,6 +33,7 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
+import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
 import { resolveProxmoxTarget } from './resolveTarget';
@@ -58,6 +59,7 @@ export function createRouter(options: {
   inventory: ProxmoxInventoryService;
   usage: ProxmoxUsageHistoryService;
   power: ProxmoxPowerService;
+  guestInfo: ProxmoxGuestInfoService;
   auditor: AuditorService;
 }): express.Router {
   const {
@@ -68,6 +70,7 @@ export function createRouter(options: {
     inventory,
     usage,
     power,
+    guestInfo,
     auditor,
   } = options;
   const router = Router();
@@ -186,6 +189,37 @@ export function createRouter(options: {
     },
   );
 
+  router.get(
+    '/entities/:kind/:namespace/:name/guests/:vmid/guest-info',
+    async (req, res) => {
+      res.json(
+        await guestInfo.getGuestInfo(await memberTarget(req), {
+          fromAnnotations: true,
+        }),
+      );
+    },
+  );
+
+  router.get(
+    '/entities/:kind/:namespace/:name/guest-info',
+    async (req, res) => {
+      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+      const { kind, namespace, name } = req.params;
+      const entityRef = stringifyEntityRef({ kind, namespace, name });
+      const entity = await catalog.getEntityByRef(entityRef, { credentials });
+      if (!entity) {
+        throw new NotFoundError(`No entity "${entityRef}" was found`);
+      }
+      const target = resolveProxmoxTarget(entity.metadata.annotations);
+      if (target.kind !== 'guest') {
+        throw new InputError(
+          `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is no guest to ask`,
+        );
+      }
+      res.json(await guestInfo.getGuestInfo(target, { fromAnnotations: true }));
+    },
+  );
+
   /** Every inventory route starts here, before anything is read. */
   const authorizeInventory = async (
     req: express.Request,
@@ -235,6 +269,15 @@ export function createRouter(options: {
           credentials,
         ),
       );
+    },
+  );
+
+  router.get(
+    '/inventory/instances/:instance/guests/:vmid/guest-info',
+    async (req, res) => {
+      await authorizeInventory(req);
+      const { instance, vmid } = req.params;
+      res.json(await guestInfo.getGuestInfo({ instance, vmid: guestId(vmid) }));
     },
   );
 

@@ -112,6 +112,8 @@ export function GuestSummary(props: {
   details: ProxmoxGuestDetails;
   /** The usage of the last hour, to draw sparklines from. */
   history?: ProxmoxUsagePoint[];
+  /** The addresses the guest can be reached at, when they are known. */
+  addresses?: string[];
 }) {
   const { details } = props;
   return (
@@ -121,6 +123,9 @@ export function GuestSummary(props: {
         { label: 'ID', value: String(details.vmid) },
         { label: 'Node', value: details.node },
         { label: 'Connection', value: details.connectionTitle },
+        props.addresses?.length
+          ? { label: 'IP addresses', value: props.addresses.join(', ') }
+          : undefined,
         ...guestResources(details, props.history),
         details.status === 'running'
           ? { label: 'Uptime', value: formatDuration(details.uptime) }
@@ -148,6 +153,8 @@ export function GuestDetails(props: {
   details: ProxmoxGuestDetails;
   /** The usage graphs, shown below the status. */
   usage?: ReactNode;
+  /** What the guest reports from the inside, shown below the graphs. */
+  guestSystem?: ReactNode;
 }) {
   const { details } = props;
   const running = details.status === 'running';
@@ -212,6 +219,8 @@ export function GuestDetails(props: {
       </div>
 
       {props.usage}
+
+      {props.guestSystem}
 
       <EntityInfoCard title={isContainer ? 'Mount points' : 'Disks'}>
         <Table

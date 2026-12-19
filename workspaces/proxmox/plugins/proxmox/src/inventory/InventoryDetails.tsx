@@ -43,6 +43,7 @@ import {
   StatusDot,
 } from '../components/common';
 import { GuestDetails } from '../components/GuestDetails';
+import { GuestSystem } from '../guestInfo/GuestSystem';
 import { InstanceDetails } from '../components/InstanceDetails';
 import { NodeDetails } from '../components/NodeDetails';
 import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
@@ -156,6 +157,11 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
     }, [proxmoxApi, kind, instance, node, vmid]),
   );
 
+  const fetchGuestInfo = useCallback(
+    () => proxmoxApi.getGuestInfo(instance, vmid),
+    [proxmoxApi, instance, vmid],
+  );
+
   const power = usePowerControl(
     value,
     useCallback(
@@ -220,7 +226,13 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
               {power.feedback}
 
               {value && 'vmid' in value && (
-                <GuestDetails details={value} usage={usage} />
+                <GuestDetails
+                  details={value}
+                  usage={usage}
+                  guestSystem={
+                    <GuestSystem details={value} fetchInfo={fetchGuestInfo} />
+                  }
+                />
               )}
               {value?.type === 'node' && (
                 <NodeDetails

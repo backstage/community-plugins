@@ -39,6 +39,8 @@ import {
   ProxmoxLink,
   RefreshButton,
 } from './common';
+import { GuestSystem } from '../guestInfo/GuestSystem';
+import { GuestInfoFetcher } from '../guestInfo/useGuestInfo';
 import { GuestDetails } from './GuestDetails';
 import { GuestGroupDetails } from './GuestGroupDetails';
 import { InstanceDetails } from './InstanceDetails';
@@ -50,13 +52,22 @@ const MEMBER_PARAM = 'vmid';
 function Details(props: {
   details: ProxmoxEntityDetails;
   usage: ReactNode;
+  fetchGuestInfo: GuestInfoFetcher;
   guestHref: (guest: ProxmoxGuestSummary) => string;
 }) {
   const { details, usage } = props;
   switch (details.type) {
     case 'vm':
     case 'container':
-      return <GuestDetails details={details} usage={usage} />;
+      return (
+        <GuestDetails
+          details={details}
+          usage={usage}
+          guestSystem={
+            <GuestSystem details={details} fetchInfo={props.fetchGuestInfo} />
+          }
+        />
+      );
     case 'guests':
       return (
         <GuestGroupDetails
@@ -150,11 +161,20 @@ function EntityContent() {
       proxmoxApi.setEntityGuestPower(entityRef, action),
     [proxmoxApi, entityRef],
   );
+  const fetchGuestInfo = useCallback(
+    () => proxmoxApi.getEntityGuestInfo(entityRef),
+    [proxmoxApi, entityRef],
+  );
 
   return (
     <ContentLayout {...details} sendPower={sendPower}>
       {details.value && (
-        <Details details={details.value} usage={usage} guestHref={guestHref} />
+        <Details
+          details={details.value}
+          usage={usage}
+          guestHref={guestHref}
+          fetchGuestInfo={fetchGuestInfo}
+        />
       )}
     </ContentLayout>
   );
@@ -191,6 +211,10 @@ function MemberContent(props: { vmid: number }) {
       proxmoxApi.setEntityGuestPower(entityRef, action, vmid),
     [proxmoxApi, entityRef, vmid],
   );
+  const fetchGuestInfo = useCallback(
+    () => proxmoxApi.getEntityGuestInfo(entityRef, vmid),
+    [proxmoxApi, entityRef, vmid],
+  );
 
   return (
     <ContentLayout
@@ -205,7 +229,15 @@ function MemberContent(props: { vmid: number }) {
         </div>
       }
     >
-      {details.value && <GuestDetails details={details.value} usage={usage} />}
+      {details.value && (
+        <GuestDetails
+          details={details.value}
+          usage={usage}
+          guestSystem={
+            <GuestSystem details={details.value} fetchInfo={fetchGuestInfo} />
+          }
+        />
+      )}
     </ContentLayout>
   );
 }

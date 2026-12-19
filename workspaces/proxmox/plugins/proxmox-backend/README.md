@@ -364,6 +364,38 @@ if (isPermission(request.permission, proxmoxInventoryReadPermission)) {
 }
 ```
 
+## Guest information API
+
+What a running guest reports from the inside — its network interfaces with
+their IP addresses and, for a virtual machine, hostname, operating system and
+kernel — is read apart from the details, because it takes as long as the guest
+takes to answer:
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/guest-info
+GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/guest-info
+GET /api/proxmox/inventory/instances/:instance/guests/:vmid/guest-info
+```
+
+Each route has the access rules of the details route next to it: catalog access
+for an entity, membership for a guest of a group, and the
+`proxmox.inventory.read` permission for an address. All of them only read.
+
+- **Containers** are answered by Proxmox itself
+  (`/nodes/{node}/lxc/{vmid}/interfaces`).
+- **Virtual machines** are answered by the QEMU guest agent
+  (`network-get-interfaces`, `get-osinfo`, `get-host-name`), which must be
+  installed in the guest and enabled in its options.
+- **Proxmox privileges.** Asking the agent needs `VM.GuestAgent.Audit` on
+  Proxmox VE 9 and `VM.Monitor` on Proxmox VE 8; `VM.Audit` is enough for
+  containers.
+- When there is nothing to report, the response is still successful. It has no
+  interfaces and an `unavailable` object with a `message` and one of the
+  reasons `stopped`, `agent-disabled`, `agent-unreachable` or `not-permitted`.
+  A guest that is not running, or whose agent is not enabled, is not asked.
+- The addresses show the network layout of the guest to everyone who may read
+  the entity, as the configuration in the details already does.
+
 ## Power API
 
 The power menu of the frontend plugin starts, shuts down, reboots and stops

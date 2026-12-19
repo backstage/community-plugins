@@ -26,6 +26,7 @@ import {
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 import { ProxmoxDetailsService } from '../ProxmoxDetailsService';
 import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
+import { ProxmoxGuestInfoService } from '../ProxmoxGuestInfoService';
 import { ProxmoxPowerService } from '../ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
 
@@ -376,5 +377,15 @@ export function createInventory(options: {
   });
   const requests = () =>
     Object.values(options.proxmox).flatMap(fake => fake.requests);
-  return { catalog, details, inventory, usage, power, logger, requests };
+  const guestInfo = new ProxmoxGuestInfoService({ details });
+  return {
+    catalog,
+    details,
+    inventory,
+    usage,
+    power,
+    guestInfo,
+    logger,
+    requests,
+  };
 }

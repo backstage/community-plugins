@@ -20,6 +20,7 @@ import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
+  ProxmoxGuestInfo,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
@@ -118,6 +119,25 @@ export class ProxmoxClient implements ProxmoxApi {
       `inventory/instances/${encodeURIComponent(
         instance,
       )}/guests/${vmid}/usage`,
+    );
+  }
+
+  async getEntityGuestInfo(
+    entityRef: string,
+    vmid?: number,
+  ): Promise<ProxmoxGuestInfo> {
+    return this.get(
+      `${entityPath(entityRef)}${
+        vmid === undefined ? '' : `/guests/${vmid}`
+      }/guest-info`,
+    );
+  }
+
+  getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/guests/${vmid}/guest-info`,
     );
   }
 

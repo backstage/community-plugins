@@ -83,6 +83,31 @@ export type ProxmoxGuestGroupSelector = {
 };
 
 // @public
+export type ProxmoxGuestInfo = {
+  type: 'vm' | 'container';
+  vmid: number;
+  name?: string;
+  interfaces: ProxmoxGuestInterface[];
+  hostname?: string;
+  os?: string;
+  kernel?: string;
+  unavailable?: ProxmoxGuestInfoUnavailable;
+};
+
+// @public
+export type ProxmoxGuestInfoUnavailable = {
+  reason: 'stopped' | 'agent-disabled' | 'agent-unreachable' | 'not-permitted';
+  message: string;
+};
+
+// @public
+export type ProxmoxGuestInterface = {
+  name: string;
+  macAddress?: string;
+  addresses: string[];
+};
+
+// @public
 export const proxmoxGuestPowerPermission: BasicPermission;
 
 // @public

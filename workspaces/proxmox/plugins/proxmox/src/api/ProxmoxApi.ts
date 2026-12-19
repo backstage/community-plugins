@@ -18,6 +18,7 @@ import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
+  ProxmoxGuestInfo,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
@@ -89,6 +90,21 @@ export interface ProxmoxApi {
     vmid: number,
   ): Promise<ProxmoxUsageHistory>;
 
+  /**
+   * Reads what the virtual machine or container a catalog entity refers to
+   * reports from the inside: its IP addresses and, with the QEMU guest agent,
+   * its hostname and operating system. With an id, the same for one of the
+   * guests of an entity that refers to several.
+   */
+  getEntityGuestInfo(
+    entityRef: string,
+    vmid?: number,
+  ): Promise<ProxmoxGuestInfo>;
+  /**
+   * Reads what a virtual machine or container of an instance reports from
+   * the inside. Requires the `proxmox.inventory.read` permission.
+   */
+  getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo>;
   /**
    * Starts, shuts down, reboots or stops the virtual machine or container a
    * catalog entity refers to, or, with an id, one of the guests of an entity

@@ -92,7 +92,7 @@ function setup(options?: {
   const connections = options?.connections ?? [
     connection('Homelab', 'pve.example.com:8006'),
   ];
-  const { catalog, details, inventory, usage, power, requests } =
+  const { catalog, details, inventory, usage, power, guestInfo, requests } =
     createInventory({
       connections,
       proxmox:
@@ -128,6 +128,7 @@ function setup(options?: {
       inventory,
       usage,
       power,
+      guestInfo,
       auditor,
     }),
   );
@@ -811,5 +812,125 @@ describe('createRouter power', () => {
       error: expect.objectContaining({ name: 'NotAllowedError' }),
     });
     expect(auditEvent.success).not.toHaveBeenCalled();
+  });
+});
+
+describe('createRouter guest information', () => {
+  const SINGLE = '/entities/component/default/shop-web/guest-info';
+  const MEMBER = '/entities/component/default/shop-pair/guests/101/guest-info';
+  const ADDRESS =
+    '/inventory/instances/pve.example.com:8006/guests/201/guest-info';
+
+  const withGuests = () =>
+    shopProxmox()
+      .on('GET', '/nodes/pve1/qemu/101/config', { data: { agent: 1 } })
+      .on('GET', '/nodes/pve1/qemu/101/agent/network-get-interfaces', {
+        data: {
+          result: [
+            {
+              name: 'eth0',
+              'ip-addresses': [{ 'ip-address': '10.0.0.5', prefix: 24 }],
+            },
+          ],
+        },
+      })
+      .on('GET', '/nodes/pve1/qemu/101/agent/get-osinfo', {
+        data: { result: { 'pretty-name': 'Debian GNU/Linux 12 (bookworm)' } },
+      })
+      .on('GET', '/nodes/pve1/qemu/101/agent/get-host-name', {
+        data: { result: { 'host-name': 'web-01' } },
+      })
+      .on('GET', '/nodes/pve1/lxc/201/interfaces', {
+        data: [{ name: 'eth0', inet: '10.0.0.7/24' }],
+      });
+
+  it('answers by entity, by group member and by address, with only read requests', async () => {
+    const { asUser, requests } = setup({ proxmox: withGuests() });
+    const vm = {
+      type: 'vm',
+      vmid: 101,
+      name: 'web-01',
+      interfaces: [{ name: 'eth0', addresses: ['10.0.0.5/24'] }],
+      hostname: 'web-01',
+      os: 'Debian GNU/Linux 12 (bookworm)',
+    };
+
+    const single = await asUser(SINGLE);
+    expect(single.status).toBe(200);
+    expect(single.body).toEqual(vm);
+
+    const member = await asUser(MEMBER);
+    expect(member.status).toBe(200);
+    expect(member.body).toEqual(vm);
+
+    const address = await asUser(ADDRESS);
+    expect(address.status).toBe(200);
+    expect(address.body).toEqual({
+      type: 'container',
+      vmid: 201,
+      name: 'cache-01',
+      interfaces: [{ name: 'eth0', addresses: ['10.0.0.7/24'] }],
+    });
+
+    // A stopped guest is a successful answer with the reason.
+    const stopped = await asUser(
+      '/entities/component/default/shop-pair/guests/102/guest-info',
+    );
+    expect(stopped.status).toBe(200);
+    expect(stopped.body.unavailable.reason).toBe('stopped');
+
+    expect(requests().every(r => r.method === 'GET')).toBe(true);
+  });
+
+  it('follows the access rules of the details next to it', async () => {
+    const { app, asUser, requests } = setup({ proxmox: withGuests() });
+
+    expect((await request(app).get(SINGLE)).status).toBe(401);
+    expect((await request(app).get(ADDRESS)).status).toBe(401);
+    expect(requests()).toEqual([]);
+
+    for (const [path, status, name] of [
+      // Not a single guest: a group, a node.
+      ['/entities/component/default/shop-pair/guest-info', 400, 'InputError'],
+      ['/entities/component/default/shop-tagged/guest-info', 400, 'InputError'],
+      // Outside the group, and not a group at all.
+      [
+        '/entities/component/default/shop-pair/guests/300/guest-info',
+        404,
+        'NotFoundError',
+      ],
+      [
+        '/entities/component/default/shop-web/guests/101/guest-info',
+        404,
+        'NotFoundError',
+      ],
+      ['/entities/component/default/missing/guest-info', 404, 'NotFoundError'],
+      [
+        '/inventory/instances/pve.example.com:8006/guests/abc/guest-info',
+        400,
+        'InputError',
+      ],
+      [
+        '/inventory/instances/pve.example.com:8006/guests/999/guest-info',
+        404,
+        'NotFoundError',
+      ],
+    ] as const) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, status]);
+      expect(response.body.error.name).toBe(name);
+    }
+
+    // By address it takes the inventory permission; by entity it does not.
+    const denied = setup({
+      proxmox: withGuests(),
+      denied: [proxmoxInventoryReadPermission.name],
+    });
+    const refused = await denied.asUser(ADDRESS);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.name).toBe('NotAllowedError');
+    expect(denied.requests()).toEqual([]);
+    expect((await denied.asUser(SINGLE)).status).toBe(200);
+    expect((await denied.asUser(MEMBER)).status).toBe(200);
   });
 });
