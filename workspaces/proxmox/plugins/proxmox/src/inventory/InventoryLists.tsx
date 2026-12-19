@@ -33,6 +33,7 @@ import {
   InventoryNotAllowed,
   isNotAllowed,
 } from '../components/common';
+import { useOwnership } from '../hooks/useOwnership';
 import { useProxmoxInventory } from '../hooks/useProxmoxInventory';
 import { INVENTORY_VIEWS, InventoryView } from '../routes';
 import {
@@ -83,7 +84,8 @@ export function InventoryLists(props: { view: InventoryView }) {
     setRefreshToken(token => token + 1);
   };
 
-  const guests = value ? filterGuests(value.guests, filters) : [];
+  const ownership = useOwnership();
+  const guests = value ? filterGuests(value.guests, filters, ownership) : [];
   const nodes = value ? filterNodes(value.nodes, filters) : [];
   // An older backend does not list storages.
   const allStorages = value?.storages ?? [];
@@ -208,6 +210,7 @@ export function InventoryLists(props: { view: InventoryView }) {
                       inventory={value}
                       paths={paths}
                       refreshToken={refreshToken}
+                      ownership={ownership}
                     />
                   )}
                   {view === 'guests' && (

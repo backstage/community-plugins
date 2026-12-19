@@ -199,9 +199,11 @@ export function InventoryOverview(props: {
   paths: InventoryPaths;
   /** Changes when the user asks for a refresh. */
   refreshToken?: number;
+  /** What the signed-in user owns things as: themselves and their groups. */
+  ownership?: string[];
 }) {
   const { inventory, paths } = props;
-  const summary = summarize(inventory);
+  const summary = summarize(inventory, props.ownership);
   const nodes = sortNodes(inventory.nodes);
   const byCpu = topConsumers(inventory.guests, 'cpu');
   const byMemory = topConsumers(inventory.guests, 'memory');
@@ -224,6 +226,17 @@ export function InventoryOverview(props: {
         >
           <RatioValue ratio={summary.containers} />
         </SummaryCard>
+        {summary.mine.total > 0 && (
+          <SummaryCard
+            title="Owned by my teams"
+            href={paths.view('guests', '?owner=mine')}
+          >
+            <RatioValue ratio={summary.mine} />
+            <Text variant="body-small" color="secondary">
+              running
+            </Text>
+          </SummaryCard>
+        )}
         <SummaryCard title="CPU in use">
           {summary.cpu ? (
             <UsageValue

@@ -14,7 +14,13 @@
  * limitations under the License.
  */
 
-import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import {
+  DEFAULT_NAMESPACE,
+  Entity,
+  parseEntityRef,
+  RELATION_OWNED_BY,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import { ProxmoxGuestGroupSelector } from '@backstage-community/plugin-proxmox-common';
 import {
   GroupCandidate,
@@ -35,6 +41,8 @@ export type ProxmoxEntityLinks = {
   forNode(host: string, node: string): string[];
   /** The entities that name the guest, or whose group includes it. */
   forGuest(host: string, guest: GroupCandidate): string[];
+  /** The owners of the given entities, each once. */
+  ownersOf(entityRefs: string[]): string[];
 };
 
 /** Links for when the catalog could not be asked. */
@@ -42,7 +50,37 @@ export const NO_ENTITY_LINKS: ProxmoxEntityLinks = {
   forInstance: () => [],
   forNode: () => [],
   forGuest: () => [],
+  ownersOf: () => [],
 };
+
+/**
+ * Who owns an entity: what the catalog resolved, and without relations what
+ * the entity says, read as a group of its namespace unless it says more.
+ */
+export function ownersOfEntity(entity: Entity): string[] {
+  const related = (entity.relations ?? [])
+    .filter(relation => relation.type === RELATION_OWNED_BY)
+    .map(relation => relation.targetRef);
+  if (related.length > 0) {
+    return related;
+  }
+  const owner = entity.spec?.owner;
+  if (typeof owner !== 'string' || owner.trim() === '') {
+    return [];
+  }
+  try {
+    return [
+      stringifyEntityRef(
+        parseEntityRef(owner, {
+          defaultKind: 'group',
+          defaultNamespace: entity.metadata.namespace ?? DEFAULT_NAMESPACE,
+        }),
+      ),
+    ];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Indexes entities by the Proxmox object their annotations refer to, with the
@@ -71,6 +109,11 @@ export function indexEntityLinks(
         candidate.title.toLocaleLowerCase('en-US') === wanted,
     )?.host;
   };
+
+  const owners = new Map<string, string[]>();
+  for (const entity of entities) {
+    owners.set(stringifyEntityRef(entity), ownersOfEntity(entity));
+  }
 
   for (const entity of entities) {
     let target;
@@ -108,6 +151,8 @@ export function indexEntityLinks(
   return {
     forInstance: host => get(`${host}|instance`),
     forNode: (host, node) => get(`${host}|node|${node}`),
+    ownersOf: refs =>
+      [...new Set(refs.flatMap(ref => owners.get(ref) ?? []))].sort(),
     forGuest: (host, guest) =>
       [
         ...get(`${host}|guest|${guest.vmid}`),

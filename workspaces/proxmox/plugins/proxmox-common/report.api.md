@@ -310,6 +310,7 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   backupJob?: boolean;
   diskSize?: number;
   entityRefs: string[];
+  ownerRefs?: string[];
 };
 
 // @public

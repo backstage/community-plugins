@@ -147,6 +147,7 @@ export const inventory: ProxmoxInventory = {
     guest(homelab, {
       vmid: 100,
       name: 'web-01',
+      ownerRefs: ['group:default/team-a'],
       backupJob: true,
       tags: ['web', 'prod'],
       cpu: 0.125,
@@ -161,6 +162,7 @@ export const inventory: ProxmoxInventory = {
     guest(homelab, {
       vmid: 101,
       name: 'db-01',
+      ownerRefs: ['group:default/ops', 'group:default/team-a'],
       backupJob: false,
       status: 'stopped',
       tags: ['db', 'prod'],
@@ -182,6 +184,7 @@ export const inventory: ProxmoxInventory = {
     guest(homelab, {
       vmid: 202,
       name: 'web-proxy',
+      ownerRefs: ['user:default/jane'],
       backupJob: true,
       type: 'container',
       node: 'pve2',

@@ -43,6 +43,7 @@ export function useInventoryFilters(): {
       type: params.getAll('type'),
       status: params.getAll('status'),
       tag: params.getAll('tag'),
+      owner: params.getAll('owner'),
       q: params.get('q') ?? '',
     };
   }, [search]);

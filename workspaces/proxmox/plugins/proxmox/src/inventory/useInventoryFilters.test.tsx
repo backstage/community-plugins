@@ -42,6 +42,7 @@ describe('useInventoryFilters', () => {
       type: [],
       status: ['stopped'],
       tag: ['prod', 'web'],
+      owner: [],
       q: 'db',
     });
     expect(result.current.search).toBe(
@@ -49,7 +50,15 @@ describe('useInventoryFilters', () => {
     );
 
     expect(render('/proxmox/guests').result.current).toMatchObject({
-      filters: { instance: [], node: [], type: [], status: [], tag: [], q: '' },
+      filters: {
+        instance: [],
+        node: [],
+        type: [],
+        status: [],
+        tag: [],
+        owner: [],
+        q: '',
+      },
       search: '',
     });
   });

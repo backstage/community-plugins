@@ -451,7 +451,8 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
   [entity details API](#entity-details-api), for any instance, node or guest.
 - Every entry lists the catalog entities that refer to it through the
   `proxmox.com/` annotations (`entityRefs`), limited to entities the caller
-  may read.
+  may read. Guests also list the owners of those entities (`ownerRefs`):
+  what the catalog resolved as `ownedBy`, each once.
 - Like the entity details API it only sends `GET` requests to Proxmox, uses
   the connection offered to the `proxmox` plugin, and caches nothing. One call
   to `/inventory` issues up to four requests per connection.

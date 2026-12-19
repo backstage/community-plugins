@@ -285,10 +285,14 @@ export class ProxmoxInventoryService {
       );
       inventory.storages.push(...storages);
       inventory.guests.push(
-        ...guests.map(guest => ({
-          ...guest,
-          entityRefs: links.forGuest(host, guest),
-        })),
+        ...guests.map(guest => {
+          const entityRefs = links.forGuest(host, guest);
+          return {
+            ...guest,
+            entityRefs,
+            ownerRefs: links.ownersOf(entityRefs),
+          };
+        }),
       );
     }
     if (catalogError) {
@@ -445,6 +449,9 @@ export class ProxmoxInventoryService {
             'metadata.namespace',
             'metadata.name',
             'metadata.annotations',
+            // For the owners of the guests the entities refer to.
+            'spec.owner',
+            'relations',
           ],
         },
         { credentials },

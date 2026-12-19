@@ -34,6 +34,8 @@ export type InventorySummary = {
   vms: Ratio;
   /** Containers that run; templates are not counted. */
   containers: Ratio;
+  /** The guests the user's teams own that run; templates are not counted. */
+  mine: Ratio;
   /** Left out when no node reports its CPU. */
   cpu?: { fraction: number; cpus: number };
   /** Left out when no node reports its memory. */
@@ -70,7 +72,10 @@ function running(guests: ProxmoxInventoryGuest[]): Ratio {
 }
 
 /** Sums up what the inventory lists. */
-export function summarize(inventory: ProxmoxInventory): InventorySummary {
+export function summarize(
+  inventory: ProxmoxInventory,
+  ownership: string[] = [],
+): InventorySummary {
   const guests = inventory.guests.filter(guest => !guest.template);
   const measured = inventory.nodes.filter(
     node => isNumber(node.cpu) && isNumber(node.cpus) && node.cpus! > 0,
@@ -87,6 +92,11 @@ export function summarize(inventory: ProxmoxInventory): InventorySummary {
     },
     vms: running(guests.filter(guest => guest.type === 'vm')),
     containers: running(guests.filter(guest => guest.type === 'container')),
+    mine: running(
+      guests.filter(guest =>
+        (guest.ownerRefs ?? []).some(owner => ownership.includes(owner)),
+      ),
+    ),
     cpu:
       cpus > 0
         ? {

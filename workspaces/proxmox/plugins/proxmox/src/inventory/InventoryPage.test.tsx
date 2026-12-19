@@ -15,6 +15,7 @@
  */
 
 import { ResponseError } from '@backstage/errors';
+import { identityApiRef } from '@backstage/frontend-plugin-api';
 import { renderInTestApp } from '@backstage/frontend-test-utils';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
 import { screen, within } from '@testing-library/react';
@@ -101,7 +102,25 @@ function renderPage(path: string) {
     </Routes>,
     {
       initialRouteEntries: [path],
-      apis: [[proxmoxApiRef, api]],
+      apis: [
+        [proxmoxApiRef, api],
+        [
+          identityApiRef,
+          {
+            getBackstageIdentity: async () => ({
+              type: 'user' as const,
+              userEntityRef: 'user:default/jane',
+              ownershipEntityRefs: [
+                'user:default/jane',
+                'group:default/team-a',
+              ],
+            }),
+            getProfileInfo: async () => ({}),
+            getCredentials: async () => ({}),
+            signOut: async () => {},
+          },
+        ],
+      ],
       mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
     },
   );
@@ -661,6 +680,33 @@ describe('InventoryPage', () => {
     ).toBeInTheDocument();
     // One inventory request served all three lists.
     expect(api.getInventory).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the guests of the teams of the user, from the filter and from the overview', async () => {
+    await renderPage('/proxmox/guests?owner=mine');
+
+    // Owned by the group of the user, or by the user.
+    expect(await rowNames()).toEqual(['db-01', 'web-01', 'web-proxy']);
+    await userEvent.click(screen.getByRole('button', { name: /Owner/ }));
+    const options = within(await screen.findByRole('listbox'))
+      .getAllByRole('option')
+      .map(option => option.textContent);
+    expect(options).toEqual([
+      'My teams and me',
+      'group:ops',
+      'group:team-a',
+      'user:jane',
+    ]);
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+    const card = within(
+      await screen.findByRole('group', { name: 'Owned by my teams' }),
+    );
+    expect(card.getByText('2 / 3')).toBeInTheDocument();
+    expect(
+      card.getByRole('link', { name: 'Owned by my teams' }),
+    ).toHaveAttribute('href', '/proxmox/guests?owner=mine');
   });
 
   it('lists the storages of all instances with how full they are', async () => {

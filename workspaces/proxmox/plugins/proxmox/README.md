@@ -345,6 +345,8 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   "Top consumers" names the five running guests that use the most CPU and
   the five that use the most memory right now, ranked by cores and bytes
   in use and not by percentage, so that it answers who loads the nodes.
+  A card "Owned by my teams" counts the guests you or your groups own and
+  opens the list of them; it is left out when you own none.
 - **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
   drifted apart and which guests hold resources they do not use: guests that
   no catalog entity refers to, entities whose annotations name a guest, node
@@ -385,6 +387,13 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   list can be bookmarked and shared:
   `/proxmox/guests?status=stopped&tag=prod`. Nodes are filtered by instance
   and status, storages by instance, node and status.
+- Guests can also be filtered by **owner**: the owners of the catalog
+  entities that refer to a guest. "My teams and me" selects what you or one
+  of your groups own, so `/proxmox/guests?owner=mine` is "my team's
+  machines" for whoever opens it. A guest without a catalog entity has no
+  owner; [ingesting guests](../catalog-backend-module-proxmox/README.md)
+  gives them one. The filter is a view, not a restriction: what somebody may
+  see is decided by the `proxmox.inventory.read` permission.
 - Every row opens a **page of its own** with the same details as the entity
   tab, for every resource, also for those without a catalog entity. Resources
   with catalog entities link to them; the others are marked "Not in catalog".

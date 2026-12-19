@@ -105,6 +105,7 @@ describe('the summary of the inventory', () => {
       nodes: { count: 0, total: 1 },
       vms: { count: 0, total: 0 },
       containers: { count: 0, total: 0 },
+      mine: { count: 0, total: 0 },
       cpu: undefined,
       memory: undefined,
       storage: undefined,

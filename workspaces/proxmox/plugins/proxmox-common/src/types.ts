@@ -284,6 +284,11 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   diskSize?: number;
   /** References of the catalog entities that refer to the guest. */
   entityRefs: string[];
+  /**
+   * The owners of those entities, as entity references, each once. Left out
+   * by a backend that does not know them.
+   */
+  ownerRefs?: string[];
 };
 
 /**

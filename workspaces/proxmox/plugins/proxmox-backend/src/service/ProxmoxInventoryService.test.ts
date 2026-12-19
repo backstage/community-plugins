@@ -151,6 +151,7 @@ describe('ProxmoxInventoryService', () => {
           'component:default/shop',
           'resource:default/pve.example.com-8006-100',
         ],
+        ownerRefs: ['group:default/me'],
       },
       expect.objectContaining({
         instance: 'pve.example.com:8006',
@@ -164,6 +165,7 @@ describe('ProxmoxInventoryService', () => {
         backupJob: false,
         // Two connections: the entity without an instance is not matched.
         entityRefs: [],
+        ownerRefs: [],
       }),
       expect.objectContaining({
         instance: 'pve.example.com:8006',
@@ -172,6 +174,7 @@ describe('ProxmoxInventoryService', () => {
         template: true,
         memory: { used: 0, total: 2 * GIB },
         entityRefs: [],
+        ownerRefs: [],
       }),
       // The same guest id on another instance is a different guest.
       expect.objectContaining({
@@ -182,6 +185,7 @@ describe('ProxmoxInventoryService', () => {
         name: 'files',
         tags: ['prod'],
         entityRefs: [],
+        ownerRefs: [],
       }),
     ]);
     // Storages: a shared one once with all its nodes, a local one per node.
@@ -455,6 +459,62 @@ describe('ProxmoxInventoryService', () => {
       'component:default/shop',
       'system:default/production',
     ]);
+  });
+
+  it('says who owns a guest: the owners of the entities that refer to it', async () => {
+    const owned = (
+      kind: string,
+      name: string,
+      annotations: Record<string, string>,
+      more: object,
+    ) => ({
+      ...entity(kind, name, annotations),
+      ...more,
+    });
+    const { inventory } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: homelabProxmox() },
+      entities: [
+        // What the catalog resolved wins over what the entity says.
+        owned(
+          'Resource',
+          'web-01',
+          { 'proxmox.com/vmid': '100' },
+          {
+            spec: { owner: 'someone-else' },
+            relations: [
+              { type: 'ownedBy', targetRef: 'group:default/ops' },
+              { type: 'dependsOn', targetRef: 'resource:default/db' },
+            ],
+          },
+        ),
+        // A group of guests: every member is owned by its owner too.
+        owned(
+          'Component',
+          'shop',
+          { 'proxmox.com/tag': 'prod' },
+          { spec: { owner: 'shop' } },
+        ),
+        owned(
+          'Component',
+          'dns',
+          { 'proxmox.com/vmid': '201' },
+          { spec: { owner: 'user:jane' } },
+        ),
+      ] as any,
+    });
+
+    const result = await inventory.getInventory(credentials);
+    const owners = Object.fromEntries(
+      result.guests.map(guest => [guest.vmid, guest.ownerRefs]),
+    );
+
+    expect(owners).toEqual({
+      100: ['group:default/ops', 'group:default/shop'],
+      201: ['user:default/jane'],
+      // No entity refers to the template.
+      900: [],
+    });
   });
 
   it('asks a node the cluster says nothing about for its own figures', async () => {

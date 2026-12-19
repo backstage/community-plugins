@@ -156,6 +156,12 @@ describe('inventory filters', () => {
         id: tag,
         label: tag,
       })),
+      owner: [
+        { id: 'mine', label: 'My teams and me' },
+        { id: 'group:default/ops', label: 'group:ops' },
+        { id: 'group:default/team-a', label: 'group:team-a' },
+        { id: 'user:default/jane', label: 'user:jane' },
+      ],
     });
 
     // The node filter follows the selected instance.
@@ -175,5 +181,41 @@ describe('inventory filters', () => {
     expect(deriveFilterOptions(older as typeof inventory, [])).toMatchObject({
       storageStatus: [],
     });
+  });
+
+  it('filters guests by owner, with "mine" standing for the user and their groups', () => {
+    const owner = (...owners: string[]) => ({ ...NO_FILTERS, owner: owners });
+    const names = (filters: typeof NO_FILTERS, ownership?: string[]) =>
+      filterGuests(inventory.guests, filters, ownership).map(g => g.name);
+
+    expect(names(owner('group:default/ops'))).toEqual(['db-01']);
+    expect(
+      names(owner('mine'), ['user:default/jane', 'group:default/team-a']),
+    ).toEqual(['web-01', 'db-01', 'web-proxy']);
+    // Several owners widen the selection, other filters narrow it.
+    expect(
+      names(owner('mine', 'group:default/ops'), ['user:default/jane']),
+    ).toEqual(['db-01', 'web-proxy']);
+    expect(
+      names({ ...owner('mine'), status: ['running'] }, [
+        'group:default/team-a',
+      ]),
+    ).toEqual(['web-01']);
+    // Nobody is everybody's: without an ownership, "mine" is nothing.
+    expect(names(owner('mine'))).toEqual([]);
+    expect(hasFilters(owner('mine'))).toBe(true);
+    expect(
+      deriveFilterOptions(inventory, []).owner.map(option => option.label),
+    ).toEqual(['My teams and me', 'group:ops', 'group:team-a', 'user:jane']);
+    // A backend that does not report owners.
+    expect(
+      deriveFilterOptions(
+        {
+          ...inventory,
+          guests: inventory.guests.map(({ ownerRefs, ...guest }) => guest),
+        },
+        [],
+      ).owner,
+    ).toEqual([{ id: 'mine', label: 'My teams and me' }]);
   });
 });

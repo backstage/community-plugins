@@ -34,6 +34,8 @@ export type InventoryFilters = {
   type: string[];
   status: string[];
   tag: string[];
+  /** Entity references of owners, or `mine` for those of the user. */
+  owner: string[];
   /** Text to find in the name or the id. */
   q: string;
 };
@@ -45,7 +47,11 @@ export const LIST_FILTERS = [
   'type',
   'status',
   'tag',
+  'owner',
 ] as const;
+
+/** The value of the owner filter that stands for the signed-in user. */
+export const OWNER_MINE = 'mine';
 
 export const NO_FILTERS: InventoryFilters = {
   instance: [],
@@ -53,6 +59,7 @@ export const NO_FILTERS: InventoryFilters = {
   type: [],
   status: [],
   tag: [],
+  owner: [],
   q: '',
 };
 
@@ -75,10 +82,30 @@ const contains = (text: string | number | undefined, search: string) =>
     .toLocaleLowerCase('en-US')
     .includes(search);
 
-/** The guests that pass all filters. */
+/**
+ * Whether one of the selected owners owns the guest. `mine` stands for what
+ * the signed-in user owns things as: themselves and their groups.
+ */
+export function isOwnedBy(
+  guest: Pick<ProxmoxInventoryGuest, 'ownerRefs'>,
+  selected: string[],
+  ownership: string[],
+): boolean {
+  const wanted = selected.flatMap(owner =>
+    owner === OWNER_MINE ? ownership : [owner],
+  );
+  // An older backend does not say who owns a guest.
+  return (guest.ownerRefs ?? []).some(owner => wanted.includes(owner));
+}
+
+/**
+ * The guests that pass all filters. `ownership` is what the signed-in user
+ * owns things as, for the owner filter.
+ */
 export function filterGuests(
   guests: ProxmoxInventoryGuest[],
   filters: InventoryFilters,
+  ownership: string[] = [],
 ): ProxmoxInventoryGuest[] {
   const search = filters.q.trim().toLocaleLowerCase('en-US');
   return guests.filter(
@@ -89,6 +116,8 @@ export function filterGuests(
       matches(filters.status, guest.status) &&
       (filters.tag.length === 0 ||
         filters.tag.some(tag => guest.tags.includes(tag))) &&
+      (filters.owner.length === 0 ||
+        isOwnedBy(guest, filters.owner, ownership)) &&
       (search === '' ||
         contains(guest.name, search) ||
         contains(guest.vmid, search)),
@@ -145,6 +174,7 @@ export function deriveFilterOptions(
   nodeStatus: FilterOption[];
   storageStatus: FilterOption[];
   tag: FilterOption[];
+  owner: FilterOption[];
 } {
   return {
     instance: inventory.instances.map(instance => ({
@@ -171,5 +201,15 @@ export function deriveFilterOptions(
       (inventory.storages ?? []).map(storage => storage.status),
     ),
     tag: sorted(inventory.guests.flatMap(guest => guest.tags)),
+    owner: [
+      { id: OWNER_MINE, label: 'My teams and me' },
+      ...sorted(inventory.guests.flatMap(guest => guest.ownerRefs ?? [])).map(
+        option => ({
+          id: option.id,
+          // As the catalog shows references: without the default namespace.
+          label: option.id.replace(':default/', ':'),
+        }),
+      ),
+    ],
   };
 }
