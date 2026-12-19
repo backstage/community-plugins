@@ -367,14 +367,35 @@ export type ProxmoxUsagePoint = {
 };
 
 /**
- * The usage of a Proxmox object over the last hour, as Proxmox recorded it,
+ * How far back a usage history goes. Proxmox records about 70 points for
+ * each: one a minute for the hour, one a week for the year.
+ *
+ * @public
+ */
+export type ProxmoxUsageTimeframe = 'hour' | 'day' | 'week' | 'month' | 'year';
+
+/**
+ * The timeframes of a usage history, shortest first.
+ *
+ * @public
+ */
+export const PROXMOX_USAGE_TIMEFRAMES: readonly ProxmoxUsageTimeframe[] = [
+  'hour',
+  'day',
+  'week',
+  'month',
+  'year',
+];
+
+/**
+ * The usage of a Proxmox object over a timeframe, as Proxmox recorded it,
  * oldest point first.
  *
  * @public
  */
 export type ProxmoxUsageHistory = {
   type: 'vm' | 'container' | 'guests' | 'node' | 'instance';
-  timeframe: 'hour';
+  timeframe: ProxmoxUsageTimeframe;
   points: ProxmoxUsagePoint[];
   /** Nodes of an instance whose history could not be read. */
   missingNodes?: string[];

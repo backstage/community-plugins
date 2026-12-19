@@ -32,7 +32,7 @@ export {
   proxmoxInventoryReadPermission,
   proxmoxPermissions,
 } from './permissions';
-export { PROXMOX_POWER_ACTIONS } from './types';
+export { PROXMOX_POWER_ACTIONS, PROXMOX_USAGE_TIMEFRAMES } from './types';
 export type {
   ProxmoxDetailsBase,
   ProxmoxEntityDetails,
@@ -55,6 +55,7 @@ export type {
   ProxmoxInventoryStorage,
   ProxmoxUsageHistory,
   ProxmoxUsagePoint,
+  ProxmoxUsageTimeframe,
   ProxmoxNodeDetails,
   ProxmoxNodeSummary,
   ProxmoxPowerAction,

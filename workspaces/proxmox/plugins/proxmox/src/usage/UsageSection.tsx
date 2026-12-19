@@ -15,11 +15,21 @@
  */
 
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
-import { Alert, Button, Flex, Skeleton, Text } from '@backstage/ui';
 import {
+  Alert,
+  Button,
+  Flex,
+  Skeleton,
+  Text,
+  ToggleButton,
+  ToggleButtonGroup,
+} from '@backstage/ui';
+import {
+  PROXMOX_USAGE_TIMEFRAMES,
   ProxmoxEntityDetails,
   ProxmoxUsageHistory,
   ProxmoxUsagePoint,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import { errorMessage } from '../components/common';
 import { PolledValue } from '../hooks/usePolledValue';
@@ -32,6 +42,14 @@ import {
 } from './usageCards';
 import { UsageChart } from './UsageChart';
 
+const TIMEFRAME_LABELS: Record<ProxmoxUsageTimeframe, string> = {
+  hour: 'Hour',
+  day: 'Day',
+  week: 'Week',
+  month: 'Month',
+  year: 'Year',
+};
+
 const GRID = {
   display: 'grid',
   gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 26rem), 1fr))',
@@ -43,8 +61,9 @@ function UsageGraphCard(props: {
   details: ProxmoxEntityDetails;
   points: ProxmoxUsagePoint[];
   loading: boolean;
+  timeframe: ProxmoxUsageTimeframe;
 }) {
-  const { card, details, loading } = props;
+  const { card, details, loading, timeframe } = props;
   const points = pointsOf(card, props.points);
   const newest = latestOf(card, points);
 
@@ -68,6 +87,7 @@ function UsageGraphCard(props: {
           format={card.format}
           binary={card.binary}
           max={max}
+          timeframe={timeframe}
         />
       </Flex>
     );
@@ -78,7 +98,9 @@ function UsageGraphCard(props: {
       </div>
     );
   } else {
-    content = <Text color="secondary">{noDataReason(card, details)}</Text>;
+    content = (
+      <Text color="secondary">{noDataReason(card, details, timeframe)}</Text>
+    );
   }
 
   return <EntityInfoCard title={card.title}>{content}</EntityInfoCard>;
@@ -94,8 +116,13 @@ export function UsageSection(props: {
   /** History and live points, oldest first. */
   points: ProxmoxUsagePoint[];
   history: PolledValue<ProxmoxUsageHistory>;
+  /** What the points cover; the last hour by default. */
+  timeframe?: ProxmoxUsageTimeframe;
+  /** Called with the timeframe the user chooses; without it none is offered. */
+  onTimeframeChange?: (timeframe: ProxmoxUsageTimeframe) => void;
 }) {
-  const { details, points, history } = props;
+  const { details, points, history, onTimeframeChange } = props;
+  const timeframe = props.timeframe ?? 'hour';
   const failed = !history.value && history.error;
   const loading = !history.value && !history.error;
   const missingNodes = history.value?.missingNodes ?? [];
@@ -104,6 +131,29 @@ export function UsageSection(props: {
   return (
     <section aria-label="Usage">
       <Flex direction="column" gap="4">
+        {onTimeframeChange && (
+          <Flex justify="end">
+            <ToggleButtonGroup
+              aria-label="Timeframe"
+              selectionMode="single"
+              disallowEmptySelection
+              selectedKeys={[timeframe]}
+              onSelectionChange={keys => {
+                const [chosen] = [...keys];
+                // Choosing what is shown already changes nothing.
+                if (chosen && chosen !== timeframe) {
+                  onTimeframeChange(chosen as ProxmoxUsageTimeframe);
+                }
+              }}
+            >
+              {PROXMOX_USAGE_TIMEFRAMES.map(option => (
+                <ToggleButton key={option} id={option}>
+                  {TIMEFRAME_LABELS[option]}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+          </Flex>
+        )}
         {failed && (
           <Alert
             status="danger"
@@ -151,6 +201,7 @@ export function UsageSection(props: {
                 details={details}
                 points={points}
                 loading={loading}
+                timeframe={timeframe}
               />
             ))}
           </div>

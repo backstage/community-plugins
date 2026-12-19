@@ -28,6 +28,7 @@ import {
   ProxmoxEntityDetails,
   ProxmoxGuestSummary,
   ProxmoxPowerAction,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
@@ -165,7 +166,8 @@ function EntityContent() {
     entityRef,
     details.value,
     useCallback(
-      () => proxmoxApi.getEntityUsageHistory(entityRef),
+      (timeframe: ProxmoxUsageTimeframe) =>
+        proxmoxApi.getEntityUsageHistory(entityRef, timeframe),
       [proxmoxApi, entityRef],
     ),
   );
@@ -227,7 +229,8 @@ function MemberContent(props: { vmid: number }) {
     `${entityRef}#${vmid}`,
     details.value,
     useCallback(
-      () => proxmoxApi.getEntityGuestUsageHistory(entityRef, vmid),
+      (timeframe: ProxmoxUsageTimeframe) =>
+        proxmoxApi.getEntityGuestUsageHistory(entityRef, vmid, timeframe),
       [proxmoxApi, entityRef, vmid],
     ),
   );

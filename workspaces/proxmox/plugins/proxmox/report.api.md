@@ -29,6 +29,7 @@ import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerResult } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxTaskList } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxUsageTimeframe } from '@backstage-community/plugin-proxmox-common';
 import { ReactElement } from 'react';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
@@ -54,6 +55,7 @@ export interface ProxmoxApi {
   getEntityGuestUsageHistory(
     entityRef: string,
     vmid: number,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
   getEntityTasks(
     entityRef: string,
@@ -62,7 +64,10 @@ export interface ProxmoxApi {
       errorsOnly?: boolean;
     },
   ): Promise<ProxmoxTaskList>;
-  getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
+  getEntityUsageHistory(
+    entityRef: string,
+    timeframe?: ProxmoxUsageTimeframe,
+  ): Promise<ProxmoxUsageHistory>;
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
   getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo>;
   getGuestProtection(
@@ -79,9 +84,13 @@ export interface ProxmoxApi {
   getGuestUsageHistory(
     instance: string,
     vmid: number,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
   getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails>;
-  getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory>;
+  getInstanceUsageHistory(
+    instance: string,
+    timeframe?: ProxmoxUsageTimeframe,
+  ): Promise<ProxmoxUsageHistory>;
   getInventory(): Promise<ProxmoxInventory>;
   getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails>;
   getNodeTasks(
@@ -94,6 +103,7 @@ export interface ProxmoxApi {
   getNodeUsageHistory(
     instance: string,
     node: string,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
   setEntityGuestPower(
     entityRef: string,

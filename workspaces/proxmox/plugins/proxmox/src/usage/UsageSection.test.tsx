@@ -27,11 +27,17 @@ import {
   guestHistory,
   instanceHistory,
   nodeHistory,
+  HISTORY_START,
   stoppedHistory,
 } from '../__fixtures__/usage';
 import { PolledValue } from '../hooks/usePolledValue';
 import { Sparkline } from './Sparkline';
-import { binaryTicks } from './UsageChart';
+import {
+  binaryTicks,
+  formatAxisTime,
+  formatClock,
+  formatPointTime,
+} from './UsageChart';
 import { latestOf, usageCardsFor } from './usageCards';
 import { UsageSection } from './UsageSection';
 import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common';
@@ -232,5 +238,125 @@ describe('Sparkline', () => {
       />,
     );
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
+describe('UsageSection timeframes', () => {
+  it('offers the timeframes and names the one without data', async () => {
+    const onTimeframeChange = jest.fn();
+    const weekOfNothing: ProxmoxUsageHistory = {
+      type: 'vm',
+      timeframe: 'week',
+      points: [],
+    };
+    const { rerender } = await renderInTestApp(
+      <UsageSection
+        details={runningVm}
+        points={guestHistory.points}
+        history={loaded(guestHistory)}
+        onTimeframeChange={onTimeframeChange}
+      />,
+    );
+
+    // The hour, with which the section opens, is the one that is chosen.
+    const group = within(screen.getByRole('radiogroup', { name: 'Timeframe' }));
+    expect(
+      group
+        .getAllByRole('radio')
+        .map(option => [
+          option.textContent,
+          option.getAttribute('aria-checked'),
+        ]),
+    ).toEqual([
+      ['Hour', 'true'],
+      ['Day', 'false'],
+      ['Week', 'false'],
+      ['Month', 'false'],
+      ['Year', 'false'],
+    ]);
+
+    await userEvent.click(group.getByRole('radio', { name: 'Week' }));
+    expect(onTimeframeChange).toHaveBeenCalledWith('week');
+    // The one that is shown cannot be switched off.
+    await userEvent.click(group.getByRole('radio', { name: 'Hour' }));
+    expect(onTimeframeChange).toHaveBeenCalledTimes(1);
+
+    // While the week is read: placeholders, not the graphs of the hour.
+    rerender(
+      <UsageSection
+        details={runningVm}
+        points={[]}
+        history={{ loading: true, refresh }}
+        timeframe="week"
+        onTimeframeChange={onTimeframeChange}
+      />,
+    );
+    expect(
+      screen.getAllByRole('progressbar', { name: /Loading .* usage/ }),
+    ).toHaveLength(5);
+    expect(screen.getByRole('radio', { name: 'Week' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+
+    // Nothing recorded: named by the timeframe, whatever the guest does now.
+    rerender(
+      <UsageSection
+        details={stoppedContainer}
+        points={[]}
+        history={loaded(weekOfNothing)}
+        timeframe="week"
+        onTimeframeChange={onTimeframeChange}
+      />,
+    );
+    expect(
+      screen.getAllByText('Proxmox has recorded no data for the last week.'),
+    ).toHaveLength(5);
+    rerender(
+      <UsageSection
+        details={runningVm}
+        points={[]}
+        history={loaded({ ...weekOfNothing, timeframe: 'year' })}
+        timeframe="year"
+        onTimeframeChange={onTimeframeChange}
+      />,
+    );
+    expect(
+      screen.getAllByText('Proxmox has recorded no data for the last year.'),
+    ).toHaveLength(4);
+    expect(
+      within(card('Disk usage')).getByText(
+        'Proxmox does not report the disk usage of this virtual machine.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('writes the time axis by timeframe', () => {
+    // 2027-01-15 08:00:00 UTC, in the time zone and language of the reader.
+    const time = HISTORY_START;
+    const local = (options: Intl.DateTimeFormatOptions) =>
+      new Date(time * 1000).toLocaleString([], options);
+
+    expect(formatAxisTime(time)).toBe(formatClock(time));
+    expect(formatAxisTime(time, 'hour')).toBe(formatClock(time));
+    expect(formatAxisTime(time, 'day')).toBe(
+      local({ weekday: 'short', hour: '2-digit', minute: '2-digit' }),
+    );
+    expect(formatAxisTime(time, 'week')).toBe(
+      local({ month: 'short', day: 'numeric' }),
+    );
+    expect(formatAxisTime(time, 'month')).toBe(formatAxisTime(time, 'week'));
+    expect(formatAxisTime(time, 'year')).toBe(
+      local({ month: 'short', year: 'numeric' }),
+    );
+    expect(formatAxisTime(time, 'year')).toMatch(/2027/);
+
+    // The pointer says the day as well, once it is not obvious.
+    expect(formatPointTime(time, 'week')).toBe(
+      local({ dateStyle: 'medium', timeStyle: 'short' }),
+    );
+    expect(formatPointTime(time)).toBe(
+      new Date(time * 1000).toLocaleTimeString(),
+    );
   });
 });

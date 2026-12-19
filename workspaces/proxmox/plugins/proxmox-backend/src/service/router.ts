@@ -26,8 +26,10 @@ import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
+  PROXMOX_USAGE_TIMEFRAMES,
   proxmoxGuestPowerPermission,
   proxmoxInventoryReadPermission,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import express from 'express';
 import Router from 'express-promise-router';
@@ -95,14 +97,22 @@ export function createRouter(options: {
     res.json(await details.getDetails(entity.metadata.annotations));
   });
 
-  /** The history covers the last hour; the parameter is reserved. */
-  const checkTimeframe = (req: express.Request) => {
+  /** The timeframe a usage history is asked for; the last hour by default. */
+  const timeframeOf = (req: express.Request): ProxmoxUsageTimeframe => {
     const { timeframe } = req.query;
-    if (timeframe !== undefined && timeframe !== 'hour') {
+    if (timeframe === undefined) {
+      return 'hour';
+    }
+    if (
+      !PROXMOX_USAGE_TIMEFRAMES.includes(timeframe as ProxmoxUsageTimeframe)
+    ) {
       throw new InputError(
-        `The usage history is only available for the timeframe "hour", not "${timeframe}"`,
+        `The timeframe of a usage history must be one of ${PROXMOX_USAGE_TIMEFRAMES.join(
+          ', ',
+        )}, but is "${timeframe}"`,
       );
     }
+    return timeframe as ProxmoxUsageTimeframe;
   };
 
   const guestId = (vmid: string): number => {
@@ -116,7 +126,7 @@ export function createRouter(options: {
 
   router.get('/entities/:kind/:namespace/:name/usage', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    checkTimeframe(req);
+    const timeframe = timeframeOf(req);
     const { kind, namespace, name } = req.params;
     const entityRef = stringifyEntityRef({ kind, namespace, name });
 
@@ -130,6 +140,7 @@ export function createRouter(options: {
         resolveProxmoxTarget(entity.metadata.annotations),
         {
           fromAnnotations: true,
+          timeframe,
         },
       ),
     );
@@ -186,10 +197,11 @@ export function createRouter(options: {
   router.get(
     '/entities/:kind/:namespace/:name/guests/:vmid/usage',
     async (req, res) => {
-      checkTimeframe(req);
+      const timeframe = timeframeOf(req);
       res.json(
         await usage.getHistory(await memberTarget(req), {
           fromAnnotations: true,
+          timeframe,
         }),
       );
     },
@@ -383,18 +395,22 @@ export function createRouter(options: {
 
   router.get('/inventory/instances/:instance/usage', async (req, res) => {
     await authorizeInventory(req);
-    checkTimeframe(req);
+    const timeframe = timeframeOf(req);
     const { instance } = req.params;
-    res.json(await usage.getHistory({ instance, kind: 'instance' }));
+    res.json(
+      await usage.getHistory({ instance, kind: 'instance' }, { timeframe }),
+    );
   });
 
   router.get(
     '/inventory/instances/:instance/nodes/:node/usage',
     async (req, res) => {
       await authorizeInventory(req);
-      checkTimeframe(req);
+      const timeframe = timeframeOf(req);
       const { instance, node } = req.params;
-      res.json(await usage.getHistory({ instance, kind: 'node', node }));
+      res.json(
+        await usage.getHistory({ instance, kind: 'node', node }, { timeframe }),
+      );
     },
   );
 
@@ -402,14 +418,13 @@ export function createRouter(options: {
     '/inventory/instances/:instance/guests/:vmid/usage',
     async (req, res) => {
       await authorizeInventory(req);
-      checkTimeframe(req);
+      const timeframe = timeframeOf(req);
       const { instance, vmid } = req.params;
       res.json(
-        await usage.getHistory({
-          instance,
-          kind: 'guest',
-          vmid: guestId(vmid),
-        }),
+        await usage.getHistory(
+          { instance, kind: 'guest', vmid: guestId(vmid) },
+          { timeframe },
+        ),
       );
     },
   );

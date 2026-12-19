@@ -165,6 +165,41 @@ describe('ProxmoxClient', () => {
     ]);
   });
 
+  it('asks for a timeframe of the usage history, unless it is the hour', async () => {
+    const history = { type: 'vm', timeframe: 'week', points: [] };
+    fetchMock.mockImplementation(async () => json(history));
+    const base = 'http://localhost:7007/api/proxmox';
+
+    await expect(
+      client.getEntityUsageHistory('Component:default/shop', 'week'),
+    ).resolves.toEqual(history);
+    await client.getEntityUsageHistory('Component:default/shop', 'hour');
+    await client.getEntityUsageHistory('Component:default/shop');
+    await client.getEntityGuestUsageHistory(
+      'Component:default/shop',
+      102,
+      'day',
+    );
+    await client.getInstanceUsageHistory('pve.example.com:8006', 'year');
+    await client.getNodeUsageHistory('pve.example.com:8006', 'pve 1', 'month');
+    await client.getGuestUsageHistory('pve.example.com:8006', 100, 'day');
+    await client.getGuestUsageHistory('pve.example.com:8006', 100);
+
+    const inventory = `${base}/inventory/instances/pve.example.com%3A8006`;
+    expect(fetchMock.mock.calls).toEqual([
+      [`${base}/entities/component/default/shop/usage?timeframe=week`],
+      [`${base}/entities/component/default/shop/usage`],
+      [`${base}/entities/component/default/shop/usage`],
+      [
+        `${base}/entities/component/default/shop/guests/102/usage?timeframe=day`,
+      ],
+      [`${inventory}/usage?timeframe=year`],
+      [`${inventory}/nodes/pve%201/usage?timeframe=month`],
+      [`${inventory}/guests/100/usage?timeframe=day`],
+      [`${inventory}/guests/100/usage`],
+    ]);
+  });
+
   it('reads the tasks of an entity, a group member, a guest and a node, all or the failed ones', async () => {
     const tasks = { type: 'vm', vmid: 100, node: 'pve1', tasks: [] };
     const base = 'http://localhost:7007/api/proxmox';

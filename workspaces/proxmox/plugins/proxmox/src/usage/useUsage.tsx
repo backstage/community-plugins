@@ -17,16 +17,23 @@
 import {
   ProxmoxEntityDetails,
   ProxmoxUsageHistory,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
-import { ReactNode } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { HISTORY_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
 import { UsageSection } from './UsageSection';
 import { useUsageSeries } from './useUsageSeries';
 
+/** Reads the usage history of an object over a timeframe. */
+export type UsageHistoryFetcher = (
+  timeframe: ProxmoxUsageTimeframe,
+) => Promise<ProxmoxUsageHistory>;
+
 /**
- * The usage section of a detail view: reads the history once a minute,
- * continues it with every new reading of the live details, and renders the
- * graphs once the details are there.
+ * The usage section of a detail view: reads the history of the chosen
+ * timeframe once a minute and renders the graphs once the details are there.
+ * The last hour, with which it opens, is continued with every new reading of
+ * the live details; longer timeframes show what Proxmox recorded.
  *
  * @param key - identifies the object the details belong to
  * @param fetchHistory - must be stable (memoized)
@@ -34,14 +41,34 @@ import { useUsageSeries } from './useUsageSeries';
 export function useUsageSection(
   key: string,
   details: ProxmoxEntityDetails | undefined,
-  fetchHistory: () => Promise<ProxmoxUsageHistory>,
+  fetchHistory: UsageHistoryFetcher,
 ): ReactNode {
-  const history = usePolledValue(fetchHistory, {
-    intervalMs: HISTORY_INTERVAL_MS,
-  });
-  const points = useUsageSeries(key, details, history.value);
+  const [timeframe, setTimeframe] = useState<ProxmoxUsageTimeframe>('hour');
+  const polled = usePolledValue(
+    useCallback(() => fetchHistory(timeframe), [fetchHistory, timeframe]),
+    { intervalMs: HISTORY_INTERVAL_MS },
+  );
+  // After another timeframe was chosen, the history read before is not it.
+  const history = {
+    ...polled,
+    value: polled.value?.timeframe === timeframe ? polled.value : undefined,
+  };
+  // The live readings are kept while a longer timeframe is shown, so that
+  // the hour continues without a gap when it is chosen again.
+  const live = useUsageSeries(
+    key,
+    details,
+    timeframe === 'hour' ? history.value : undefined,
+  );
+  const points = timeframe === 'hour' ? live : history.value?.points ?? [];
 
   return details ? (
-    <UsageSection details={details} points={points} history={history} />
+    <UsageSection
+      details={details}
+      points={points}
+      history={history}
+      timeframe={timeframe}
+      onTimeframeChange={setTimeframe}
+    />
   ) : null;
 }

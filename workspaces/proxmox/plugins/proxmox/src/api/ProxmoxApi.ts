@@ -27,6 +27,7 @@ import {
   ProxmoxPowerAction,
   ProxmoxPowerResult,
   ProxmoxUsageHistory,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 
 /**
@@ -69,10 +70,13 @@ export interface ProxmoxApi {
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
 
   /**
-   * Reads the usage Proxmox recorded over the last hour for the object a
-   * catalog entity refers to.
+   * Reads the usage Proxmox recorded for the object a catalog entity refers
+   * to: over the last hour, or over the given timeframe.
    */
-  getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
+  getEntityUsageHistory(
+    entityRef: string,
+    timeframe?: ProxmoxUsageTimeframe,
+  ): Promise<ProxmoxUsageHistory>;
 
   /**
    * Reads the details of one of the guests of an entity that refers to
@@ -84,12 +88,13 @@ export interface ProxmoxApi {
   ): Promise<ProxmoxGuestDetails>;
 
   /**
-   * Reads the usage of the last hour of one of the guests of an entity that
-   * refers to several of them.
+   * Reads the usage of one of the guests of an entity that refers to several
+   * of them: over the last hour, or over the given timeframe.
    */
   getEntityGuestUsageHistory(
     entityRef: string,
     vmid: number,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
 
   /**
@@ -176,26 +181,32 @@ export interface ProxmoxApi {
 
   /**
    * Reads the usage of the nodes of an instance, taken together, over the
-   * last hour. Requires the `proxmox.inventory.read` permission.
+   * last hour or the given timeframe. Requires the `proxmox.inventory.read`
+   * permission.
    */
-  getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory>;
+  getInstanceUsageHistory(
+    instance: string,
+    timeframe?: ProxmoxUsageTimeframe,
+  ): Promise<ProxmoxUsageHistory>;
 
   /**
-   * Reads the usage of a node over the last hour. Requires the
-   * `proxmox.inventory.read` permission.
+   * Reads the usage of a node over the last hour or the given timeframe.
+   * Requires the `proxmox.inventory.read` permission.
    */
   getNodeUsageHistory(
     instance: string,
     node: string,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
 
   /**
-   * Reads the usage of a virtual machine or container over the last hour.
-   * Requires the `proxmox.inventory.read` permission.
+   * Reads the usage of a virtual machine or container over the last hour or
+   * the given timeframe. Requires the `proxmox.inventory.read` permission.
    */
   getGuestUsageHistory(
     instance: string,
     vmid: number,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
 }
 

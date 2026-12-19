@@ -504,7 +504,7 @@ describe('createRouter guest groups', () => {
     ).toBe(404);
     expect((await asUser(`${PAIR}/guests/abc/details`)).status).toBe(400);
     expect(
-      (await asUser(`${PAIR}/guests/101/usage?timeframe=day`)).status,
+      (await asUser(`${PAIR}/guests/101/usage?timeframe=decade`)).status,
     ).toBe(400);
     expect((await request(app).get(`${PAIR}/guests/101/details`)).status).toBe(
       401,
@@ -513,6 +513,10 @@ describe('createRouter guest groups', () => {
       401,
     );
     expect(requests()).toHaveLength(before);
+
+    // A member over a longer timeframe.
+    const day = await asUser(`${PAIR}/guests/101/usage?timeframe=day`);
+    expect([day.status, day.body.timeframe]).toEqual([200, 'day']);
   });
 });
 
@@ -541,13 +545,19 @@ describe('createRouter usage history', () => {
       timeframe: 'hour',
       points: [{ time: 1_800_000_000, cpu: 0.25 }, { cpu: 0.5 }],
     });
-    expect(
-      (
-        await asUser(
-          '/entities/resource/default/pve.example.com-8006-100/usage?timeframe=hour',
-        )
-      ).status,
-    ).toBe(200);
+    // Every timeframe Proxmox records, passed on as it is.
+    for (const timeframe of ['hour', 'day', 'week', 'month', 'year']) {
+      const chosen = await asUser(
+        `/entities/resource/default/pve.example.com-8006-100/usage?timeframe=${timeframe}`,
+      );
+      expect([chosen.status, chosen.body.timeframe]).toEqual([200, timeframe]);
+      expect(
+        requests()
+          .filter(asked => asked.path.endsWith('/rrddata'))
+          .at(-1)
+          ?.query.get('timeframe'),
+      ).toBe(timeframe);
+    }
 
     const before = requests().length;
     expect(
@@ -556,7 +566,7 @@ describe('createRouter usage history', () => {
     expect(
       (
         await asUser(
-          '/entities/resource/default/pve.example.com-8006-100/usage?timeframe=day',
+          '/entities/resource/default/pve.example.com-8006-100/usage?timeframe=decade',
         )
       ).status,
     ).toBe(400);
@@ -593,9 +603,24 @@ describe('createRouter usage history', () => {
     expect((await allowed.asUser(`${INSTANCE}/guests/abc/usage`)).status).toBe(
       400,
     );
-    expect(
-      (await allowed.asUser(`${INSTANCE}/usage?timeframe=week`)).status,
-    ).toBe(400);
+    const invalid = await allowed.asUser(`${INSTANCE}/usage?timeframe=2h`);
+    expect(invalid.status).toBe(400);
+    expect(invalid.body.error.message).toBe(
+      'The timeframe of a usage history must be one of hour, day, week, month, year, but is "2h"',
+    );
+    // By address as well: an instance, a node and a guest over a week.
+    for (const route of [
+      `${INSTANCE}/usage`,
+      `${INSTANCE}/nodes/pve1/usage`,
+      `${INSTANCE}/guests/100/usage`,
+    ]) {
+      const week = await allowed.asUser(`${route}?timeframe=week`);
+      expect([route, week.status, week.body.timeframe]).toEqual([
+        route,
+        200,
+        'week',
+      ]);
+    }
 
     const denied = setup({ ...homelab(), permission: AuthorizeResult.DENY });
     for (const route of INVENTORY_ROUTES) {

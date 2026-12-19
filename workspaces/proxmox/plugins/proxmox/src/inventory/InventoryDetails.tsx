@@ -28,6 +28,7 @@ import {
   ProxmoxEntityDetails,
   ProxmoxPowerAction,
   ProxmoxUsageHistory,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
@@ -149,14 +150,17 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
   const usage = useUsageSection(
     `${kind}/${instance}/${node}/${vmid}`,
     value,
-    useCallback((): Promise<ProxmoxUsageHistory> => {
-      if (kind === 'guest') {
-        return proxmoxApi.getGuestUsageHistory(instance, vmid);
-      }
-      return kind === 'node'
-        ? proxmoxApi.getNodeUsageHistory(instance, node)
-        : proxmoxApi.getInstanceUsageHistory(instance);
-    }, [proxmoxApi, kind, instance, node, vmid]),
+    useCallback(
+      (timeframe: ProxmoxUsageTimeframe): Promise<ProxmoxUsageHistory> => {
+        if (kind === 'guest') {
+          return proxmoxApi.getGuestUsageHistory(instance, vmid, timeframe);
+        }
+        return kind === 'node'
+          ? proxmoxApi.getNodeUsageHistory(instance, node, timeframe)
+          : proxmoxApi.getInstanceUsageHistory(instance, timeframe);
+      },
+      [proxmoxApi, kind, instance, node, vmid],
+    ),
   );
 
   const fetchGuestInfo = useCallback(

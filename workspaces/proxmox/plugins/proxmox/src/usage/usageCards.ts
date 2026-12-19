@@ -17,6 +17,7 @@
 import {
   ProxmoxEntityDetails,
   ProxmoxUsagePoint,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import { formatBytes, formatPercent, formatRate, formatUsage } from '../format';
 import { ChartSeries } from './UsageChart';
@@ -211,7 +212,14 @@ export function pointsOf(
 export function noDataReason(
   card: UsageCard,
   details: ProxmoxEntityDetails,
+  timeframe: ProxmoxUsageTimeframe = 'hour',
 ): string {
+  if (timeframe !== 'hour') {
+    // What is stopped now may have run then, so only the record counts.
+    return card.title === 'Disk usage' && details.type === 'vm'
+      ? 'Proxmox does not report the disk usage of this virtual machine.'
+      : `Proxmox has recorded no data for the last ${timeframe}.`;
+  }
   if (details.type === 'guests') {
     return details.runningCount
       ? 'Proxmox has no usage data for these guests.'

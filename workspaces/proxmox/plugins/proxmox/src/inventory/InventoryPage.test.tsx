@@ -480,7 +480,7 @@ describe('InventoryPage', () => {
       `${HOMELAB_PATH}/nodes/${runningVm.node}`,
     );
     // The graphs of the last hour, read by the address as well.
-    expect(api.getGuestUsageHistory).toHaveBeenCalledWith(HOMELAB, 100);
+    expect(api.getGuestUsageHistory).toHaveBeenCalledWith(HOMELAB, 100, 'hour');
     expect(
       await screen.findByText('In 9.77 KiB/s, out 4.88 KiB/s'),
     ).toBeInTheDocument();
@@ -529,6 +529,13 @@ describe('InventoryPage', () => {
         `${HOMELAB_PATH}/guests/100`,
       ],
     ]);
+    // A longer timeframe is read by the address as well.
+    await userEvent.click(screen.getByRole('radio', { name: 'Month' }));
+    expect(api.getGuestUsageHistory).toHaveBeenLastCalledWith(
+      HOMELAB,
+      100,
+      'month',
+    );
     guest.unmount();
 
     api.getNodeDetails.mockResolvedValue({
@@ -548,7 +555,11 @@ describe('InventoryPage', () => {
       nodeHeader.getByRole('link', { name: onlineNode.connectionTitle }),
     ).toHaveAttribute('href', HOMELAB_PATH);
     expect(nodeHeader.queryByText('Node')).not.toBeInTheDocument();
-    expect(api.getNodeUsageHistory).toHaveBeenCalledWith(HOMELAB, 'pve1');
+    expect(api.getNodeUsageHistory).toHaveBeenCalledWith(
+      HOMELAB,
+      'pve1',
+      'hour',
+    );
     expect(await screen.findByRole('heading', { name: 'Load' })).toBeVisible();
     expect(
       document.querySelector('a[href="/catalog/default/resource/pve1"]'),
@@ -574,13 +585,19 @@ describe('InventoryPage', () => {
     ).toBeInTheDocument();
     expect(api.getInstanceDetails).toHaveBeenCalledWith(HOMELAB);
     expect(screen.getByText('available')).toBeInTheDocument();
-    expect(api.getInstanceUsageHistory).toHaveBeenCalledWith(HOMELAB);
+    expect(api.getInstanceUsageHistory).toHaveBeenCalledWith(HOMELAB, 'hour');
     expect(
       await screen.findByText('The graphs do not include all nodes'),
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: cluster.nodes[0].node }),
     ).toHaveAttribute('href', `${HOMELAB_PATH}/nodes/${cluster.nodes[0].node}`);
+    // A longer timeframe is read by the address as well.
+    await userEvent.click(screen.getByRole('radio', { name: 'Year' }));
+    expect(api.getInstanceUsageHistory).toHaveBeenLastCalledWith(
+      HOMELAB,
+      'year',
+    );
     instance.unmount();
 
     // A resource that does not exist, and a page that does not exist.

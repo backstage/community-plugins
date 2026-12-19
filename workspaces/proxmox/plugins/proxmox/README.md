@@ -174,6 +174,12 @@ that move:
   its traffic counters. The network graph of a node and all graphs of an
   instance advance **once a minute**, when the recorded history is read
   again.
+- The **timeframe** can be changed to the last day, week, month or year.
+  Proxmox keeps about 70 points for each: one every 30 minutes for the day,
+  every 3 hours for the week, every 12 hours for the month and every week for
+  the year. These are averages, so a short peak does not show in a long
+  timeframe. Longer timeframes show what Proxmox recorded, without the live
+  points; the choice is not remembered when the page is left.
 - A graph without data says why: the guest is stopped, the node is offline,
   or Proxmox does not report the value, as it is for the disk usage of a
   virtual machine. If the history cannot be read, the usage section says so

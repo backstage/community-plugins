@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { ProxmoxUsagePoint } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxUsagePoint,
+  ProxmoxUsageTimeframe,
+} from '@backstage-community/plugin-proxmox-common';
 import {
   Area,
   AreaChart,
@@ -59,6 +62,45 @@ function formatClockWithSeconds(seconds: number): string {
   return new Date(seconds * 1000).toLocaleTimeString();
 }
 
+/** What the time axis says for each timeframe. */
+const AXIS_FORMATS: Record<
+  Exclude<ProxmoxUsageTimeframe, 'hour'>,
+  Intl.DateTimeFormatOptions
+> = {
+  // More than a day is recorded, so the time alone could be yesterday's.
+  day: { weekday: 'short', hour: '2-digit', minute: '2-digit' },
+  week: { month: 'short', day: 'numeric' },
+  month: { month: 'short', day: 'numeric' },
+  year: { month: 'short', year: 'numeric' },
+};
+
+/**
+ * Formats a point in time for the time axis: the time of day for the last
+ * hour, `Sat 14:00` for a day, `Dec 19` for a week or month, `Dec 2026` for
+ * a year.
+ */
+export function formatAxisTime(
+  seconds: number,
+  timeframe: ProxmoxUsageTimeframe = 'hour',
+): string {
+  return timeframe === 'hour'
+    ? formatClock(seconds)
+    : new Date(seconds * 1000).toLocaleString([], AXIS_FORMATS[timeframe]);
+}
+
+/** Formats a point in time for the tooltip. */
+export function formatPointTime(
+  seconds: number,
+  timeframe: ProxmoxUsageTimeframe = 'hour',
+): string {
+  return timeframe === 'hour'
+    ? formatClockWithSeconds(seconds)
+    : new Date(seconds * 1000).toLocaleString([], {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+}
+
 /** Steps of a byte axis, in multiples of the unit the largest value has. */
 const BINARY_STEPS = [0.25, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 250, 500];
 
@@ -91,9 +133,11 @@ export function UsageChart(props: {
   max?: number;
   /** Whether the values are bytes, which get an axis in binary units. */
   binary?: boolean;
+  /** What the points cover; the last hour by default. */
+  timeframe?: ProxmoxUsageTimeframe;
   height?: number;
 }) {
-  const { points, series, format, max } = props;
+  const { points, series, format, max, timeframe } = props;
 
   let ticks: number[] | undefined;
   if (props.binary) {
@@ -124,7 +168,7 @@ export function UsageChart(props: {
           type="number"
           scale="time"
           domain={['dataMin', 'dataMax']}
-          tickFormatter={formatClock}
+          tickFormatter={time => formatAxisTime(time, timeframe)}
           tick={TEXT}
           stroke="var(--bui-border-2)"
           minTickGap={40}
@@ -140,7 +184,7 @@ export function UsageChart(props: {
         />
         <Tooltip
           isAnimationActive={false}
-          labelFormatter={label => formatClockWithSeconds(Number(label))}
+          labelFormatter={label => formatPointTime(Number(label), timeframe)}
           formatter={value => format(Number(value))}
           contentStyle={{
             background: 'var(--bui-bg-neutral-1)',

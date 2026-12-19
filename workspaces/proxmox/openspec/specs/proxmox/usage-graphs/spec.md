@@ -36,7 +36,7 @@ A graph SHALL be drawn from the usage history of the last hour as soon as it has
 
 ### Requirement: Graphs move with live values
 
-While a detail view is visible, each graph SHALL append a new point every time the live details are read, and SHALL drop points older than one hour, so that the graph advances without being redrawn from empty. Rates that Proxmox reports as counters (network and disk I/O of guests) SHALL be derived from the difference between two consecutive readings. Series for which the live details have no value (for example the network of a node) SHALL advance by re-reading the history once a minute.
+While a detail view is visible and shows the last hour, each graph SHALL append a point for every reading of the live details and SHALL drop points older than one hour. Rates that Proxmox reports as counters (network and disk I/O of guests) SHALL be derived from the difference between two consecutive readings. Series for which the live details have no value (for example the network of a node) SHALL advance by re-reading the history once a minute.
 
 #### Scenario: New reading
 
@@ -58,6 +58,11 @@ While a detail view is visible, each graph SHALL append a new point every time t
 - **WHEN** the browser tab is not visible
 - **THEN** no readings are made, and the graphs continue with a gap when it becomes visible again
 
+#### Scenario: New reading while a week is shown
+
+- **WHEN** the live details are read again while the graphs show the last week
+- **THEN** the graphs do not gain a point
+
 ### Requirement: Graphs are readable
 
 Graphs SHALL label the time axis with clock times and the value axis in the units the values are shown in elsewhere (percent, binary byte units, bytes per second), SHALL show the exact values and time of the point under the pointer, SHALL name each series when a card has more than one, and SHALL distinguish series by more than colour alone in that naming. Percent graphs SHALL span 0 to 100 %; memory and disk usage graphs SHALL span 0 to the total.
@@ -74,7 +79,7 @@ Graphs SHALL label the time axis with clock times and the value axis in the unit
 
 ### Requirement: Missing data is explained
 
-A graph card without any recorded value SHALL say that no data is available instead of showing an empty chart, and SHALL say why when the reason is known: the object is stopped or offline, or the figure is not reported for this kind of object. A failure to read the history SHALL be shown inside the usage section with a way to retry, and SHALL NOT hide the other details.
+A graph card without any recorded value SHALL say that no data is available instead of showing an empty chart, and SHALL say why when the reason is known: the object is stopped or offline, or the figure is not reported for this kind of object. For a timeframe longer than an hour it SHALL name the timeframe without data. A failure to read the history SHALL be shown inside the usage section with a way to retry, and SHALL NOT hide the other details.
 
 #### Scenario: Stopped guest
 
@@ -90,6 +95,11 @@ A graph card without any recorded value SHALL say that no data is available inst
 
 - **WHEN** reading the usage history fails
 - **THEN** the usage section shows the reason and a retry control, and the status and configuration sections stay visible
+
+#### Scenario: Nothing recorded in a month
+
+- **WHEN** the last month is shown for a guest for which Proxmox recorded nothing in that time
+- **THEN** its graph cards state that Proxmox has recorded no data for the last month
 
 ### Requirement: The entity card shows sparklines
 
@@ -151,3 +161,27 @@ Graphs and bars SHALL take their colours, typography and spacing from the Backst
 
 - **WHEN** the window is narrowed
 - **THEN** the graph cards wrap and each graph fills the width of its card
+
+### Requirement: Graphs can show longer timeframes
+
+The usage section SHALL offer to show the last hour, day, week, month or year, and SHALL open with the last hour. When another timeframe is chosen, all graphs of the section SHALL be drawn from the history of that timeframe and SHALL show a loading placeholder until it has been read. Timeframes longer than an hour SHALL show only what Proxmox recorded, with dates on the time axis.
+
+#### Scenario: Choosing a week
+
+- **WHEN** the user chooses "Week" on the tab of a virtual machine
+- **THEN** the history of the last week is read and the graphs show it, with dates on the time axis
+
+#### Scenario: While the timeframe is read
+
+- **WHEN** a timeframe was chosen and its history has not arrived
+- **THEN** the graph cards show a loading placeholder and not the graphs of the timeframe before
+
+#### Scenario: Back to the hour
+
+- **WHEN** the user chooses "Hour" again
+- **THEN** the graphs show the last hour and move with the live values again
+
+#### Scenario: Every detail view
+
+- **WHEN** the usage section of a guest, a group of guests, a node or an instance is shown, on the "Proxmox" tab or on the Proxmox page
+- **THEN** it offers the timeframes

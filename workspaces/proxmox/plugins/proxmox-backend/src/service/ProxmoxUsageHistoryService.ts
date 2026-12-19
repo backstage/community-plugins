@@ -19,6 +19,7 @@ import {
   ProxmoxGuestGroupSelector,
   ProxmoxUsageHistory,
   ProxmoxUsagePoint,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import {
   ConnectedProxmox,
@@ -31,7 +32,11 @@ import { ProxmoxTarget } from './resolveTarget';
 /** A row of the usage history Proxmox records (its RRD data). */
 export type ProxmoxRrdRow = Record<string, unknown>;
 
-const RRD_QUERY = { timeframe: 'hour', cf: 'AVERAGE' };
+/** What Proxmox is asked for: the averages it recorded for a timeframe. */
+const rrdQuery = (timeframe: ProxmoxUsageTimeframe) => ({
+  timeframe,
+  cf: 'AVERAGE',
+});
 
 /** How the fields of a guest and of a node are called in a point. */
 const GUEST_FIELDS: Array<[string, keyof ProxmoxUsagePoint]> = [
@@ -157,37 +162,39 @@ export function aggregateUsagePoints(
 const GROUP_CONCURRENCY = 8;
 
 /**
- * Reads the usage Proxmox recorded over the last hour for a virtual machine,
- * a container, a node or, taken together, the nodes of an instance. Only
- * issues read requests and keeps nothing.
+ * Reads the usage Proxmox recorded over the last hour, or a longer
+ * timeframe, for a virtual machine, a container, a node or, taken together,
+ * the nodes of an instance. Only issues read requests and keeps nothing.
  */
 export class ProxmoxUsageHistoryService {
   constructor(private readonly options: { details: ProxmoxDetailsService }) {}
 
   async getHistory(
     target: ProxmoxTarget,
-    options?: { fromAnnotations?: boolean },
+    options?: { fromAnnotations?: boolean; timeframe?: ProxmoxUsageTimeframe },
   ): Promise<ProxmoxUsageHistory> {
     const connected = await this.options.details.connect(
       target.instance,
       options,
     );
+    const timeframe = options?.timeframe ?? 'hour';
 
     switch (target.kind) {
       case 'guest':
-        return this.guestHistory(connected, target.vmid);
+        return this.guestHistory(connected, target.vmid, timeframe);
       case 'guests':
-        return this.groupHistory(connected, target);
+        return this.groupHistory(connected, target, timeframe);
       case 'node':
-        return this.nodeHistory(connected, target.node);
+        return this.nodeHistory(connected, target.node, timeframe);
       default:
-        return this.instanceHistory(connected);
+        return this.instanceHistory(connected, timeframe);
     }
   }
 
   private async guestHistory(
     { client, connection }: ConnectedProxmox,
     vmid: number,
+    timeframe: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
     const resources =
       (await client.get<ProxmoxResource[]>('/cluster/resources', {
@@ -204,11 +211,11 @@ export class ProxmoxUsageHistoryService {
       `/nodes/${encodeURIComponent(resource.node)}/${
         resource.type
       }/${vmid}/rrddata`,
-      RRD_QUERY,
+      rrdQuery(timeframe),
     );
     return {
       type: resource.type === 'lxc' ? 'container' : 'vm',
-      timeframe: 'hour',
+      timeframe,
       points: toUsagePoints(rows, 'guest'),
     };
   }
@@ -220,6 +227,7 @@ export class ProxmoxUsageHistoryService {
   private async groupHistory(
     connected: ConnectedProxmox,
     selector: ProxmoxGuestGroupSelector,
+    timeframe: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
     const { guests } = await this.options.details.groupMembers(
       connected,
@@ -236,7 +244,7 @@ export class ProxmoxUsageHistoryService {
             `/nodes/${encodeURIComponent(guest.node)}/${
               guest.type === 'container' ? 'lxc' : 'qemu'
             }/${guest.vmid}/rrddata`,
-            RRD_QUERY,
+            rrdQuery(timeframe),
           )
           .then(
             rows => toUsagePoints(rows, 'guest'),
@@ -256,7 +264,7 @@ export class ProxmoxUsageHistoryService {
 
     return {
       type: 'guests',
-      timeframe: 'hour',
+      timeframe,
       points: aggregateUsagePoints(histories),
       ...(missingGuests.length ? { missingGuests } : {}),
     };
@@ -276,11 +284,12 @@ export class ProxmoxUsageHistoryService {
   private async nodePoints(
     { client }: ConnectedProxmox,
     node: string,
+    timeframe: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsagePoint[]> {
     return toUsagePoints(
       await client.get<ProxmoxRrdRow[]>(
         `/nodes/${encodeURIComponent(node)}/rrddata`,
-        RRD_QUERY,
+        rrdQuery(timeframe),
       ),
       'node',
     );
@@ -289,6 +298,7 @@ export class ProxmoxUsageHistoryService {
   private async nodeHistory(
     connected: ConnectedProxmox,
     node: string,
+    timeframe: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
     if (!(await this.nodeNames(connected)).includes(node)) {
       throw new NotFoundError(
@@ -297,26 +307,29 @@ export class ProxmoxUsageHistoryService {
     }
     return {
       type: 'node',
-      timeframe: 'hour',
-      points: await this.nodePoints(connected, node),
+      timeframe,
+      points: await this.nodePoints(connected, node, timeframe),
     };
   }
 
   private async instanceHistory(
     connected: ConnectedProxmox,
+    timeframe: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
     const nodes = await this.nodeNames(connected);
     // A node that is offline or not readable must not hide the others.
     const histories = await Promise.all(
       nodes.map(node =>
-        this.nodePoints(connected, node).catch((): ProxmoxUsagePoint[] => []),
+        this.nodePoints(connected, node, timeframe).catch(
+          (): ProxmoxUsagePoint[] => [],
+        ),
       ),
     );
     const missingNodes = nodes.filter((_, index) => !histories[index].length);
 
     return {
       type: 'instance',
-      timeframe: 'hour',
+      timeframe,
       points: aggregateUsagePoints(histories),
       ...(missingNodes.length ? { missingNodes } : {}),
     };

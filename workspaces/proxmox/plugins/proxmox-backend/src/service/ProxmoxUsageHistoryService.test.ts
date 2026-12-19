@@ -199,6 +199,50 @@ describe('ProxmoxUsageHistoryService', () => {
     expect(requests().every(request => request.method === 'GET')).toBe(true);
   });
 
+  it('reads a longer timeframe for a guest, a node and an instance', async () => {
+    const { usage, requests } = setup();
+    const asked = () =>
+      requests()
+        .filter(request => request.path.endsWith('/rrddata'))
+        .map(request => [
+          request.path,
+          request.query.get('timeframe'),
+          request.query.get('cf'),
+        ]);
+
+    await expect(
+      usage.getHistory(
+        { instance: HOST, kind: 'guest', vmid: 100 },
+        { timeframe: 'week' },
+      ),
+    ).resolves.toMatchObject({ type: 'vm', timeframe: 'week' });
+    await expect(
+      usage.getHistory(
+        { instance: HOST, kind: 'node', node: 'pve1' },
+        { timeframe: 'year' },
+      ),
+    ).resolves.toMatchObject({ type: 'node', timeframe: 'year' });
+    expect(asked()).toEqual([
+      ['/nodes/pve1/qemu/100/rrddata', 'week', 'AVERAGE'],
+      ['/nodes/pve1/rrddata', 'year', 'AVERAGE'],
+    ]);
+
+    // The nodes of an instance are all asked for the same timeframe, and
+    // their points still meet.
+    const instance = await usage.getHistory(
+      { instance: HOST, kind: 'instance' },
+      { timeframe: 'month' },
+    );
+    expect(instance).toMatchObject({ type: 'instance', timeframe: 'month' });
+    expect(instance.points.length).toBeGreaterThan(0);
+    expect(
+      asked()
+        .slice(2)
+        .every(([, timeframe]) => timeframe === 'month'),
+    ).toBe(true);
+    expect(asked().length).toBeGreaterThan(2);
+  });
+
   it('combines the nodes of an instance and names the ones without a history', async () => {
     const { usage } = setup();
 
@@ -301,6 +345,19 @@ describe('ProxmoxUsageHistoryService', () => {
       'GET /nodes/pve2/qemu/102/rrddata',
       'GET /nodes/pve1/lxc/201/rrddata',
     ]);
+
+    // The members of a group over a day: each is asked for that day.
+    const day = await usage.getHistory(
+      { kind: 'guests', tags: ['shop'] },
+      { timeframe: 'day' },
+    );
+    expect(day).toMatchObject({ type: 'guests', timeframe: 'day' });
+    expect(
+      requests()
+        .slice(4)
+        .filter(r => r.path.endsWith('/rrddata'))
+        .map(r => r.query.get('timeframe')),
+    ).toEqual(['day', 'day', 'day']);
 
     // Named ids that do not exist are not members, so they are not missing.
     expect(

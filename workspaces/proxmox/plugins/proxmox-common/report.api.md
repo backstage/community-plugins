@@ -26,6 +26,9 @@ export const PROXMOX_POWER_ACTIONS: readonly [
 export const PROXMOX_TAG_ANNOTATION = 'proxmox.com/tag';
 
 // @public
+export const PROXMOX_USAGE_TIMEFRAMES: readonly ProxmoxUsageTimeframe[];
+
+// @public
 export const PROXMOX_VMID_ANNOTATION = 'proxmox.com/vmid';
 
 // @public
@@ -313,7 +316,7 @@ export type ProxmoxUsage = {
 // @public
 export type ProxmoxUsageHistory = {
   type: 'vm' | 'container' | 'guests' | 'node' | 'instance';
-  timeframe: 'hour';
+  timeframe: ProxmoxUsageTimeframe;
   points: ProxmoxUsagePoint[];
   missingNodes?: string[];
   missingGuests?: number[];
@@ -337,4 +340,7 @@ export type ProxmoxUsagePoint = {
   diskRead?: number;
   diskWrite?: number;
 };
+
+// @public
+export type ProxmoxUsageTimeframe = 'hour' | 'day' | 'week' | 'month' | 'year';
 ```

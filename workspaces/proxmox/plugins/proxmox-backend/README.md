@@ -307,8 +307,8 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
 ### Usage history
 
 The graphs of the frontend plugin are filled from the usage Proxmox itself
-records. It is served for the last hour, at the resolution Proxmox keeps it
-(about one point per minute), next to each details route:
+records. It is served for the last hour, or for a longer timeframe, at the
+resolution Proxmox keeps it, next to each details route:
 
 ```
 GET /api/proxmox/entities/:kind/:namespace/:name/usage
@@ -329,7 +329,11 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
   history are listed in `missingGuests`.
 - Access is the same as for the details next to it: the entity route follows
   catalog access, the inventory routes need `proxmox.inventory.read`.
-- Other time ranges are not offered; `?timeframe=` accepts only `hour`.
+- `?timeframe=` chooses `hour` (the default), `day`, `week`, `month` or
+  `year`; anything else is rejected. Proxmox keeps about 70 averaged points
+  for each: one a minute for the hour, every 30 minutes for the day, every
+  3 hours for the week, every 12 hours for the month and one a week for the
+  year. The response states the `timeframe` it covers.
 - One request costs two requests to Proxmox, or one per node plus one for an
   instance. Nothing is cached.
 

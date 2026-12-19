@@ -29,6 +29,7 @@ import {
   ProxmoxPowerAction,
   ProxmoxPowerResult,
   ProxmoxUsageHistory,
+  ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from './ProxmoxApi';
 
@@ -38,6 +39,10 @@ function entityPath(entityRef: string): string {
     .map(encodeURIComponent)
     .join('/')}`;
 }
+
+/** Asks for a timeframe other than the last hour, which is the default. */
+const timeframeQuery = (timeframe?: ProxmoxUsageTimeframe) =>
+  timeframe && timeframe !== 'hour' ? `?timeframe=${timeframe}` : '';
 
 /** Asks for the tasks that did not succeed only. */
 const errorsQuery = (options?: { errorsOnly?: boolean }) =>
@@ -82,8 +87,13 @@ export class ProxmoxClient implements ProxmoxApi {
     );
   }
 
-  async getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory> {
-    return this.get(`${entityPath(entityRef)}/usage`);
+  async getEntityUsageHistory(
+    entityRef: string,
+    timeframe?: ProxmoxUsageTimeframe,
+  ): Promise<ProxmoxUsageHistory> {
+    return this.get(
+      `${entityPath(entityRef)}/usage${timeframeQuery(timeframe)}`,
+    );
   }
 
   async getEntityGuestDetails(
@@ -96,35 +106,47 @@ export class ProxmoxClient implements ProxmoxApi {
   async getEntityGuestUsageHistory(
     entityRef: string,
     vmid: number,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
-    return this.get(`${entityPath(entityRef)}/guests/${vmid}/usage`);
+    return this.get(
+      `${entityPath(entityRef)}/guests/${vmid}/usage${timeframeQuery(
+        timeframe,
+      )}`,
+    );
   }
 
-  getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory> {
+  getInstanceUsageHistory(
+    instance: string,
+    timeframe?: ProxmoxUsageTimeframe,
+  ): Promise<ProxmoxUsageHistory> {
     return this.get(
-      `inventory/instances/${encodeURIComponent(instance)}/usage`,
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/usage${timeframeQuery(timeframe)}`,
     );
   }
 
   getNodeUsageHistory(
     instance: string,
     node: string,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
     return this.get(
       `inventory/instances/${encodeURIComponent(
         instance,
-      )}/nodes/${encodeURIComponent(node)}/usage`,
+      )}/nodes/${encodeURIComponent(node)}/usage${timeframeQuery(timeframe)}`,
     );
   }
 
   getGuestUsageHistory(
     instance: string,
     vmid: number,
+    timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory> {
     return this.get(
       `inventory/instances/${encodeURIComponent(
         instance,
-      )}/guests/${vmid}/usage`,
+      )}/guests/${vmid}/usage${timeframeQuery(timeframe)}`,
     );
   }
 

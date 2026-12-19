@@ -155,6 +155,7 @@ describe('ProxmoxContent', () => {
     // The usage graphs, opened with the last hour of history.
     expect(getEntityUsageHistory).toHaveBeenCalledWith(
       'component:default/shop',
+      'hour',
     );
     const usage = within(await screen.findByRole('region', { name: 'Usage' }));
     expect(
@@ -553,6 +554,7 @@ describe('ProxmoxContent', () => {
     expect(getEntityGuestUsageHistory).toHaveBeenCalledWith(
       'component:default/shop',
       100,
+      'hour',
     );
     // The group itself is not read while one of its guests is open.
     expect(getEntityDetails).not.toHaveBeenCalled();
