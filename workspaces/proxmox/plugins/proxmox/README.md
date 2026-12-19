@@ -325,7 +325,9 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   no catalog entity refers to, entities whose annotations name a guest, node
   or instance that does not exist, stopped guests that still have disk space
   allocated, guests that ran all week on less than 10 % of their CPUs or
-  30 % of their memory, and guests without a backup job. Every row links to
+  30 % of their memory, guests without a backup job, and guests whose last
+  good backup is more than eight days old or that were never backed up,
+  with the time of that backup. Every row links to
   the guest or the entity. The report is made when the tab is opened and on
   request, and is about what your permissions cover.
 - Four lists, each with an address of its own: **virtual machines and

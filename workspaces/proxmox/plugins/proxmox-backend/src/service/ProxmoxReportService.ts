@@ -47,6 +47,34 @@ export const OVERSIZED_THRESHOLDS = {
   minMemory: 2 * GIB,
 };
 
+/**
+ * A backup older than this is stale: a week and a day, so that a weekly
+ * job is not reported while it runs.
+ */
+export const STALE_BACKUP_SECONDS = 8 * 24 * 60 * 60;
+
+/** Backup storages are read this many at a time. */
+const STORAGE_CONCURRENCY = 6;
+
+type BackupStorage = {
+  storage?: string;
+  shared?: number;
+  enabled?: number;
+  active?: number;
+};
+
+type BackupEntry = {
+  vmid?: number | string;
+  ctime?: number;
+  /** Set by a Proxmox Backup Server. */
+  verification?: { state?: string };
+};
+
+function age(seconds: number): string {
+  const days = Math.floor(seconds / (24 * 60 * 60));
+  return days === 1 ? '1 day' : `${days} days`;
+}
+
 /** Usage histories are read this many at a time. */
 const HISTORY_CONCURRENCY = 6;
 /** Fewer recorded points than this say nothing about a week. */
@@ -200,6 +228,56 @@ export class ProxmoxReportService {
       }
     }
 
+    const now = Math.floor(
+      (this.options.now?.() ?? new Date()).getTime() / 1000,
+    );
+    for (const instance of inventory.instances) {
+      const own = guests.filter(guest => guest.instance === instance.instance);
+      if (instance.error || own.length === 0) {
+        continue;
+      }
+      const backups = await this.lastBackups(
+        instance.instance,
+        everything.nodes
+          .filter(
+            node =>
+              node.instance === instance.instance && node.status === 'online',
+          )
+          .map(node => node.node),
+      );
+      if (backups.unread.length > 0) {
+        warnings.push(
+          `The backup storage${
+            backups.unread.length > 1 ? 's' : ''
+          } ${backups.unread
+            .map(name => `"${name}"`)
+            .join(', ')} of Proxmox instance "${
+            instance.connectionTitle
+          }" could not be read, so none of its guests is reported as without a recent backup.`,
+        );
+        continue;
+      }
+      for (const guest of own) {
+        const lastBackup = backups.newest.get(guest.vmid);
+        if (lastBackup === undefined) {
+          findings.push({
+            kind: 'stale-backup',
+            message: `This ${label(guest)} has no backup.`,
+            ...about(guest),
+          });
+        } else if (now - lastBackup > STALE_BACKUP_SECONDS) {
+          findings.push({
+            kind: 'stale-backup',
+            message: `The last backup of this ${label(guest)} is ${age(
+              now - lastBackup,
+            )} old.`,
+            ...about(guest),
+            lastBackup,
+          });
+        }
+      }
+    }
+
     const { oversized, unread } = await this.oversized(guests);
     findings.push(
       ...oversized.map(({ guest, ...figures }) => ({
@@ -232,6 +310,97 @@ export class ProxmoxReportService {
       warnings,
       ...(limited ? { limited: true } : {}),
     };
+  }
+
+  /**
+   * When the newest good backup of each guest of an instance was made, by
+   * guest id, from every backup storage its online nodes can see. A shared
+   * storage is read once. `unread` names what could not be read: without
+   * it, nothing can be said about any guest.
+   */
+  private async lastBackups(
+    instance: string,
+    nodes: string[],
+  ): Promise<{ newest: Map<number, number>; unread: string[] }> {
+    const newest = new Map<number, number>();
+    const unread: string[] = [];
+    const debug = (what: string, error: unknown) =>
+      this.options.logger.debug(
+        `Could not read ${what} of Proxmox instance "${instance}": ${error}`,
+      );
+
+    let client: Awaited<ReturnType<ProxmoxDetailsService['connect']>>['client'];
+    try {
+      ({ client } = await this.options.details.connect(instance));
+    } catch (error) {
+      debug('the backups', error);
+      return { newest, unread: ['*'] };
+    }
+
+    // What to read: every local storage on its node, a shared one once.
+    const reads = new Map<string, { node: string; storage: string }>();
+    await Promise.all(
+      nodes.map(async node => {
+        try {
+          const storages =
+            (await client.get<BackupStorage[]>(
+              `/nodes/${encodeURIComponent(node)}/storage`,
+              { content: 'backup' },
+            )) ?? [];
+          for (const { storage, shared, enabled, active } of storages) {
+            // Nothing can be read from a storage that is switched off.
+            if (!storage || enabled === 0 || active === 0) {
+              continue;
+            }
+            const key = shared ? storage : `${node}/${storage}`;
+            const known = reads.get(key);
+            // The same node every time, whatever answers first.
+            if (!known || node.localeCompare(known.node) < 0) {
+              reads.set(key, { node, storage });
+            }
+          }
+        } catch (error) {
+          debug(`the backup storages of node "${node}"`, error);
+          unread.push(`${node}/*`);
+        }
+      }),
+    );
+
+    const queue = [...reads.values()];
+    const worker = async () => {
+      for (let read = queue.shift(); read; read = queue.shift()) {
+        try {
+          const entries =
+            (await client.get<BackupEntry[]>(
+              `/nodes/${encodeURIComponent(
+                read.node,
+              )}/storage/${encodeURIComponent(read.storage)}/content`,
+              { content: 'backup' },
+            )) ?? [];
+          for (const entry of entries) {
+            const vmid = Number(entry.vmid);
+            if (
+              !Number.isInteger(vmid) ||
+              typeof entry.ctime !== 'number' ||
+              entry.verification?.state === 'failed'
+            ) {
+              continue;
+            }
+            newest.set(vmid, Math.max(newest.get(vmid) ?? 0, entry.ctime));
+          }
+        } catch (error) {
+          debug(`the backup storage "${read.storage}"`, error);
+          unread.push(read.storage);
+        }
+      }
+    };
+    await Promise.all(
+      Array.from(
+        { length: Math.min(STORAGE_CONCURRENCY, queue.length) },
+        worker,
+      ),
+    );
+    return { newest, unread: [...new Set(unread)].sort() };
   }
 
   /**

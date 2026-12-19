@@ -28,7 +28,12 @@ import {
   isNotAllowed,
   StatusDot,
 } from '../components/common';
-import { formatBytes, formatPercent } from '../format';
+import {
+  formatAge,
+  formatBytes,
+  formatDateTime,
+  formatPercent,
+} from '../format';
 import { useProxmoxReport } from '../hooks/useProxmoxReport';
 import { Column, InventoryTable } from '../inventory/InventoryTables';
 import { InventoryPaths } from '../routes';
@@ -68,6 +73,12 @@ const KINDS: Record<
     description: 'Virtual machines and containers that no backup job covers.',
     nothing: 'Every guest is covered by a backup job.',
   },
+  'stale-backup': {
+    title: 'No recent backup',
+    description:
+      'Virtual machines and containers whose last good backup is more than eight days old, or that were never backed up. A backup whose verification failed does not count.',
+    nothing: 'Every guest was backed up within the last eight days.',
+  },
 };
 
 const text = (id: string, label: string, value: (row: Row) => string) => ({
@@ -80,6 +91,8 @@ const text = (id: string, label: string, value: (row: Row) => string) => ({
 function columnsOf(
   kind: ProxmoxReportFindingKind,
   paths: InventoryPaths,
+  /** When the report was made, in seconds since the epoch. */
+  generatedAt: number,
 ): Column<Row>[] {
   const guest: Column<Row> = {
     id: 'guest',
@@ -206,6 +219,33 @@ function columnsOf(
         },
         pool,
       ];
+    case 'stale-backup':
+      return [
+        guest,
+        instance,
+        {
+          id: 'lastBackup',
+          label: 'Last backup',
+          // Never backed up sorts before the oldest backup.
+          sortValue: row => row.lastBackup ?? 0,
+          cell: row => (
+            <CellText
+              title={
+                row.lastBackup === undefined
+                  ? 'never'
+                  : formatAge(row.lastBackup, generatedAt)
+              }
+              description={
+                row.lastBackup === undefined
+                  ? undefined
+                  : formatDateTime(row.lastBackup)
+              }
+            />
+          ),
+        },
+        status,
+        pool,
+      ];
     default:
       return [guest, instance, status, pool, tags];
   }
@@ -304,7 +344,11 @@ export function InventoryReports(props: { paths: InventoryPaths }) {
               <InventoryTable
                 label={title}
                 rows={found}
-                columns={columnsOf(kind, paths)}
+                columns={columnsOf(
+                  kind,
+                  paths,
+                  Date.parse(value.generatedAt) / 1000,
+                )}
                 initialSort={kind === 'missing-target' ? 'entity' : 'guest'}
                 empty={nothing}
               />

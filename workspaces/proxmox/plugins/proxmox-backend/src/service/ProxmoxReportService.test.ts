@@ -31,6 +31,14 @@ import {
 
 const DAY = 24 * 60 * 60;
 const MONTH = 30 * DAY;
+/** The time the test inventory makes its reports at. */
+const NOW = Date.parse('2026-12-19T10:00:00Z') / 1000;
+const backup = (vmid: number | string, daysAgo: number, state?: string) => ({
+  volid: `backup/${vmid}/${daysAgo}`,
+  vmid,
+  ctime: NOW - daysAgo * DAY,
+  ...(state ? { verification: { state } } : {}),
+});
 
 /** A week of recorded usage at a constant level. */
 const week = (cpu: number, mem: number, maxmem: number) => ({
@@ -64,7 +72,7 @@ const running = (
  * One instance with a guest for every finding, and guests that look like
  * one and are not.
  */
-function estate(options?: { backupInfo?: boolean }) {
+function estate(options?: { backupInfo?: boolean; brokenStorage?: boolean }) {
   const proxmox = FakeProxmox.create()
     .on('GET', '/cluster/resources', {
       data: [
@@ -118,7 +126,41 @@ function estate(options?: { backupInfo?: boolean }) {
       status: 500,
       raw: 'rrd error',
     })
-    .on('GET', '/nodes/pve1/lxc/201/rrddata', week(0.05, 2.4 * GIB, 4 * GIB));
+    .on('GET', '/nodes/pve1/lxc/201/rrddata', week(0.05, 2.4 * GIB, 4 * GIB))
+    .on('GET', '/nodes/pve1/storage', {
+      data: [
+        { storage: 'local', shared: 0, enabled: 1, active: 1 },
+        { storage: 'pbs', shared: 1, enabled: 1, active: 1 },
+        // Switched off: nothing to read, and nothing wrong.
+        { storage: 'retired', shared: 0, enabled: 0, active: 0 },
+      ],
+    })
+    .on('GET', '/nodes/pve1/storage/local/content', {
+      data: [
+        // 101 was last backed up twelve days ago; 103 never.
+        backup(101, 12),
+        backup(101, 40),
+        backup(102, 30),
+        // Yesterday's backup of 104 is in the server, and broken.
+        backup(104, 10),
+        backup(105, 7),
+        backup(106, 1),
+      ],
+    })
+    .on(
+      'GET',
+      '/nodes/pve1/storage/pbs/content',
+      options?.brokenStorage
+        ? { status: 500, raw: 'datastore is offline' }
+        : {
+            data: [
+              backup(102, 1, 'ok'),
+              backup(104, 1, 'failed'),
+              // Some storages report the id as text.
+              backup('201', 2),
+            ],
+          },
+    );
   if (options?.backupInfo !== false) {
     proxmox.on('GET', '/cluster/backup-info/not-backed-up', {
       data: [
@@ -181,6 +223,9 @@ describe('ProxmoxReportService', () => {
       'oversized: 101',
       'oversized: 201',
       'no-backup-job: 102',
+      'stale-backup: 101',
+      'stale-backup: 103',
+      'stale-backup: 104',
     ]);
 
     const of = (kind: string, id: number | string) =>
@@ -227,6 +272,31 @@ describe('ProxmoxReportService', () => {
     expect(of('no-backup-job', 102)?.message).toBe(
       'No backup job covers this virtual machine.',
     );
+
+    // The newest backup counts, wherever it is; a broken one does not.
+    expect(of('stale-backup', 101)).toMatchObject({
+      message: 'The last backup of this virtual machine is 12 days old.',
+      lastBackup: NOW - 12 * DAY,
+      guest: { vmid: 101, name: 'web-01' },
+    });
+    expect(of('stale-backup', 104)).toMatchObject({
+      message: 'The last backup of this virtual machine is 10 days old.',
+      lastBackup: NOW - 10 * DAY,
+    });
+    expect(of('stale-backup', 103)).toMatchObject({
+      message: 'This virtual machine has no backup.',
+    });
+    expect(of('stale-backup', 103)).not.toHaveProperty('lastBackup');
+    expect(
+      proxmox.requests
+        .map(request => request.path)
+        .filter(path => path.includes('/storage'))
+        .sort(),
+    ).toEqual([
+      '/nodes/pve1/storage',
+      '/nodes/pve1/storage/local/content',
+      '/nodes/pve1/storage/pbs/content',
+    ]);
 
     const missing = Object.fromEntries(
       report.findings
@@ -282,7 +352,10 @@ describe('ProxmoxReportService', () => {
     const down = FakeProxmox.create();
     const { reports, catalog } = createInventory({
       connections: [HOMELAB, OFFICE],
-      proxmox: { Homelab: estate({ backupInfo: false }), Office: down },
+      proxmox: {
+        Homelab: estate({ backupInfo: false, brokenStorage: true }),
+        Office: down,
+      },
       entities: [
         entity('Component', 'files', {
           'proxmox.com/instance': 'Office',
@@ -302,11 +375,14 @@ describe('ProxmoxReportService', () => {
       'The entity names no Proxmox instance, and 2 are configured.',
     );
     expect(summary(report)).not.toContain('no-backup-job: 102');
+    // A storage that did not answer may hold the backup of any guest.
+    expect(summary(report).filter(line => /^stale/.test(line))).toEqual([]);
     expect(report.warnings).toEqual([
       expect.stringMatching(
         /^Proxmox instance "Office" could not be read and is not part of the report: /,
       ),
       'Proxmox instance "Homelab" did not say which guests a backup job covers, so none is reported as without one.',
+      'The backup storage "pbs" of Proxmox instance "Homelab" could not be read, so none of its guests is reported as without a recent backup.',
       'The usage history of 1 guest could not be read; it was not checked for size.',
     ]);
 
@@ -382,6 +458,72 @@ describe('ProxmoxReportService', () => {
       'missing-target: component:default/pair',
       'missing-target: resource:default/ghost-node',
       'stopped-with-disk: 103',
+      'stale-backup: 103',
+    ]);
+  });
+
+  it('reads a shared backup storage once, and a local one on every node', async () => {
+    const node = (name: string, status = 'online') => ({
+      type: 'node',
+      node: name,
+      status,
+    });
+    const storages = {
+      data: [
+        { storage: 'nfs', shared: 1, enabled: 1, active: 1 },
+        { storage: 'local', shared: 0, enabled: 1, active: 1 },
+      ],
+    };
+    const proxmox = FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          node('pve1'),
+          node('pve2'),
+          node('pve3'),
+          // Cannot be asked for its storages, and is not.
+          node('pve4', 'offline'),
+          { type: 'qemu', vmid: 101, node: 'pve1', status: 'stopped' },
+          { type: 'lxc', vmid: 202, node: 'pve2', status: 'stopped' },
+          { type: 'qemu', vmid: 303, node: 'pve3', status: 'stopped' },
+        ],
+      })
+      .on('GET', '/version', { data: { version: '8.4.1' } })
+      .on('GET', '/cluster/status', { data: [] })
+      .on('GET', '/cluster/backup-info/not-backed-up', { data: [] })
+      .on('GET', '/nodes/pve1/storage', storages)
+      .on('GET', '/nodes/pve2/storage', storages)
+      .on('GET', '/nodes/pve3/storage', storages)
+      .on('GET', '/nodes/pve1/storage/nfs/content', {
+        data: [backup(101, 2), backup(202, 9)],
+      })
+      .on('GET', '/nodes/pve1/storage/local/content', { data: [] })
+      .on('GET', '/nodes/pve2/storage/local/content', { data: [] })
+      // The backup of 303 lies on another node than 303 runs on.
+      .on('GET', '/nodes/pve3/storage/local/content', {
+        data: [backup(303, 3)],
+      });
+    const { reports } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: proxmox },
+      entities: [],
+    });
+
+    const report = await reports.getReport(USER);
+
+    expect(summary(report).filter(line => /^stale/.test(line))).toEqual([
+      'stale-backup: 202',
+    ]);
+    expect(report.warnings).toEqual([]);
+    expect(
+      proxmox.requests
+        .map(request => request.path)
+        .filter(path => path.endsWith('/content'))
+        .sort(),
+    ).toEqual([
+      '/nodes/pve1/storage/local/content',
+      '/nodes/pve1/storage/nfs/content',
+      '/nodes/pve2/storage/local/content',
+      '/nodes/pve3/storage/local/content',
     ]);
   });
 });

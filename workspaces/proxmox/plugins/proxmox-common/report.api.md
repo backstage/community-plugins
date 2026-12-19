@@ -379,6 +379,7 @@ export type ProxmoxReportFinding = {
   cpus?: number;
   cpu?: number;
   memory?: ProxmoxUsage;
+  lastBackup?: number;
 };
 
 // @public
@@ -387,7 +388,8 @@ export type ProxmoxReportFindingKind =
   | 'missing-target'
   | 'stopped-with-disk'
   | 'oversized'
-  | 'no-backup-job';
+  | 'no-backup-job'
+  | 'stale-backup';
 
 // @public
 export type ProxmoxResourceKind = 'instance' | 'node' | 'storage' | 'guest';

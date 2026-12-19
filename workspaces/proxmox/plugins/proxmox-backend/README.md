@@ -557,15 +557,26 @@ about the part of the inventory the decision covers, and says so with
 | `stopped-with-disk` | A stopped guest that has disk space allocated, with the size (`diskSize`).                                                                                                                  |
 | `oversized`         | A guest with an uptime of a week or more that used, on average over that week, less than 10 % of its CPUs (with two or more) or less than 30 % of its memory (with 2 GiB or more).          |
 | `no-backup-job`     | A guest that no backup job covers.                                                                                                                                                          |
+| `stale-backup`      | A guest whose newest good backup is more than eight days old (with its time, `lastBackup`), or that has none. A backup whose verification failed does not count.                            |
 
 Templates are never reported. What could not be checked is said in
 `warnings` instead of being guessed: an instance that did not answer (its
 entities are not called missing), a catalog that could not be asked, a token
-that may not read the backup coverage, a usage history that could not be
-read.
+that may not read the backup coverage, a backup storage that did not answer
+(no guest of that instance is then called without a recent backup), a usage
+history that could not be read.
+
+**Backups** are looked for in every backup storage the online nodes of an
+instance can see. A Proxmox Backup Server counts when it is attached to
+Proxmox VE as a storage; one that is not is invisible here. Backups are
+matched to guests by their id within the instance, so a new guest that
+reuses the id of a deleted one inherits its backups, and a backup storage
+shared between clusters with the same ids mixes them up. Reading the
+storages needs `Datastore.Audit`, which `PVEAuditor` has.
 
 A report costs what the inventory costs, plus one usage-history read per
-guest that has been running for a week, six at a time. The thresholds are
+guest that has been running for a week, six at a time, plus one read per
+node and one per backup storage (a shared storage once). The thresholds are
 fixed. The memory of a virtual machine without ballooning reads as mostly
 used, so such a machine is not reported for memory.
 
@@ -841,6 +852,9 @@ Also confirmed end to end:
   not exist as missing in Proxmox; no guest is without an entity, as the
   catalog module ingests them all. Oversized guests are covered by unit
   tests only, as the dev instance cannot run a guest for a week.
+  All six guests are also reported as never backed up, which is true: the
+  backup storage of the dev instance is empty. Old backups, failed
+  verifications and shared storages are covered by unit tests only.
 - **Self-service.** A request with only the required values sends no empty
   pool, tags or description; the sizes arrive as numbers; the start step is
   skipped unless asked for; a component name that is no valid entity name is

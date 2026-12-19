@@ -716,6 +716,8 @@ export type ProxmoxInstanceHealth = {
  * - `stopped-with-disk`: the guest is stopped and has disk space allocated.
  * - `oversized`: the guest ran all week and used little of what it has.
  * - `no-backup-job`: no backup job covers the guest.
+ * - `stale-backup`: the newest good backup of the guest is more than eight
+ *   days old, or it has none.
  *
  * @public
  */
@@ -724,7 +726,8 @@ export type ProxmoxReportFindingKind =
   | 'missing-target'
   | 'stopped-with-disk'
   | 'oversized'
-  | 'no-backup-job';
+  | 'no-backup-job'
+  | 'stale-backup';
 
 /**
  * The kinds of findings, in the order the report lists them.
@@ -738,6 +741,7 @@ export const PROXMOX_REPORT_FINDING_KINDS: readonly ProxmoxReportFindingKind[] =
     'stopped-with-disk',
     'oversized',
     'no-backup-job',
+    'stale-backup',
   ];
 
 /**
@@ -777,6 +781,11 @@ export type ProxmoxReportFinding = {
   cpu?: number;
   /** Average memory usage of the week, in bytes; `oversized` only. */
   memory?: ProxmoxUsage;
+  /**
+   * When the newest good backup was made, in seconds since the epoch;
+   * `stale-backup` only, and left out when the guest has no backup.
+   */
+  lastBackup?: number;
 };
 
 /**

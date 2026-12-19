@@ -84,6 +84,19 @@ const report: ProxmoxReport = {
       guest: guest(103, 'old', { status: 'stopped' }),
       diskSize: 32 * GIB,
     },
+    {
+      kind: 'stale-backup',
+      message: 'The last backup of this virtual machine is 12 days old.',
+      ...HOMELAB,
+      guest: guest(101, 'web-01'),
+      lastBackup: Date.parse('2026-12-07T10:00:00Z') / 1000,
+    },
+    {
+      kind: 'stale-backup',
+      message: 'This virtual machine has no backup.',
+      ...HOMELAB,
+      guest: guest(103, 'old', { status: 'stopped' }),
+    },
   ],
 };
 
@@ -194,7 +207,20 @@ describe('the Reports tab of the Proxmox page', () => {
     ).toBeInTheDocument();
     expect(within(noBackup).queryByRole('grid')).not.toBeInTheDocument();
 
-    expect(screen.getByText(/^5 findings, as of /)).toBeInTheDocument();
+    // When the last good backup was made, and "never" without one.
+    const stale = await group(/^No recent backup/);
+    expect(
+      within(stale).getByRole('heading', { name: 'No recent backup (2)' }),
+    ).toBeInTheDocument();
+    expect(within(stale).getByText(/more than eight days old/)).toBeVisible();
+    const staleWeb = within(stale).getByRole('row', { name: /web-01/ });
+    expect(staleWeb).toHaveTextContent('12 days ago');
+    expect(staleWeb).toHaveTextContent('2026');
+    expect(within(stale).getByRole('row', { name: /old/ })).toHaveTextContent(
+      'never',
+    );
+
+    expect(screen.getByText(/^7 findings, as of /)).toBeInTheDocument();
     expect(
       screen.getByText('Not everything could be checked'),
     ).toBeInTheDocument();
@@ -224,7 +250,7 @@ describe('the Reports tab of the Proxmox page', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Make the report again' }),
     );
-    expect(await screen.findByText(/^5 findings/)).toBeInTheDocument();
+    expect(await screen.findByText(/^7 findings/)).toBeInTheDocument();
     expect(api.getReport).toHaveBeenCalledTimes(2);
 
     api.getReport.mockRejectedValueOnce(new Error('proxmox is down'));
@@ -235,7 +261,7 @@ describe('the Reports tab of the Proxmox page', () => {
       await screen.findByText('The Proxmox report could not be made again'),
     ).toBeInTheDocument();
     expect(screen.getByText(/proxmox is down/)).toBeInTheDocument();
-    expect(screen.getByText(/^5 findings/)).toBeInTheDocument();
+    expect(screen.getByText(/^7 findings/)).toBeInTheDocument();
   });
 
   it('says when the report is not allowed or cannot be made, and offers a retry', async () => {
