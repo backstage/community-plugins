@@ -229,8 +229,12 @@ describe('ProxmoxInventoryService', () => {
     expect(result.guests[3]).not.toHaveProperty('backupJob');
     expect(result.catalogError).toBeUndefined();
 
-    // Four reads per connection, nothing else.
-    expect(requests()).toHaveLength(8);
+    // Four reads per connection, and the node of the office, which the
+    // cluster lists without figures, is asked for its own.
+    expect(requests()).toHaveLength(9);
+    expect(
+      requests().filter(request => request.path.startsWith('/nodes/')),
+    ).toEqual([expect.objectContaining({ path: '/nodes/office1/status' })]);
     expect(requests().every(request => request.method === 'GET')).toBe(true);
   });
 
@@ -451,6 +455,77 @@ describe('ProxmoxInventoryService', () => {
       'component:default/shop',
       'system:default/production',
     ]);
+  });
+
+  it('asks a node the cluster says nothing about for its own figures', async () => {
+    const proxmox = FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          // As a token sees it that may not see the node in the cluster.
+          { type: 'node', node: 'pve1' },
+          { type: 'node', node: 'pve2', status: 'unknown' },
+          { type: 'node', node: 'pve3', status: 'offline' },
+          {
+            type: 'node',
+            node: 'pve4',
+            status: 'online',
+            cpu: 0.5,
+            maxcpu: 4,
+            mem: GIB,
+            maxmem: 4 * GIB,
+          },
+        ],
+      })
+      .on('GET', '/version', { data: { version: '8.4.1' } })
+      .on('GET', '/nodes/pve1/status', {
+        data: {
+          cpu: 0.25,
+          uptime: 3600,
+          cpuinfo: { cpus: 8 },
+          memory: { used: 2 * GIB, total: 8 * GIB },
+          rootfs: { used: 10 * GIB, total: 40 * GIB },
+        },
+      })
+      .on('GET', '/nodes/pve2/status', {
+        status: 403,
+        raw: 'Permission check failed',
+      });
+    const { inventory } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: proxmox },
+    });
+
+    const result = await inventory.getInventory(mockCredentials.user());
+
+    expect(result.nodes).toEqual([
+      expect.objectContaining({
+        node: 'pve1',
+        status: 'unknown',
+        cpu: 0.25,
+        cpus: 8,
+        memory: { used: 2 * GIB, total: 8 * GIB },
+        disk: { used: 10 * GIB, total: 40 * GIB },
+        uptime: 3600,
+      }),
+      // It would not say either: it stays as the cluster reported it.
+      expect.objectContaining({ node: 'pve2', status: 'unknown' }),
+      expect.objectContaining({ node: 'pve3', status: 'offline' }),
+      expect.objectContaining({ node: 'pve4', cpu: 0.5, cpus: 4 }),
+    ]);
+    expect(result.nodes[1].cpu).toBeUndefined();
+    // The instance adds up what its nodes report, the asked one included.
+    expect(result.instances[0]).toMatchObject({
+      cpus: 12,
+      memory: { used: 3 * GIB, total: 12 * GIB },
+    });
+    expect(result.instances[0].error).toBeUndefined();
+    // Neither the offline node nor the one with figures is asked.
+    expect(
+      proxmox.requests
+        .map(request => request.path)
+        .filter(path => path.endsWith('/status') && path !== '/cluster/status')
+        .sort(),
+    ).toEqual(['/nodes/pve1/status', '/nodes/pve2/status']);
   });
 
   it('lists a shared storage once, and says when not every node can reach it', async () => {

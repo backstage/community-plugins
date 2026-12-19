@@ -452,6 +452,13 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
   the connection offered to the `proxmox` plugin, and caches nothing. One call
   to `/inventory` issues up to four requests per connection.
 
+A node that the cluster lists without figures — where the cluster does not
+know its state, or the token may not see it there — is asked for its own
+status (`/nodes/<node>/status`, six nodes at a time), as the page of the
+node does, so that the lists and the overview show its CPU, memory, root
+filesystem and uptime. Its status stays what the cluster reports. A node
+that reports figures, or is offline, is not asked.
+
 ### Usage history
 
 The graphs of the frontend plugin are filled from the usage Proxmox itself

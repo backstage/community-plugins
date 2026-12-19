@@ -33,6 +33,7 @@ import {
   ProxmoxInventoryInstance,
   ProxmoxInventoryNode,
   ProxmoxInventoryStorage,
+  ProxmoxNodeSummary,
 } from '@backstage-community/plugin-proxmox-common';
 import {
   indexEntityLinks,
@@ -40,12 +41,16 @@ import {
   ProxmoxEntityLinks,
   ProxmoxInstanceIdentity,
 } from './entityLinks';
-import { SelectedProxmoxConnection } from '@backstage-community/plugin-proxmox-node';
+import {
+  ProxmoxClient,
+  SelectedProxmoxConnection,
+} from '@backstage-community/plugin-proxmox-node';
 import {
   detailsBase,
   guestSummary,
   isGuest,
   nodeSummary,
+  NodeStatus,
   ProxmoxDetailsService,
   ProxmoxResource,
   usage,
@@ -123,6 +128,48 @@ export function storagesOf(
         a.storage.localeCompare(b.storage) ||
         a.nodes[0].localeCompare(b.nodes[0]),
     );
+}
+
+/** How many nodes are asked for their own figures at a time. */
+const NODE_STATUS_BATCH = 6;
+
+/**
+ * Fills in the usage of the nodes the cluster says nothing about. That
+ * happens where the cluster does not know the state of a node although the
+ * node answers, for example with a token that may not see it there. Such a
+ * node is asked itself, as its own page does. A node that reports figures
+ * is not asked, so a healthy cluster costs no request more, and a node that
+ * does not answer stays as the cluster reported it.
+ */
+async function fillNodeFigures(
+  client: ProxmoxClient,
+  nodes: ProxmoxNodeSummary[],
+): Promise<void> {
+  const silent = nodes.filter(
+    node =>
+      node.status !== 'offline' &&
+      node.cpu === undefined &&
+      node.memory === undefined,
+  );
+  for (let at = 0; at < silent.length; at += NODE_STATUS_BATCH) {
+    await Promise.all(
+      silent.slice(at, at + NODE_STATUS_BATCH).map(async node => {
+        const status = await client
+          .get<NodeStatus>(`/nodes/${encodeURIComponent(node.node)}/status`)
+          .catch(() => undefined);
+        if (!status) {
+          return;
+        }
+        node.cpu = status.cpu ?? node.cpu;
+        node.cpus = status.cpuinfo?.cpus ?? node.cpus;
+        node.memory =
+          usage(status.memory?.used, status.memory?.total) ?? node.memory;
+        node.disk =
+          usage(status.rootfs?.used, status.rootfs?.total) ?? node.disk;
+        node.uptime = status.uptime ?? node.uptime;
+      }),
+    );
+  }
 }
 
 /**
@@ -314,6 +361,7 @@ export class ProxmoxInventoryService {
           entityRefs: [],
         }))
         .sort((a, b) => a.node.localeCompare(b.node));
+      await fillNodeFigures(client, nodes);
       const guests = (resources ?? [])
         .filter(isGuest)
         .map(resource => ({

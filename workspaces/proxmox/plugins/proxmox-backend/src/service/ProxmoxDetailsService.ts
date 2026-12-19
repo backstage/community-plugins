@@ -88,7 +88,8 @@ type GuestStatus = {
   ha?: { managed?: number | boolean; state?: string };
 };
 
-type NodeStatus = {
+/** What a node says about itself at `/nodes/<node>/status`. */
+export type NodeStatus = {
   cpu?: number;
   uptime?: number;
   pveversion?: string;
