@@ -1,5 +1,11 @@
 # @backstage-community/plugin-search-backend-module-confluence-collator
 
+## 0.19.0
+
+### Minor Changes
+
+- 4eb4c38: Backstage version bump to v1.57.1
+
 ## 0.18.0
 
 ### Minor Changes
