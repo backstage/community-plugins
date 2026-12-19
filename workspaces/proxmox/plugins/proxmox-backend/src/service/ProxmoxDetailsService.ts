@@ -48,7 +48,12 @@ export type ProxmoxResource = {
   maxcpu?: number;
   mem?: number;
   maxmem?: number;
+  disk?: number;
+  maxdisk?: number;
   uptime?: number;
+  /** Name of a storage. */
+  storage?: string;
+  shared?: number | boolean;
 };
 
 type GuestStatus = {
@@ -110,6 +115,11 @@ export function guestSummary(resource: ProxmoxResource): ProxmoxGuestSummary {
     status: resource.status ?? 'unknown',
     template: Boolean(resource.template),
     tags: (resource.tags ?? '').split(/[;,\s]+/).filter(Boolean),
+    cpu: resource.cpu,
+    cpus: resource.maxcpu,
+    memory: usage(resource.mem, resource.maxmem),
+    // Proxmox reports 0 for virtual machines, whose disks it cannot look into.
+    disk: resource.disk ? usage(resource.disk, resource.maxdisk) : undefined,
   };
 }
 
@@ -129,6 +139,7 @@ export function nodeSummary(resource: ProxmoxResource): ProxmoxNodeSummary {
     cpu: resource.cpu,
     cpus: resource.maxcpu,
     memory: usage(resource.mem, resource.maxmem),
+    disk: usage(resource.disk, resource.maxdisk),
     uptime: resource.uptime,
   };
 }

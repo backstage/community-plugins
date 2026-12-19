@@ -119,6 +119,9 @@ const guests: ProxmoxNodeDetails['guests'] = [
     status: 'running',
     template: false,
     tags: ['web', 'prod'],
+    cpu: 0.125,
+    cpus: 4,
+    memory: { used: GIB, total: 4 * GIB },
   },
   {
     type: 'vm',
@@ -128,6 +131,9 @@ const guests: ProxmoxNodeDetails['guests'] = [
     status: 'stopped',
     template: true,
     tags: [],
+    cpu: 0,
+    cpus: 2,
+    memory: { used: 0, total: 2 * GIB },
   },
   {
     type: 'container',
@@ -137,6 +143,10 @@ const guests: ProxmoxNodeDetails['guests'] = [
     status: 'stopped',
     template: false,
     tags: ['cache'],
+    cpu: 0,
+    cpus: 1,
+    memory: { used: 0, total: 512 * 1024 ** 2 },
+    disk: { used: GIB, total: 4 * GIB },
   },
 ];
 
@@ -182,6 +192,7 @@ export const cluster: ProxmoxInstanceDetails = {
       cpu: 0.5,
       cpus: 16,
       memory: { used: 16 * GIB, total: 64 * GIB },
+      disk: { used: 80 * GIB, total: 100 * GIB },
       uptime: 86400,
     },
     {

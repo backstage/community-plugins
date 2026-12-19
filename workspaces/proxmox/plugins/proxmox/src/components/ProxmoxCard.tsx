@@ -16,7 +16,15 @@
 
 import { EntityInfoCard, useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link } from '@backstage/ui';
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxEntityDetails,
+  ProxmoxUsagePoint,
+} from '@backstage-community/plugin-proxmox-common';
+import { stringifyEntityRef } from '@backstage/catalog-model';
+import { useApi } from '@backstage/frontend-plugin-api';
+import { useCallback } from 'react';
+import { proxmoxApiRef } from '../api/ProxmoxApi';
+import { HISTORY_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
 import { useResolvedPath } from 'react-router-dom';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
@@ -31,14 +39,17 @@ import { GuestSummary } from './GuestDetails';
 import { InstanceSummary } from './InstanceDetails';
 import { NodeSummary } from './NodeDetails';
 
-function Summary(props: { details: ProxmoxEntityDetails }) {
-  const { details } = props;
+function Summary(props: {
+  details: ProxmoxEntityDetails;
+  history?: ProxmoxUsagePoint[];
+}) {
+  const { details, history } = props;
   switch (details.type) {
     case 'vm':
     case 'container':
-      return <GuestSummary details={details} />;
+      return <GuestSummary details={details} history={history} />;
     case 'node':
-      return <NodeSummary details={details} />;
+      return <NodeSummary details={details} history={history} />;
     default:
       return <InstanceSummary details={details} />;
   }
@@ -50,6 +61,18 @@ function Summary(props: { details: ProxmoxEntityDetails }) {
 export function ProxmoxCard() {
   const { entity } = useEntity();
   const { value, error, loading, refresh } = useProxmoxDetails(entity);
+  // The sparklines; an instance has none, so its history is not read.
+  const proxmoxApi = useApi(proxmoxApiRef);
+  const entityRef = stringifyEntityRef(entity);
+  const hasSparklines = value !== undefined && value.type !== 'instance';
+  const history = usePolledValue(
+    useCallback(
+      async () =>
+        hasSparklines ? proxmoxApi.getEntityUsageHistory(entityRef) : undefined,
+      [proxmoxApi, entityRef, hasSparklines],
+    ),
+    { intervalMs: HISTORY_INTERVAL_MS },
+  );
   // The tab is a sibling route of the overview the card is shown on.
   const tabPath = useResolvedPath('proxmox').pathname;
 
@@ -68,7 +91,7 @@ export function ProxmoxCard() {
         )
       }
     >
-      {value && <Summary details={value} />}
+      {value && <Summary details={value} history={history.value?.points} />}
       {!value && error && (
         <DetailsError error={error} loading={loading} onRetry={refresh} />
       )}

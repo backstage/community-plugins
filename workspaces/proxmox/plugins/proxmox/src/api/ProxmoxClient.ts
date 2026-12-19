@@ -23,8 +23,16 @@ import {
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
+  ProxmoxUsageHistory,
 } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from './ProxmoxApi';
+
+function entityPath(entityRef: string): string {
+  const { kind, namespace, name } = parseEntityRef(entityRef);
+  return `entities/${[kind.toLocaleLowerCase('en-US'), namespace, name]
+    .map(encodeURIComponent)
+    .join('/')}`;
+}
 
 /** Talks to the HTTP API of the Proxmox backend plugin. */
 export class ProxmoxClient implements ProxmoxApi {
@@ -37,12 +45,7 @@ export class ProxmoxClient implements ProxmoxApi {
   }
 
   async getEntityDetails(entityRef: string): Promise<ProxmoxEntityDetails> {
-    const { kind, namespace, name } = parseEntityRef(entityRef);
-    const path = [kind.toLocaleLowerCase('en-US'), namespace, name]
-      .map(encodeURIComponent)
-      .join('/');
-
-    return this.get(`entities/${path}/details`);
+    return this.get(`${entityPath(entityRef)}/details`);
   }
 
   getInventory(): Promise<ProxmoxInventory> {
@@ -67,6 +70,38 @@ export class ProxmoxClient implements ProxmoxApi {
   ): Promise<ProxmoxGuestDetails> {
     return this.get(
       `inventory/instances/${encodeURIComponent(instance)}/guests/${vmid}`,
+    );
+  }
+
+  async getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory> {
+    return this.get(`${entityPath(entityRef)}/usage`);
+  }
+
+  getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(instance)}/usage`,
+    );
+  }
+
+  getNodeUsageHistory(
+    instance: string,
+    node: string,
+  ): Promise<ProxmoxUsageHistory> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/nodes/${encodeURIComponent(node)}/usage`,
+    );
+  }
+
+  getGuestUsageHistory(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxUsageHistory> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/guests/${vmid}/usage`,
     );
   }
 

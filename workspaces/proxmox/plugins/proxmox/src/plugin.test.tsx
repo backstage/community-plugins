@@ -30,13 +30,17 @@ import {
   runningVm,
   unrelatedEntity,
 } from './__fixtures__/details';
+import { guestHistory } from './__fixtures__/usage';
 import { proxmoxApiRef } from './api/ProxmoxApi';
 // The package entry, as an app's feature discovery loads it.
 import proxmoxPlugin, { isProxmoxAvailable } from './index';
 
 describe('proxmoxPlugin', () => {
   const getEntityDetails = jest.fn(async () => runningVm);
-  const apis = [[proxmoxApiRef, { getEntityDetails }]] as const;
+  const getEntityUsageHistory = jest.fn(async () => guestHistory);
+  const apis = [
+    [proxmoxApiRef, { getEntityDetails, getEntityUsageHistory }],
+  ] as const;
 
   beforeEach(() => getEntityDetails.mockClear());
 

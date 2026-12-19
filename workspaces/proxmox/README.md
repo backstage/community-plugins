@@ -6,7 +6,8 @@ This workspace contains:
   and a "Proxmox" tab with the live status, usage and configuration to the
   entity page of every entity with a `proxmox.com/` annotation, and a
   "Proxmox" page with the inventory of all connected instances, guarded by
-  the `proxmox.inventory.read` permission.
+  the `proxmox.inventory.read` permission. CPU, memory, network, disk I/O
+  and disk usage are drawn as live graphs and as usage bars in the tables.
 - [`plugins/proxmox-backend`](plugins/proxmox-backend) — the backend plugin
   with the Proxmox actions for software templates, MCP and the actions API,
   and the read-only API behind the frontend plugin.

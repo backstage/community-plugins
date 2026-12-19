@@ -14,10 +14,16 @@
  * limitations under the License.
  */
 
-import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxGuestDetails,
+  ProxmoxUsagePoint,
+} from '@backstage-community/plugin-proxmox-common';
+import { ReactNode } from 'react';
+import { Sparkline } from '../usage/Sparkline';
+import { AmountUsage, CpuUsage } from '../usage/UsageBar';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { CellText, Table, Text } from '@backstage/ui';
-import { formatBytes, formatCpu, formatDuration, formatUsage } from '../format';
+import { formatBytes, formatDuration } from '../format';
 import {
   listGuestConfig,
   parseGuestDisks,
@@ -47,24 +53,66 @@ export function GuestStatus(props: { details: ProxmoxGuestDetails }) {
  * CPU and memory of a guest: current usage while it runs, and what is
  * configured otherwise, as a stopped guest uses nothing.
  */
-export function guestResources(details: ProxmoxGuestDetails): KeyValue[] {
+export function guestResources(
+  details: ProxmoxGuestDetails,
+  history?: ProxmoxUsagePoint[],
+): KeyValue[] {
   const running = details.status === 'running';
-  return [
+  const { swap, disk } = details;
+  const rows: KeyValue[] = [
     {
       label: 'CPU',
-      value: formatCpu(running ? details.cpu : undefined, details.cpus),
+      value: (
+        <CpuUsage cpu={details.cpu} cpus={details.cpus} active={running}>
+          {history && (
+            <Sparkline
+              points={history}
+              field="cpu"
+              max={1}
+              label="CPU usage over the last hour"
+            />
+          )}
+        </CpuUsage>
+      ),
     },
     {
       label: 'Memory',
-      value: running
-        ? formatUsage(details.memory)
-        : formatBytes(details.memory?.total),
+      value: (
+        <AmountUsage usage={details.memory} label="Memory" active={running}>
+          {history && (
+            <Sparkline
+              points={history}
+              field="memoryUsed"
+              max={details.memory?.total}
+              label="Memory usage over the last hour"
+            />
+          )}
+        </AmountUsage>
+      ),
     },
   ];
+  if (swap) {
+    rows.push({
+      label: 'Swap',
+      value: <AmountUsage usage={swap} label="Swap" active={running} />,
+    });
+  }
+  // A virtual machine reports no disk usage; its disks are listed instead.
+  if (disk && (details.type === 'container' || disk.used > 0)) {
+    rows.push({
+      label: 'Disk',
+      value: <AmountUsage usage={disk} label="Disk" active={disk.used > 0} />,
+    });
+  }
+  return rows;
 }
 
 /** The key facts of a guest, for the overview card. */
-export function GuestSummary(props: { details: ProxmoxGuestDetails }) {
+export function GuestSummary(props: {
+  details: ProxmoxGuestDetails;
+  /** The usage of the last hour, to draw sparklines from. */
+  history?: ProxmoxUsagePoint[];
+}) {
   const { details } = props;
   return (
     <KeyValueList
@@ -73,7 +121,7 @@ export function GuestSummary(props: { details: ProxmoxGuestDetails }) {
         { label: 'ID', value: String(details.vmid) },
         { label: 'Node', value: details.node },
         { label: 'Connection', value: details.connectionTitle },
-        ...guestResources(details),
+        ...guestResources(details, props.history),
         details.status === 'running'
           ? { label: 'Uptime', value: formatDuration(details.uptime) }
           : undefined,
@@ -85,8 +133,22 @@ export function GuestSummary(props: { details: ProxmoxGuestDetails }) {
   );
 }
 
+/**
+ * Status and settings next to each other where there is room for two
+ * columns, and below each other on smaller screens.
+ */
+const SIDE_BY_SIDE = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 30rem), 1fr))',
+  gap: 'var(--bui-space-4)',
+} as const;
+
 /** Everything Proxmox reports about a guest, for the tab. */
-export function GuestDetails(props: { details: ProxmoxGuestDetails }) {
+export function GuestDetails(props: {
+  details: ProxmoxGuestDetails;
+  /** The usage graphs, shown below the status. */
+  usage?: ReactNode;
+}) {
   const { details } = props;
   const running = details.status === 'running';
   const isContainer = details.type === 'container';
@@ -106,53 +168,50 @@ export function GuestDetails(props: { details: ProxmoxGuestDetails }) {
 
   return (
     <>
-      <EntityInfoCard title="Status">
-        <KeyValueList
-          items={[
-            { label: 'Status', value: <GuestStatus details={details} /> },
-            { label: 'ID', value: String(details.vmid) },
-            { label: 'Node', value: details.node },
-            { label: 'Connection', value: details.connectionTitle },
-            ...guestResources(details),
-            details.swap
-              ? { label: 'Swap', value: formatUsage(details.swap) }
-              : undefined,
-            details.disk && (isContainer || details.disk.used > 0)
-              ? { label: 'Disk', value: formatUsage(details.disk) }
-              : undefined,
-            running
-              ? { label: 'Uptime', value: formatDuration(details.uptime) }
-              : undefined,
-            running
-              ? {
-                  label: 'Network',
-                  value: `${formatBytes(details.netIn)} in, ${formatBytes(
-                    details.netOut,
-                  )} out`,
-                }
-              : undefined,
-            running
-              ? {
-                  label: 'Disk I/O',
-                  value: `${formatBytes(details.diskRead)} read, ${formatBytes(
-                    details.diskWrite,
-                  )} written`,
-                }
-              : undefined,
-            details.haState
-              ? { label: 'High availability', value: details.haState }
-              : undefined,
-            details.lock ? { label: 'Lock', value: details.lock } : undefined,
-            details.tags.length
-              ? { label: 'Tags', value: details.tags.join(', ') }
-              : undefined,
-          ]}
-        />
-      </EntityInfoCard>
+      <div style={SIDE_BY_SIDE}>
+        <EntityInfoCard title="Status">
+          <KeyValueList
+            items={[
+              { label: 'Status', value: <GuestStatus details={details} /> },
+              { label: 'ID', value: String(details.vmid) },
+              { label: 'Node', value: details.node },
+              { label: 'Connection', value: details.connectionTitle },
+              ...guestResources(details),
+              running
+                ? { label: 'Uptime', value: formatDuration(details.uptime) }
+                : undefined,
+              running
+                ? {
+                    label: 'Network',
+                    value: `${formatBytes(details.netIn)} in, ${formatBytes(
+                      details.netOut,
+                    )} out`,
+                  }
+                : undefined,
+              running
+                ? {
+                    label: 'Disk I/O',
+                    value: `${formatBytes(
+                      details.diskRead,
+                    )} read, ${formatBytes(details.diskWrite)} written`,
+                  }
+                : undefined,
+              details.haState
+                ? { label: 'High availability', value: details.haState }
+                : undefined,
+              details.lock ? { label: 'Lock', value: details.lock } : undefined,
+              details.tags.length
+                ? { label: 'Tags', value: details.tags.join(', ') }
+                : undefined,
+            ]}
+          />
+        </EntityInfoCard>
+        <EntityInfoCard title="Settings">
+          <KeyValueList items={settings} />
+        </EntityInfoCard>
+      </div>
 
-      <EntityInfoCard title="Settings">
-        <KeyValueList items={settings} />
-      </EntityInfoCard>
+      {props.usage}
 
       <EntityInfoCard title={isContainer ? 'Mount points' : 'Disks'}>
         <Table

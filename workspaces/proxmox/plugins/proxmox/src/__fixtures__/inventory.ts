@@ -57,6 +57,10 @@ export const inventory: ProxmoxInventory = {
       onlineNodeCount: 1,
       vmCount: 3,
       containerCount: 2,
+      cpu: 0.5,
+      cpus: 16,
+      memory: { used: 16 * GIB, total: 64 * GIB },
+      storage: { used: 950 * GIB, total: 1000 * GIB },
       entityRefs: ['resource:default/pve.example.com-8006'],
     },
     {
@@ -77,6 +81,7 @@ export const inventory: ProxmoxInventory = {
       cpu: 0.5,
       cpus: 16,
       memory: { used: 16 * GIB, total: 64 * GIB },
+      disk: { used: 80 * GIB, total: 100 * GIB },
       uptime: 86400,
       entityRefs: ['resource:default/pve.example.com-8006-pve1'],
     },
@@ -134,6 +139,7 @@ export const inventory: ProxmoxInventory = {
       cpu: 0.5,
       cpus: 2,
       memory: { used: GIB, total: 2 * GIB },
+      disk: { used: 2 * GIB, total: 8 * GIB },
       uptime: 600,
     }),
     guest(homelab, {

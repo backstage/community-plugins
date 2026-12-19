@@ -72,6 +72,11 @@ describe('ProxmoxInventoryService', () => {
         onlineNodeCount: 1,
         vmCount: 2,
         containerCount: 1,
+        // Only the online node reports usage; the shared storage counts once.
+        cpu: 0.1,
+        cpus: 8,
+        memory: { used: 8 * GIB, total: 32 * GIB },
+        storage: { used: 210 * GIB, total: 1124 * GIB },
         entityRefs: ['resource:default/pve.example.com-8006'],
       },
       {
@@ -99,6 +104,7 @@ describe('ProxmoxInventoryService', () => {
         cpu: 0.1,
         cpus: 8,
         memory: { used: 8 * GIB, total: 32 * GIB },
+        disk: { used: 10 * GIB, total: 100 * GIB },
         uptime: 1000,
         entityRefs: ['resource:default/pve.example.com-8006-pve1'],
       },
@@ -149,6 +155,8 @@ describe('ProxmoxInventoryService', () => {
         name: 'dns',
         node: 'pve2',
         status: 'stopped',
+        // A container reports the usage of its root disk.
+        disk: { used: 2 * GIB, total: 8 * GIB },
         // Two connections: the entity without an instance is not matched.
         entityRefs: [],
       }),

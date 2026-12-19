@@ -81,18 +81,19 @@ a migration.
 
 ## What is shown
 
-|                               | Card                                                        | "Proxmox" tab                                                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Virtual machine and container | Status, id, node, connection, CPU, memory, uptime, tags     | The same plus swap, disk, network and disk I/O, HA state and lock; general settings; disks or mount points; network devices; **every configuration key** |
-| Node                          | Status, connection, CPU, memory, uptime, number of guests   | Versions, CPU model, CPU, memory, swap, root filesystem, load, uptime; a table of its virtual machines and containers                                    |
-| Instance                      | Connection, version, cluster, number of nodes and of guests | The same plus a table of the nodes with status and usage                                                                                                 |
+|                               | Card                                                                                   | "Proxmox" tab                                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Virtual machine and container | Status, id, node, connection, CPU, memory, swap, disk, uptime, tags                    | The same plus network and disk I/O, HA state and lock; general settings; disks or mount points; network devices; **every configuration key** |
+| Node                          | Status, connection, CPU, memory, root filesystem, swap, load, uptime, number of guests | Versions, CPU model, CPU, memory, root filesystem, swap, load, uptime; a table of its virtual machines and containers                        |
+| Instance                      | Connection, version, cluster, number of nodes and of guests                            | The same plus a table of the nodes with status and usage                                                                                     |
 
 Both views link to the object in the Proxmox web interface.
 
 Things to know:
 
-- The details are read when a view is shown, every 30 seconds while the page
-  is visible, and when you press the refresh button. Nothing is cached.
+- The details are read when a view is shown, when you press the refresh
+  button, and again while the page is visible: every 5 seconds on the tab,
+  every 30 seconds on the card. Nothing is cached.
 - A running guest shows its current usage; a stopped one shows what is
   configured. Figures Proxmox does not report, such as those of an offline
   node, are shown as "unavailable", never as zero.
@@ -105,6 +106,39 @@ Things to know:
   [backend README](../proxmox-backend/README.md#entity-details-api).
 - The views only read. To start, stop or change something, use the actions of
   the backend plugin.
+
+## Usage graphs and bars
+
+The tab and the detail pages of the Proxmox page show the usage as graphs
+that move:
+
+| Object                        | Graphs                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| Virtual machine and container | CPU, memory, network, disk I/O, disk usage                               |
+| Node                          | CPU with I/O wait, load, memory with swap, network, root filesystem      |
+| Instance                      | CPU, memory, network and root filesystem of all its nodes taken together |
+
+- A graph opens with **the last hour as Proxmox recorded it** (one point a
+  minute) and then gets a new point with every reading, every 5 seconds.
+  Points older than an hour drop out.
+- What a reading contains moves live: CPU, memory, swap, disk usage and load,
+  and the network and disk I/O rates of a guest, which are worked out from
+  its traffic counters. The network graph of a node and all graphs of an
+  instance advance **once a minute**, when the recorded history is read
+  again.
+- A graph without data says why: the guest is stopped, the node is offline,
+  or Proxmox does not report the value, as it is for the disk usage of a
+  virtual machine. If the history cannot be read, the usage section says so
+  and offers a retry; the rest of the page is not affected.
+- Nothing is read while the page is hidden.
+
+Wherever a usage has a total (CPU, memory, swap, disk, root filesystem,
+storage) it is shown as a **bar** next to the figure: in the lists of the
+Proxmox page, in the tables of the detail views and on the card. A bar
+changes its colour from 75 % and again from 90 %; the figure is always there
+as text, and a stopped guest shows what it may use instead of an empty bar.
+On the card, CPU and memory of a guest or node also get a small graph of the
+last hour.
 
 ## The Proxmox page
 
@@ -124,8 +158,10 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   with catalog entities link to them; the others are marked "Not in catalog".
 - An instance that cannot be read is named with the reason, and the other
   instances are shown all the same.
+- The lists show the usage of every guest, node and instance as bars, and
+  for instances the storage of all nodes together.
 - The lists are read when the page is opened, on "refresh", and every
-  30 seconds while the page is visible.
+  30 seconds while the page is visible; a detail page every 5 seconds.
 
 ### Permission
 

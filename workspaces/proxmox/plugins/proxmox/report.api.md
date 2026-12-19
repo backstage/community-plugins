@@ -23,6 +23,7 @@ import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common'
 import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common';
 import { ReactElement } from 'react';
 import { RouteRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
@@ -33,10 +34,20 @@ export function isProxmoxAvailable(entity: Entity): boolean;
 // @public
 export interface ProxmoxApi {
   getEntityDetails(entityRef: string): Promise<ProxmoxEntityDetails>;
+  getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
+  getGuestUsageHistory(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxUsageHistory>;
   getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails>;
+  getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory>;
   getInventory(): Promise<ProxmoxInventory>;
   getNodeDetails(instance: string, node: string): Promise<ProxmoxNodeDetails>;
+  getNodeUsageHistory(
+    instance: string,
+    node: string,
+  ): Promise<ProxmoxUsageHistory>;
 }
 
 // @public

@@ -86,7 +86,7 @@ function setup(options?: {
   const connections = options?.connections ?? [
     connection('Homelab', 'pve.example.com:8006'),
   ];
-  const { catalog, details, inventory, requests } = createInventory({
+  const { catalog, details, inventory, usage, requests } = createInventory({
     connections,
     proxmox:
       options?.proxmoxByTitle ??
@@ -111,6 +111,7 @@ function setup(options?: {
       catalog,
       details,
       inventory,
+      usage,
     }),
   );
   app.use(mockErrorHandler());
@@ -366,6 +367,96 @@ describe('createRouter inventory', () => {
       error: { name: 'AuthenticationError' },
     });
     expect(JSON.stringify(inventory.body)).not.toContain(SECRET);
+  });
+});
+
+describe('createRouter usage history', () => {
+  const INSTANCE = '/inventory/instances/pve.example.com:8006';
+  const INVENTORY_ROUTES = [
+    `${INSTANCE}/usage`,
+    `${INSTANCE}/nodes/pve1/usage`,
+    `${INSTANCE}/guests/100/usage`,
+  ];
+  const homelab = () => ({ connections: [HOMELAB], proxmox: homelabProxmox() });
+
+  it('serves the history by entity to anyone who may read the entity', async () => {
+    // Without the inventory permission: entity views follow catalog access.
+    const { get, asUser, app, requests } = setup({
+      ...homelab(),
+      permission: AuthorizeResult.DENY,
+    });
+
+    const response = await asUser(
+      '/entities/resource/default/pve.example.com-8006-100/usage',
+    );
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      type: 'vm',
+      timeframe: 'hour',
+      points: [{ time: 1_800_000_000, cpu: 0.25 }, { cpu: 0.5 }],
+    });
+    expect(
+      (
+        await asUser(
+          '/entities/resource/default/pve.example.com-8006-100/usage?timeframe=hour',
+        )
+      ).status,
+    ).toBe(200);
+
+    const before = requests().length;
+    expect(
+      (await asUser('/entities/component/default/missing/usage')).status,
+    ).toBe(404);
+    expect(
+      (
+        await asUser(
+          '/entities/resource/default/pve.example.com-8006-100/usage?timeframe=day',
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await request(app).get(
+          '/entities/resource/default/pve.example.com-8006-100/usage',
+        )
+      ).status,
+    ).toBe(401);
+    expect(requests()).toHaveLength(before);
+    // The details of the same entity are still served.
+    expect(
+      (await get('resource/default/pve.example.com-8006-100')).status,
+    ).toBe(200);
+  });
+
+  it('serves the history by inventory address to users with the permission only', async () => {
+    const allowed = setup(homelab());
+    const [instance, node, guest] = await Promise.all(
+      INVENTORY_ROUTES.map(route => allowed.asUser(route)),
+    );
+    expect(instance.body).toMatchObject({
+      type: 'instance',
+      missingNodes: ['pve2'],
+    });
+    expect(node.body).toMatchObject({ type: 'node' });
+    expect(node.body.points).toHaveLength(2);
+    expect(guest.body).toMatchObject({ type: 'vm' });
+
+    expect((await allowed.asUser(`${INSTANCE}/guests/555/usage`)).status).toBe(
+      404,
+    );
+    expect((await allowed.asUser(`${INSTANCE}/guests/abc/usage`)).status).toBe(
+      400,
+    );
+    expect(
+      (await allowed.asUser(`${INSTANCE}/usage?timeframe=week`)).status,
+    ).toBe(400);
+
+    const denied = setup({ ...homelab(), permission: AuthorizeResult.DENY });
+    for (const route of INVENTORY_ROUTES) {
+      expect((await denied.asUser(route)).status).toBe(403);
+      expect((await request(denied.app).get(route)).status).toBe(401);
+    }
+    expect(denied.requests()).toHaveLength(0);
   });
 });
 

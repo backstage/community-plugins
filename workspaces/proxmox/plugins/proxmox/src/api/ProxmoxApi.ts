@@ -21,6 +21,7 @@ import {
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
+  ProxmoxUsageHistory,
 } from '@backstage-community/plugin-proxmox-common';
 
 /**
@@ -61,6 +62,36 @@ export interface ProxmoxApi {
    * Requires the `proxmox.inventory.read` permission.
    */
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
+
+  /**
+   * Reads the usage Proxmox recorded over the last hour for the object a
+   * catalog entity refers to.
+   */
+  getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
+
+  /**
+   * Reads the usage of the nodes of an instance, taken together, over the
+   * last hour. Requires the `proxmox.inventory.read` permission.
+   */
+  getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory>;
+
+  /**
+   * Reads the usage of a node over the last hour. Requires the
+   * `proxmox.inventory.read` permission.
+   */
+  getNodeUsageHistory(
+    instance: string,
+    node: string,
+  ): Promise<ProxmoxUsageHistory>;
+
+  /**
+   * Reads the usage of a virtual machine or container over the last hour.
+   * Requires the `proxmox.inventory.read` permission.
+   */
+  getGuestUsageHistory(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxUsageHistory>;
 }
 
 /**

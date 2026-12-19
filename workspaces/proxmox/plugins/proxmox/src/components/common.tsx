@@ -20,6 +20,8 @@ import {
   Button,
   ButtonIcon,
   Flex,
+  HeaderMetadataStatus,
+  HeaderMetadataStatusProps,
   Link,
   Skeleton,
   Text,
@@ -89,6 +91,28 @@ export function StatusTag(props: { status: string }) {
     >
       {status}
     </Text>
+  );
+}
+
+const DOT_COLORS: Record<string, HeaderMetadataStatusProps['color']> = {
+  running: 'success',
+  online: 'success',
+  available: 'success',
+  stopped: 'info',
+  offline: 'danger',
+  unavailable: 'danger',
+};
+
+/**
+ * A status with a colored circle in front, as page headers and the status
+ * columns of tables show it.
+ */
+export function StatusDot(props: { status: string }) {
+  return (
+    <HeaderMetadataStatus
+      label={props.status}
+      color={DOT_COLORS[props.status] ?? 'warning'}
+    />
   );
 }
 
@@ -167,7 +191,7 @@ export function RefreshButton(props: {
 export function ProxmoxLink(props: { href: string }) {
   return (
     <Link href={props.href} target="_blank" rel="noopener noreferrer">
-      Open in Proxmox
+      Open in Proxmox VE
       <RiExternalLinkLine
         size={16}
         aria-hidden

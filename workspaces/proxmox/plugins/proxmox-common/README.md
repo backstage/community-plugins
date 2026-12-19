@@ -18,6 +18,12 @@ Shared by the Proxmox plugins, for use in both frontend and backend packages:
 
 The [frontend plugin README](../proxmox/README.md) explains how they are used.
 
+## Usage history
+
+`ProxmoxUsageHistory` and `ProxmoxUsagePoint` describe the usage of an
+instance, node, virtual machine or container over the last hour, as the
+backend plugin returns it for the graphs of the frontend plugin.
+
 ## Permissions
 
 | Permission               | Allows                                                                                                                             |

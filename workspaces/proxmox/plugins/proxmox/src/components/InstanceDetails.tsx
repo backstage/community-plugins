@@ -19,15 +19,11 @@ import {
   ProxmoxNodeSummary,
 } from '@backstage-community/plugin-proxmox-common';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
+import { ReactNode } from 'react';
+import { AmountUsage, CpuUsage } from '../usage/UsageBar';
 import { Cell, CellText, Table, Text } from '@backstage/ui';
-import {
-  formatCount,
-  formatCpu,
-  formatDuration,
-  formatUsage,
-  UNAVAILABLE,
-} from '../format';
-import { KeyValue, KeyValueList, StatusTag } from './common';
+import { formatCount, formatDuration } from '../format';
+import { KeyValue, KeyValueList, StatusDot } from './common';
 import { formatGuestCounts } from './NodeDetails';
 
 const NO_PAGINATION = { type: 'none' } as const;
@@ -60,6 +56,8 @@ export function InstanceDetails(props: {
   details: ProxmoxInstanceDetails;
   /** Where the page of a node is, to make the nodes links. */
   nodeHref?: (node: ProxmoxNodeSummary) => string;
+  /** The usage graphs, shown below the facts. */
+  usage?: ReactNode;
 }) {
   const { details } = props;
   const nodes = details.nodes.map(node => ({ ...node, id: node.node }));
@@ -69,6 +67,8 @@ export function InstanceDetails(props: {
       <EntityInfoCard title="Instance">
         <KeyValueList items={instanceFacts(details)} />
       </EntityInfoCard>
+
+      {props.usage}
 
       <EntityInfoCard title="Nodes">
         <Table
@@ -89,7 +89,7 @@ export function InstanceDetails(props: {
               label: 'Status',
               cell: node => (
                 <Cell>
-                  <StatusTag status={node.status} />
+                  <StatusDot status={node.status} />
                 </Cell>
               ),
             },
@@ -97,24 +97,31 @@ export function InstanceDetails(props: {
               id: 'cpu',
               label: 'CPU',
               cell: node => (
-                <CellText
-                  title={formatCpu(node.cpu, node.cpus)}
-                  color={
-                    formatCpu(node.cpu, node.cpus) === UNAVAILABLE
-                      ? 'secondary'
-                      : 'primary'
-                  }
-                />
+                <Cell>
+                  <CpuUsage compact cpu={node.cpu} cpus={node.cpus} />
+                </Cell>
               ),
             },
             {
               id: 'memory',
               label: 'Memory',
               cell: node => (
-                <CellText
-                  title={formatUsage(node.memory)}
-                  color={node.memory ? 'primary' : 'secondary'}
-                />
+                <Cell>
+                  <AmountUsage compact usage={node.memory} label="Memory" />
+                </Cell>
+              ),
+            },
+            {
+              id: 'disk',
+              label: 'Root filesystem',
+              cell: node => (
+                <Cell>
+                  <AmountUsage
+                    compact
+                    usage={node.disk}
+                    label="Root filesystem"
+                  />
+                </Cell>
               ),
             },
             {

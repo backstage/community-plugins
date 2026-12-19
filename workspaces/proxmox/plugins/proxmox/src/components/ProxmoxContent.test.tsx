@@ -16,7 +16,7 @@
 
 import { renderInTestApp } from '@backstage/frontend-test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   annotatedEntity,
@@ -27,17 +27,19 @@ import {
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
+import { guestHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { ProxmoxContent } from './ProxmoxContent';
 
 const getEntityDetails = jest.fn();
+const getEntityUsageHistory = jest.fn();
 
 function renderContent() {
   return renderInTestApp(
     <EntityProvider entity={annotatedEntity}>
       <ProxmoxContent />
     </EntityProvider>,
-    { apis: [[proxmoxApiRef, { getEntityDetails }]] },
+    { apis: [[proxmoxApiRef, { getEntityDetails, getEntityUsageHistory }]] },
   );
 }
 
@@ -64,7 +66,10 @@ function rowsOf(title: string): string[][] {
 }
 
 describe('ProxmoxContent', () => {
-  beforeEach(() => getEntityDetails.mockReset());
+  beforeEach(() => {
+    getEntityDetails.mockReset();
+    getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
+  });
 
   it('shows everything about a virtual machine', async () => {
     getEntityDetails.mockResolvedValue(runningVm);
@@ -76,14 +81,14 @@ describe('ProxmoxContent', () => {
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /Open in Proxmox/ }),
+      screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', runningVm.webUrl);
 
     expect(valueOf('Status', 'Status')).toHaveTextContent('running');
     expect(valueOf('Status', 'Node')).toHaveTextContent('pve1');
     expect(valueOf('Status', 'CPU')).toHaveTextContent('12.5 % of 4 CPUs');
     expect(valueOf('Status', 'Memory')).toHaveTextContent(
-      '1 GiB of 4 GiB (25 %)',
+      '25 % - 1 GiB of 4 GiB',
     );
     expect(valueOf('Status', 'Uptime')).toHaveTextContent('2d 3h 4m');
     expect(valueOf('Status', 'Network')).toHaveTextContent(
@@ -94,6 +99,23 @@ describe('ProxmoxContent', () => {
     );
     expect(valueOf('Status', 'High availability')).toHaveTextContent('started');
     expect(valueOf('Status', 'Tags')).toHaveTextContent('web, prod');
+    expect(
+      within(valueOf('Status', 'Memory')).getByRole('meter', {
+        name: 'Memory',
+      }),
+    ).toHaveAttribute('aria-valuenow', '25');
+
+    // The usage graphs, opened with the last hour of history.
+    expect(getEntityUsageHistory).toHaveBeenCalledWith(
+      'component:default/shop',
+    );
+    const usage = within(await screen.findByRole('region', { name: 'Usage' }));
+    expect(
+      usage.getAllByRole('heading').map(heading => heading.textContent),
+    ).toEqual(['CPU', 'Memory', 'Network', 'Disk I/O', 'Disk usage']);
+    expect(
+      await usage.findByText('In 9.77 KiB/s, out 4.88 KiB/s'),
+    ).toBeInTheDocument();
 
     expect(valueOf('Settings', 'Cores')).toHaveTextContent('4');
     expect(valueOf('Settings', 'Memory')).toHaveTextContent('4096 MiB');
@@ -136,8 +158,15 @@ describe('ProxmoxContent', () => {
     expect(valueOf('Status', 'Status')).toHaveTextContent('stopped');
     expect(valueOf('Status', 'CPU')).toHaveTextContent(/^1 CPU$/);
     expect(valueOf('Status', 'Memory')).toHaveTextContent(/^512 MiB$/);
-    expect(valueOf('Status', 'Swap')).toHaveTextContent('0 B of 256 MiB (0 %)');
-    expect(valueOf('Status', 'Disk')).toHaveTextContent('0 B of 4 GiB (0 %)');
+    // Stopped: what the container may use, without bars.
+    expect(valueOf('Status', 'Swap')).toHaveTextContent(/^256 MiB$/);
+    expect(valueOf('Status', 'Disk')).toHaveTextContent(/^4 GiB$/);
+    expect(within(card('Status')).queryByRole('meter')).not.toBeInTheDocument();
+    expect(
+      await screen.findAllByText(
+        'There is no usage data while the container is stopped.',
+      ),
+    ).toHaveLength(5);
     // Nothing runs, so there is no uptime or traffic to show.
     expect(
       within(card('Status')).queryByText('Uptime', { selector: 'dt' }),
@@ -189,11 +218,11 @@ describe('ProxmoxContent', () => {
     );
     expect(valueOf('Status', 'CPU')).toHaveTextContent('50 % of 16 CPUs');
     expect(valueOf('Status', 'Memory')).toHaveTextContent(
-      '16 GiB of 64 GiB (25 %)',
+      '25 % - 16 GiB of 64 GiB',
     );
-    expect(valueOf('Status', 'Swap')).toHaveTextContent('0 B of 8 GiB (0 %)');
+    expect(valueOf('Status', 'Swap')).toHaveTextContent('0 % - 0 B of 8 GiB');
     expect(valueOf('Status', 'Root filesystem')).toHaveTextContent(
-      '10 GiB of 100 GiB (10 %)',
+      '10 % - 10 GiB of 100 GiB',
     );
     expect(valueOf('Status', 'Load average')).toHaveTextContent(
       '0.50, 0.25, 0.10',
@@ -201,9 +230,26 @@ describe('ProxmoxContent', () => {
     expect(valueOf('Status', 'Uptime')).toHaveTextContent('1d 0h 0m');
 
     expect(rowsOf('Guests (2 virtual machines, 1 container)')).toEqual([
-      ['100', 'web-01', 'Virtual machine', 'running', 'web, prod'],
-      ['900', 'debian-12template', 'Virtual machine', 'stopped', '—'],
-      ['201', 'cache-01', 'Container', 'stopped', 'cache'],
+      [
+        '100',
+        'web-01',
+        'Virtual machine',
+        'running',
+        '12.5 %',
+        '25 %',
+        'web, prod',
+      ],
+      // Stopped guests use nothing, so only what they may use is shown.
+      [
+        '900',
+        'debian-12template',
+        'Virtual machine',
+        'stopped',
+        '2 CPUs',
+        '2 GiB',
+        '—',
+      ],
+      ['201', 'cache-01', 'Container', 'stopped', '1 CPU', '512 MiB', 'cache'],
     ]);
     unmount();
 
@@ -225,7 +271,7 @@ describe('ProxmoxContent', () => {
       expect(valueOf('Status', label)).toHaveTextContent(/^unavailable$/);
     }
     expect(rowsOf('Guests (0 virtual machines, 1 container)')).toEqual([
-      ['201', 'cache-01', 'Container', 'stopped', 'cache'],
+      ['201', 'cache-01', 'Container', 'stopped', '1 CPU', '512 MiB', 'cache'],
     ]);
   });
 
@@ -251,15 +297,16 @@ describe('ProxmoxContent', () => {
       '5 virtual machines, 1 container',
     );
     expect(rowsOf('Nodes')).toEqual([
+      ['pve1', 'online', '50 %', '25 %', '80 %', '1d 0h 0m'],
+      ['pve2', 'online', '25 %', '25 %', 'unavailable', '1h 0m'],
       [
-        'pve1',
-        'online',
-        '50 % of 16 CPUs',
-        '16 GiB of 64 GiB (25 %)',
-        '1d 0h 0m',
+        'pve3',
+        'offline',
+        'unavailable',
+        'unavailable',
+        'unavailable',
+        'unavailable',
       ],
-      ['pve2', 'online', '25 % of 8 CPUs', '8 GiB of 32 GiB (25 %)', '1h 0m'],
-      ['pve3', 'offline', 'unavailable', 'unavailable', 'unavailable'],
     ]);
     unmount();
 
@@ -276,6 +323,47 @@ describe('ProxmoxContent', () => {
     ).toBeInTheDocument();
     expect(valueOf('Instance', 'Cluster')).toHaveTextContent('Standalone node');
     expect(valueOf('Instance', 'Nodes')).toHaveTextContent('1 node, 1 online');
+  });
+
+  it('keeps reading while open, and survives a history that cannot be read', async () => {
+    jest.useFakeTimers({ advanceTimers: true });
+    try {
+      getEntityDetails.mockResolvedValue(runningVm);
+      getEntityUsageHistory
+        .mockRejectedValueOnce(new Error('rrd is not available'))
+        .mockResolvedValue(guestHistory);
+      renderContent();
+
+      // The failure stays inside the usage section.
+      expect(
+        await screen.findByText('The usage history could not be loaded'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('rrd is not available')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Status' })).toBeVisible();
+      expect(screen.getByRole('heading', { name: 'Settings' })).toBeVisible();
+      expect(
+        screen.queryByText('The Proxmox details could not be loaded'),
+      ).not.toBeInTheDocument();
+
+      // The details are read again every five seconds, the history is not.
+      expect(getEntityDetails).toHaveBeenCalledTimes(1);
+      await act(async () => jest.advanceTimersByTime(5000));
+      expect(getEntityDetails).toHaveBeenCalledTimes(2);
+      await act(async () => jest.advanceTimersByTime(5000));
+      expect(getEntityDetails).toHaveBeenCalledTimes(3);
+      expect(getEntityUsageHistory).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(
+        await screen.findByText('In 9.77 KiB/s, out 4.88 KiB/s'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('The usage history could not be loaded'),
+      ).not.toBeInTheDocument();
+      expect(getEntityUsageHistory).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('shows a placeholder, then an error with a retry that recovers', async () => {

@@ -16,6 +16,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** How often a view that shows live graphs reads its values again. */
+export const LIVE_INTERVAL_MS = 5_000;
+
+/** How often the recorded usage history is read again. */
+export const HISTORY_INTERVAL_MS = 60_000;
+
 /** How often a value is read again while the page is visible. */
 export const REFRESH_INTERVAL_MS = 30_000;
 
@@ -43,8 +49,13 @@ function isPermanent(error: Error | undefined): boolean {
  * while the page is visible. The last value stays while it is read again.
  *
  * @param fetcher - must be stable (memoized); a new function starts over
+ * @param options - `intervalMs`: how often to read again, 30 seconds by default
  */
-export function usePolledValue<T>(fetcher: () => Promise<T>): PolledValue<T> {
+export function usePolledValue<T>(
+  fetcher: () => Promise<T>,
+  options?: { intervalMs?: number },
+): PolledValue<T> {
+  const intervalMs = options?.intervalMs ?? REFRESH_INTERVAL_MS;
   const [state, setState] = useState<{
     value?: T;
     error?: Error;
@@ -85,14 +96,14 @@ export function usePolledValue<T>(fetcher: () => Promise<T>): PolledValue<T> {
       ) {
         refresh();
       }
-    }, REFRESH_INTERVAL_MS);
+    }, intervalMs);
 
     return () => {
       clearInterval(interval);
       // Results that arrive after the view is gone are dropped.
       latestRequest.current += 1;
     };
-  }, [refresh]);
+  }, [refresh, intervalMs]);
 
   return { ...state, refresh };
 }

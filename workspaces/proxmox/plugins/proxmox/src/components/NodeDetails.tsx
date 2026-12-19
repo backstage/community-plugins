@@ -17,11 +17,15 @@
 import {
   ProxmoxGuestSummary,
   ProxmoxNodeDetails,
+  ProxmoxUsagePoint,
 } from '@backstage-community/plugin-proxmox-common';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { Cell, CellText, Table, Text } from '@backstage/ui';
-import { formatCount, formatCpu, formatDuration, formatUsage } from '../format';
-import { KeyValueList, StatusTag } from './common';
+import { ReactNode } from 'react';
+import { formatCount, formatDuration } from '../format';
+import { Sparkline } from '../usage/Sparkline';
+import { AmountUsage, CpuUsage } from '../usage/UsageBar';
+import { KeyValueList, StatusDot, StatusTag } from './common';
 
 const NO_PAGINATION = { type: 'none' } as const;
 
@@ -42,15 +46,60 @@ function countGuests(guests: ProxmoxGuestSummary[]): string {
 }
 
 /** The key facts of a node, for the overview card. */
-export function NodeSummary(props: { details: ProxmoxNodeDetails }) {
-  const { details } = props;
+export function NodeSummary(props: {
+  details: ProxmoxNodeDetails;
+  /** The usage of the last hour, to draw sparklines from. */
+  history?: ProxmoxUsagePoint[];
+}) {
+  const { details, history } = props;
   return (
     <KeyValueList
       items={[
         { label: 'Status', value: <StatusTag status={details.status} /> },
         { label: 'Connection', value: details.connectionTitle },
-        { label: 'CPU', value: formatCpu(details.cpu, details.cpus) },
-        { label: 'Memory', value: formatUsage(details.memory) },
+        {
+          label: 'CPU',
+          value: (
+            <CpuUsage cpu={details.cpu} cpus={details.cpus}>
+              {history && (
+                <Sparkline
+                  points={history}
+                  field="cpu"
+                  max={1}
+                  label="CPU usage over the last hour"
+                />
+              )}
+            </CpuUsage>
+          ),
+        },
+        {
+          label: 'Memory',
+          value: (
+            <AmountUsage usage={details.memory} label="Memory">
+              {history && (
+                <Sparkline
+                  points={history}
+                  field="memoryUsed"
+                  max={details.memory?.total}
+                  label="Memory usage over the last hour"
+                />
+              )}
+            </AmountUsage>
+          ),
+        },
+        {
+          label: 'Root filesystem',
+          value: <AmountUsage usage={details.rootFs} label="Root filesystem" />,
+        },
+        {
+          label: 'Swap',
+          value: <AmountUsage usage={details.swap} label="Swap" />,
+        },
+        {
+          label: 'Load average',
+          value:
+            details.loadAverage?.map(load => load.toFixed(2)).join(', ') ?? '',
+        },
         { label: 'Uptime', value: formatDuration(details.uptime) },
         { label: 'Guests', value: countGuests(details.guests) },
       ]}
@@ -63,6 +112,8 @@ export function NodeDetails(props: {
   details: ProxmoxNodeDetails;
   /** Where the page of a guest is, to make the guests links. */
   guestHref?: (guest: ProxmoxGuestSummary) => string;
+  /** The usage graphs, shown below the status. */
+  usage?: ReactNode;
 }) {
   const { details } = props;
   const guests = details.guests.map(guest => ({ ...guest, id: guest.vmid }));
@@ -86,10 +137,24 @@ export function NodeDetails(props: {
                     )})`
                   : details.cpuModel,
             },
-            { label: 'CPU', value: formatCpu(details.cpu, details.cpus) },
-            { label: 'Memory', value: formatUsage(details.memory) },
-            { label: 'Swap', value: formatUsage(details.swap) },
-            { label: 'Root filesystem', value: formatUsage(details.rootFs) },
+            {
+              label: 'CPU',
+              value: <CpuUsage cpu={details.cpu} cpus={details.cpus} />,
+            },
+            {
+              label: 'Memory',
+              value: <AmountUsage usage={details.memory} label="Memory" />,
+            },
+            {
+              label: 'Root filesystem',
+              value: (
+                <AmountUsage usage={details.rootFs} label="Root filesystem" />
+              ),
+            },
+            {
+              label: 'Swap',
+              value: <AmountUsage usage={details.swap} label="Swap" />,
+            },
             {
               label: 'Load average',
               value: details.loadAverage
@@ -100,6 +165,8 @@ export function NodeDetails(props: {
           ].map(item => ({ ...item, value: item.value ?? '' }))}
         />
       </EntityInfoCard>
+
+      {props.usage}
 
       <EntityInfoCard title={`Guests (${countGuests(details.guests)})`}>
         <Table
@@ -144,7 +211,35 @@ export function NodeDetails(props: {
               label: 'Status',
               cell: guest => (
                 <Cell>
-                  <StatusTag status={guest.status} />
+                  <StatusDot status={guest.status} />
+                </Cell>
+              ),
+            },
+            {
+              id: 'cpu',
+              label: 'CPU',
+              cell: guest => (
+                <Cell>
+                  <CpuUsage
+                    compact
+                    cpu={guest.cpu}
+                    cpus={guest.cpus}
+                    active={guest.status === 'running'}
+                  />
+                </Cell>
+              ),
+            },
+            {
+              id: 'memory',
+              label: 'Memory',
+              cell: guest => (
+                <Cell>
+                  <AmountUsage
+                    compact
+                    usage={guest.memory}
+                    label="Memory"
+                    active={guest.status === 'running'}
+                  />
                 </Cell>
               ),
             },

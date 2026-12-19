@@ -96,6 +96,43 @@ describe('ProxmoxClient', () => {
     });
   });
 
+  it('reads the usage history of an entity and of single resources', async () => {
+    const history = { type: 'vm', timeframe: 'hour', points: [{ time: 1 }] };
+    fetchMock.mockImplementation(async () => json(history));
+
+    await expect(
+      client.getEntityUsageHistory('Component:default/shop'),
+    ).resolves.toEqual(history);
+    await client.getInstanceUsageHistory('pve.example.com:8006');
+    await client.getNodeUsageHistory('pve.example.com:8006', 'pve 1');
+    await client.getGuestUsageHistory('pve.example.com:8006', 100);
+
+    const base = 'http://localhost:7007/api/proxmox';
+    const instance = `${base}/inventory/instances/pve.example.com%3A8006`;
+    expect(fetchMock.mock.calls).toEqual([
+      [`${base}/entities/component/default/shop/usage`],
+      [`${instance}/usage`],
+      [`${instance}/nodes/pve%201/usage`],
+      [`${instance}/guests/100/usage`],
+    ]);
+
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          error: { name: 'NotFoundError', message: 'no node named "pve 1"' },
+          response: { statusCode: 404 },
+        },
+        404,
+      ),
+    );
+    await expect(
+      client.getNodeUsageHistory('pve.example.com:8006', 'pve 1'),
+    ).rejects.toMatchObject({
+      name: 'ResponseError',
+      body: { error: { name: 'NotFoundError' } },
+    });
+  });
+
   it('fails with the reason the backend gives', async () => {
     fetchMock.mockResolvedValueOnce(
       json(

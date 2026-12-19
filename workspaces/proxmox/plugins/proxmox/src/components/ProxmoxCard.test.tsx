@@ -18,7 +18,7 @@ import { ResponseError } from '@backstage/errors';
 import { renderInTestApp } from '@backstage/frontend-test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   annotatedEntity,
@@ -29,17 +29,19 @@ import {
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
+import { guestHistory, stoppedHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { ProxmoxCard } from './ProxmoxCard';
 
 const getEntityDetails = jest.fn();
+const getEntityUsageHistory = jest.fn();
 
 function renderCard() {
   return renderInTestApp(
     <EntityProvider entity={annotatedEntity}>
       <ProxmoxCard />
     </EntityProvider>,
-    { apis: [[proxmoxApiRef, { getEntityDetails }]] },
+    { apis: [[proxmoxApiRef, { getEntityDetails, getEntityUsageHistory }]] },
   );
 }
 
@@ -67,7 +69,10 @@ async function backendError(status: number, name: string, message: string) {
 }
 
 describe('ProxmoxCard', () => {
-  beforeEach(() => getEntityDetails.mockReset());
+  beforeEach(() => {
+    getEntityDetails.mockReset();
+    getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
+  });
 
   it('summarizes a running virtual machine', async () => {
     getEntityDetails.mockResolvedValue(runningVm);
@@ -85,12 +90,33 @@ describe('ProxmoxCard', () => {
     expect(valueOf('Node')).toHaveTextContent('pve1');
     expect(valueOf('Connection')).toHaveTextContent('Homelab');
     expect(valueOf('CPU')).toHaveTextContent('12.5 % of 4 CPUs');
-    expect(valueOf('Memory')).toHaveTextContent('1 GiB of 4 GiB (25 %)');
+    expect(valueOf('Memory')).toHaveTextContent('25 % - 1 GiB of 4 GiB');
     expect(valueOf('Uptime')).toHaveTextContent('2d 3h 4m');
     expect(valueOf('Tags')).toHaveTextContent('web, prod');
+    // A virtual machine has no swap and reports no disk usage.
+    expect(screen.queryByText('Swap')).not.toBeInTheDocument();
+    expect(screen.queryByText('Disk')).not.toBeInTheDocument();
+
+    // Usage as bars, with the last hour next to them.
+    expect(
+      within(valueOf('CPU')).getByRole('meter', { name: 'CPU' }),
+    ).toHaveAttribute('aria-valuenow', '13');
+    expect(
+      within(valueOf('Memory')).getByRole('meter', { name: 'Memory' }),
+    ).toHaveAttribute('aria-valuenow', '25');
+    expect(
+      await screen.findByRole('img', { name: 'CPU usage over the last hour' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Memory usage over the last hour' }),
+    ).toBeInTheDocument();
+    expect(getEntityUsageHistory).toHaveBeenCalledTimes(1);
+    expect(getEntityUsageHistory).toHaveBeenCalledWith(
+      'component:default/shop',
+    );
 
     expect(
-      screen.getByRole('link', { name: /Open in Proxmox/ }),
+      screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', 'https://pve.example.com:8006/#v1:0:=qemu%2F100');
     expect(screen.getByRole('link', { name: 'View details' })).toHaveAttribute(
       'href',
@@ -100,6 +126,7 @@ describe('ProxmoxCard', () => {
 
   it('summarizes a stopped container and a template by what is configured', async () => {
     getEntityDetails.mockResolvedValue(stoppedContainer);
+    getEntityUsageHistory.mockResolvedValue(stoppedHistory);
     const { unmount } = renderCard();
 
     expect(
@@ -111,6 +138,10 @@ describe('ProxmoxCard', () => {
     // Nothing is in use, so the card shows what the container may use.
     expect(valueOf('CPU')).toHaveTextContent(/^1 CPU$/);
     expect(valueOf('Memory')).toHaveTextContent(/^512 MiB$/);
+    expect(valueOf('Swap')).toHaveTextContent(/^256 MiB$/);
+    expect(valueOf('Disk')).toHaveTextContent(/^4 GiB$/);
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.queryByText('Uptime')).not.toBeInTheDocument();
     expect(screen.queryByText('Tags')).not.toBeInTheDocument();
     unmount();
@@ -135,7 +166,14 @@ describe('ProxmoxCard', () => {
     ).toBeInTheDocument();
     expect(valueOf('Status')).toHaveTextContent('online');
     expect(valueOf('CPU')).toHaveTextContent('50 % of 16 CPUs');
-    expect(valueOf('Memory')).toHaveTextContent('16 GiB of 64 GiB (25 %)');
+    expect(valueOf('Memory')).toHaveTextContent('25 % - 16 GiB of 64 GiB');
+    expect(valueOf('Swap')).toHaveTextContent('0 % - 0 B of 8 GiB');
+    expect(
+      within(valueOf('Root filesystem')).getByRole('meter', {
+        name: 'Root filesystem',
+      }),
+    ).toHaveAttribute('aria-valuetext', '10 % - 10 GiB of 100 GiB');
+    expect(valueOf('Load average')).toHaveTextContent('0.50, 0.25, 0.10');
     expect(valueOf('Uptime')).toHaveTextContent('1d 0h 0m');
     expect(valueOf('Guests')).toHaveTextContent(
       '2 virtual machines, 1 container',
@@ -151,6 +189,9 @@ describe('ProxmoxCard', () => {
     // Not zero: the figures of an offline node are not known.
     expect(valueOf('CPU')).toHaveTextContent('unavailable');
     expect(valueOf('Memory')).toHaveTextContent('unavailable');
+    expect(valueOf('Swap')).toHaveTextContent('unavailable');
+    expect(valueOf('Root filesystem')).toHaveTextContent('unavailable');
+    expect(valueOf('Load average')).toHaveTextContent('unavailable');
     expect(valueOf('Uptime')).toHaveTextContent('unavailable');
     expect(valueOf('Guests')).toHaveTextContent(
       '0 virtual machines, 1 container',
@@ -174,7 +215,7 @@ describe('ProxmoxCard', () => {
       '5 virtual machines, 1 container',
     );
     expect(
-      screen.getByRole('link', { name: /Open in Proxmox/ }),
+      screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', 'https://pve.example.com:8006');
   });
 

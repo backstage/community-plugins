@@ -58,6 +58,13 @@ export type ProxmoxGuestSummary = {
   status: string;
   template: boolean;
   tags: string[];
+  /** Current CPU usage as a fraction of the assigned CPUs, 0 to 1. */
+  cpu?: number;
+  /** Number of assigned CPUs. */
+  cpus?: number;
+  memory?: ProxmoxUsage;
+  /** Usage of the root disk; Proxmox reports it for containers only. */
+  disk?: ProxmoxUsage;
 };
 
 /**
@@ -105,6 +112,8 @@ export type ProxmoxNodeSummary = {
   /** Number of CPUs. */
   cpus?: number;
   memory?: ProxmoxUsage;
+  /** Usage of the root filesystem. */
+  disk?: ProxmoxUsage;
   /** Uptime in seconds. */
   uptime?: number;
 };
@@ -177,6 +186,14 @@ export type ProxmoxInventoryInstance = {
   onlineNodeCount: number;
   vmCount: number;
   containerCount: number;
+  /** CPU usage over all nodes, weighted by their CPUs, 0 to 1. */
+  cpu?: number;
+  /** Number of CPUs of all nodes. */
+  cpus?: number;
+  /** Memory of all nodes. */
+  memory?: ProxmoxUsage;
+  /** All storages; a shared storage is counted once. */
+  storage?: ProxmoxUsage;
   /** References of the catalog entities that refer to the instance. */
   entityRefs: string[];
   /** Why the instance could not be read; its counts are zero then. */
@@ -206,11 +223,6 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   connectionTitle: string;
   /** Host and port of the instance the guest belongs to. */
   instance: string;
-  /** Current CPU usage as a fraction of the assigned CPUs, 0 to 1. */
-  cpu?: number;
-  /** Number of assigned CPUs. */
-  cpus?: number;
-  memory?: ProxmoxUsage;
   /** Uptime in seconds. */
   uptime?: number;
   /** References of the catalog entities that refer to the guest. */
@@ -232,4 +244,52 @@ export type ProxmoxInventory = {
    * resources; every `entityRefs` is empty then.
    */
   catalogError?: string;
+};
+
+/**
+ * The usage of a Proxmox object at one point in time. Figures Proxmox did not
+ * record are absent.
+ *
+ * @public
+ */
+export type ProxmoxUsagePoint = {
+  /** Seconds since the Unix epoch. */
+  time: number;
+  /** CPU usage as a fraction of the CPUs, 0 to 1. */
+  cpu?: number;
+  /** Number of CPUs. */
+  cpus?: number;
+  /** Share of CPU time spent waiting for I/O, 0 to 1; nodes only. */
+  ioWait?: number;
+  /** Load average; nodes only. */
+  loadAverage?: number;
+  /** Memory in bytes. */
+  memoryUsed?: number;
+  memoryTotal?: number;
+  /** Swap in bytes; nodes only. */
+  swapUsed?: number;
+  swapTotal?: number;
+  /** Root disk of a guest or root filesystem of a node, in bytes. */
+  diskUsed?: number;
+  diskTotal?: number;
+  /** Network traffic in bytes per second. */
+  netIn?: number;
+  netOut?: number;
+  /** Disk traffic in bytes per second; guests only. */
+  diskRead?: number;
+  diskWrite?: number;
+};
+
+/**
+ * The usage of a Proxmox object over the last hour, as Proxmox recorded it,
+ * oldest point first.
+ *
+ * @public
+ */
+export type ProxmoxUsageHistory = {
+  type: 'vm' | 'container' | 'node' | 'instance';
+  timeframe: 'hour';
+  points: ProxmoxUsagePoint[];
+  /** Nodes of an instance whose history could not be read. */
+  missingNodes?: string[];
 };

@@ -21,6 +21,7 @@ import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common
 import { act, renderHook } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
+import { LIVE_INTERVAL_MS } from './usePolledValue';
 import { REFRESH_INTERVAL_MS, useProxmoxDetails } from './useProxmoxDetails';
 import { useProxmoxInventory } from './useProxmoxInventory';
 
@@ -159,6 +160,27 @@ describe('useProxmoxDetails', () => {
     unmount();
     await act(async () => jest.advanceTimersByTime(3 * REFRESH_INTERVAL_MS));
     expect(getEntityDetails).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads as often as a view with live graphs asks for', async () => {
+    getEntityDetails.mockResolvedValue(details('running'));
+    renderHook(
+      () => useProxmoxDetails(entity('shop'), { intervalMs: LIVE_INTERVAL_MS }),
+      { wrapper },
+    );
+    await act(async () => {});
+    expect(getEntityDetails).toHaveBeenCalledTimes(1);
+    expect(LIVE_INTERVAL_MS).toBe(5000);
+    expect(REFRESH_INTERVAL_MS).toBe(30000);
+
+    await act(async () => jest.advanceTimersByTime(LIVE_INTERVAL_MS));
+    expect(getEntityDetails).toHaveBeenCalledTimes(2);
+    await act(async () => jest.advanceTimersByTime(REFRESH_INTERVAL_MS));
+    expect(getEntityDetails).toHaveBeenCalledTimes(8);
+
+    setVisibility('hidden');
+    await act(async () => jest.advanceTimersByTime(REFRESH_INTERVAL_MS));
+    expect(getEntityDetails).toHaveBeenCalledTimes(8);
   });
 
   it('stops polling for a missing object, and ignores answers that were overtaken', async () => {

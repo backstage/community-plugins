@@ -15,8 +15,19 @@
  */
 
 import { BreadcrumbEntry, useApi } from '@backstage/frontend-plugin-api';
-import { Container, Flex, Header, Text } from '@backstage/ui';
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  Container,
+  Flex,
+  Header,
+  HeaderMetadataItem,
+  HeaderTag,
+  Link,
+  Text,
+} from '@backstage/ui';
+import {
+  ProxmoxEntityDetails,
+  ProxmoxUsageHistory,
+} from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
@@ -27,12 +38,15 @@ import {
   DetailsSkeleton,
   ProxmoxLink,
   RefreshButton,
+  StatusDot,
 } from '../components/common';
 import { GuestDetails } from '../components/GuestDetails';
 import { InstanceDetails } from '../components/InstanceDetails';
 import { NodeDetails } from '../components/NodeDetails';
-import { usePolledValue } from '../hooks/usePolledValue';
+import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
+import { useUsageSection } from '../usage/useUsage';
 import { EntityLinks } from './EntityLinks';
+import { InventoryPaths } from '../routes';
 import { useInventoryPaths } from './useInventoryPaths';
 
 /** Which kind of resource a details page shows. */
@@ -43,6 +57,63 @@ const WHAT: Record<InventoryDetailsKind, string> = {
   node: 'node',
   guest: 'virtual machine or container',
 };
+
+function status(label: string): HeaderMetadataItem {
+  return {
+    label: 'Status',
+    value: <StatusDot status={label} />,
+  };
+}
+
+/**
+ * What the header says about a resource below its title: the status, and
+ * where the resource is, with links to the pages of the instance and node.
+ */
+function headerMetadata(
+  details: ProxmoxEntityDetails,
+  paths: InventoryPaths,
+): HeaderMetadataItem[] {
+  // An instance has no status of its own; it was read, so it is available.
+  if (details.type === 'instance') {
+    return [status('available')];
+  }
+  const items = [
+    status(details.status),
+    {
+      label: 'Connection',
+      value: (
+        <Link href={paths.instance(details.instance)}>
+          {details.connectionTitle}
+        </Link>
+      ),
+    },
+  ];
+  if (details.type !== 'node') {
+    items.push({
+      label: 'Node',
+      value: (
+        <Link href={paths.node(details.instance, details.node)}>
+          {details.node}
+        </Link>
+      ),
+    });
+  }
+  return items;
+}
+
+/** The tags of a guest; each opens the list of the guests that have it. */
+function headerTags(
+  details: ProxmoxEntityDetails,
+  paths: InventoryPaths,
+): HeaderTag[] | undefined {
+  if (!('vmid' in details) || details.tags.length === 0) {
+    return undefined;
+  }
+  return details.tags.map(tag => ({
+    label: tag,
+    href: paths.view('guests', `?tag=${encodeURIComponent(tag)}`),
+  }));
+}
 
 /**
  * The page of a single instance, node, virtual machine or container, whether
@@ -65,6 +136,20 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
       return kind === 'node'
         ? proxmoxApi.getNodeDetails(instance, node)
         : proxmoxApi.getInstanceDetails(instance);
+    }, [proxmoxApi, kind, instance, node, vmid]),
+    // The graphs move with every reading, so the page reads often.
+    { intervalMs: LIVE_INTERVAL_MS },
+  );
+  const usage = useUsageSection(
+    `${kind}/${instance}/${node}/${vmid}`,
+    value,
+    useCallback((): Promise<ProxmoxUsageHistory> => {
+      if (kind === 'guest') {
+        return proxmoxApi.getGuestUsageHistory(instance, vmid);
+      }
+      return kind === 'node'
+        ? proxmoxApi.getNodeUsageHistory(instance, node)
+        : proxmoxApi.getInstanceUsageHistory(instance);
     }, [proxmoxApi, kind, instance, node, vmid]),
   );
 
@@ -99,6 +184,8 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
           {/* The header brings its own inset, so it sits next to the container. */}
           <Header
             title={title}
+            tags={value && headerTags(value, paths)}
+            metadata={value && headerMetadata(value, paths)}
             customActions={
               <Flex align="center" gap="3">
                 {value && <ProxmoxLink href={value.webUrl} />}
@@ -115,16 +202,20 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
                 </Flex>
               )}
 
-              {value && 'vmid' in value && <GuestDetails details={value} />}
+              {value && 'vmid' in value && (
+                <GuestDetails details={value} usage={usage} />
+              )}
               {value?.type === 'node' && (
                 <NodeDetails
                   details={value}
+                  usage={usage}
                   guestHref={guest => paths.guest(instance, guest.vmid)}
                 />
               )}
               {value?.type === 'instance' && (
                 <InstanceDetails
                   details={value}
+                  usage={usage}
                   nodeHref={item => paths.node(instance, item.node)}
                 />
               )}

@@ -29,6 +29,8 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
+import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
+import { resolveProxmoxTarget } from './resolveTarget';
 
 /**
  * The read-only HTTP API of the plugin.
@@ -46,8 +48,9 @@ export function createRouter(options: {
   catalog: CatalogService;
   details: ProxmoxDetailsService;
   inventory: ProxmoxInventoryService;
+  usage: ProxmoxUsageHistoryService;
 }): express.Router {
-  const { httpAuth, permissions, catalog, details, inventory } = options;
+  const { httpAuth, permissions, catalog, details, inventory, usage } = options;
   const router = Router();
 
   router.get('/entities/:kind/:namespace/:name/details', async (req, res) => {
@@ -61,6 +64,46 @@ export function createRouter(options: {
     }
 
     res.json(await details.getDetails(entity.metadata.annotations));
+  });
+
+  /** The history covers the last hour; the parameter is reserved. */
+  const checkTimeframe = (req: express.Request) => {
+    const { timeframe } = req.query;
+    if (timeframe !== undefined && timeframe !== 'hour') {
+      throw new InputError(
+        `The usage history is only available for the timeframe "hour", not "${timeframe}"`,
+      );
+    }
+  };
+
+  const guestId = (vmid: string): number => {
+    if (!/^[1-9][0-9]*$/.test(vmid)) {
+      throw new InputError(
+        `The guest id must be a positive integer, but is "${vmid}"`,
+      );
+    }
+    return Number(vmid);
+  };
+
+  router.get('/entities/:kind/:namespace/:name/usage', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    checkTimeframe(req);
+    const { kind, namespace, name } = req.params;
+    const entityRef = stringifyEntityRef({ kind, namespace, name });
+
+    const entity = await catalog.getEntityByRef(entityRef, { credentials });
+    if (!entity) {
+      throw new NotFoundError(`No entity "${entityRef}" was found`);
+    }
+
+    res.json(
+      await usage.getHistory(
+        resolveProxmoxTarget(entity.metadata.annotations),
+        {
+          fromAnnotations: true,
+        },
+      ),
+    );
   });
 
   /** Every inventory route starts here, before anything is read. */
@@ -106,16 +149,44 @@ export function createRouter(options: {
     async (req, res) => {
       const credentials = await authorizeInventory(req);
       const { instance, vmid } = req.params;
-      if (!/^[1-9][0-9]*$/.test(vmid)) {
-        throw new InputError(
-          `The guest id must be a positive integer, but is "${vmid}"`,
-        );
-      }
       res.json(
         await inventory.getDetails(
-          { instance, kind: 'guest', vmid: Number(vmid) },
+          { instance, kind: 'guest', vmid: guestId(vmid) },
           credentials,
         ),
+      );
+    },
+  );
+
+  router.get('/inventory/instances/:instance/usage', async (req, res) => {
+    await authorizeInventory(req);
+    checkTimeframe(req);
+    const { instance } = req.params;
+    res.json(await usage.getHistory({ instance, kind: 'instance' }));
+  });
+
+  router.get(
+    '/inventory/instances/:instance/nodes/:node/usage',
+    async (req, res) => {
+      await authorizeInventory(req);
+      checkTimeframe(req);
+      const { instance, node } = req.params;
+      res.json(await usage.getHistory({ instance, kind: 'node', node }));
+    },
+  );
+
+  router.get(
+    '/inventory/instances/:instance/guests/:vmid/usage',
+    async (req, res) => {
+      await authorizeInventory(req);
+      checkTimeframe(req);
+      const { instance, vmid } = req.params;
+      res.json(
+        await usage.getHistory({
+          instance,
+          kind: 'guest',
+          vmid: guestId(vmid),
+        }),
       );
     },
   );

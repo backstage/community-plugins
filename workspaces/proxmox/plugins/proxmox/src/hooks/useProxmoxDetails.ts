@@ -30,7 +30,10 @@ export type ProxmoxDetailsState = PolledValue<ProxmoxEntityDetails>;
  * Reads the Proxmox details of an entity when the view is shown, again on
  * request, and periodically while the page is visible.
  */
-export function useProxmoxDetails(entity: Entity): ProxmoxDetailsState {
+export function useProxmoxDetails(
+  entity: Entity,
+  options?: { intervalMs?: number },
+): ProxmoxDetailsState {
   const proxmoxApi = useApi(proxmoxApiRef);
   const entityRef = stringifyEntityRef(entity);
   return usePolledValue(
@@ -38,5 +41,6 @@ export function useProxmoxDetails(entity: Entity): ProxmoxDetailsState {
       () => proxmoxApi.getEntityDetails(entityRef),
       [proxmoxApi, entityRef],
     ),
+    options,
   );
 }

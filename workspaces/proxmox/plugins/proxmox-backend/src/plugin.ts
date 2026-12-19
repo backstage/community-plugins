@@ -23,6 +23,7 @@ import { registerProxmoxActions } from './actions';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
+import { ProxmoxUsageHistoryService } from './service/ProxmoxUsageHistoryService';
 import { createRouter } from './service/router';
 import {
   connectionHost,
@@ -103,6 +104,7 @@ export const proxmoxPlugin = createBackendPlugin({
             permissions,
             catalog,
             details,
+            usage: new ProxmoxUsageHistoryService({ details }),
             inventory: new ProxmoxInventoryService({
               instances: connections.map(connection => ({
                 title: connection.title,

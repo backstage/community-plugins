@@ -20,6 +20,7 @@ import {
   formatCpu,
   formatDuration,
   formatPercent,
+  formatRate,
   formatUsage,
 } from './format';
 
@@ -46,9 +47,9 @@ describe('format', () => {
     expect(formatPercent(1)).toBe('100 %');
 
     expect(formatUsage({ used: 1073741824, total: 4294967296 })).toBe(
-      '1 GiB of 4 GiB (25 %)',
+      '25 % - 1 GiB of 4 GiB',
     );
-    expect(formatUsage({ used: 0, total: GIB })).toBe('0 B of 1 GiB (0 %)');
+    expect(formatUsage({ used: 0, total: GIB })).toBe('0 % - 0 B of 1 GiB');
     expect(formatUsage({ used: 0, total: 0 })).toBe('0 B of 0 B');
 
     expect(formatCpu(0.25, 4)).toBe('25 % of 4 CPUs');
@@ -78,5 +79,13 @@ describe('format', () => {
     expect(formatUsage(undefined)).toBe('unavailable');
     expect(formatDuration(undefined)).toBe('unavailable');
     expect(formatCpu(undefined, undefined)).toBe('unavailable');
+  });
+
+  it('formats rates', () => {
+    expect(formatRate(0)).toBe('0 B/s');
+    expect(formatRate(1536)).toBe('1.5 KiB/s');
+    expect(formatRate(5 * 1024 ** 2)).toBe('5 MiB/s');
+    expect(formatRate(undefined)).toBe('unavailable');
+    expect(formatRate(-1)).toBe('unavailable');
   });
 });

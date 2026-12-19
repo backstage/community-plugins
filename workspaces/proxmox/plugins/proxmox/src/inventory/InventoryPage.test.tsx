@@ -25,6 +25,11 @@ import { Route, Routes } from 'react-router-dom';
 import { SWRConfig } from 'swr';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
 import { inventory } from '../__fixtures__/inventory';
+import {
+  guestHistory,
+  instanceHistory,
+  nodeHistory,
+} from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { InventoryPage } from './InventoryPage';
 import { sortRows } from './InventoryTables';
@@ -56,6 +61,9 @@ const api = {
   getInstanceDetails: jest.fn(),
   getNodeDetails: jest.fn(),
   getGuestDetails: jest.fn(),
+  getInstanceUsageHistory: jest.fn(),
+  getNodeUsageHistory: jest.fn(),
+  getGuestUsageHistory: jest.fn(),
 };
 
 function renderPage(
@@ -97,6 +105,9 @@ async function rowNames(): Promise<string[]> {
 beforeEach(() => {
   jest.resetAllMocks();
   api.getInventory.mockResolvedValue(inventory);
+  api.getGuestUsageHistory.mockResolvedValue(guestHistory);
+  api.getNodeUsageHistory.mockResolvedValue(nodeHistory);
+  api.getInstanceUsageHistory.mockResolvedValue(instanceHistory);
 });
 
 describe('InventoryPage', () => {
@@ -136,6 +147,25 @@ describe('InventoryPage', () => {
 
     // A guest with entities links to them; one without is marked.
     const web = screen.getByRole('row', { name: /web-01/ });
+    // Running guests show their usage as bars, stopped ones what they may use.
+    expect(within(web).getByRole('meter', { name: 'CPU' })).toHaveAttribute(
+      'aria-valuetext',
+      '12.5 % of 4 CPUs',
+    );
+    expect(within(web).getByRole('meter', { name: 'Memory' })).toHaveAttribute(
+      'aria-valuenow',
+      '25',
+    );
+    const db = within(screen.getByRole('row', { name: /db-01/ }));
+    expect(db.queryByRole('meter')).not.toBeInTheDocument();
+    expect(db.getByText('8 CPUs')).toBeInTheDocument();
+    expect(db.getByText('16 GiB')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('row', { name: /web-proxy/ })).getByRole(
+        'meter',
+        { name: 'Disk' },
+      ),
+    ).toHaveAttribute('aria-valuetext', '25 % - 2 GiB of 8 GiB');
     expect(within(web).getByRole('link', { name: 'web-01' })).toHaveAttribute(
       'href',
       `${HOMELAB_PATH}/guests/100`,
@@ -179,6 +209,23 @@ describe('InventoryPage', () => {
     expect(screen.getByText('3 nodes')).toBeInTheDocument();
     const pve2 = screen.getByRole('row', { name: /pve2/ });
     expect(within(pve2).getByText('offline')).toBeInTheDocument();
+    // Usage as bars; an offline node has none.
+    expect(within(pve2).queryByRole('meter')).not.toBeInTheDocument();
+    const pve1 = within(screen.getByRole('row', { name: /pve1/ }));
+    expect(pve1.getByRole('meter', { name: 'CPU' })).toHaveAttribute(
+      'aria-valuetext',
+      '50 % of 16 CPUs',
+    );
+    expect(pve1.getByRole('meter', { name: 'Memory' })).toHaveAttribute(
+      'aria-valuenow',
+      '25',
+    );
+    const rootFs = pve1.getByRole('meter', { name: 'Root filesystem' });
+    expect(rootFs).toHaveAttribute(
+      'aria-valuetext',
+      '80 % - 80 GiB of 100 GiB',
+    );
+    expect(rootFs).toHaveAttribute('data-level', 'warning');
     expect(
       within(pve2).getByText('0 virtual machines, 2 containers'),
     ).toBeInTheDocument();
@@ -196,6 +243,20 @@ describe('InventoryPage', () => {
     const homelab = screen.getByRole('row', { name: /Homelab/ });
     expect(within(homelab).getByText('lab')).toBeInTheDocument();
     expect(within(homelab).getByText('1 of 2 online')).toBeInTheDocument();
+    // The usage of the nodes together, and nearly full storage stands out.
+    expect(within(homelab).getByRole('meter', { name: 'CPU' })).toHaveAttribute(
+      'aria-valuenow',
+      '50',
+    );
+    const storage = within(homelab).getByRole('meter', { name: 'Storage' });
+    expect(storage).toHaveAttribute(
+      'aria-valuetext',
+      '95 % - 950 GiB of 1000 GiB',
+    );
+    expect(storage).toHaveAttribute('data-level', 'danger');
+    expect(
+      within(screen.getByRole('row', { name: /Office/ })).queryByRole('meter'),
+    ).not.toBeInTheDocument();
     expect(
       within(homelab).getByText('3 virtual machines, 2 containers'),
     ).toBeInTheDocument();
@@ -288,12 +349,37 @@ describe('InventoryPage', () => {
       }),
     ).toBeInTheDocument();
     expect(api.getGuestDetails).toHaveBeenCalledWith(HOMELAB, 100);
+    // The header carries the tags, the status and where the guest is.
+    expect(screen.getByRole('link', { name: 'web' })).toHaveAttribute(
+      'href',
+      '/proxmox/guests?tag=web',
+    );
+    expect(screen.getByRole('link', { name: 'prod' })).toHaveAttribute(
+      'href',
+      '/proxmox/guests?tag=prod',
+    );
+    const header = within(
+      document.querySelector<HTMLElement>('.bui-HeaderMetaRow')!,
+    );
+    expect(header.getByText('running')).toBeInTheDocument();
+    expect(
+      header.getByRole('link', { name: runningVm.connectionTitle }),
+    ).toHaveAttribute('href', HOMELAB_PATH);
+    expect(header.getByRole('link', { name: runningVm.node })).toHaveAttribute(
+      'href',
+      `${HOMELAB_PATH}/nodes/${runningVm.node}`,
+    );
+    // The graphs of the last hour, read by the address as well.
+    expect(api.getGuestUsageHistory).toHaveBeenCalledWith(HOMELAB, 100);
+    expect(
+      await screen.findByText('In 9.77 KiB/s, out 4.88 KiB/s'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Not in catalog')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Settings' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /Open in Proxmox/ }),
+      screen.getByRole('link', { name: /Open in Proxmox VE/ }),
     ).toHaveAttribute('href', runningVm.webUrl);
     // Breadcrumbs: the instance, the node, and the guest itself.
     expect(
@@ -320,6 +406,16 @@ describe('InventoryPage', () => {
       await screen.findByRole('heading', { name: /^Node / }),
     ).toBeInTheDocument();
     expect(api.getNodeDetails).toHaveBeenCalledWith(HOMELAB, 'pve1');
+    const nodeHeader = within(
+      document.querySelector<HTMLElement>('.bui-HeaderMetaRow')!,
+    );
+    expect(nodeHeader.getByText('online')).toBeInTheDocument();
+    expect(
+      nodeHeader.getByRole('link', { name: onlineNode.connectionTitle }),
+    ).toHaveAttribute('href', HOMELAB_PATH);
+    expect(nodeHeader.queryByText('Node')).not.toBeInTheDocument();
+    expect(api.getNodeUsageHistory).toHaveBeenCalledWith(HOMELAB, 'pve1');
+    expect(await screen.findByRole('heading', { name: 'Load' })).toBeVisible();
     expect(
       document.querySelector('a[href="/catalog/default/resource/pve1"]'),
     ).toHaveTextContent('pve1');
@@ -337,6 +433,11 @@ describe('InventoryPage', () => {
       await screen.findByRole('heading', { name: /^Instance|^Cluster/ }),
     ).toBeInTheDocument();
     expect(api.getInstanceDetails).toHaveBeenCalledWith(HOMELAB);
+    expect(screen.getByText('available')).toBeInTheDocument();
+    expect(api.getInstanceUsageHistory).toHaveBeenCalledWith(HOMELAB);
+    expect(
+      await screen.findByText('The graphs do not include all nodes'),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: cluster.nodes[0].node }),
     ).toHaveAttribute('href', `${HOMELAB_PATH}/nodes/${cluster.nodes[0].node}`);

@@ -54,6 +54,59 @@ type InstanceInventory = {
 };
 
 /**
+ * The usage of an instance: its nodes taken together, and all its storages,
+ * a shared one counted once. What no node reports is left out.
+ */
+export function aggregateUsage(
+  nodes: Array<Pick<ProxmoxInventoryNode, 'cpu' | 'cpus' | 'memory'>>,
+  resources: ProxmoxResource[],
+): Pick<ProxmoxInventoryInstance, 'cpu' | 'cpus' | 'memory' | 'storage'> {
+  const result: ReturnType<typeof aggregateUsage> = {};
+
+  const withCpu = nodes.filter(
+    node => typeof node.cpu === 'number' && node.cpus,
+  );
+  if (withCpu.length) {
+    result.cpus = withCpu.reduce((sum, node) => sum + node.cpus!, 0);
+    result.cpu =
+      withCpu.reduce((sum, node) => sum + node.cpu! * node.cpus!, 0) /
+      result.cpus;
+  }
+
+  const total = (usages: Array<{ used: number; total: number }>) =>
+    usages.length
+      ? usages.reduce(
+          (sum, item) => ({
+            used: sum.used + item.used,
+            total: sum.total + item.total,
+          }),
+          { used: 0, total: 0 },
+        )
+      : undefined;
+  result.memory = total(
+    nodes.flatMap(node => (node.memory ? [node.memory] : [])),
+  );
+
+  const storages = new Map<string, { used: number; total: number }>();
+  for (const resource of resources) {
+    const size = usage(resource.disk, resource.maxdisk);
+    if (resource.type === 'storage' && resource.storage && size) {
+      const key = resource.shared
+        ? resource.storage
+        : `${resource.node}/${resource.storage}`;
+      if (!storages.has(key)) {
+        storages.set(key, size);
+      }
+    }
+  }
+  result.storage = total([...storages.values()]);
+
+  return Object.fromEntries(
+    Object.entries(result).filter(([, value]) => value !== undefined),
+  );
+}
+
+/**
  * Reads what all configured Proxmox connections contain, and the details of
  * any single object, independent of the catalog. Only issues read requests.
  */
@@ -173,9 +226,6 @@ export class ProxmoxInventoryService {
         .map(resource => ({
           ...guestSummary(resource),
           ...base,
-          cpu: resource.cpu,
-          cpus: resource.maxcpu,
-          memory: usage(resource.mem, resource.maxmem),
           uptime: resource.uptime,
           entityRefs: [],
         }))
@@ -194,6 +244,7 @@ export class ProxmoxInventoryService {
           vmCount: guests.filter(guest => guest.type === 'vm').length,
           containerCount: guests.filter(guest => guest.type === 'container')
             .length,
+          ...aggregateUsage(nodes, resources ?? []),
         },
         nodes,
         guests,

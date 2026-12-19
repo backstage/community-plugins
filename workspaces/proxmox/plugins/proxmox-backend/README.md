@@ -269,8 +269,8 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
 `:instance` is the host and port of a connection, for example
 `pve.example.com:8006`.
 
-- `/inventory` returns every connection with its version, cluster name and
-  counts, and flat lists of all nodes and of all virtual machines and
+- `/inventory` returns every connection with its version, cluster name,
+  counts and the CPU, memory and storage usage of its nodes taken together, and flat lists of all nodes and of all virtual machines and
   containers. A connection that cannot be read is listed with the reason
   instead of failing the request, so one broken instance does not hide the
   others.
@@ -282,6 +282,31 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid
 - Like the entity details API it only sends `GET` requests to Proxmox, uses
   the connection offered to the `proxmox` plugin, and caches nothing. One call
   to `/inventory` issues up to three requests per connection.
+
+### Usage history
+
+The graphs of the frontend plugin are filled from the usage Proxmox itself
+records. It is served for the last hour, at the resolution Proxmox keeps it
+(about one point per minute), next to each details route:
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/usage
+GET /api/proxmox/inventory/instances/:instance/usage
+GET /api/proxmox/inventory/instances/:instance/nodes/:node/usage
+GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
+```
+
+- A point carries what Proxmox recorded: CPU, memory, disk, network and disk
+  I/O rates for a virtual machine or container; CPU, I/O wait, load, memory,
+  swap, root filesystem and network rates for a node. Figures that were not
+  recorded are absent, not zero — a stopped guest has only its totals.
+- The history of an instance adds up its nodes, with CPU figures weighted by
+  the CPUs of each node. Nodes without a history are listed in `missingNodes`.
+- Access is the same as for the details next to it: the entity route follows
+  catalog access, the inventory routes need `proxmox.inventory.read`.
+- Other time ranges are not offered; `?timeframe=` accepts only `hour`.
+- One request costs two requests to Proxmox, or one per node plus one for an
+  instance. Nothing is cached.
 
 ### Permission
 

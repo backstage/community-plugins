@@ -26,6 +26,7 @@ import {
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 import { ProxmoxDetailsService } from '../ProxmoxDetailsService';
 import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
+import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
 
 export const SECRET = 'very-secret-token';
 export const GIB = 1024 ** 3;
@@ -51,69 +52,166 @@ export const entity = (
   spec: { type: 'service', owner: 'me', lifecycle: 'production' },
 });
 
+/** The history of a running virtual machine, newest row first. */
+export const GUEST_RRD = [
+  {
+    time: 1_800_000_060,
+    cpu: 0.5,
+    maxcpu: 4,
+    mem: 2 * GIB,
+    maxmem: 4 * GIB,
+    disk: 0,
+    maxdisk: 32 * GIB,
+    netin: 2000,
+    netout: 1000,
+    diskread: 4096,
+    diskwrite: 8192,
+  },
+  {
+    time: 1_800_000_000,
+    cpu: 0.25,
+    maxcpu: 4,
+    mem: GIB,
+    maxmem: 4 * GIB,
+    disk: 0,
+    maxdisk: 32 * GIB,
+    netin: 1000,
+    netout: 500,
+    diskread: 0,
+    diskwrite: 0,
+  },
+];
+
+/** The history of a node with 8 CPUs, as Proxmox VE 9 records it. */
+export const NODE_RRD = [
+  {
+    time: 1_800_000_000,
+    cpu: 0.5,
+    maxcpu: 8,
+    iowait: 0.02,
+    loadavg: 1.5,
+    memused: 8 * GIB,
+    memtotal: 32 * GIB,
+    swapused: 0,
+    swaptotal: 8 * GIB,
+    rootused: 10 * GIB,
+    roottotal: 100 * GIB,
+    netin: 3000,
+    netout: 4000,
+    // Fields this plugin does not use.
+    memavailable: 24 * GIB,
+    pressurecpusome: 0.1,
+  },
+  {
+    time: 1_800_000_060,
+    cpu: 0.75,
+    maxcpu: 8,
+    memused: 9 * GIB,
+    memtotal: 32 * GIB,
+  },
+];
+
 /** A cluster named `lab`: two nodes, one of them offline, and four guests. */
 export function homelabProxmox() {
-  return FakeProxmox.create()
-    .on('GET', '/cluster/resources', {
-      data: [
-        {
-          type: 'node',
-          node: 'pve1',
-          status: 'online',
-          cpu: 0.1,
-          maxcpu: 8,
-          mem: 8 * GIB,
-          maxmem: 32 * GIB,
-          uptime: 1000,
-        },
-        { type: 'node', node: 'pve2', status: 'offline', cpu: 0, maxcpu: 0 },
-        {
-          type: 'qemu',
-          vmid: 100,
-          name: 'web-01',
-          node: 'pve1',
-          status: 'running',
-          tags: 'web;prod',
-          cpu: 0.25,
-          maxcpu: 4,
-          mem: GIB,
-          maxmem: 4 * GIB,
-          uptime: 3600,
-        },
-        {
-          type: 'qemu',
-          vmid: 900,
-          name: 'debian',
-          node: 'pve1',
-          status: 'stopped',
-          template: 1,
-          maxcpu: 2,
-          mem: 0,
-          maxmem: 2 * GIB,
-        },
-        {
-          type: 'lxc',
-          vmid: 201,
-          name: 'dns',
-          node: 'pve2',
-          status: 'stopped',
-        },
-        { type: 'storage', node: 'pve1', storage: 'local' },
-        { type: 'pool', pool: 'prod' },
-      ],
-    })
-    .on('GET', '/version', { data: { version: '8.4.1', release: '8.4' } })
-    .on('GET', '/cluster/status', {
-      data: [
-        { type: 'cluster', name: 'lab' },
-        { type: 'node', name: 'pve1' },
-      ],
-    })
-    .on('GET', '/nodes/pve1/qemu/100/status/current', {
-      data: { status: 'running', cpus: 4 },
-    })
-    .on('GET', '/nodes/pve1/qemu/100/config', { data: { cores: 4 } })
-    .on('GET', '/nodes/pve1/status', { data: { cpu: 0.5, uptime: 86400 } });
+  return (
+    FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          {
+            type: 'node',
+            node: 'pve1',
+            status: 'online',
+            cpu: 0.1,
+            maxcpu: 8,
+            mem: 8 * GIB,
+            maxmem: 32 * GIB,
+            disk: 10 * GIB,
+            maxdisk: 100 * GIB,
+            uptime: 1000,
+          },
+          { type: 'node', node: 'pve2', status: 'offline', cpu: 0, maxcpu: 0 },
+          {
+            type: 'qemu',
+            vmid: 100,
+            name: 'web-01',
+            node: 'pve1',
+            status: 'running',
+            tags: 'web;prod',
+            cpu: 0.25,
+            maxcpu: 4,
+            mem: GIB,
+            maxmem: 4 * GIB,
+            uptime: 3600,
+          },
+          {
+            type: 'qemu',
+            vmid: 900,
+            name: 'debian',
+            node: 'pve1',
+            status: 'stopped',
+            template: 1,
+            maxcpu: 2,
+            mem: 0,
+            maxmem: 2 * GIB,
+          },
+          {
+            type: 'lxc',
+            vmid: 201,
+            name: 'dns',
+            node: 'pve2',
+            status: 'stopped',
+            disk: 2 * GIB,
+            maxdisk: 8 * GIB,
+          },
+          {
+            type: 'storage',
+            node: 'pve1',
+            storage: 'local',
+            disk: 10 * GIB,
+            maxdisk: 100 * GIB,
+          },
+          // The same shared storage, reported by both nodes.
+          {
+            type: 'storage',
+            node: 'pve1',
+            storage: 'nfs',
+            shared: 1,
+            disk: 200 * GIB,
+            maxdisk: 1024 * GIB,
+          },
+          {
+            type: 'storage',
+            node: 'pve2',
+            storage: 'nfs',
+            shared: 1,
+            disk: 200 * GIB,
+            maxdisk: 1024 * GIB,
+          },
+          // A storage that is not available has no sizes.
+          { type: 'storage', node: 'pve2', storage: 'local' },
+          { type: 'pool', pool: 'prod' },
+        ],
+      })
+      .on('GET', '/version', { data: { version: '8.4.1', release: '8.4' } })
+      .on('GET', '/cluster/status', {
+        data: [
+          { type: 'cluster', name: 'lab' },
+          { type: 'node', name: 'pve1' },
+        ],
+      })
+      .on('GET', '/nodes/pve1/qemu/100/status/current', {
+        data: { status: 'running', cpus: 4 },
+      })
+      .on('GET', '/nodes/pve1/qemu/100/config', { data: { cores: 4 } })
+      .on('GET', '/nodes/pve1/status', { data: { cpu: 0.5, uptime: 86400 } })
+      .on('GET', '/nodes/pve1/qemu/100/rrddata', { data: GUEST_RRD })
+      .on('GET', '/nodes/pve1/rrddata', { data: NODE_RRD })
+      // An offline node has no history to give.
+      .on('GET', '/nodes/pve2/rrddata', {
+        status: 595,
+        raw: 'no route to host',
+      })
+  );
 }
 
 /** A standalone node with one container. */
@@ -170,7 +268,8 @@ export function createInventory(options: {
     catalog,
     logger,
   });
+  const usage = new ProxmoxUsageHistoryService({ details });
   const requests = () =>
     Object.values(options.proxmox).flatMap(fake => fake.requests);
-  return { catalog, details, inventory, logger, requests };
+  return { catalog, details, inventory, usage, logger, requests };
 }

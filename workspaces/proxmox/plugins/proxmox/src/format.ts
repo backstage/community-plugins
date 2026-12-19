@@ -48,15 +48,15 @@ export function formatPercent(fraction: number | undefined): string {
   return `${Number((fraction * 100).toFixed(1))} %`;
 }
 
-/** Formats a usage as `1 GiB of 4 GiB (25 %)`. */
+/** Formats a usage as `25 % - 1 GiB of 4 GiB`, the percentage first. */
 export function formatUsage(usage: ProxmoxUsage | undefined): string {
   if (!usage || !isNumber(usage.used) || !isNumber(usage.total)) {
     return UNAVAILABLE;
   }
-  const percent = usage.total > 0 ? usage.used / usage.total : undefined;
-  return `${formatBytes(usage.used)} of ${formatBytes(usage.total)}${
-    percent === undefined ? '' : ` (${formatPercent(percent)})`
-  }`;
+  const amount = `${formatBytes(usage.used)} of ${formatBytes(usage.total)}`;
+  return usage.total > 0
+    ? `${formatPercent(usage.used / usage.total)} - ${amount}`
+    : amount;
 }
 
 /** Formats a number of seconds as days, hours and minutes: `2d 3h 4m`. */
@@ -94,4 +94,10 @@ export function formatCpu(
 /** Formats a count with its noun: `1 node`, `3 nodes`. */
 export function formatCount(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** Formats a number of bytes per second, for example `1.5 MiB/s`. */
+export function formatRate(bytesPerSecond: number | undefined): string {
+  const bytes = formatBytes(bytesPerSecond);
+  return bytes === UNAVAILABLE ? UNAVAILABLE : `${bytes}/s`;
 }

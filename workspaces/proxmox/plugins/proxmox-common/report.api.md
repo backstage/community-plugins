@@ -55,6 +55,10 @@ export type ProxmoxGuestSummary = {
   status: string;
   template: boolean;
   tags: string[];
+  cpu?: number;
+  cpus?: number;
+  memory?: ProxmoxUsage;
+  disk?: ProxmoxUsage;
 };
 
 // @public
@@ -79,9 +83,6 @@ export type ProxmoxInventory = {
 export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   connectionTitle: string;
   instance: string;
-  cpu?: number;
-  cpus?: number;
-  memory?: ProxmoxUsage;
   uptime?: number;
   entityRefs: string[];
 };
@@ -97,6 +98,10 @@ export type ProxmoxInventoryInstance = {
   onlineNodeCount: number;
   vmCount: number;
   containerCount: number;
+  cpu?: number;
+  cpus?: number;
+  memory?: ProxmoxUsage;
+  storage?: ProxmoxUsage;
   entityRefs: string[];
   error?: {
     name: string;
@@ -135,6 +140,7 @@ export type ProxmoxNodeSummary = {
   cpu?: number;
   cpus?: number;
   memory?: ProxmoxUsage;
+  disk?: ProxmoxUsage;
   uptime?: number;
 };
 
@@ -145,5 +151,32 @@ export const proxmoxPermissions: BasicPermission[];
 export type ProxmoxUsage = {
   used: number;
   total: number;
+};
+
+// @public
+export type ProxmoxUsageHistory = {
+  type: 'vm' | 'container' | 'node' | 'instance';
+  timeframe: 'hour';
+  points: ProxmoxUsagePoint[];
+  missingNodes?: string[];
+};
+
+// @public
+export type ProxmoxUsagePoint = {
+  time: number;
+  cpu?: number;
+  cpus?: number;
+  ioWait?: number;
+  loadAverage?: number;
+  memoryUsed?: number;
+  memoryTotal?: number;
+  swapUsed?: number;
+  swapTotal?: number;
+  diskUsed?: number;
+  diskTotal?: number;
+  netIn?: number;
+  netOut?: number;
+  diskRead?: number;
+  diskWrite?: number;
 };
 ```

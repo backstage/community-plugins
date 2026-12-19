@@ -30,9 +30,10 @@ import {
   ProxmoxInventoryInstance,
   ProxmoxInventoryNode,
 } from '@backstage-community/plugin-proxmox-common';
-import { StatusTag } from '../components/common';
+import { StatusDot } from '../components/common';
 import { formatGuestCounts } from '../components/NodeDetails';
-import { formatCpu, formatDuration, formatUsage } from '../format';
+import { formatDuration } from '../format';
+import { AmountUsage, CpuUsage } from '../usage/UsageBar';
 import { InventoryPaths } from '../routes';
 import { EntityLinks } from './EntityLinks';
 
@@ -174,7 +175,7 @@ export function GuestsTable(props: {
       sortValue: guest => guest.status,
       cell: guest => (
         <Cell>
-          <StatusTag status={guest.status} />
+          <StatusDot status={guest.status} />
         </Cell>
       ),
     },
@@ -209,13 +210,41 @@ export function GuestsTable(props: {
       id: 'cpu',
       label: 'CPU',
       sortValue: guest => guest.cpu,
-      cell: guest => <CellText title={formatCpu(guest.cpu, guest.cpus)} />,
+      cell: guest => (
+        <Cell>
+          <CpuUsage
+            compact
+            cpu={guest.cpu}
+            cpus={guest.cpus}
+            active={guest.status === 'running'}
+          />
+        </Cell>
+      ),
     },
     {
       id: 'memory',
       label: 'Memory',
       sortValue: guest => guest.memory?.used,
-      cell: guest => <CellText title={formatUsage(guest.memory)} />,
+      cell: guest => (
+        <Cell>
+          <AmountUsage
+            compact
+            usage={guest.memory}
+            label="Memory"
+            active={guest.status === 'running'}
+          />
+        </Cell>
+      ),
+    },
+    {
+      id: 'disk',
+      label: 'Disk',
+      sortValue: guest => guest.disk?.used,
+      cell: guest => (
+        <Cell>
+          <AmountUsage compact usage={guest.disk} label="Disk" />
+        </Cell>
+      ),
     },
     {
       id: 'catalog',
@@ -289,7 +318,7 @@ export function NodesTable(props: {
       sortValue: node => node.status,
       cell: node => (
         <Cell>
-          <StatusTag status={node.status} />
+          <StatusDot status={node.status} />
         </Cell>
       ),
     },
@@ -318,13 +347,31 @@ export function NodesTable(props: {
       id: 'cpu',
       label: 'CPU',
       sortValue: node => node.cpu,
-      cell: node => <CellText title={formatCpu(node.cpu, node.cpus)} />,
+      cell: node => (
+        <Cell>
+          <CpuUsage compact cpu={node.cpu} cpus={node.cpus} />
+        </Cell>
+      ),
     },
     {
       id: 'memory',
       label: 'Memory',
       sortValue: node => node.memory?.used,
-      cell: node => <CellText title={formatUsage(node.memory)} />,
+      cell: node => (
+        <Cell>
+          <AmountUsage compact usage={node.memory} label="Memory" />
+        </Cell>
+      ),
+    },
+    {
+      id: 'disk',
+      label: 'Root filesystem',
+      sortValue: node => node.disk?.used,
+      cell: node => (
+        <Cell>
+          <AmountUsage compact usage={node.disk} label="Root filesystem" />
+        </Cell>
+      ),
     },
     {
       id: 'uptime',
@@ -392,7 +439,7 @@ export function InstancesTable(props: {
       sortValue: instance => (instance.error ? 'unavailable' : 'available'),
       cell: instance => (
         <Cell>
-          <StatusTag status={instance.error ? 'unavailable' : 'available'} />
+          <StatusDot status={instance.error ? 'unavailable' : 'available'} />
         </Cell>
       ),
     },
@@ -432,6 +479,36 @@ export function InstancesTable(props: {
             formatGuestCounts(instance.vmCount, instance.containerCount),
           )}
         />
+      ),
+    },
+    {
+      id: 'cpu',
+      label: 'CPU',
+      sortValue: instance => instance.cpu,
+      cell: instance => (
+        <Cell>
+          <CpuUsage compact cpu={instance.cpu} cpus={instance.cpus} />
+        </Cell>
+      ),
+    },
+    {
+      id: 'memory',
+      label: 'Memory',
+      sortValue: instance => instance.memory?.used,
+      cell: instance => (
+        <Cell>
+          <AmountUsage compact usage={instance.memory} label="Memory" />
+        </Cell>
+      ),
+    },
+    {
+      id: 'storage',
+      label: 'Storage',
+      sortValue: instance => instance.storage?.used,
+      cell: instance => (
+        <Cell>
+          <AmountUsage compact usage={instance.storage} label="Storage" />
+        </Cell>
       ),
     },
     {
