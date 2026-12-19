@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { LoggerService } from '@backstage/backend-plugin-api';
+import { ServiceUnavailableError } from '@backstage/errors';
 import { readFileSync } from 'fs';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { SelectedProxmoxConnection } from '../connections/ProxmoxConnectionsService';
@@ -246,6 +247,14 @@ export class ProxmoxClient {
       },
       ...(body ? { body } : {}),
       ...(this.dispatcher ? { dispatcher: this.dispatcher } : {}),
+    }).catch(error => {
+      // A request that never got an answer: DNS, connection or TLS failure.
+      const cause = error?.cause?.message ?? error?.message ?? String(error);
+      throw new ServiceUnavailableError(
+        this.redact(
+          `Proxmox connection "${this.connection.title}" could not be reached to ${operation}: ${cause}`,
+        ),
+      );
     });
 
     const raw = await response.text();

@@ -215,6 +215,44 @@ with `{ id, input, credentials }` only, so an action requiring secrets cannot
 be driven from a template. Credentials come from configuration instead, which
 also keeps them out of task inputs and logs.
 
+## Entity details API
+
+The plugin also serves the data behind the entity views of the
+[frontend plugin](../proxmox):
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/details
+```
+
+It returns the current status, resource usage and complete configuration of
+the Proxmox object a catalog entity refers to. Which object that is follows
+from the entity's annotations:
+
+| Annotations on the entity                | Details returned for                                      |
+| ---------------------------------------- | --------------------------------------------------------- |
+| `proxmox.com/vmid`                       | that virtual machine or container, wherever it runs today |
+| `proxmox.com/node`, no `vmid`            | that node and its guests                                  |
+| `proxmox.com/instance` only              | the instance: version, nodes and guest counts             |
+| `proxmox.com/instance` next to the above | selects the connection, by host and port or by title      |
+
+`proxmox.com/instance` may be left out when exactly one connection is
+configured. The [catalog module](../catalog-backend-module-proxmox) writes
+these annotations on the entities it ingests; any other entity can carry them
+too.
+
+Things to know:
+
+- **Access follows the catalog.** The route needs a signed-in user and loads
+  the entity with that user's credentials. Whoever may read the entity may
+  read the details of its Proxmox object, including the complete guest
+  configuration; nobody else can. There is no way to ask for a Proxmox object
+  directly.
+- **It only reads.** It uses the connection offered to the `proxmox` plugin,
+  the same one as the actions, but sends nothing but `GET` requests. For this
+  API alone the Proxmox privileges `VM.Audit` and `Sys.Audit` are enough.
+- **Nothing is cached.** Each call issues up to three requests to Proxmox.
+- Failures use the same error mapping as the actions and never contain secrets.
+
 ## Behaviour worth knowing
 
 `get-vm` reports `name` where `get-container` reports `hostname`.

@@ -13,4 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/**
+ * Shows the Proxmox VE details of catalog entities. For the new frontend
+ * system.
+ *
+ * @packageDocumentation
+ */
+
 export { proxmoxPlugin as default } from './plugin';
+export { isProxmoxAvailable } from './plugin';
+export { proxmoxApiRef } from './api/ProxmoxApi';
+export type { ProxmoxApi } from './api/ProxmoxApi';

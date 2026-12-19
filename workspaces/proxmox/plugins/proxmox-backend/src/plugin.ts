@@ -18,7 +18,10 @@ import {
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
 import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { registerProxmoxActions } from './actions';
+import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
+import { createRouter } from './service/router';
 import {
   DefaultProxmoxConnectionsService,
   resolveProxmoxConnections,
@@ -40,10 +43,20 @@ export const proxmoxPlugin = createBackendPlugin({
     env.registerInit({
       deps: {
         actionsRegistry: actionsRegistryServiceRef,
+        catalog: catalogServiceRef,
         config: coreServices.rootConfig,
+        httpAuth: coreServices.httpAuth,
+        httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
       },
-      async init({ actionsRegistry, config, logger }) {
+      async init({
+        actionsRegistry,
+        catalog,
+        config,
+        httpAuth,
+        httpRouter,
+        logger,
+      }) {
         const connections = resolveProxmoxConnections({
           config,
           pluginId: 'proxmox',
@@ -63,10 +76,24 @@ export const proxmoxPlugin = createBackendPlugin({
           );
         }
 
+        const connectionsService =
+          DefaultProxmoxConnectionsService.create(connections);
+
         registerProxmoxActions(actionsRegistry, {
-          connections: DefaultProxmoxConnectionsService.create(connections),
+          connections: connectionsService,
           logger,
         });
+
+        httpRouter.use(
+          createRouter({
+            httpAuth,
+            catalog,
+            details: new ProxmoxDetailsService({
+              connections: connectionsService,
+              logger,
+            }),
+          }),
+        );
       },
     });
   },

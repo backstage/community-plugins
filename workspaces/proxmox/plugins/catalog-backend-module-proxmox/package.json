@@ -29,6 +29,7 @@
     "postpack": "backstage-cli package postpack"
   },
   "dependencies": {
+    "@backstage-community/plugin-proxmox-common": "workspace:^",
     "@backstage-community/plugin-proxmox-node": "workspace:^",
     "@backstage/backend-plugin-api": "^1.12.1",
     "@backstage/catalog-model": "^1.10.4",

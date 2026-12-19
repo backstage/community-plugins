@@ -13,5 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export { TodoList } from './TodoList';
-export type { TodoItem } from './TodoList';
+
+/**
+ * Annotations and API types shared by the Proxmox plugins.
+ *
+ * @packageDocumentation
+ */
+
+export {
+  PROXMOX_INSTANCE_ANNOTATION,
+  PROXMOX_NODE_ANNOTATION,
+  PROXMOX_VMID_ANNOTATION,
+} from './annotations';
+export type {
+  ProxmoxDetailsBase,
+  ProxmoxEntityDetails,
+  ProxmoxGuestDetails,
+  ProxmoxGuestSummary,
+  ProxmoxInstanceDetails,
+  ProxmoxNodeDetails,
+  ProxmoxNodeSummary,
+  ProxmoxUsage,
+} from './types';

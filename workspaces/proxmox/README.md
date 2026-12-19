@@ -2,14 +2,19 @@
 
 This workspace contains:
 
-- [`plugins/proxmox`](plugins/proxmox) — the frontend plugin.
+- [`plugins/proxmox`](plugins/proxmox) — the frontend plugin. It adds a card
+  and a "Proxmox" tab with the live status, usage and configuration to the
+  entity page of every entity with a `proxmox.com/` annotation.
 - [`plugins/proxmox-backend`](plugins/proxmox-backend) — the backend plugin
-  with the Proxmox actions for software templates, MCP and the actions API.
+  with the Proxmox actions for software templates, MCP and the actions API,
+  and the read-only API behind the frontend plugin.
 - [`plugins/catalog-backend-module-proxmox`](plugins/catalog-backend-module-proxmox)
   — a catalog module that ingests Proxmox instances, nodes, virtual machines
   and containers as entities.
 - [`plugins/proxmox-node`](plugins/proxmox-node) — the connection
   configuration and API client shared by the two backend packages.
+- [`plugins/proxmox-common`](plugins/proxmox-common) — the annotation names
+  and API types shared by frontend and backend.
 
 ## Development
 
@@ -27,3 +32,10 @@ The dev backend then offers the actions for that instance, with its full
 access token, and ingests it into the catalog with its read-only token. Which
 entity types are ingested is set under `catalog.providers.proxmox`. Put other
 connections into an untracked `app-config.local.yaml`.
+
+To see the frontend plugin, open the catalog at <http://localhost:3000>,
+filter by the kind `Resource` and open one of the ingested entities. The
+entities in [`examples/proxmox-entities`](examples/proxmox-entities) are
+annotated by hand instead: a component that runs on a virtual machine, a
+server that is a Proxmox node, and a component whose virtual machine does not
+exist, which shows how a failure looks.

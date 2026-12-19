@@ -1,0 +1,266 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { ResponseError } from '@backstage/errors';
+import { renderInTestApp } from '@backstage/frontend-test-utils';
+import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  annotatedEntity,
+  cluster,
+  offlineNode,
+  onlineNode,
+  runningVm,
+  stoppedContainer,
+  templateVm,
+} from '../__fixtures__/details';
+import { proxmoxApiRef } from '../api/ProxmoxApi';
+import { ProxmoxCard } from './ProxmoxCard';
+
+const getEntityDetails = jest.fn();
+
+function renderCard() {
+  return renderInTestApp(
+    <EntityProvider entity={annotatedEntity}>
+      <ProxmoxCard />
+    </EntityProvider>,
+    { apis: [[proxmoxApiRef, { getEntityDetails }]] },
+  );
+}
+
+/** The value shown next to a label of the card. */
+function valueOf(label: string): HTMLElement {
+  return screen.getByText(label).closest('div')!
+    .nextElementSibling as HTMLElement;
+}
+
+async function backendError(status: number, name: string, message: string) {
+  return ResponseError.fromResponse(
+    // The shape of an error response of a Backstage backend.
+    new Response(
+      JSON.stringify({
+        error: { name, message },
+        request: { method: 'GET', url: '/entities/component/default/shop' },
+        response: { statusCode: status },
+      }),
+      {
+        status,
+        headers: { 'content-type': 'application/json' },
+      },
+    ) as any,
+  );
+}
+
+describe('ProxmoxCard', () => {
+  beforeEach(() => getEntityDetails.mockReset());
+
+  it('summarizes a running virtual machine', async () => {
+    getEntityDetails.mockResolvedValue(runningVm);
+    renderCard();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Virtual machine web-01 (100)',
+      }),
+    ).toBeInTheDocument();
+    expect(getEntityDetails).toHaveBeenCalledWith('component:default/shop');
+
+    expect(valueOf('Status')).toHaveTextContent('running');
+    expect(valueOf('ID')).toHaveTextContent('100');
+    expect(valueOf('Node')).toHaveTextContent('pve1');
+    expect(valueOf('Connection')).toHaveTextContent('Homelab');
+    expect(valueOf('CPU')).toHaveTextContent('12.5 % of 4 CPUs');
+    expect(valueOf('Memory')).toHaveTextContent('1 GiB of 4 GiB (25 %)');
+    expect(valueOf('Uptime')).toHaveTextContent('2d 3h 4m');
+    expect(valueOf('Tags')).toHaveTextContent('web, prod');
+
+    expect(
+      screen.getByRole('link', { name: /Open in Proxmox/ }),
+    ).toHaveAttribute('href', 'https://pve.example.com:8006/#v1:0:=qemu%2F100');
+    expect(screen.getByRole('link', { name: 'View details' })).toHaveAttribute(
+      'href',
+      '/proxmox',
+    );
+  });
+
+  it('summarizes a stopped container and a template by what is configured', async () => {
+    getEntityDetails.mockResolvedValue(stoppedContainer);
+    const { unmount } = renderCard();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Container cache-01 (201)' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Status')).toHaveTextContent('stopped');
+    expect(valueOf('ID')).toHaveTextContent('201');
+    expect(valueOf('Node')).toHaveTextContent('pve2');
+    // Nothing is in use, so the card shows what the container may use.
+    expect(valueOf('CPU')).toHaveTextContent(/^1 CPU$/);
+    expect(valueOf('Memory')).toHaveTextContent(/^512 MiB$/);
+    expect(screen.queryByText('Uptime')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tags')).not.toBeInTheDocument();
+    unmount();
+
+    getEntityDetails.mockResolvedValue(templateVm);
+    renderCard();
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Virtual machine debian-12 (900)',
+      }),
+    ).toBeInTheDocument();
+    expect(valueOf('Status')).toHaveTextContent('stopped');
+    expect(valueOf('Status')).toHaveTextContent('template');
+  });
+
+  it('summarizes a node, online or offline', async () => {
+    getEntityDetails.mockResolvedValue(onlineNode);
+    const { unmount } = renderCard();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Node pve1' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Status')).toHaveTextContent('online');
+    expect(valueOf('CPU')).toHaveTextContent('50 % of 16 CPUs');
+    expect(valueOf('Memory')).toHaveTextContent('16 GiB of 64 GiB (25 %)');
+    expect(valueOf('Uptime')).toHaveTextContent('1d 0h 0m');
+    expect(valueOf('Guests')).toHaveTextContent(
+      '2 virtual machines, 1 container',
+    );
+    unmount();
+
+    getEntityDetails.mockResolvedValue(offlineNode);
+    renderCard();
+    expect(
+      await screen.findByRole('heading', { name: 'Node pve2' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Status')).toHaveTextContent('offline');
+    // Not zero: the figures of an offline node are not known.
+    expect(valueOf('CPU')).toHaveTextContent('unavailable');
+    expect(valueOf('Memory')).toHaveTextContent('unavailable');
+    expect(valueOf('Uptime')).toHaveTextContent('unavailable');
+    expect(valueOf('Guests')).toHaveTextContent(
+      '0 virtual machines, 1 container',
+    );
+  });
+
+  it('summarizes an instance', async () => {
+    getEntityDetails.mockResolvedValue(cluster);
+    renderCard();
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Proxmox VE instance Homelab',
+      }),
+    ).toBeInTheDocument();
+    expect(valueOf('Connection')).toHaveTextContent('Homelab');
+    expect(valueOf('Proxmox VE version')).toHaveTextContent('8.4.1');
+    expect(valueOf('Cluster')).toHaveTextContent('lab');
+    expect(valueOf('Nodes')).toHaveTextContent('3 nodes, 2 online');
+    expect(valueOf('Guests')).toHaveTextContent(
+      '5 virtual machines, 1 container',
+    );
+    expect(
+      screen.getByRole('link', { name: /Open in Proxmox/ }),
+    ).toHaveAttribute('href', 'https://pve.example.com:8006');
+  });
+
+  it('shows a placeholder first and keeps the values while refreshing', async () => {
+    let resolveFirst!: (details: ProxmoxEntityDetails) => void;
+    let resolveSecond!: (details: ProxmoxEntityDetails) => void;
+    getEntityDetails
+      .mockReturnValueOnce(new Promise(resolve => (resolveFirst = resolve)))
+      .mockReturnValueOnce(new Promise(resolve => (resolveSecond = resolve)));
+    renderCard();
+
+    expect(
+      await screen.findByRole('progressbar', {
+        name: 'Loading Proxmox details',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Proxmox' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Status')).not.toBeInTheDocument();
+
+    resolveFirst(runningVm);
+    expect(await screen.findByText('running')).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Refresh Proxmox details' }),
+    );
+    expect(getEntityDetails).toHaveBeenCalledTimes(2);
+    // Still there while the second request is on its way.
+    expect(screen.getByText('running')).toBeInTheDocument();
+
+    resolveSecond({ ...runningVm, status: 'paused' });
+    expect(await screen.findByText('paused')).toBeInTheDocument();
+    expect(screen.queryByText('running')).not.toBeInTheDocument();
+  });
+
+  it('explains a failure in place and retries on request', async () => {
+    getEntityDetails
+      .mockRejectedValueOnce(
+        await backendError(
+          404,
+          'NotFoundError',
+          'Proxmox connection "Homelab" has no virtual machine or container with the id 101',
+        ),
+      )
+      .mockRejectedValueOnce(
+        await backendError(
+          400,
+          'InputError',
+          'Several Proxmox connections are configured: "Homelab", "Office". Set the "proxmox.com/instance" annotation of the entity to the host or title of one of them.',
+        ),
+      )
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(runningVm);
+    renderCard();
+
+    expect(
+      await screen.findByText('The Proxmox details could not be loaded'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Proxmox connection "Homelab" has no virtual machine or container with the id 101',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'View details' }),
+    ).not.toBeInTheDocument();
+
+    const retry = () =>
+      userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await retry();
+    expect(
+      await screen.findByText(/"Homelab", "Office".*proxmox\.com\/instance/),
+    ).toBeInTheDocument();
+
+    // The backend does not answer at all.
+    await retry();
+    expect(await screen.findByText('Failed to fetch')).toBeInTheDocument();
+
+    await retry();
+    expect(await screen.findByText('running')).toBeInTheDocument();
+    expect(
+      screen.queryByText('The Proxmox details could not be loaded'),
+    ).not.toBeInTheDocument();
+  });
+});

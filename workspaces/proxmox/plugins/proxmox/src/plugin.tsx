@@ -13,26 +13,82 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+import { Entity } from '@backstage/catalog-model';
 import {
+  ApiBlueprint,
   createFrontendPlugin,
-  PageBlueprint,
+  discoveryApiRef,
+  fetchApiRef,
 } from '@backstage/frontend-plugin-api';
+import {
+  EntityCardBlueprint,
+  EntityContentBlueprint,
+} from '@backstage/plugin-catalog-react/alpha';
+import {
+  PROXMOX_INSTANCE_ANNOTATION,
+  PROXMOX_NODE_ANNOTATION,
+  PROXMOX_VMID_ANNOTATION,
+} from '@backstage-community/plugin-proxmox-common';
+import { proxmoxApiRef } from './api/ProxmoxApi';
+import { ProxmoxClient } from './api/ProxmoxClient';
 
-import { rootRouteRef } from './routes';
+/**
+ * Whether an entity refers to a Proxmox instance, node, virtual machine or
+ * container through one of the `proxmox.com/` annotations.
+ *
+ * @public
+ */
+export function isProxmoxAvailable(entity: Entity): boolean {
+  const annotations = entity.metadata.annotations ?? {};
+  return [
+    PROXMOX_INSTANCE_ANNOTATION,
+    PROXMOX_NODE_ANNOTATION,
+    PROXMOX_VMID_ANNOTATION,
+  ].some(name => Boolean(annotations[name]?.trim()));
+}
 
-export const page = PageBlueprint.make({
+const proxmoxApi = ApiBlueprint.make({
+  params: defineParams =>
+    defineParams({
+      api: proxmoxApiRef,
+      deps: { discoveryApi: discoveryApiRef, fetchApi: fetchApiRef },
+      factory: ({ discoveryApi, fetchApi }) =>
+        new ProxmoxClient({ discoveryApi, fetchApi }),
+    }),
+});
+
+const proxmoxEntityCard = EntityCardBlueprint.make({
+  name: 'details',
   params: {
-    path: '/proxmox',
-    routeRef: rootRouteRef,
-    loader: () => import('./components/TodoPage').then(m => <m.TodoPage />),
+    // Key facts, so it sits with the other info cards next to "About".
+    type: 'info',
+    filter: isProxmoxAvailable,
+    loader: () =>
+      import('./components/ProxmoxCard').then(m => <m.ProxmoxCard />),
   },
 });
 
+const proxmoxEntityContent = EntityContentBlueprint.make({
+  name: 'details',
+  params: {
+    path: '/proxmox',
+    title: 'Proxmox',
+    group: 'operation',
+    filter: isProxmoxAvailable,
+    loader: () =>
+      import('./components/ProxmoxContent').then(m => <m.ProxmoxContent />),
+  },
+});
+
+/**
+ * The Proxmox plugin for the new frontend system. Adds a card and a "Proxmox"
+ * tab to the entity page of every entity with a `proxmox.com/` annotation.
+ *
+ * @public
+ */
 export const proxmoxPlugin = createFrontendPlugin({
   pluginId: 'proxmox',
   info: { packageJson: () => import('../package.json') },
-  extensions: [page],
-  routes: {
-    root: rootRouteRef,
-  },
+  extensions: [proxmoxApi, proxmoxEntityCard, proxmoxEntityContent],
 });

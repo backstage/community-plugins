@@ -73,3 +73,6 @@ catalog:
       target: ../../examples/proxmox-templates/*.yaml
     - type: file
       target: ../../examples/proxmox-templates/showcase/*.yaml
+    # Hand-annotated entities to try the Proxmox card and tab on.
+    - type: file
+      target: ../../examples/proxmox-entities/*.yaml

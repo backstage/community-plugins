@@ -1,0 +1,92 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { ProxmoxClient } from './ProxmoxClient';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
+describe('ProxmoxClient', () => {
+  const fetchMock = jest.fn();
+  const client = new ProxmoxClient({
+    discoveryApi: {
+      getBaseUrl: async pluginId => `http://localhost:7007/api/${pluginId}`,
+    },
+    fetchApi: { fetch: fetchMock },
+  });
+
+  beforeEach(() => fetchMock.mockReset());
+
+  it('reads the details of an entity by its reference', async () => {
+    fetchMock.mockImplementation(async () =>
+      json({ type: 'vm', vmid: 100, name: 'web-01' }),
+    );
+
+    await expect(
+      client.getEntityDetails('Component:default/shop'),
+    ).resolves.toEqual({ type: 'vm', vmid: 100, name: 'web-01' });
+    // The namespace defaults, and unusual names are escaped.
+    await client.getEntityDetails('resource:pve.example.com-8006-100');
+    await client.getEntityDetails('API:team a/x');
+
+    expect(fetchMock.mock.calls).toEqual([
+      [
+        'http://localhost:7007/api/proxmox/entities/component/default/shop/details',
+      ],
+      [
+        'http://localhost:7007/api/proxmox/entities/resource/default/pve.example.com-8006-100/details',
+      ],
+      ['http://localhost:7007/api/proxmox/entities/api/team%20a/x/details'],
+    ]);
+  });
+
+  it('fails with the reason the backend gives', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          error: {
+            name: 'NotFoundError',
+            message:
+              'Proxmox connection "Homelab" has no virtual machine or container with the id 555',
+          },
+          response: { statusCode: 404 },
+        },
+        404,
+      ),
+    );
+    await expect(
+      client.getEntityDetails('component:default/shop'),
+    ).rejects.toMatchObject({
+      name: 'ResponseError',
+      response: expect.objectContaining({ status: 404 }),
+      body: {
+        error: {
+          name: 'NotFoundError',
+          message: expect.stringContaining('the id 555'),
+        },
+      },
+    });
+
+    // A backend without the Proxmox plugin answers with something else.
+    fetchMock.mockResolvedValueOnce(new Response('Not Found', { status: 404 }));
+    await expect(
+      client.getEntityDetails('component:default/shop'),
+    ).rejects.toMatchObject({ name: 'ResponseError' });
+  });
+});

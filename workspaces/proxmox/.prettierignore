@@ -1,5 +1,6 @@
+coverage
 dist
 dist-types
-coverage
+knip-report.md
 .vscode
 .eslintrc.js

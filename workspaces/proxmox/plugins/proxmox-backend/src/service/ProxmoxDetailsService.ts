@@ -1,0 +1,339 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+import { LoggerService } from '@backstage/backend-plugin-api';
+import { InputError, NotFoundError } from '@backstage/errors';
+import {
+  PROXMOX_INSTANCE_ANNOTATION,
+  ProxmoxDetailsBase,
+  ProxmoxEntityDetails,
+  ProxmoxGuestDetails,
+  ProxmoxGuestSummary,
+  ProxmoxInstanceDetails,
+  ProxmoxNodeDetails,
+  ProxmoxNodeSummary,
+  ProxmoxUsage,
+} from '@backstage-community/plugin-proxmox-common';
+import {
+  connectionHost,
+  ProxmoxClient,
+  ProxmoxConnectionsService,
+  SelectedProxmoxConnection,
+} from '@backstage-community/plugin-proxmox-node';
+import { ProxmoxTarget, resolveProxmoxTarget } from './resolveTarget';
+
+/** An entry of the Proxmox `/cluster/resources` inventory. */
+type Resource = {
+  type: string;
+  node?: string;
+  vmid?: number;
+  name?: string;
+  status?: string;
+  template?: number | boolean;
+  tags?: string;
+  cpu?: number;
+  maxcpu?: number;
+  mem?: number;
+  maxmem?: number;
+  uptime?: number;
+};
+
+type GuestStatus = {
+  status?: string;
+  name?: string;
+  cpu?: number;
+  cpus?: number;
+  mem?: number;
+  maxmem?: number;
+  swap?: number;
+  maxswap?: number;
+  disk?: number;
+  maxdisk?: number;
+  netin?: number;
+  netout?: number;
+  diskread?: number;
+  diskwrite?: number;
+  uptime?: number;
+  lock?: string;
+  ha?: { managed?: number | boolean; state?: string };
+};
+
+type NodeStatus = {
+  cpu?: number;
+  uptime?: number;
+  pveversion?: string;
+  kversion?: string;
+  'current-kernel'?: { release?: string };
+  cpuinfo?: { cpus?: number; model?: string; sockets?: number };
+  memory?: { used?: number; total?: number };
+  swap?: { used?: number; total?: number };
+  rootfs?: { used?: number; total?: number };
+  loadavg?: Array<string | number>;
+};
+
+type Connected = {
+  connection: SelectedProxmoxConnection;
+  client: ProxmoxClient;
+};
+
+const GUEST_TYPES: Record<string, 'vm' | 'container'> = {
+  qemu: 'vm',
+  lxc: 'container',
+};
+
+function usage(used?: number, total?: number): ProxmoxUsage | undefined {
+  return typeof used === 'number' && typeof total === 'number' && total > 0
+    ? { used, total }
+    : undefined;
+}
+
+function guestSummary(resource: Resource): ProxmoxGuestSummary {
+  return {
+    type: GUEST_TYPES[resource.type],
+    vmid: resource.vmid!,
+    name: resource.name,
+    node: resource.node ?? '',
+    status: resource.status ?? 'unknown',
+    template: Boolean(resource.template),
+    tags: (resource.tags ?? '').split(/[;,\s]+/).filter(Boolean),
+  };
+}
+
+function isGuest(resource: Resource): boolean {
+  return resource.type in GUEST_TYPES && resource.vmid !== undefined;
+}
+
+/** The figures of an offline node are stale or zero, so they are left out. */
+function nodeSummary(resource: Resource): ProxmoxNodeSummary {
+  const status = resource.status ?? 'unknown';
+  if (status === 'offline') {
+    return { node: resource.node!, status };
+  }
+  return {
+    node: resource.node!,
+    status,
+    cpu: resource.cpu,
+    cpus: resource.maxcpu,
+    memory: usage(resource.mem, resource.maxmem),
+    uptime: resource.uptime,
+  };
+}
+
+/**
+ * Reads the live details of the Proxmox object a catalog entity refers to.
+ * Only issues read requests.
+ */
+export class ProxmoxDetailsService {
+  private readonly clients = new Map<string, ProxmoxClient>();
+
+  constructor(
+    private readonly options: {
+      connections: ProxmoxConnectionsService;
+      logger: LoggerService;
+      /** Overridable so tests can supply a client backed by a fake fetch. */
+      createClient?: (options: {
+        connection: SelectedProxmoxConnection;
+        logger: LoggerService;
+      }) => ProxmoxClient;
+    },
+  ) {}
+
+  async getDetails(
+    annotations: Record<string, string> | undefined,
+  ): Promise<ProxmoxEntityDetails> {
+    const target = resolveProxmoxTarget(annotations);
+    const connected = await this.connect(target);
+
+    switch (target.kind) {
+      case 'guest':
+        return this.guestDetails(connected, target.vmid);
+      case 'node':
+        return this.nodeDetails(connected, target.node);
+      default:
+        return this.instanceDetails(connected);
+    }
+  }
+
+  private async connect(target: ProxmoxTarget): Promise<Connected> {
+    let connection: SelectedProxmoxConnection;
+    try {
+      connection = await this.options.connections.find({
+        type: 'proxmox',
+        query: target.instance ? { title: target.instance } : {},
+        authMethods: ['token', 'password'],
+      });
+    } catch (error) {
+      if (target.instance && error instanceof NotFoundError) {
+        throw new NotFoundError(
+          `The "${PROXMOX_INSTANCE_ANNOTATION}" annotation of the entity does not match a configured connection. ${error.message}`,
+        );
+      }
+      if (!target.instance && error instanceof InputError) {
+        throw new InputError(
+          `${error.message}. Set the "${PROXMOX_INSTANCE_ANNOTATION}" annotation of the entity to the host or title of one of them.`,
+        );
+      }
+      throw error;
+    }
+
+    // One client per connection, so that password tickets are reused.
+    let client = this.clients.get(connection.baseUrl);
+    if (!client) {
+      const { logger, createClient } = this.options;
+      client = createClient
+        ? createClient({ connection, logger })
+        : ProxmoxClient.create({ connection, logger });
+      this.clients.set(connection.baseUrl, client);
+    }
+    return { connection, client };
+  }
+
+  private base({ connection }: Connected, uiPath?: string): ProxmoxDetailsBase {
+    const baseUrl = connection.baseUrl.replace(/\/+$/, '');
+    return {
+      connectionTitle: connection.title,
+      instance: connectionHost(connection),
+      webUrl: uiPath
+        ? `${baseUrl}/#v1:0:=${encodeURIComponent(uiPath)}`
+        : baseUrl,
+    };
+  }
+
+  private async guestDetails(
+    connected: Connected,
+    vmid: number,
+  ): Promise<ProxmoxGuestDetails> {
+    const { client, connection } = connected;
+    // The inventory says whether the id is a VM or a container, and on which
+    // node it runs right now.
+    const resources =
+      (await client.get<Resource[]>('/cluster/resources', { type: 'vm' })) ??
+      [];
+    const resource = resources.find(r => isGuest(r) && r.vmid === vmid);
+    if (!resource || !resource.node) {
+      throw new NotFoundError(
+        `Proxmox connection "${connection.title}" has no virtual machine or container with the id ${vmid}`,
+      );
+    }
+
+    const path = `/nodes/${encodeURIComponent(resource.node)}/${
+      resource.type
+    }/${vmid}`;
+    const [status, config] = await Promise.all([
+      client.get<GuestStatus>(`${path}/status/current`),
+      client.get<Record<string, unknown>>(`${path}/config`),
+    ]);
+    const summary = guestSummary(resource);
+
+    return {
+      ...this.base(connected, `${resource.type}/${vmid}`),
+      ...summary,
+      name: status?.name ?? summary.name,
+      status: status?.status ?? summary.status,
+      cpu: status?.cpu,
+      cpus: status?.cpus,
+      memory: usage(status?.mem, status?.maxmem),
+      swap: usage(status?.swap, status?.maxswap),
+      disk: usage(status?.disk, status?.maxdisk),
+      netIn: status?.netin,
+      netOut: status?.netout,
+      diskRead: status?.diskread,
+      diskWrite: status?.diskwrite,
+      uptime: status?.uptime,
+      lock: status?.lock,
+      haState: status?.ha?.managed ? status.ha.state : undefined,
+      config: Object.fromEntries(
+        Object.entries(config ?? {}).filter(
+          (entry): entry is [string, string | number] =>
+            typeof entry[1] === 'string' || typeof entry[1] === 'number',
+        ),
+      ),
+    };
+  }
+
+  private async nodeDetails(
+    connected: Connected,
+    node: string,
+  ): Promise<ProxmoxNodeDetails> {
+    const { client, connection } = connected;
+    const resources =
+      (await client.get<Resource[]>('/cluster/resources')) ?? [];
+    const resource = resources.find(r => r.type === 'node' && r.node === node);
+    if (!resource) {
+      throw new NotFoundError(
+        `Proxmox connection "${connection.title}" has no node named "${node}"`,
+      );
+    }
+
+    const summary = nodeSummary(resource);
+    const status =
+      summary.status === 'offline'
+        ? undefined
+        : await client.get<NodeStatus>(
+            `/nodes/${encodeURIComponent(node)}/status`,
+          );
+
+    return {
+      ...this.base(connected, `node/${node}`),
+      ...summary,
+      type: 'node',
+      cpu: status?.cpu ?? summary.cpu,
+      cpus: status?.cpuinfo?.cpus ?? summary.cpus,
+      memory:
+        usage(status?.memory?.used, status?.memory?.total) ?? summary.memory,
+      uptime: status?.uptime ?? summary.uptime,
+      pveVersion: status?.pveversion,
+      kernelVersion: status?.['current-kernel']?.release ?? status?.kversion,
+      cpuModel: status?.cpuinfo?.model,
+      cpuSockets: status?.cpuinfo?.sockets,
+      swap: usage(status?.swap?.used, status?.swap?.total),
+      rootFs: usage(status?.rootfs?.used, status?.rootfs?.total),
+      loadAverage: status?.loadavg?.map(Number),
+      guests: resources
+        .filter(r => isGuest(r) && r.node === node)
+        .map(guestSummary)
+        .sort((a, b) => a.vmid - b.vmid),
+    };
+  }
+
+  private async instanceDetails(
+    connected: Connected,
+  ): Promise<ProxmoxInstanceDetails> {
+    const { client } = connected;
+    const [version, clusterStatus, resources] = await Promise.all([
+      client.get<{ version?: string }>('/version'),
+      // Needs Sys.Audit; the cluster name is not worth failing the request.
+      client
+        .get<Array<{ type?: string; name?: string }>>('/cluster/status')
+        .catch(() => undefined),
+      client.get<Resource[]>('/cluster/resources'),
+    ]);
+    const guests = (resources ?? []).filter(isGuest);
+
+    return {
+      ...this.base(connected),
+      type: 'instance',
+      version: version?.version,
+      clusterName: clusterStatus?.find(entry => entry.type === 'cluster')?.name,
+      nodes: (resources ?? [])
+        .filter(r => r.type === 'node' && r.node)
+        .map(nodeSummary)
+        .sort((a, b) => a.node.localeCompare(b.node)),
+      vmCount: guests.filter(r => r.type === 'qemu').length,
+      containerCount: guests.filter(r => r.type === 'lxc').length,
+    };
+  }
+}

@@ -20,12 +20,13 @@ import {
   CommonValidatorFunctions,
   ResourceEntity,
 } from '@backstage/catalog-model';
+import {
+  PROXMOX_INSTANCE_ANNOTATION,
+  PROXMOX_NODE_ANNOTATION,
+  PROXMOX_VMID_ANNOTATION,
+} from '@backstage-community/plugin-proxmox-common';
 import { createHash } from 'crypto';
 import { ProxmoxEntityTypes, ProxmoxGuestSelection } from './config';
-
-export const ANNOTATION_PROXMOX_INSTANCE = 'proxmox.com/instance';
-export const ANNOTATION_PROXMOX_NODE = 'proxmox.com/node';
-export const ANNOTATION_PROXMOX_VMID = 'proxmox.com/vmid';
 
 const MAX_NAME_LENGTH = 63;
 const HASH_LENGTH = 8;
@@ -141,7 +142,7 @@ export function proxmoxEntities(options: {
       annotations: {
         [ANNOTATION_LOCATION]: location,
         [ANNOTATION_ORIGIN_LOCATION]: location,
-        [ANNOTATION_PROXMOX_INSTANCE]: host,
+        [PROXMOX_INSTANCE_ANNOTATION]: host,
         ...input.annotations,
       },
       ...(input.tags?.length ? { tags: input.tags } : {}),
@@ -190,7 +191,7 @@ export function proxmoxEntities(options: {
           name: nodeName(resource.node),
           title: resource.node,
           type: 'proxmox-node',
-          annotations: { [ANNOTATION_PROXMOX_NODE]: resource.node },
+          annotations: { [PROXMOX_NODE_ANNOTATION]: resource.node },
           uiPath: `node/${resource.node}`,
           dependsOn: instanceParent,
         }),
@@ -215,9 +216,9 @@ export function proxmoxEntities(options: {
         type: isVm ? 'proxmox-vm' : 'proxmox-container',
         annotations: {
           ...(resource.node
-            ? { [ANNOTATION_PROXMOX_NODE]: resource.node }
+            ? { [PROXMOX_NODE_ANNOTATION]: resource.node }
             : {}),
-          [ANNOTATION_PROXMOX_VMID]: vmid,
+          [PROXMOX_VMID_ANNOTATION]: vmid,
         },
         uiPath: `${resource.type}/${vmid}`,
         tags,
