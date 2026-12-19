@@ -1,5 +1,13 @@
 # @backstage-community/plugin-servicenow
 
+## 1.17.1
+
+### Patch Changes
+
+- c8136d0: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+- 15c1d1d: Updated dependency `@playwright/test` to `1.66.0`.
+  - @backstage-community/plugin-servicenow-common@1.17.1
+
 ## 1.17.0
 
 ### Minor Changes
