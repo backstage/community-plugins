@@ -96,4 +96,202 @@ describe('<ToolExplorerContent />', () => {
       expect(getByText('No tools to display')).toBeInTheDocument(),
     );
   });
+
+  it('filters tools with a callback function', async () => {
+    const tools: ExploreTool[] = [
+      {
+        title: 'Lighthouse',
+        description: 'Web auditing tool',
+        url: '/lighthouse',
+        image: 'https://example.com/lighthouse.png',
+        tags: ['web', 'seo'],
+      },
+      {
+        title: 'Tech Radar',
+        description: 'Technology radar',
+        url: '/tech-radar',
+        image: 'https://example.com/tech-radar.png',
+        tags: ['standards'],
+      },
+    ];
+    exploreApi.getTools.mockResolvedValue({ tools });
+
+    const { getByText, queryByText } = await renderInTestApp(
+      <Wrapper>
+        <ToolExplorerContent
+          filter={tool => Boolean(tool.tags?.includes('web'))}
+        />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(getByText('Lighthouse')).toBeInTheDocument();
+      expect(queryByText('Tech Radar')).not.toBeInTheDocument();
+    });
+  });
+
+  it('filters tools with a FilterPredicate', async () => {
+    const tools: ExploreTool[] = [
+      {
+        title: 'Lighthouse',
+        description: 'Web auditing tool',
+        url: '/lighthouse',
+        image: 'https://example.com/lighthouse.png',
+        tags: ['web', 'seo'],
+      },
+      {
+        title: 'Tech Radar',
+        description: 'Technology radar',
+        url: '/tech-radar',
+        image: 'https://example.com/tech-radar.png',
+        tags: ['standards'],
+      },
+    ];
+    exploreApi.getTools.mockResolvedValue({ tools });
+
+    const { getByText, queryByText } = await renderInTestApp(
+      <Wrapper>
+        <ToolExplorerContent filter={{ tags: { $contains: 'standards' } }} />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(getByText('Tech Radar')).toBeInTheDocument();
+      expect(queryByText('Lighthouse')).not.toBeInTheDocument();
+    });
+  });
+
+  it('renders empty state when filter excludes all tools', async () => {
+    const tools: ExploreTool[] = [
+      {
+        title: 'Lighthouse',
+        description: 'Web auditing tool',
+        url: '/lighthouse',
+        image: 'https://example.com/lighthouse.png',
+        tags: ['web'],
+      },
+    ];
+    exploreApi.getTools.mockResolvedValue({ tools });
+
+    const { getByText } = await renderInTestApp(
+      <Wrapper>
+        <ToolExplorerContent filter={() => false} />
+      </Wrapper>,
+    );
+
+    await waitFor(() =>
+      expect(getByText('No tools to display')).toBeInTheDocument(),
+    );
+  });
+
+  it('sorts tools using a custom comparator', async () => {
+    const tools: ExploreTool[] = [
+      {
+        title: 'Alpha',
+        description: 'First alphabetically',
+        url: '/alpha',
+        image: 'https://example.com/alpha.png',
+        tags: [],
+      },
+      {
+        title: 'Zeta',
+        description: 'Last alphabetically',
+        url: '/zeta',
+        image: 'https://example.com/zeta.png',
+        tags: [],
+      },
+    ];
+    exploreApi.getTools.mockResolvedValue({ tools });
+
+    const { getByText } = await renderInTestApp(
+      <Wrapper>
+        <ToolExplorerContent sort={(a, b) => b.title.localeCompare(a.title)} />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      const zeta = getByText('Zeta');
+      const alpha = getByText('Alpha');
+      expect(
+        zeta.compareDocumentPosition(alpha) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it('groups tools into sections and places unmatched tools under Other', async () => {
+    const tools: ExploreTool[] = [
+      {
+        title: 'Lighthouse',
+        description: 'Web auditing tool',
+        url: '/lighthouse',
+        image: 'https://example.com/lighthouse.png',
+        tags: ['web'],
+      },
+      {
+        title: 'Tech Radar',
+        description: 'Technology radar',
+        url: '/tech-radar',
+        image: 'https://example.com/tech-radar.png',
+        tags: ['standards'],
+      },
+    ];
+    exploreApi.getTools.mockResolvedValue({ tools });
+
+    const { getByText } = await renderInTestApp(
+      <Wrapper>
+        <ToolExplorerContent
+          groups={[
+            {
+              title: 'Web Tools',
+              filter: tool => Boolean(tool.tags?.includes('web')),
+            },
+          ]}
+        />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(getByText('Web Tools')).toBeInTheDocument();
+      expect(getByText('Lighthouse')).toBeInTheDocument();
+      expect(getByText('Other')).toBeInTheDocument();
+      expect(getByText('Tech Radar')).toBeInTheDocument();
+    });
+  });
+
+  it('supports FilterPredicate in groups and omits empty groups', async () => {
+    const tools: ExploreTool[] = [
+      {
+        title: 'Lighthouse',
+        description: 'Web auditing tool',
+        url: '/lighthouse',
+        image: 'https://example.com/lighthouse.png',
+        tags: ['web'],
+      },
+    ];
+    exploreApi.getTools.mockResolvedValue({ tools });
+
+    const { getByText, queryByText } = await renderInTestApp(
+      <Wrapper>
+        <ToolExplorerContent
+          groups={[
+            {
+              title: 'Web Tools',
+              filter: { tags: { $contains: 'web' } },
+            },
+            {
+              title: 'Empty Group',
+              filter: { tags: { $contains: 'nonexistent' } },
+            },
+          ]}
+        />
+      </Wrapper>,
+    );
+
+    await waitFor(() => {
+      expect(getByText('Web Tools')).toBeInTheDocument();
+      expect(getByText('Lighthouse')).toBeInTheDocument();
+      expect(queryByText('Empty Group')).not.toBeInTheDocument();
+      expect(queryByText('Other')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -16,11 +16,22 @@
 
 import { ExploreLayout } from '../ExploreLayout';
 import { GroupsExplorerContent } from '../GroupsExplorerContent';
-import { ToolExplorerContent } from '../ToolExplorerContent';
+import {
+  ToolExplorerContent,
+  ToolExplorerContentProps,
+} from '../ToolExplorerContent';
 import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import { CatalogKindExploreContent } from '../CatalogKindExploreContent';
 
-export const DefaultExplorePage = () => {
+/**
+ * Props for {@link DefaultExplorePage}.
+ * @public
+ */
+export type DefaultExplorePageProps = {
+  tools?: ToolExplorerContentProps;
+};
+
+export const DefaultExplorePage = (props: DefaultExplorePageProps) => {
   const configApi = useApi(configApiRef);
   const organizationName =
     configApi.getOptionalString('organization.name') ?? 'Backstage';
@@ -34,7 +45,7 @@ export const DefaultExplorePage = () => {
         <GroupsExplorerContent />
       </ExploreLayout.Route>
       <ExploreLayout.Route path="tools" title="Tools">
-        <ToolExplorerContent />
+        <ToolExplorerContent {...props.tools} />
       </ExploreLayout.Route>
     </ExploreLayout>
   );

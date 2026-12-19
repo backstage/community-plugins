@@ -124,6 +124,29 @@ The following extensions are available in the plugin:
 - `nav-item:explore`
 - `search-result-list-item:explore`
 
+### Configuring the Tools Tab
+
+You can customize the tools list (filtering, sorting, and grouping) directly in `app-config.yaml` using [`@backstage/filter-predicates`](https://github.com/backstage/backstage/tree/master/packages/filter-predicates):
+
+```yaml
+app:
+  extensions:
+    - page:explore:
+        config:
+          tools:
+            title: Internal Tools
+            sort: asc
+            filter:
+              $not:
+                tags:
+                  $contains: deprecated
+            groups:
+              - title: Web & SEO
+                filter:
+                  tags:
+                    $contains: web
+```
+
 ## Customization
 
 Create a custom explore page in
@@ -172,4 +195,25 @@ const routes = (
 +    </Route>
   </FlatRoutes>
 );
+```
+
+### Customizing `ToolExplorerContent`
+
+You can pass `groups`, `filter`, and `sort` props to `<ToolExplorerContent />` to organize tool cards into sections. Both callback functions and declarative `FilterPredicate` objects are supported; any tools that do not match a group are rendered under an `Other` section.
+
+```tsx
+<ToolExplorerContent
+  filter={tool => !tool.tags?.includes('deprecated')}
+  sort={(a, b) => a.title.localeCompare(b.title)}
+  groups={[
+    {
+      title: 'Web Tools',
+      filter: tool => Boolean(tool.tags?.includes('web')),
+    },
+    {
+      title: 'Standards',
+      filter: { tags: { $contains: 'standards' } },
+    },
+  ]}
+/>
 ```

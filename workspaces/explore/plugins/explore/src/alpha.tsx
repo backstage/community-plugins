@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import { z } from 'zod/v4';
+import { createZodV4FilterPredicateSchema } from '@backstage/filter-predicates';
 import { RiStackLine } from '@remixicon/react';
 import {
   compatWrapper,
@@ -46,21 +48,59 @@ const exploreApi = ApiBlueprint.make({
 });
 
 /** @alpha */
-const explorePage = PageBlueprint.make({
-  params: {
-    path: '/explore',
-    title: 'Explore',
-    icon: <RiStackLine />,
-    routeRef: convertLegacyRouteRef(exploreRouteRef),
-    // TODO: Revisit once Backstage core supports rendering plugin headers
-    // without the wrapping PageLayout header. For now we opt out of the
-    // default header so `PluginHeader` (used inside `ExploreLayout`) is the
-    // only header rendered.
-    noHeader: true,
-    loader: async () =>
-      import('./components/ExplorePage').then(m =>
-        compatWrapper(<m.ExplorePage />),
-      ),
+const explorePage = PageBlueprint.makeWithOverrides({
+  configSchema: {
+    tools: z
+      .object({
+        title: z.string().optional(),
+        filter: createZodV4FilterPredicateSchema().optional(),
+        sort: z.enum(['asc', 'desc']).optional(),
+        groups: z
+          .array(
+            z.object({
+              title: z.string(),
+              filter: createZodV4FilterPredicateSchema(),
+            }),
+          )
+          .optional(),
+      })
+      .optional(),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      path: '/explore',
+      title: 'Explore',
+      icon: <RiStackLine />,
+      routeRef: convertLegacyRouteRef(exploreRouteRef),
+      // TODO: Revisit once Backstage core supports rendering plugin headers
+      // without the wrapping PageLayout header. For now we opt out of the
+      // default header so `PluginHeader` (used inside `ExploreLayout`) is the
+      // only header rendered.
+      noHeader: true,
+      loader: async () => {
+        let sort:
+          | ((a: { title: string }, b: { title: string }) => number)
+          | undefined;
+        if (config.tools?.sort === 'asc') {
+          sort = (a, b) => a.title.localeCompare(b.title);
+        } else if (config.tools?.sort === 'desc') {
+          sort = (a, b) => b.title.localeCompare(a.title);
+        }
+
+        const toolsProps = config.tools
+          ? {
+              title: config.tools.title,
+              filter: config.tools.filter,
+              groups: config.tools.groups,
+              sort,
+            }
+          : undefined;
+
+        return import('./components/ExplorePage').then(m =>
+          compatWrapper(<m.ExplorePage tools={toolsProps} />),
+        );
+      },
+    });
   },
 });
 
