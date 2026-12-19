@@ -37,6 +37,18 @@ export type ProxmoxActionDeps = {
   }) => ProxmoxClient;
   /** Overridable so tests do not have to wait for real poll intervals. */
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Called when `proxmox:drain-node` is about to move guests, before the
+   * first one moves. Awaited; a failure is logged and does not stop the
+   * drain.
+   */
+  onDrain?: (event: {
+    /** Host and port of the instance. */
+    instance: string;
+    connectionTitle: string;
+    node: string;
+    guests: Array<{ vmid: number; name?: string }>;
+  }) => Promise<unknown>;
 };
 
 /** The auth methods every action accepts, in order of preference. */

@@ -297,6 +297,59 @@ describe('proxmox:drain-node', () => {
     ).toEqual([]);
   });
 
+  it('announces the drain before the first guest moves, and moves them whatever comes of it', async () => {
+    const { proxmox } = cluster(RESOURCES);
+    const moved = () =>
+      proxmox.requests.filter(request => request.method === 'POST').length;
+    const events: Array<{ event: object; movedBefore: number }> = [];
+    const { invoke } = setupActions({
+      proxmox,
+      onDrain: async event => {
+        events.push({ event, movedBefore: moved() });
+      },
+    });
+
+    await invoke('drain-node', { node: 'pve1' });
+
+    // The guests that move: not the stopped one, not the template, not the
+    // one on another node.
+    expect(events).toEqual([
+      {
+        event: {
+          instance: 'localhost:8006',
+          connectionTitle: 'Dev Proxmox',
+          node: 'pve1',
+          guests: [
+            { vmid: 101, name: 'guest-101' },
+            { vmid: 102, name: 'guest-102' },
+            { vmid: 201, name: 'guest-201' },
+          ],
+        },
+        movedBefore: 0,
+      },
+    ]);
+    expect(moved()).toBe(3);
+
+    // Nobody to tell is no reason to keep a node from being emptied.
+    const deaf = cluster(RESOURCES);
+    const { output } = await setupActions({
+      proxmox: deaf.proxmox,
+      onDrain: async () => {
+        throw new Error('the catalog is down');
+      },
+    }).invoke('drain-node', { node: 'pve1' });
+    expect(output).toMatchObject({ guests: { length: 3 } });
+
+    // An empty node is not announced.
+    const onDrain = jest.fn(async () => {});
+    const empty = cluster([node('pve1', 4), node('pve2', 20)]);
+    await setupActions({ proxmox: empty.proxmox, onDrain }).invoke(
+      'drain-node',
+      { node: 'pve1' },
+    );
+    expect(onDrain).not.toHaveBeenCalled();
+  });
+
   it('plans by free memory, the biggest guests first', () => {
     expect(
       Object.fromEntries(

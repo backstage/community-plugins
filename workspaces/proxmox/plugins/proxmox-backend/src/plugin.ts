@@ -16,9 +16,12 @@
 import {
   coreServices,
   createBackendPlugin,
+  readSchedulerServiceTaskScheduleDefinitionFromConfig,
 } from '@backstage/backend-plugin-api';
 import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { notificationService } from '@backstage/plugin-notifications-node';
 import {
   registerProxmoxActions,
   registerProxmoxInventoryActions,
@@ -32,6 +35,7 @@ import { ProxmoxGuestProtectionService } from './service/ProxmoxGuestProtectionS
 import { ProxmoxHealthService } from './service/ProxmoxHealthService';
 import { ProxmoxCapacityService } from './service/ProxmoxCapacityService';
 import { ProxmoxMaintenanceService } from './service/ProxmoxMaintenanceService';
+import { ProxmoxOwnerNotifier } from './service/ProxmoxOwnerNotifier';
 import { ProxmoxReportService } from './service/ProxmoxReportService';
 import { ProxmoxPowerService } from './service/ProxmoxPowerService';
 import { ProxmoxTasksService } from './service/ProxmoxTasksService';
@@ -62,24 +66,30 @@ export const proxmoxPlugin = createBackendPlugin({
       deps: {
         actionsRegistry: actionsRegistryServiceRef,
         auditor: coreServices.auditor,
+        auth: coreServices.auth,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
         logger: coreServices.logger,
+        notifications: notificationService,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
+        scheduler: coreServices.scheduler,
       },
       async init({
         actionsRegistry,
         auditor,
+        auth,
         catalog,
         config,
         httpAuth,
         httpRouter,
         logger,
+        notifications,
         permissions,
         permissionsRegistry,
+        scheduler,
       }) {
         const connections = resolveProxmoxConnections({
           config,
@@ -102,11 +112,6 @@ export const proxmoxPlugin = createBackendPlugin({
 
         const connectionsService =
           DefaultProxmoxConnectionsService.create(connections);
-
-        registerProxmoxActions(actionsRegistry, {
-          connections: connectionsService,
-          logger,
-        });
 
         const details = new ProxmoxDetailsService({
           connections: connectionsService,
@@ -140,6 +145,45 @@ export const proxmoxPlugin = createBackendPlugin({
           instances,
           logger,
         });
+
+        // Owners are told about their guests only where the config asks.
+        const notify = config.getOptionalConfig('proxmox.notifications');
+        const fallbackOwner = notify?.getOptionalString('fallbackOwner');
+        const notifier = new ProxmoxOwnerNotifier({
+          inventory,
+          reports,
+          notifications,
+          auth,
+          logger,
+          // Fails the start on something that is no entity reference.
+          fallbackOwner: fallbackOwner
+            ? stringifyEntityRef(parseEntityRef(fallbackOwner))
+            : undefined,
+        });
+        registerProxmoxActions(actionsRegistry, {
+          connections: connectionsService,
+          logger,
+          onDrain: notify?.getOptionalBoolean('drains')
+            ? event => notifier.notifyDrain(event)
+            : undefined,
+        });
+        const staleBackups = notify?.getOptionalConfig('staleBackups');
+        if (staleBackups) {
+          await scheduler.scheduleTask({
+            id: 'notify-stale-backups',
+            ...readSchedulerServiceTaskScheduleDefinitionFromConfig(
+              staleBackups.getConfig('schedule'),
+            ),
+            fn: async () => {
+              const { notified, failed, unowned } =
+                await notifier.notifyStaleBackups();
+              logger.info(
+                `Told ${notified} owner(s) about Proxmox guests without a recent backup; ${failed} could not be told, ${unowned} guest(s) have no owner`,
+              );
+            },
+          });
+        }
+
         // Includes the rules that modules add to the resource type.
         const permissionRules = permissionsRegistry.getPermissionRuleset(
           proxmoxPermissionResourceRef,

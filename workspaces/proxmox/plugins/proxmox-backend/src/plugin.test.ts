@@ -57,6 +57,44 @@ describe('proxmoxPlugin', () => {
     ).resolves.toBeDefined();
   });
 
+  it('schedules the notifications about backups only when asked to', async () => {
+    const start = async (proxmox?: object) => {
+      const scheduler = mockServices.scheduler.mock();
+      await startTestBackend({
+        features: [
+          proxmoxPlugin,
+          scheduler.factory,
+          mockServices.rootConfig.factory({ data: { proxmox } }),
+        ],
+      });
+      return scheduler.scheduleTask.mock.calls.map(([task]) => task);
+    };
+
+    expect(await start()).toEqual([]);
+    // Telling about drains needs no task.
+    expect(await start({ notifications: { drains: true } })).toEqual([]);
+    expect(
+      await start({
+        notifications: {
+          fallbackOwner: 'group:default/platform',
+          staleBackups: {
+            schedule: { frequency: { hours: 24 }, timeout: { minutes: 10 } },
+          },
+        },
+      }),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'notify-stale-backups',
+        frequency: { hours: 24 },
+        timeout: { minutes: 10 },
+      }),
+    ]);
+
+    await expect(
+      start({ notifications: { fallbackOwner: 'not an entity' } }),
+    ).rejects.toThrow(/entity ref|not an entity/i);
+  });
+
   it('fails to start when a Proxmox connection is invalid', async () => {
     await expect(
       startTestBackend({

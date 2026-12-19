@@ -382,6 +382,26 @@ function registerDrainNode(
         targets,
       );
 
+      // Whoever listens hears before the first guest moves; the drain does
+      // not depend on it.
+      try {
+        await deps.onDrain?.({
+          instance: client.instance,
+          connectionTitle: client.connectionTitle,
+          node: input.node,
+          guests: guests.map(guest => ({
+            vmid: guest.vmid!,
+            ...(guest.name ? { name: guest.name } : {}),
+          })),
+        });
+      } catch (error) {
+        logger.warn(
+          `Could not announce that Proxmox node ${input.node} is emptied: ${
+            error instanceof Error ? error.message : error
+          }`,
+        );
+      }
+
       const stayed: string[] = [];
       for (const guest of guests.sort((a, b) => a.vmid! - b.vmid!)) {
         const kind: ProxmoxKind = guest.type === 'lxc' ? 'lxc' : 'qemu';

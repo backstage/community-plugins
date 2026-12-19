@@ -1007,6 +1007,49 @@ if (isPermission(request.permission, proxmoxGuestPowerPermission)) {
 }
 ```
 
+## Notifications to owners
+
+The backend can tell the owners of guests about their guests, through
+[Backstage notifications](https://backstage.io/docs/notifications/). Who
+owns a guest is what the [inventory](#inventory-api) says: the owners of the
+catalog entities that refer to it. Nothing is sent unless the configuration
+asks for it:
+
+```yaml
+proxmox:
+  notifications:
+    # Which guests have no recent backup, as often as the schedule says.
+    staleBackups:
+      schedule:
+        frequency: { hours: 24 }
+        timeout: { minutes: 10 }
+    # When `proxmox:drain-node` is about to move guests to another node.
+    drains: true
+    # Who hears about guests that nobody owns. Left out, nobody does.
+    fallbackOwner: group:default/platform
+```
+
+| Setting                 | What is sent                                                                                                                                                                                                               |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `staleBackups.schedule` | On that schedule, one notification per owner that names their guests with a "no recent backup" finding of the [report](#reports-api). Every run renews the notification of an owner instead of adding one                  |
+| `drains`                | Before [`proxmox:drain-node`](#emptying-a-node) moves the first guest, one notification per owner that names the node and their guests that move. A notification that cannot be sent is logged and does not stop the drain |
+| `fallbackOwner`         | The entity that receives both kinds for guests without an owner; a group or a user                                                                                                                                         |
+
+- The [notifications backend](https://backstage.io/docs/notifications/)
+  has to be installed. Without it every notification fails with a warning
+  in the log, and nothing else is affected.
+- A notification to a group reaches its members, as the notifications
+  backend resolves them. A guest with several owners is named to each.
+- The guests are read with the backend's own credentials, not those of a
+  user: a scheduled run has none, and whoever drains a node need not be
+  allowed to see who owns its guests.
+- The notifications link to the Proxmox page under `/proxmox`: for an owner
+  to the guests filtered to their own, for the fallback owner to the
+  reports or the node.
+- A guest that is not in the catalog has no owner.
+  [Ingesting guests](../catalog-backend-module-proxmox/README.md) with an
+  owner from a tag, the pool or the description gives them one.
+
 ## Behaviour worth knowing
 
 `get-vm` reports `name` where `get-container` reports `hostname`.
@@ -1130,6 +1173,12 @@ Also confirmed end to end:
 - **Resizing and retiring.** Covered by unit tests against a scripted
   stand-in for Proxmox and by the checks of the templates only: the guests
   of the dev instance are not changed or deleted.
+- **Notifications.** With the notifications backend in the dev backend and
+  a schedule configured, the task registered and its run reported four
+  owners told and none failed. The owners of the dev guests are groups
+  without members, so no notification was seen in an inbox; what is sent,
+  to whom, is covered by unit tests, and so is the announcement of a drain,
+  which is not run against the dev instance.
 - **Catalog.** All 32 templates register — 25 `proxmox-action`, one
   `proxmox-showcase`, six `proxmox-self-service` — and all 25 actions appear
   in the scaffolder.

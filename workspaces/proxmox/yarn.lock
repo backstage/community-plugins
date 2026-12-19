@@ -1066,6 +1066,8 @@ __metadata:
     "@backstage/plugin-catalog-backend": "npm:^4.1.0"
     "@backstage/plugin-catalog-backend-module-scaffolder-entity-model": "npm:^0.2.27"
     "@backstage/plugin-catalog-node": "npm:^4.0.0"
+    "@backstage/plugin-notifications-backend": "npm:^0.6.12"
+    "@backstage/plugin-notifications-node": "npm:^0.2.33"
     "@backstage/plugin-permission-common": "npm:^0.9.14"
     "@backstage/plugin-permission-node": "npm:^0.11.7"
     "@backstage/plugin-scaffolder-backend": "npm:^4.3.2"
@@ -2648,6 +2650,48 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/plugin-notifications-backend@npm:^0.6.12":
+  version: 0.6.12
+  resolution: "@backstage/plugin-notifications-backend@npm:0.6.12"
+  dependencies:
+    "@backstage/backend-openapi-utils": "npm:^0.8.0"
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/catalog-model": "npm:^1.10.4"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/plugin-catalog-node": "npm:^4.0.0"
+    "@backstage/plugin-notifications-common": "npm:^0.2.7"
+    "@backstage/plugin-notifications-node": "npm:^0.2.33"
+    "@backstage/plugin-signals-node": "npm:^0.2.8"
+    "@backstage/types": "npm:^1.2.3"
+    express: "npm:^4.22.0"
+    express-promise-router: "npm:^4.1.0"
+    knex: "npm:^3.0.0"
+    p-throttle: "npm:^4.1.1"
+  checksum: 10/85267b750537202c21b1ef9c8e56d74ec5b44be45f95a06161fbf1fb1a1aa3d062e4d867aa5d8342cdaed40461d72ee3f20288abb1011538f2acedd3b4654b7b
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-notifications-common@npm:^0.2.7":
+  version: 0.2.7
+  resolution: "@backstage/plugin-notifications-common@npm:0.2.7"
+  dependencies:
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/types": "npm:^1.2.3"
+  checksum: 10/4218d7b28a80140e855956825dd1e8a0f6b833ffda5e5cb7a242323dbfe37e847209f065f2ddfc281c57b203a49ae290fbd24514ee85f3c3255ccaf6d353dea0
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-notifications-node@npm:^0.2.33":
+  version: 0.2.33
+  resolution: "@backstage/plugin-notifications-node@npm:0.2.33"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/plugin-notifications-common": "npm:^0.2.7"
+  checksum: 10/36e6a5419b46ff0b04ac1ae1206633d8c9a8019e6663b32e644f1fb6861ed3b351d2e3cf4279b1957900bae364292e918e34b77d2a7acb9302c2d77c133d8092
+  languageName: node
+  linkType: hard
+
 "@backstage/plugin-permission-common@npm:^0.9.14":
   version: 0.9.14
   resolution: "@backstage/plugin-permission-common@npm:0.9.14"
@@ -3025,6 +3069,17 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10/3e97d3f5e4437ca37396972535cfe05c6ed39a080997f113406ef7a1406fcae9f578c18a73ed3c198eaf50d877924681c802a80435358e955d082107dfd97edb
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-signals-node@npm:^0.2.8":
+  version: 0.2.8
+  resolution: "@backstage/plugin-signals-node@npm:0.2.8"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/plugin-events-node": "npm:^0.5.1"
+    "@backstage/types": "npm:^1.2.3"
+  checksum: 10/831afafd27dda2b252e1029c461a298f8188395ab3684e89fb2e8f67dcfce3c2280db9c67e4829adf8f17860f82265a5ea3ec8024715b62acbd67b20d7c6a80f
   languageName: node
   linkType: hard
 

@@ -44,6 +44,10 @@ backend.add(
   import('@backstage-community/plugin-search-backend-module-proxmox'),
 );
 
+// Where the Proxmox plugin sends what it tells owners about their guests,
+// when the app-config.yaml of this workspace asks for notifications.
+backend.add(import('@backstage/plugin-notifications-backend'));
+
 backend.add(import('../src'));
 
 backend.start();

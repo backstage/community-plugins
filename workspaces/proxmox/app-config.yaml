@@ -54,6 +54,19 @@ proxmox:
           secret: 00000000-0000-4000-8000-000000000001
           match:
             plugins: [proxmox]
+  # Tells the owners of guests about their guests, through Backstage
+  # notifications. Nothing is sent without this section.
+  notifications:
+    # Once a day: which guests have no recent backup.
+    staleBackups:
+      schedule:
+        frequency: { hours: 24 }
+        timeout: { minutes: 5 }
+        initialDelay: { seconds: 30 }
+    # When `proxmox:drain-node` is about to move guests.
+    drains: true
+    # Who hears about guests that nobody owns: the user of the dev backend.
+    fallbackOwner: user:default/mock
 
 catalog:
   rules:
