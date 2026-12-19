@@ -96,27 +96,6 @@ export const INLINE_ROW = {
   gap: 'var(--bui-space-2)',
 } as const;
 
-const STATUS_COLORS: Record<string, 'secondary' | 'success' | 'danger'> = {
-  stopped: 'secondary',
-  running: 'success',
-  online: 'success',
-  offline: 'danger',
-};
-
-/** A status as Proxmox reports it, colored by what it means. */
-export function StatusTag(props: { status: string }) {
-  const { status } = props;
-  return (
-    <Text
-      variant="body-medium"
-      color={STATUS_COLORS[status] ?? 'warning'}
-      weight="bold"
-    >
-      {status}
-    </Text>
-  );
-}
-
 const DOT_COLORS: Record<string, HeaderMetadataStatusProps['color']> = {
   running: 'success',
   online: 'success',
@@ -127,8 +106,8 @@ const DOT_COLORS: Record<string, HeaderMetadataStatusProps['color']> = {
 };
 
 /**
- * A status with a colored circle in front, as page headers and the status
- * columns of tables show it.
+ * A status as Proxmox reports it, with a circle in front that is colored by
+ * what it means, as page headers, cards and tables show it.
  */
 export function StatusDot(props: { status: string }) {
   return (

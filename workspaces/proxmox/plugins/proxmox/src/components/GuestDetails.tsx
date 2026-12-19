@@ -32,7 +32,7 @@ import {
   parseGuestSettings,
 } from '../guestConfig';
 import { LastBackup } from '../protection/GuestProtection';
-import { INLINE_ROW, KeyValue, KeyValueList, StatusTag } from './common';
+import { INLINE_ROW, KeyValue, KeyValueList, StatusDot } from './common';
 
 const NO_PAGINATION = { type: 'none' } as const;
 
@@ -41,7 +41,7 @@ export function GuestStatus(props: { details: ProxmoxGuestDetails }) {
   const { details } = props;
   return (
     <span style={INLINE_ROW}>
-      <StatusTag status={details.status} />
+      <StatusDot status={details.status} />
       {details.template && (
         <Text variant="body-medium" color="secondary">
           template

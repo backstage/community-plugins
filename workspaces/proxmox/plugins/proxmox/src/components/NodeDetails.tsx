@@ -25,7 +25,7 @@ import { ReactNode } from 'react';
 import { formatCount, formatDuration } from '../format';
 import { Sparkline } from '../usage/Sparkline';
 import { AmountUsage, CpuUsage } from '../usage/UsageBar';
-import { KeyValueList, StatusDot, StatusTag } from './common';
+import { KeyValueList, StatusDot } from './common';
 
 const NO_PAGINATION = { type: 'none' } as const;
 
@@ -55,7 +55,7 @@ export function NodeSummary(props: {
   return (
     <KeyValueList
       items={[
-        { label: 'Status', value: <StatusTag status={details.status} /> },
+        { label: 'Status', value: <StatusDot status={details.status} /> },
         { label: 'Connection', value: details.connectionTitle },
         {
           label: 'CPU',
@@ -125,7 +125,7 @@ export function NodeDetails(props: {
       <EntityInfoCard title="Status">
         <KeyValueList
           items={[
-            { label: 'Status', value: <StatusTag status={details.status} /> },
+            { label: 'Status', value: <StatusDot status={details.status} /> },
             { label: 'Connection', value: details.connectionTitle },
             { label: 'Proxmox VE version', value: details.pveVersion },
             { label: 'Kernel', value: details.kernelVersion },
