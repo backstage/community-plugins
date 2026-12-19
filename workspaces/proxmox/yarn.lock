@@ -1127,7 +1127,7 @@ __metadata:
     "@backstage/plugin-search-react": "npm:^1.13.0"
     "@backstage/plugin-user-settings": "npm:^0.9.10"
     "@backstage/ui": "npm:^0.20.1"
-    "@remixicon/react": "npm:^4.6.0"
+    "@remixicon/react": "npm:>=4.6.0 <4.9.0"
     "@testing-library/dom": "npm:^10.0.0"
     "@testing-library/jest-dom": "npm:^6.0.0"
     "@testing-library/react": "npm:^16.0.0"

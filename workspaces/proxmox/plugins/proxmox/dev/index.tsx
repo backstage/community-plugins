@@ -22,4 +22,6 @@ import settings from '@backstage/plugin-user-settings/alpha';
 
 import proxmox from '../src';
 
-createDevApp({ features: [catalog, scaffolder, search, settings, proxmox] });
+createDevApp({
+  features: [search, catalog, scaffolder, proxmox, settings],
+});
