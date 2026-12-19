@@ -21,11 +21,13 @@ import { ReactNode, useCallback } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
+import { PowerSender, usePowerControl } from '../power/usePowerControl';
 import { useUsageSection } from '../usage/useUsage';
 import { Flex, Header, Link } from '@backstage/ui';
 import {
   ProxmoxEntityDetails,
   ProxmoxGuestSummary,
+  ProxmoxPowerAction,
 } from '@backstage-community/plugin-proxmox-common';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
@@ -80,9 +82,12 @@ function ContentLayout(props: {
   errorTitle?: string;
   /** Shown above the details, also when they could not be read. */
   navigation?: ReactNode;
+  /** Sends a power request for the guest the details are about. */
+  sendPower: PowerSender;
   children: ReactNode;
 }) {
   const { value, error, loading, refresh } = props;
+  const power = usePowerControl(value, props.sendPower, refresh);
   return (
     <Flex direction="column" gap="4">
       {/* The header brings the inset of a page; the tab already has one. */}
@@ -94,6 +99,7 @@ function ContentLayout(props: {
           customActions={
             <Flex align="center" gap="3">
               {value && <ProxmoxLink href={value.webUrl} />}
+              {power.menu}
               <RefreshButton loading={loading} onRefresh={refresh} />
             </Flex>
           }
@@ -101,6 +107,7 @@ function ContentLayout(props: {
       </div>
 
       {props.navigation}
+      {power.feedback}
       {value && props.children}
       {!value && error && (
         <DetailsError
@@ -136,8 +143,14 @@ function EntityContent() {
     [pathname],
   );
 
+  const sendPower = useCallback(
+    (action: ProxmoxPowerAction) =>
+      proxmoxApi.setEntityGuestPower(entityRef, action),
+    [proxmoxApi, entityRef],
+  );
+
   return (
-    <ContentLayout {...details}>
+    <ContentLayout {...details} sendPower={sendPower}>
       {details.value && (
         <Details details={details.value} usage={usage} guestHref={guestHref} />
       )}
@@ -171,9 +184,16 @@ function MemberContent(props: { vmid: number }) {
     (details.error as { response?: { status?: number } } | undefined)?.response
       ?.status === 404;
 
+  const sendPower = useCallback(
+    (action: ProxmoxPowerAction) =>
+      proxmoxApi.setEntityGuestPower(entityRef, action, vmid),
+    [proxmoxApi, entityRef, vmid],
+  );
+
   return (
     <ContentLayout
       {...details}
+      sendPower={sendPower}
       errorTitle={
         notFound ? `Guest ${vmid} is not part of this entity` : undefined
       }

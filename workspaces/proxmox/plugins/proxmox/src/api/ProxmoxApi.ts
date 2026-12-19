@@ -21,6 +21,8 @@ import {
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
+  ProxmoxPowerAction,
+  ProxmoxPowerResult,
   ProxmoxUsageHistory,
 } from '@backstage-community/plugin-proxmox-common';
 
@@ -86,6 +88,28 @@ export interface ProxmoxApi {
     entityRef: string,
     vmid: number,
   ): Promise<ProxmoxUsageHistory>;
+
+  /**
+   * Starts, shuts down, reboots or stops the virtual machine or container a
+   * catalog entity refers to, or, with an id, one of the guests of an entity
+   * that refers to several. Requires the `proxmox.guest.power` permission.
+   */
+  setEntityGuestPower(
+    entityRef: string,
+    action: ProxmoxPowerAction,
+    vmid?: number,
+  ): Promise<ProxmoxPowerResult>;
+
+  /**
+   * Starts, shuts down, reboots or stops a virtual machine or container of
+   * an instance. Requires the `proxmox.guest.power` and the
+   * `proxmox.inventory.read` permission.
+   */
+  setGuestPower(
+    instance: string,
+    vmid: number,
+    action: ProxmoxPowerAction,
+  ): Promise<ProxmoxPowerResult>;
 
   /**
    * Reads the usage of the nodes of an instance, taken together, over the

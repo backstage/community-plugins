@@ -38,6 +38,7 @@ const getEntityDetails = jest.fn();
 const getEntityUsageHistory = jest.fn();
 const getEntityGuestDetails = jest.fn();
 const getEntityGuestUsageHistory = jest.fn();
+const setEntityGuestPower = jest.fn();
 
 function renderContent(route?: string) {
   return renderInTestApp(
@@ -53,6 +54,7 @@ function renderContent(route?: string) {
             getEntityUsageHistory,
             getEntityGuestDetails,
             getEntityGuestUsageHistory,
+            setEntityGuestPower,
           },
         ],
       ],
@@ -89,6 +91,7 @@ describe('ProxmoxContent', () => {
     getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
     getEntityGuestDetails.mockReset();
     getEntityGuestUsageHistory.mockReset().mockResolvedValue(guestHistory);
+    setEntityGuestPower.mockReset();
   });
 
   it('shows everything about a virtual machine', async () => {
@@ -575,5 +578,58 @@ describe('ProxmoxContent', () => {
       await screen.findByRole('heading', { name: 'Guests tagged shop' }),
     ).toBeInTheDocument();
     expect(getEntityGuestDetails).not.toHaveBeenCalled();
+  });
+
+  it('changes the power state of its guest, or of the opened guest of a group', async () => {
+    setEntityGuestPower.mockResolvedValue({
+      action: 'shutdown',
+      type: 'vm',
+      vmid: 100,
+      node: 'pve1',
+      taskId: '',
+      finished: true,
+    });
+    const shutDown = async () => {
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Power' }),
+      );
+      await userEvent.click(
+        await screen.findByRole('menuitem', { name: 'Shut down' }),
+      );
+      const dialog = await screen.findByRole('dialog');
+      await userEvent.click(
+        within(dialog).getByRole('button', { name: 'Shut down' }),
+      );
+      expect(
+        await screen.findByText('web-01 (100) was shut down'),
+      ).toBeInTheDocument();
+    };
+
+    getEntityDetails.mockResolvedValue(runningVm);
+    const single = renderContent();
+    await shutDown();
+    expect(setEntityGuestPower).toHaveBeenLastCalledWith(
+      'component:default/shop',
+      'shutdown',
+    );
+    single.unmount();
+
+    getEntityGuestDetails.mockResolvedValue(runningVm);
+    const member = renderContent('/?vmid=100');
+    await shutDown();
+    expect(setEntityGuestPower).toHaveBeenLastCalledWith(
+      'component:default/shop',
+      'shutdown',
+      100,
+    );
+    member.unmount();
+
+    // A group as a whole, a node and an instance have no power menu.
+    getEntityDetails.mockResolvedValue(shopGroup);
+    renderContent();
+    expect(
+      await screen.findByRole('heading', { name: 'Guests tagged shop' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Power' })).toBeNull();
   });
 });

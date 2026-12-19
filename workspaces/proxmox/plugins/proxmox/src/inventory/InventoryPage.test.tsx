@@ -64,6 +64,7 @@ const api = {
   getInstanceUsageHistory: jest.fn(),
   getNodeUsageHistory: jest.fn(),
   getGuestUsageHistory: jest.fn(),
+  setGuestPower: jest.fn(),
 };
 
 function renderPage(
@@ -464,6 +465,42 @@ describe('InventoryPage', () => {
 });
 
 describe('sortRows', () => {
+  it('changes the power state of a guest from its page', async () => {
+    api.getGuestDetails.mockResolvedValue({ ...runningVm, entityRefs: [] });
+    api.setGuestPower.mockResolvedValue({
+      action: 'reboot',
+      type: 'vm',
+      vmid: 100,
+      node: 'pve1',
+      taskId: 'UPID:pve1:1:2:3:qmreboot:100:root@pam:',
+      finished: false,
+    });
+    const guest = await renderPage(`${HOMELAB_PATH}/guests/100`);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Power' }));
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Reboot' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Reboot' }),
+    );
+
+    expect(
+      await screen.findByText('The reboot of web-01 (100) was requested'),
+    ).toBeInTheDocument();
+    expect(api.setGuestPower).toHaveBeenCalledWith(HOMELAB, 100, 'reboot');
+    guest.unmount();
+
+    // A node has nothing to start or stop here.
+    api.getNodeDetails.mockResolvedValue({ ...onlineNode, entityRefs: [] });
+    await renderPage(`${HOMELAB_PATH}/nodes/pve1`);
+    expect(
+      await screen.findByRole('heading', { name: 'Node pve1' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Power' })).toBeNull();
+  });
+
   it('sorts numbers and text in both directions, with missing values last', () => {
     const rows = [{ v: 10 }, { v: undefined }, { v: 2 }];
     const value = (row: { v?: number | string }) => row.v;

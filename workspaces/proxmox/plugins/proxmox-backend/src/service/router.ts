@@ -15,6 +15,7 @@
  */
 
 import {
+  AuditorService,
   BackstageCredentials,
   BackstageUserPrincipal,
   HttpAuthService,
@@ -24,16 +25,20 @@ import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { proxmoxInventoryReadPermission } from '@backstage-community/plugin-proxmox-common';
+import {
+  proxmoxGuestPowerPermission,
+  proxmoxInventoryReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import express from 'express';
 import Router from 'express-promise-router';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
+import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
 import { resolveProxmoxTarget } from './resolveTarget';
 
 /**
- * The read-only HTTP API of the plugin.
+ * The HTTP API of the plugin. It reads, except for the power routes.
  *
  * Entity details are addressed by catalog entity and the entity is loaded
  * with the caller's credentials, so a user can only read the Proxmox objects
@@ -41,6 +46,9 @@ import { resolveProxmoxTarget } from './resolveTarget';
  *
  * The inventory shows everything in all connections, whether the catalog
  * knows it or not, and is guarded by a permission of its own instead.
+ *
+ * Changing the power state of a guest needs a permission of its own on top of
+ * what reading that guest needs, and every attempt is audited.
  */
 export function createRouter(options: {
   httpAuth: HttpAuthService;
@@ -49,9 +57,21 @@ export function createRouter(options: {
   details: ProxmoxDetailsService;
   inventory: ProxmoxInventoryService;
   usage: ProxmoxUsageHistoryService;
+  power: ProxmoxPowerService;
+  auditor: AuditorService;
 }): express.Router {
-  const { httpAuth, permissions, catalog, details, inventory, usage } = options;
+  const {
+    httpAuth,
+    permissions,
+    catalog,
+    details,
+    inventory,
+    usage,
+    power,
+    auditor,
+  } = options;
   const router = Router();
+  router.use(express.json());
 
   router.get('/entities/:kind/:namespace/:name/details', async (req, res) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
@@ -111,8 +131,13 @@ export function createRouter(options: {
    * belongs to the group right now, so that an entity gives access to its own
    * guests and to no others.
    */
-  const memberTarget = async (req: express.Request) => {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+  const memberTarget = async (
+    req: express.Request,
+    knownCredentials?: BackstageCredentials<BackstageUserPrincipal>,
+  ) => {
+    const credentials =
+      knownCredentials ??
+      (await httpAuth.credentials(req, { allow: ['user'] }));
     const { kind, namespace, name } = req.params;
     const vmid = guestId(req.params.vmid);
     const entityRef = stringifyEntityRef({ kind, namespace, name });
@@ -245,6 +270,107 @@ export function createRouter(options: {
       );
     },
   );
+
+  /**
+   * A request to change the power state of a guest. `resolve` says which
+   * guest, after checking that the caller may see it; it is only asked once
+   * the caller is known to be allowed to change power states at all.
+   */
+  const handlePower = async (
+    req: express.Request,
+    res: express.Response,
+    resolve: (
+      credentials: BackstageCredentials<BackstageUserPrincipal>,
+    ) => Promise<{ instance?: string; vmid: number }>,
+    powerOptions?: { fromAnnotations?: boolean },
+  ) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const { kind, namespace, name, instance, vmid } = req.params;
+    const requested = req.body?.action;
+    const event = await auditor.createEvent({
+      eventId: 'guest-power',
+      severityLevel: 'medium',
+      request: req,
+      meta: {
+        ...(typeof requested === 'string' ? { action: requested } : {}),
+        ...(kind
+          ? { entityRef: stringifyEntityRef({ kind, namespace, name }) }
+          : {}),
+        ...(instance ? { instance } : {}),
+        ...(vmid ? { vmid } : {}),
+      },
+    });
+
+    try {
+      const [decision] = await permissions.authorize(
+        [{ permission: proxmoxGuestPowerPermission }],
+        { credentials },
+      );
+      if (decision.result !== AuthorizeResult.ALLOW) {
+        throw new NotAllowedError(
+          `You are not allowed to change the power state of Proxmox guests; it requires the "${proxmoxGuestPowerPermission.name}" permission`,
+        );
+      }
+      const action = parsePowerAction(requested);
+      const target = await resolve(credentials);
+      const result = await power.setPower(target, action, powerOptions);
+      await event.success({
+        meta: { vmid: result.vmid, node: result.node, taskId: result.taskId },
+      });
+      res.json(result);
+    } catch (error) {
+      await event.fail({ error: error as Error });
+      throw error;
+    }
+  };
+
+  router.post('/entities/:kind/:namespace/:name/power', async (req, res) => {
+    await handlePower(
+      req,
+      res,
+      async credentials => {
+        const { kind, namespace, name } = req.params;
+        const entityRef = stringifyEntityRef({ kind, namespace, name });
+        const entity = await catalog.getEntityByRef(entityRef, { credentials });
+        if (!entity) {
+          throw new NotFoundError(`No entity "${entityRef}" was found`);
+        }
+        const target = resolveProxmoxTarget(entity.metadata.annotations);
+        if (target.kind !== 'guest') {
+          throw new InputError(
+            `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is nothing to start or stop`,
+          );
+        }
+        return target;
+      },
+      { fromAnnotations: true },
+    );
+  });
+
+  router.post(
+    '/entities/:kind/:namespace/:name/guests/:vmid/power',
+    async (req, res) => {
+      await handlePower(
+        req,
+        res,
+        credentials => memberTarget(req, credentials),
+        {
+          fromAnnotations: true,
+        },
+      );
+    },
+  );
+
+  // Not below /inventory, whose routes only read.
+  router.post('/instances/:instance/guests/:vmid/power', async (req, res) => {
+    await handlePower(req, res, async () => {
+      await authorizeInventory(req);
+      return {
+        instance: req.params.instance,
+        vmid: guestId(req.params.vmid),
+      };
+    });
+  });
 
   return router;
 }

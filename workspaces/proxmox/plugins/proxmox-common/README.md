@@ -32,5 +32,8 @@ backend plugin returns it for the graphs of the frontend plugin.
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `proxmox.inventory.read` | Viewing the Proxmox page: all instances, nodes, virtual machines and containers of every connection, with their full configuration |
 
-The Proxmox card and tab of a catalog entity do not need it; they are
-available to everyone who may read the entity.
+| `proxmox.guest.power` | Starting, shutting down, rebooting and stopping virtual machines and containers from the views, for guests the user can see anyway |
+
+The Proxmox card and tab of a catalog entity do not need
+`proxmox.inventory.read`; they are available to everyone who may read the
+entity.

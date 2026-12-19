@@ -15,6 +15,14 @@ export const PROXMOX_NODE_ANNOTATION = 'proxmox.com/node';
 export const PROXMOX_POOL_ANNOTATION = 'proxmox.com/pool';
 
 // @public
+export const PROXMOX_POWER_ACTIONS: readonly [
+  'start',
+  'shutdown',
+  'reboot',
+  'stop',
+];
+
+// @public
 export const PROXMOX_TAG_ANNOTATION = 'proxmox.com/tag';
 
 // @public
@@ -72,6 +80,9 @@ export type ProxmoxGuestGroupSelector = {
   tags?: string[];
   pool?: string;
 };
+
+// @public
+export const proxmoxGuestPowerPermission: BasicPermission;
 
 // @public
 export type ProxmoxGuestSummary = {
@@ -174,6 +185,20 @@ export type ProxmoxNodeSummary = {
 
 // @public
 export const proxmoxPermissions: BasicPermission[];
+
+// @public
+export type ProxmoxPowerAction = (typeof PROXMOX_POWER_ACTIONS)[number];
+
+// @public
+export type ProxmoxPowerResult = {
+  action: ProxmoxPowerAction;
+  type: 'vm' | 'container';
+  vmid: number;
+  name?: string;
+  node: string;
+  taskId: string;
+  finished: boolean;
+};
 
 // @public
 export type ProxmoxUsage = {

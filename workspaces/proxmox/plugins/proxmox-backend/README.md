@@ -333,11 +333,13 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
 Because the inventory gives a deep look into Proxmox, it is guarded by a
 permission of its own:
 
-| Permission               | Type  | Guards                  |
-| ------------------------ | ----- | ----------------------- |
-| `proxmox.inventory.read` | basic | All `/inventory` routes |
+| Permission               | Type  | Guards                                           |
+| ------------------------ | ----- | ------------------------------------------------ |
+| `proxmox.inventory.read` | basic | All `/inventory` routes                          |
+| `proxmox.guest.power`    | basic | All `/power` routes; see [Power API](#power-api) |
 
-The entity details API is **not** guarded by it; it follows catalog access.
+The entity details API is **not** guarded by the inventory permission; it
+follows catalog access.
 
 Backstage allows every permission as long as no
 [permission policy](https://backstage.io/docs/permissions/overview) is
@@ -350,6 +352,57 @@ import { isPermission } from '@backstage/plugin-permission-common';
 
 // inside PermissionPolicy.handle(request, user)
 if (isPermission(request.permission, proxmoxInventoryReadPermission)) {
+  return {
+    result: user?.info.ownershipEntityRefs.includes('group:default/infra')
+      ? AuthorizeResult.ALLOW
+      : AuthorizeResult.DENY,
+  };
+}
+```
+
+## Power API
+
+The power menu of the frontend plugin starts, shuts down, reboots and stops
+virtual machines and containers through these routes — the only ones of the
+HTTP API that change anything in Proxmox:
+
+```
+POST /api/proxmox/entities/:kind/:namespace/:name/power
+POST /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/power
+POST /api/proxmox/instances/:instance/guests/:vmid/power
+```
+
+with the body `{ "action": "start" | "shutdown" | "reboot" | "stop" }`. The
+first is for an entity that refers to one guest, the second for a guest of an
+entity that refers to several, the third for any guest of an instance.
+
+- **Who may call them.** A signed-in user with the permission
+  `proxmox.guest.power`, who can also see the guest: the catalog returns the
+  entity to them (and the guest belongs to its group), or they have
+  `proxmox.inventory.read` for the third route. The permission alone opens
+  nothing, and seeing a guest alone does not allow to stop it.
+- **What comes back.** The guest, the action, the Proxmox task id and
+  `finished`. The backend waits up to ten seconds for the task: a task that
+  fails in that time fails the request with Proxmox's exit status; one that
+  is still running is reported with `finished: false` and left to Proxmox.
+- **Every attempt is audited** through the Backstage
+  [auditor](https://backstage.io/docs/backend-system/core-services/auditor)
+  as the event `guest-power` with the user, the action, the entity or
+  instance and the guest id, and whether it succeeded — including attempts
+  that were denied.
+- **Proxmox privileges.** The connection needs `VM.PowerMgmt` on the guests.
+  Without it Proxmox rejects the request and the caller is told so.
+- Templates are refused. Suspend, resume and reset are only available as
+  [actions](#actions).
+
+Without a permission policy every signed-in user has the permission. To keep
+the views read-only, or to open the menu to some users only:
+
+```ts
+import { proxmoxGuestPowerPermission } from '@backstage-community/plugin-proxmox-common';
+
+// inside PermissionPolicy.handle(request, user)
+if (isPermission(request.permission, proxmoxGuestPowerPermission)) {
   return {
     result: user?.info.ownershipEntityRefs.includes('group:default/infra')
       ? AuthorizeResult.ALLOW

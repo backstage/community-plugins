@@ -26,6 +26,7 @@ import {
 } from '@backstage/ui';
 import {
   ProxmoxEntityDetails,
+  ProxmoxPowerAction,
   ProxmoxUsageHistory,
 } from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
@@ -44,6 +45,7 @@ import { GuestDetails } from '../components/GuestDetails';
 import { InstanceDetails } from '../components/InstanceDetails';
 import { NodeDetails } from '../components/NodeDetails';
 import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
+import { usePowerControl } from '../power/usePowerControl';
 import { useUsageSection } from '../usage/useUsage';
 import { EntityLinks } from './EntityLinks';
 import { InventoryPaths } from '../routes';
@@ -153,6 +155,16 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
     }, [proxmoxApi, kind, instance, node, vmid]),
   );
 
+  const power = usePowerControl(
+    value,
+    useCallback(
+      (action: ProxmoxPowerAction) =>
+        proxmoxApi.setGuestPower(instance, vmid, action),
+      [proxmoxApi, instance, vmid],
+    ),
+    refresh,
+  );
+
   const title = value
     ? `${describeKind(value)} ${describeName(value)}`
     : `Proxmox ${WHAT[kind]}`;
@@ -189,6 +201,7 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
             customActions={
               <Flex align="center" gap="3">
                 {value && <ProxmoxLink href={value.webUrl} />}
+                {power.menu}
                 <RefreshButton loading={loading} onRefresh={refresh} />
               </Flex>
             }
@@ -201,6 +214,8 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
                   <EntityLinks entityRefs={value.entityRefs} />
                 </Flex>
               )}
+
+              {power.feedback}
 
               {value && 'vmid' in value && (
                 <GuestDetails details={value} usage={usage} />

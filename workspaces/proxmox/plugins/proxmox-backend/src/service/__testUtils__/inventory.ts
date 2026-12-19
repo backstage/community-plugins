@@ -26,6 +26,7 @@ import {
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 import { ProxmoxDetailsService } from '../ProxmoxDetailsService';
 import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
+import { ProxmoxPowerService } from '../ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
 
 export const SECRET = 'very-secret-token';
@@ -364,7 +365,16 @@ export function createInventory(options: {
     logger,
   });
   const usage = new ProxmoxUsageHistoryService({ details });
+  // The clock moves with every wait, so no test waits for real.
+  let clock = 0;
+  const power = new ProxmoxPowerService({
+    details,
+    sleep: async ms => {
+      clock += ms;
+    },
+    now: () => clock,
+  });
   const requests = () =>
     Object.values(options.proxmox).flatMap(fake => fake.requests);
-  return { catalog, details, inventory, usage, logger, requests };
+  return { catalog, details, inventory, usage, power, logger, requests };
 }

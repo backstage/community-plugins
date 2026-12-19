@@ -137,6 +137,51 @@ describe('ProxmoxClient', () => {
     });
   });
 
+  it('posts power requests for an entity, a group member and a guest by address', async () => {
+    const result = { action: 'start', vmid: 101, finished: true };
+    fetchMock.mockImplementation(async () => json(result));
+
+    await expect(
+      client.setEntityGuestPower('Component:default/shop', 'start'),
+    ).resolves.toEqual(result);
+    await client.setEntityGuestPower('component:default/shop', 'reboot', 102);
+    await client.setGuestPower('pve.example.com:8006', 101, 'stop');
+
+    const base = 'http://localhost:7007/api/proxmox';
+    const post = (action: string) => ({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action }),
+    });
+    expect(fetchMock.mock.calls).toEqual([
+      [`${base}/entities/component/default/shop/power`, post('start')],
+      [
+        `${base}/entities/component/default/shop/guests/102/power`,
+        post('reboot'),
+      ],
+      [
+        `${base}/instances/pve.example.com%3A8006/guests/101/power`,
+        post('stop'),
+      ],
+    ]);
+
+    fetchMock.mockResolvedValueOnce(
+      json(
+        {
+          error: { name: 'NotAllowedError', message: 'proxmox.guest.power' },
+          response: { statusCode: 403 },
+        },
+        403,
+      ),
+    );
+    await expect(
+      client.setEntityGuestPower('component:default/shop', 'stop'),
+    ).rejects.toMatchObject({
+      name: 'ResponseError',
+      body: { error: { name: 'NotAllowedError' } },
+    });
+  });
+
   it('fails with the reason the backend gives', async () => {
     fetchMock.mockResolvedValueOnce(
       json(

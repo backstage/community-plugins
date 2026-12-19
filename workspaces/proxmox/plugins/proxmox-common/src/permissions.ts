@@ -32,8 +32,24 @@ export const proxmoxInventoryReadPermission = createPermission({
 });
 
 /**
+ * Allows a user to start, shut down, reboot and stop virtual machines and
+ * containers from the Proxmox views. The user additionally has to be able to
+ * see the guest: through a catalog entity that refers to it, or through the
+ * inventory.
+ *
+ * @public
+ */
+export const proxmoxGuestPowerPermission = createPermission({
+  name: 'proxmox.guest.power',
+  attributes: { action: 'update' },
+});
+
+/**
  * All permissions of the Proxmox plugins.
  *
  * @public
  */
-export const proxmoxPermissions = [proxmoxInventoryReadPermission];
+export const proxmoxPermissions = [
+  proxmoxInventoryReadPermission,
+  proxmoxGuestPowerPermission,
+];

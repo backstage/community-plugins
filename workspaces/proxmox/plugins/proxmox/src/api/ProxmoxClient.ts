@@ -23,6 +23,8 @@ import {
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
+  ProxmoxPowerAction,
+  ProxmoxPowerResult,
   ProxmoxUsageHistory,
 } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from './ProxmoxApi';
@@ -119,9 +121,48 @@ export class ProxmoxClient implements ProxmoxApi {
     );
   }
 
-  private async get<T>(path: string): Promise<T> {
+  async setEntityGuestPower(
+    entityRef: string,
+    action: ProxmoxPowerAction,
+    vmid?: number,
+  ): Promise<ProxmoxPowerResult> {
+    return this.post(
+      `${entityPath(entityRef)}${
+        vmid === undefined ? '' : `/guests/${vmid}`
+      }/power`,
+      { action },
+    );
+  }
+
+  setGuestPower(
+    instance: string,
+    vmid: number,
+    action: ProxmoxPowerAction,
+  ): Promise<ProxmoxPowerResult> {
+    return this.post(
+      `instances/${encodeURIComponent(instance)}/guests/${vmid}/power`,
+      { action },
+    );
+  }
+
+  private get<T>(path: string): Promise<T> {
+    return this.request(path);
+  }
+
+  private post<T>(path: string, body: object): Promise<T> {
+    return this.request(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  }
+
+  private async request<T>(path: string, init?: RequestInit): Promise<T> {
     const baseUrl = await this.discoveryApi.getBaseUrl('proxmox');
-    const response = await this.fetchApi.fetch(`${baseUrl}/${path}`);
+    const response = await this.fetchApi.fetch(
+      `${baseUrl}/${path}`,
+      ...(init ? [init] : []),
+    );
     if (!response.ok) {
       throw await ResponseError.fromResponse(response);
     }

@@ -145,8 +145,8 @@ Things to know:
   entity.** It can contain things like the description, MAC addresses and
   cloud-init settings. Access is decided by the catalog alone; see the
   [backend README](../proxmox-backend/README.md#entity-details-api).
-- The views only read. To start, stop or change something, use the actions of
-  the backend plugin.
+- The views read, with one exception: the [power menu](#power-menu). To
+  create or change guests, use the actions of the backend plugin.
 
 ## Usage graphs and bars
 
@@ -180,6 +180,33 @@ changes its colour from 75 % and again from 90 %; the figure is always there
 as text, and a stopped guest shows what it may use instead of an empty bar.
 On the card, CPU and memory of a guest or node also get a small graph of the
 last hour.
+
+## Power menu
+
+Wherever a single virtual machine or container is shown — the card, the tab
+(also for a guest opened from a group) and the guest's page on the Proxmox
+page — a **Power** menu offers:
+
+| Entry     | What Proxmox does                                 | Available while |
+| --------- | ------------------------------------------------- | --------------- |
+| Start     | Starts the guest                                  | stopped         |
+| Shut down | Asks the guest's operating system to shut down    | not stopped     |
+| Reboot    | Shuts the guest down and starts it again          | not stopped     |
+| Stop      | Ends the guest immediately, like pulling the plug | not stopped     |
+
+- Shut down, Reboot and Stop ask for confirmation first; Start does not.
+- Afterwards the view says what happened: the action finished, it was
+  requested and Proxmox is still working on it (a shutdown easily takes
+  longer than the ten seconds the backend waits), or it failed and why. The
+  status in the view follows on its own.
+- The menu needs the permission `proxmox.guest.power`. Users without it do
+  not see the menu, and the backend rejects their requests. **Without a
+  permission policy Backstage allows everything, so every signed-in user who
+  can see a guest can then stop it.** See the
+  [backend README](../proxmox-backend/README.md#power-api) for a policy
+  example and for what is audited.
+- Templates, nodes, instances and groups as a whole have no power menu.
+- The Proxmox connection needs the `VM.PowerMgmt` privilege on the guests.
 
 ## The Proxmox page
 

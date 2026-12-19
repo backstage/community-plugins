@@ -38,13 +38,21 @@ import { ProxmoxCard } from './ProxmoxCard';
 
 const getEntityDetails = jest.fn();
 const getEntityUsageHistory = jest.fn();
+const setEntityGuestPower = jest.fn();
 
 function renderCard() {
   return renderInTestApp(
     <EntityProvider entity={annotatedEntity}>
       <ProxmoxCard />
     </EntityProvider>,
-    { apis: [[proxmoxApiRef, { getEntityDetails, getEntityUsageHistory }]] },
+    {
+      apis: [
+        [
+          proxmoxApiRef,
+          { getEntityDetails, getEntityUsageHistory, setEntityGuestPower },
+        ],
+      ],
+    },
   );
 }
 
@@ -75,6 +83,7 @@ describe('ProxmoxCard', () => {
   beforeEach(() => {
     getEntityDetails.mockReset();
     getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
+    setEntityGuestPower.mockReset();
   });
 
   it('summarizes a running virtual machine', async () => {
@@ -363,5 +372,40 @@ describe('ProxmoxCard', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Connection')).not.toBeInTheDocument();
     expect(screen.queryByText(/not found/)).not.toBeInTheDocument();
+  });
+
+  it('changes the power state of its guest from the menu', async () => {
+    getEntityDetails
+      .mockResolvedValueOnce(runningVm)
+      .mockResolvedValue({ ...runningVm, status: 'stopped' });
+    setEntityGuestPower.mockResolvedValue({
+      action: 'shutdown',
+      type: 'vm',
+      vmid: 100,
+      node: 'pve1',
+      taskId: '',
+      finished: true,
+    });
+    renderCard();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Power' }));
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Shut down' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Shut down' }),
+    );
+
+    expect(
+      await screen.findByText('web-01 (100) was shut down'),
+    ).toBeInTheDocument();
+    expect(setEntityGuestPower).toHaveBeenCalledWith(
+      'component:default/shop',
+      'shutdown',
+    );
+    // The details were read again and show the new status.
+    expect(await screen.findByText('stopped')).toBeInTheDocument();
+    expect(getEntityDetails).toHaveBeenCalledTimes(2);
   });
 });

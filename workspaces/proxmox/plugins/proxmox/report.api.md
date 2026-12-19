@@ -23,6 +23,8 @@ import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common'
 import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxPowerResult } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common';
 import { ReactElement } from 'react';
 import { RouteRef } from '@backstage/frontend-plugin-api';
@@ -56,6 +58,16 @@ export interface ProxmoxApi {
     instance: string,
     node: string,
   ): Promise<ProxmoxUsageHistory>;
+  setEntityGuestPower(
+    entityRef: string,
+    action: ProxmoxPowerAction,
+    vmid?: number,
+  ): Promise<ProxmoxPowerResult>;
+  setGuestPower(
+    instance: string,
+    vmid: number,
+    action: ProxmoxPowerAction,
+  ): Promise<ProxmoxPowerResult>;
 }
 
 // @public

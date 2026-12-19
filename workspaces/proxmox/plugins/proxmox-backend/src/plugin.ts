@@ -23,6 +23,7 @@ import { registerProxmoxActions } from './actions';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
+import { ProxmoxPowerService } from './service/ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './service/ProxmoxUsageHistoryService';
 import { createRouter } from './service/router';
 import {
@@ -47,6 +48,7 @@ export const proxmoxPlugin = createBackendPlugin({
     env.registerInit({
       deps: {
         actionsRegistry: actionsRegistryServiceRef,
+        auditor: coreServices.auditor,
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
         httpAuth: coreServices.httpAuth,
@@ -57,6 +59,7 @@ export const proxmoxPlugin = createBackendPlugin({
       },
       async init({
         actionsRegistry,
+        auditor,
         catalog,
         config,
         httpAuth,
@@ -105,6 +108,8 @@ export const proxmoxPlugin = createBackendPlugin({
             catalog,
             details,
             usage: new ProxmoxUsageHistoryService({ details }),
+            power: new ProxmoxPowerService({ details }),
+            auditor,
             inventory: new ProxmoxInventoryService({
               instances: connections.map(connection => ({
                 title: connection.title,

@@ -18,6 +18,7 @@ import { EntityInfoCard, useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link } from '@backstage/ui';
 import {
   ProxmoxEntityDetails,
+  ProxmoxPowerAction,
   ProxmoxUsagePoint,
 } from '@backstage-community/plugin-proxmox-common';
 import { stringifyEntityRef } from '@backstage/catalog-model';
@@ -27,6 +28,7 @@ import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { HISTORY_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
 import { useResolvedPath } from 'react-router-dom';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
+import { usePowerControl } from '../power/usePowerControl';
 import {
   describeKind,
   describeName,
@@ -78,6 +80,15 @@ export function ProxmoxCard() {
     ),
     { intervalMs: HISTORY_INTERVAL_MS },
   );
+  const power = usePowerControl(
+    value,
+    useCallback(
+      (action: ProxmoxPowerAction) =>
+        proxmoxApi.setEntityGuestPower(entityRef, action),
+      [proxmoxApi, entityRef],
+    ),
+    refresh,
+  );
   // The tab is a sibling route of the overview the card is shown on.
   const tabPath = useResolvedPath('proxmox').pathname;
 
@@ -86,7 +97,12 @@ export function ProxmoxCard() {
       title={
         value ? `${describeKind(value)} ${describeName(value)}` : 'Proxmox'
       }
-      headerActions={<RefreshButton loading={loading} onRefresh={refresh} />}
+      headerActions={
+        <Flex align="center" gap="2">
+          {power.menu}
+          <RefreshButton loading={loading} onRefresh={refresh} />
+        </Flex>
+      }
       footerActions={
         value && (
           <Flex align="center" gap="4">
@@ -96,7 +112,12 @@ export function ProxmoxCard() {
         )
       }
     >
-      {value && <Summary details={value} history={history.value?.points} />}
+      {value && (
+        <Flex direction="column" gap="3">
+          {power.feedback}
+          <Summary details={value} history={history.value?.points} />
+        </Flex>
+      )}
       {!value && error && (
         <DetailsError error={error} loading={loading} onRetry={refresh} />
       )}

@@ -28,9 +28,11 @@ export {
   PROXMOX_VMID_ANNOTATION,
 } from './annotations';
 export {
+  proxmoxGuestPowerPermission,
   proxmoxInventoryReadPermission,
   proxmoxPermissions,
 } from './permissions';
+export { PROXMOX_POWER_ACTIONS } from './types';
 export type {
   ProxmoxDetailsBase,
   ProxmoxEntityDetails,
@@ -47,5 +49,7 @@ export type {
   ProxmoxUsagePoint,
   ProxmoxNodeDetails,
   ProxmoxNodeSummary,
+  ProxmoxPowerAction,
+  ProxmoxPowerResult,
   ProxmoxUsage,
 } from './types';

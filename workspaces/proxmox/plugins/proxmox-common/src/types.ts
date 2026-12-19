@@ -335,3 +335,42 @@ export type ProxmoxUsageHistory = {
   /** Members of a guest group whose history could not be read. */
   missingGuests?: number[];
 };
+
+/**
+ * The changes of the power state that can be requested for a virtual machine
+ * or container: `shutdown` asks the guest's operating system to shut down,
+ * `stop` ends the guest immediately.
+ *
+ * @public
+ */
+export const PROXMOX_POWER_ACTIONS = [
+  'start',
+  'shutdown',
+  'reboot',
+  'stop',
+] as const;
+
+/**
+ * A change of the power state of a virtual machine or container.
+ *
+ * @public
+ */
+export type ProxmoxPowerAction = (typeof PROXMOX_POWER_ACTIONS)[number];
+
+/**
+ * What became of a request to change the power state of a guest.
+ *
+ * @public
+ */
+export type ProxmoxPowerResult = {
+  action: ProxmoxPowerAction;
+  type: 'vm' | 'container';
+  vmid: number;
+  name?: string;
+  /** The node the guest was on when the request was made. */
+  node: string;
+  /** The id of the Proxmox task; empty when Proxmox started none. */
+  taskId: string;
+  /** Whether the task ended, successfully, while the backend waited for it. */
+  finished: boolean;
+};

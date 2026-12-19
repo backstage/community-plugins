@@ -60,6 +60,7 @@ const entities = [
   // Written by hand: nothing but the guest id.
   entity('Component', 'shop', { 'proxmox.com/vmid': '100' }),
   entity('Component', 'shop-pair', { 'proxmox.com/vmid': '101, 102' }),
+  entity('Component', 'shop-web', { 'proxmox.com/vmid': '101' }),
   entity('Component', 'shop-tagged', { 'proxmox.com/tag': 'shop' }),
   entity('Component', 'unrelated', { 'backstage.io/techdocs-ref': 'dir:.' }),
   entity('Component', 'elsewhere', {
@@ -84,23 +85,34 @@ function setup(options?: {
   proxmoxByTitle?: Record<string, FakeProxmox>;
   connections?: Array<ReturnType<typeof connection>>;
   permission?: AuthorizeResult.ALLOW | AuthorizeResult.DENY;
+  /** The permissions that are denied, when it is not all or none. */
+  denied?: string[];
 }) {
   const proxmox = options?.proxmox ?? proxmoxWithVm();
   const connections = options?.connections ?? [
     connection('Homelab', 'pve.example.com:8006'),
   ];
-  const { catalog, details, inventory, usage, requests } = createInventory({
-    connections,
-    proxmox:
-      options?.proxmoxByTitle ??
-      Object.fromEntries(connections.map(c => [c.title, proxmox])),
-    entities,
-  });
+  const { catalog, details, inventory, usage, power, requests } =
+    createInventory({
+      connections,
+      proxmox:
+        options?.proxmoxByTitle ??
+        Object.fromEntries(connections.map(c => [c.title, proxmox])),
+      entities,
+    });
   const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
   const permissions = mockServices.permissions.mock({
-    authorize: jest.fn(async () => [
-      { result: options?.permission ?? AuthorizeResult.ALLOW } as const,
+    authorize: jest.fn(async requests_ => [
+      {
+        result: options?.denied?.includes(requests_[0].permission.name)
+          ? AuthorizeResult.DENY
+          : options?.permission ?? AuthorizeResult.ALLOW,
+      } as const,
     ]),
+  });
+  const auditEvent = { success: jest.fn(), fail: jest.fn() };
+  const auditor = mockServices.auditor.mock({
+    createEvent: jest.fn(async () => auditEvent),
   });
 
   const app = express();
@@ -115,6 +127,8 @@ function setup(options?: {
       details,
       inventory,
       usage,
+      power,
+      auditor,
     }),
   );
   app.use(mockErrorHandler());
@@ -123,7 +137,24 @@ function setup(options?: {
     request(app).get(path).set('Authorization', mockCredentials.user.header());
   const get = (path: string) => asUser(`/entities/${path}/details`);
 
-  return { app, get, asUser, proxmox, getEntityByRef, permissions, requests };
+  const post = (path: string, body?: object) =>
+    request(app)
+      .post(path)
+      .set('Authorization', mockCredentials.user.header())
+      .send(body);
+
+  return {
+    app,
+    get,
+    asUser,
+    post,
+    proxmox,
+    getEntityByRef,
+    permissions,
+    requests,
+    auditor,
+    auditEvent,
+  };
 }
 
 describe('createRouter', () => {
@@ -607,5 +638,178 @@ describe('proxmoxPlugin', () => {
     expect(shop.body.error.message).toMatch(
       /No Proxmox connection is configured/,
     );
+  });
+});
+
+describe('createRouter power', () => {
+  const TASK = 'UPID:pve1:0000A1B2:00C0FFEE:67000000:qmstart:101:root@pam:';
+  const SINGLE = '/entities/component/default/shop-web/power';
+  const MEMBER = '/entities/component/default/shop-pair/guests/102/power';
+  const ADDRESS = '/instances/pve.example.com:8006/guests/101/power';
+  const POWER = 'proxmox.guest.power';
+  const INVENTORY = proxmoxInventoryReadPermission.name;
+
+  const powered = () =>
+    shopProxmox()
+      .on('POST', '/nodes/pve1/qemu/101/status/start', { data: TASK })
+      .on('POST', '/nodes/pve1/qemu/101/status/shutdown', { data: TASK })
+      .on('POST', '/nodes/pve2/qemu/102/status/reboot', { data: null })
+      .on('GET', `/nodes/pve1/tasks/${encodeURIComponent(TASK)}/status`, {
+        data: { status: 'stopped', exitstatus: 'OK' },
+      });
+  const posts = (requests: () => Array<{ method: string; path: string }>) =>
+    requests()
+      .filter(r => r.method === 'POST')
+      .map(r => r.path);
+
+  it('changes the power state by entity, by group member and by address, and audits it', async () => {
+    const { post, requests, auditor, auditEvent, permissions } = setup({
+      proxmox: powered(),
+    });
+
+    const single = await post(SINGLE, { action: 'start' });
+    expect(single.status).toBe(200);
+    expect(single.body).toEqual({
+      action: 'start',
+      type: 'vm',
+      vmid: 101,
+      name: 'web-01',
+      node: 'pve1',
+      taskId: TASK,
+      finished: true,
+    });
+    expect(permissions.authorize).toHaveBeenLastCalledWith(
+      [{ permission: expect.objectContaining({ name: POWER }) }],
+      { credentials: mockCredentials.user() },
+    );
+    expect(auditor.createEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        eventId: 'guest-power',
+        severityLevel: 'medium',
+        meta: { action: 'start', entityRef: 'component:default/shop-web' },
+      }),
+    );
+    expect(auditEvent.success).toHaveBeenLastCalledWith({
+      meta: { vmid: 101, node: 'pve1', taskId: TASK },
+    });
+
+    const member = await post(MEMBER, { action: 'reboot' });
+    expect(member.status).toBe(200);
+    expect(member.body).toMatchObject({
+      vmid: 102,
+      node: 'pve2',
+      finished: true,
+    });
+    expect(auditor.createEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        meta: {
+          action: 'reboot',
+          entityRef: 'component:default/shop-pair',
+          vmid: '102',
+        },
+      }),
+    );
+
+    const address = await post(ADDRESS, { action: 'shutdown' });
+    expect(address.status).toBe(200);
+    expect(address.body).toMatchObject({ action: 'shutdown', vmid: 101 });
+    expect(auditor.createEvent).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        meta: {
+          action: 'shutdown',
+          instance: 'pve.example.com:8006',
+          vmid: '101',
+        },
+      }),
+    );
+
+    expect(posts(requests)).toEqual([
+      '/nodes/pve1/qemu/101/status/start',
+      '/nodes/pve2/qemu/102/status/reboot',
+      '/nodes/pve1/qemu/101/status/shutdown',
+    ]);
+    expect(auditEvent.success).toHaveBeenCalledTimes(3);
+    expect(auditEvent.fail).not.toHaveBeenCalled();
+  });
+
+  it('needs the power permission on top of what reading the guest needs', async () => {
+    // Denied: nothing is sent to Proxmox at all, and reading still works.
+    const denied = setup({ proxmox: powered(), denied: [POWER] });
+    for (const path of [SINGLE, MEMBER, ADDRESS]) {
+      const response = await denied.post(path, { action: 'start' });
+      expect(response.status).toBe(403);
+      expect(response.body.error.message).toContain(POWER);
+    }
+    expect(denied.requests()).toHaveLength(0);
+    expect(denied.auditEvent.fail).toHaveBeenCalledTimes(3);
+    expect(denied.auditEvent.fail).toHaveBeenLastCalledWith({
+      error: expect.objectContaining({ name: 'NotAllowedError' }),
+    });
+    expect(
+      (await denied.asUser('/entities/component/default/shop-pair/details'))
+        .status,
+    ).toBe(200);
+
+    // Allowed to power, but not to see the inventory: by entity only.
+    const noInventory = setup({ proxmox: powered(), denied: [INVENTORY] });
+    const byAddress = await noInventory.post(ADDRESS, { action: 'start' });
+    expect(byAddress.status).toBe(403);
+    expect(byAddress.body.error.message).toContain(INVENTORY);
+    expect(noInventory.requests()).toHaveLength(0);
+    expect((await noInventory.post(SINGLE, { action: 'start' })).status).toBe(
+      200,
+    );
+
+    // Allowed to power, but the entity or the guest is not theirs to see.
+    const { post, requests, app, auditor } = setup({ proxmox: powered() });
+    for (const [path, status] of [
+      ['/entities/component/default/missing/power', 404],
+      ['/entities/component/default/shop-pair/guests/300/power', 404],
+      // A group as a whole, and an entity for something else, have no power.
+      ['/entities/component/default/shop-pair/power', 400],
+      ['/entities/component/default/shop-web/guests/101/power', 404],
+      ['/instances/pve.example.com:8006/guests/abc/power', 400],
+    ] as const) {
+      expect((await post(path, { action: 'start' })).status).toBe(status);
+    }
+    expect(posts(requests)).toEqual([]);
+
+    // Invalid input is refused before anything is read.
+    const before = requests().length;
+    for (const body of [{ action: 'suspend' }, {}, undefined]) {
+      const response = await post(MEMBER, body);
+      expect(response.status).toBe(400);
+      expect(response.body.error.message).toContain(
+        'must be one of "start", "shutdown", "reboot", "stop"',
+      );
+    }
+    expect(requests()).toHaveLength(before);
+
+    // Without credentials nothing happens, and nothing is audited.
+    const audited = (auditor.createEvent as jest.Mock).mock.calls.length;
+    for (const path of [SINGLE, MEMBER, ADDRESS]) {
+      expect(
+        (await request(app).post(path).send({ action: 'start' })).status,
+      ).toBe(401);
+    }
+    expect(auditor.createEvent).toHaveBeenCalledTimes(audited);
+    expect(requests()).toHaveLength(before);
+  });
+
+  it('reports what Proxmox refuses, without secrets, and audits the failure', async () => {
+    const proxmox = powered().on('POST', '/nodes/pve1/qemu/101/status/stop', {
+      status: 403,
+      raw: `Permission check failed (/vms/101, VM.PowerMgmt) ${SECRET}`,
+    });
+    const { post, auditEvent } = setup({ proxmox });
+
+    const response = await post(SINGLE, { action: 'stop' });
+    expect(response.status).toBe(403);
+    expect(response.body.error.message).toContain('VM.PowerMgmt');
+    expect(JSON.stringify(response.body)).not.toContain(SECRET);
+    expect(auditEvent.fail).toHaveBeenCalledWith({
+      error: expect.objectContaining({ name: 'NotAllowedError' }),
+    });
+    expect(auditEvent.success).not.toHaveBeenCalled();
   });
 });
