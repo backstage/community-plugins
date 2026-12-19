@@ -278,10 +278,6 @@ workspace/microsoft-calendar:
 - changed-files:
   - any-glob-to-any-file: ['workspaces/microsoft-calendar/**']
 
-workspace/mta:
-- changed-files:
-  - any-glob-to-any-file: ['workspaces/mta/**']
-
 workspace/multi-source-security-viewer:
 - changed-files:
   - any-glob-to-any-file: ['workspaces/multi-source-security-viewer/**']
