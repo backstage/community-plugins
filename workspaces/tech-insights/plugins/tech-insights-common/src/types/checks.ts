@@ -13,6 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import {
+  FilterPredicate,
+  FilterPredicatePrimitive,
+} from '@backstage/filter-predicates';
 import { JsonValue } from '@backstage/types';
 import { FactResponse } from './facts';
 
@@ -25,6 +29,32 @@ export type CheckLink = {
   title: string;
   url: string;
 };
+
+/**
+ * Check filter forms from before check filters became filter predicates.
+ * They still work, but will be removed in a future release.
+ *
+ * @public
+ * @deprecated Use a filter predicate instead: `{ key: { $in: [a, b] } }`
+ * instead of `{ key: [a, b] }`, `{ key: { $contains: value } }` to match a
+ * value in an entity list, and `{ $any: [a, b] }` instead of `[a, b]`.
+ */
+export type LegacyCheckFilter =
+  | Record<string, FilterPredicatePrimitive | FilterPredicatePrimitive[]>
+  | (
+      | FilterPredicate
+      | Record<string, FilterPredicatePrimitive | FilterPredicatePrimitive[]>
+    )[];
+
+/**
+ * Selects the entities a check runs against.
+ *
+ * @public
+ */
+export type CheckFilter =
+  | FilterPredicate
+  // eslint-disable-next-line @typescript-eslint/no-deprecated -- CheckFilter accepts the legacy forms until they are removed
+  | LegacyCheckFilter;
 
 /**
  * @public
@@ -93,11 +123,11 @@ export interface Check {
    * - \{ kind: 'component' \} - Only run check on components
    * - \{ kind: 'component', 'spec.lifecycle': 'production' \} - Only run on production components
    *
-   * Multiple filter objects can be provided as an array to match any of the filters.
+   * Filters are filter predicates from `@backstage/filter-predicates`, so they
+   * also support operators such as `$all`, `$any`, `$not`, `$in` and `$exists`,
+   * for example \{ $all: [\{ kind: 'component' \}, \{ $not: \{ 'spec.type': 'library' \} \}] \}.
    */
-  filter?:
-    | Record<string, string | symbol | (string | symbol)[]>[]
-    | Record<string, string | symbol | (string | symbol)[]>;
+  filter?: CheckFilter;
 }
 
 /**

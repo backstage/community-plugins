@@ -5,6 +5,9 @@
 ```ts
 import { BasicPermission } from '@backstage/plugin-permission-common';
 import { DateTime } from 'luxon';
+import { Entity } from '@backstage/catalog-model';
+import { FilterPredicate } from '@backstage/filter-predicates';
+import { FilterPredicatePrimitive } from '@backstage/filter-predicates';
 import { JsonValue } from '@backstage/types';
 
 // @public
@@ -24,9 +27,7 @@ export interface Check {
   description: string;
   factIds: string[];
   failureMetadata?: Record<string, unknown>;
-  filter?:
-    | Record<string, string | symbol | (string | symbol)[]>[]
-    | Record<string, string | symbol | (string | symbol)[]>;
+  filter?: CheckFilter;
   id: string;
   links?: CheckLink[];
   metadata?: Record<string, any>;
@@ -34,6 +35,20 @@ export interface Check {
   successMetadata?: Record<string, unknown>;
   type: string;
 }
+
+// @public
+export type CheckFilter = FilterPredicate | LegacyCheckFilter;
+
+// @public
+export type CheckFilterParseResult =
+  | {
+      valid: true;
+      matches: (entity: Entity) => boolean;
+    }
+  | {
+      valid: false;
+      message: string;
+    };
 
 // @public
 export type CheckLink = {
@@ -96,6 +111,17 @@ export interface InsightFacts {
     facts: Record<string, JsonValue>;
   };
 }
+
+// @public @deprecated
+export type LegacyCheckFilter =
+  | Record<string, FilterPredicatePrimitive | FilterPredicatePrimitive[]>
+  | (
+      | FilterPredicate
+      | Record<string, FilterPredicatePrimitive | FilterPredicatePrimitive[]>
+    )[];
+
+// @public
+export function parseCheckFilter(filter: unknown): CheckFilterParseResult;
 
 // @public (undocumented)
 export const techInsightsCheckReadPermission: BasicPermission;

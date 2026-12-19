@@ -17,18 +17,18 @@ import {
   BackstageCredentials,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
-import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   Check,
   CheckResult,
+  parseCheckFilter,
   techInsightsCheckReadPermission,
   techInsightsCheckUpdatePermission,
   techInsightsFactRetrieverReadPermission,
 } from '@backstage-community/plugin-tech-insights-common';
 import { FactChecker } from '@backstage-community/plugin-tech-insights-node';
-import get from 'lodash/get';
 import { authorize } from './utils';
 
 /**
@@ -39,29 +39,6 @@ export type EntityReportDeps = {
   factChecker: FactChecker<Check, CheckResult>;
   permissions: PermissionsService;
 };
-
-const matchesValue = (value: unknown, expected: unknown): boolean => {
-  if (Array.isArray(value)) {
-    return value.some(item => matchesValue(item, expected));
-  }
-  if (Array.isArray(expected)) {
-    return expected.some(item => matchesValue(value, item));
-  }
-  if (typeof value === 'string' && typeof expected === 'string') {
-    return value.toLowerCase() === expected.toLowerCase();
-  }
-  return value === expected;
-};
-
-const matchesFilter = (
-  entity: Entity,
-  filter: Record<string, unknown> | Record<string, unknown>[],
-) =>
-  (Array.isArray(filter) ? filter : [filter]).some(single =>
-    Object.entries(single).every(([key, expected]) =>
-      matchesValue(get(entity, key), expected),
-    ),
-  );
 
 /**
  * Loads an entity and runs every check that applies to it.
@@ -93,9 +70,13 @@ export const getEntityReport = async (
   }
 
   const checks = await factChecker.getChecks();
-  const applicableChecks = checks.filter(
-    check => !check.filter || matchesFilter(entity, check.filter),
-  );
+  const applicableChecks = checks.filter(check => {
+    if (!check.filter) {
+      return true;
+    }
+    const filter = parseCheckFilter(check.filter);
+    return filter.valid && filter.matches(entity);
+  });
   const results = await factChecker.runChecks(
     entityRef,
     applicableChecks.map(check => check.id),

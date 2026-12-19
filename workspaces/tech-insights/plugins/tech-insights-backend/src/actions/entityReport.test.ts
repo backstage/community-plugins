@@ -13,12 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { mockCredentials } from '@backstage/backend-test-utils';
 import { NotAllowedError } from '@backstage/errors';
 import {
   AuthorizeResult,
   BasicPermission,
 } from '@backstage/plugin-permission-common';
 import {
+  CheckFilter,
   techInsightsCheckReadPermission,
   techInsightsCheckUpdatePermission,
   techInsightsFactRetrieverReadPermission,
@@ -62,6 +64,45 @@ describe('getEntityReport', () => {
 
     expect(deps.factChecker.getChecks).toHaveBeenCalled();
     expect(deps.factChecker.runChecks).toHaveBeenCalled();
+  });
+
+  it('passes only matching checks to the fact checker and skips invalid filters', async () => {
+    const deps = buildDeps();
+    const check = {
+      type: 'test',
+      name: 'test',
+      description: 'test',
+      factIds: [],
+    };
+    jest.mocked(deps.factChecker.getChecks).mockResolvedValue([
+      {
+        ...check,
+        id: 'included',
+        filter: {
+          $all: [{ kind: 'component' }, { $not: { 'spec.type': 'library' } }],
+        },
+      },
+      { ...check, id: 'excluded', filter: { $not: { kind: 'Component' } } },
+      { ...check, id: 'invalid', filter: { $unknown: 'Component' } },
+      {
+        ...check,
+        id: 'primitive',
+        filter: 'component' as unknown as CheckFilter,
+      },
+      { ...check, id: 'number', filter: 42 as unknown as CheckFilter },
+      { ...check, id: 'unfiltered', filter: undefined },
+    ]);
+
+    const report = await getEntityReport(deps, input, mockCredentials.user());
+
+    expect(report.applicableChecks.map(item => item.id)).toEqual([
+      'included',
+      'unfiltered',
+    ]);
+    expect(deps.factChecker.runChecks).toHaveBeenCalledWith(
+      'component:default/service',
+      ['included', 'unfiltered'],
+    );
   });
 
   it('denies access when check-read permission is denied', async () => {
