@@ -210,6 +210,30 @@ is not allowed to ask (see the
 is asked once a minute, apart from the status and the graphs, so that a guest
 that is slow to answer holds nothing else up.
 
+## Snapshots and backups
+
+For every virtual machine and container, running or not, the tab and the guest
+page show two cards:
+
+- **Snapshots** lists the snapshots of the guest, newest first, with their
+  description, the snapshot they are based on and whether they include the
+  memory of the running guest.
+- **Backups** lists the newest backup archives of the guest in the backup
+  storages of the node it is on, with storage, format, size, notes, the
+  protection flag and, on storages that verify, the verification state. It
+  also says whether a **backup job** covers the guest, and warns when none
+  does.
+
+The overview card shows the **last backup** and the same warning, and the
+guests list of the Proxmox page has a sortable **Backup job** column: sort by
+it to see the guests no job covers. Templates are never flagged.
+
+The views only read; snapshots are taken and backups restored in Proxmox. What
+the Proxmox connection is not allowed to read is named in the card instead of
+shown as empty; see the
+[backend plugin](../proxmox-backend/README.md#protection-api) for the
+privileges.
+
 ## Power menu
 
 Wherever a single virtual machine or container is shown — the card, the tab

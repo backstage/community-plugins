@@ -44,6 +44,18 @@ export type ProxmoxEntityDetails =
   | ProxmoxInstanceDetails;
 
 // @public
+export type ProxmoxGuestBackup = {
+  volumeId: string;
+  storage: string;
+  time: number;
+  size?: number;
+  format?: string;
+  notes?: string;
+  protected?: boolean;
+  verification?: string;
+};
+
+// @public
 export type ProxmoxGuestDetails = ProxmoxDetailsBase &
   ProxmoxGuestSummary & {
     cpu?: number;
@@ -111,6 +123,33 @@ export type ProxmoxGuestInterface = {
 export const proxmoxGuestPowerPermission: BasicPermission;
 
 // @public
+export type ProxmoxGuestProtection = {
+  type: 'vm' | 'container';
+  vmid: number;
+  name?: string;
+  template: boolean;
+  snapshots: ProxmoxGuestSnapshot[];
+  backups: ProxmoxGuestBackup[];
+  backupJob?: boolean;
+  warnings: ProxmoxGuestProtectionWarning[];
+};
+
+// @public
+export type ProxmoxGuestProtectionWarning = {
+  part: 'snapshots' | 'backups' | 'backup-job';
+  message: string;
+};
+
+// @public
+export type ProxmoxGuestSnapshot = {
+  name: string;
+  time?: number;
+  description?: string;
+  parent?: string;
+  withMemory?: boolean;
+};
+
+// @public
 export type ProxmoxGuestSummary = {
   type: 'vm' | 'container';
   vmid: number;
@@ -149,6 +188,7 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   connectionTitle: string;
   instance: string;
   uptime?: number;
+  backupJob?: boolean;
   entityRefs: string[];
 };
 

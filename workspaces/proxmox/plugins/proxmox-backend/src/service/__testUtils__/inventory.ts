@@ -27,6 +27,7 @@ import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils'
 import { ProxmoxDetailsService } from '../ProxmoxDetailsService';
 import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from '../ProxmoxGuestInfoService';
+import { ProxmoxGuestProtectionService } from '../ProxmoxGuestProtectionService';
 import { ProxmoxPowerService } from '../ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from '../ProxmoxUsageHistoryService';
 
@@ -192,6 +193,13 @@ export function homelabProxmox() {
           // A storage that is not available has no sizes.
           { type: 'storage', node: 'pve2', storage: 'local' },
           { type: 'pool', pool: 'prod' },
+        ],
+      })
+      // The container and the template are in no backup job.
+      .on('GET', '/cluster/backup-info/not-backed-up', {
+        data: [
+          { vmid: 201, type: 'lxc', name: 'dns' },
+          { vmid: 900, type: 'qemu', name: 'debian' },
         ],
       })
       .on('GET', '/version', { data: { version: '8.4.1', release: '8.4' } })
@@ -378,6 +386,7 @@ export function createInventory(options: {
   const requests = () =>
     Object.values(options.proxmox).flatMap(fake => fake.requests);
   const guestInfo = new ProxmoxGuestInfoService({ details });
+  const protection = new ProxmoxGuestProtectionService({ details });
   return {
     catalog,
     details,
@@ -385,6 +394,7 @@ export function createInventory(options: {
     usage,
     power,
     guestInfo,
+    protection,
     logger,
     requests,
   };

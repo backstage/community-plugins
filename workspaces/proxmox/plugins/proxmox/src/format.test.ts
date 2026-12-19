@@ -15,9 +15,11 @@
  */
 
 import {
+  formatAge,
   formatBytes,
   formatCount,
   formatCpu,
+  formatDateTime,
   formatDuration,
   formatPercent,
   formatRate,
@@ -87,5 +89,30 @@ describe('format', () => {
     expect(formatRate(5 * 1024 ** 2)).toBe('5 MiB/s');
     expect(formatRate(undefined)).toBe('unavailable');
     expect(formatRate(-1)).toBe('unavailable');
+  });
+
+  it('formats how long ago something happened', () => {
+    const now = 1_800_000_000;
+    expect(formatAge(now, now)).toBe('just now');
+    expect(formatAge(now - 59, now)).toBe('just now');
+    expect(formatAge(now - 60, now)).toBe('1 minute ago');
+    expect(formatAge(now - 59 * 60, now)).toBe('59 minutes ago');
+    expect(formatAge(now - 3600, now)).toBe('1 hour ago');
+    // Hours up to two days, as "yesterday at about this time" is 24 hours.
+    expect(formatAge(now - 47 * 3600, now)).toBe('47 hours ago');
+    expect(formatAge(now - 48 * 3600, now)).toBe('2 days ago');
+    expect(formatAge(now - 400 * 86400, now)).toBe('400 days ago');
+    // A clock that is ahead does not make it the future.
+    expect(formatAge(now + 30, now)).toBe('just now');
+    expect(formatAge(undefined, now)).toBe('unavailable');
+    expect(formatAge(0, now)).toBe('unavailable');
+
+    expect(formatDateTime(undefined)).toBe('unavailable');
+    expect(formatDateTime(now)).toBe(
+      new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }).format(new Date(now * 1000)),
+    );
   });
 });

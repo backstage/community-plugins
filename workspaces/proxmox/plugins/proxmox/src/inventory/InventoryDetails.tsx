@@ -44,6 +44,7 @@ import {
 } from '../components/common';
 import { GuestDetails } from '../components/GuestDetails';
 import { GuestSystem } from '../guestInfo/GuestSystem';
+import { GuestProtection } from '../protection/GuestProtection';
 import { InstanceDetails } from '../components/InstanceDetails';
 import { NodeDetails } from '../components/NodeDetails';
 import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
@@ -161,6 +162,10 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
     () => proxmoxApi.getGuestInfo(instance, vmid),
     [proxmoxApi, instance, vmid],
   );
+  const fetchProtection = useCallback(
+    () => proxmoxApi.getGuestProtection(instance, vmid),
+    [proxmoxApi, instance, vmid],
+  );
 
   const power = usePowerControl(
     value,
@@ -231,6 +236,12 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
                   usage={usage}
                   guestSystem={
                     <GuestSystem details={value} fetchInfo={fetchGuestInfo} />
+                  }
+                  protection={
+                    <GuestProtection
+                      details={value}
+                      fetchProtection={fetchProtection}
+                    />
                   }
                 />
               )}

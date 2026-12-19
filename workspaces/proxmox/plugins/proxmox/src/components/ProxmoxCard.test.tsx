@@ -32,6 +32,7 @@ import {
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
+import { protectedGuest, unprotectedGuest } from '../__fixtures__/protection';
 import { agentDisabledInfo, vmGuestInfo } from '../__fixtures__/guestInfo';
 import { guestHistory, stoppedHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
@@ -41,6 +42,7 @@ const getEntityDetails = jest.fn();
 const getEntityUsageHistory = jest.fn();
 const setEntityGuestPower = jest.fn();
 const getEntityGuestInfo = jest.fn();
+const getEntityGuestProtection = jest.fn();
 
 function renderCard() {
   return renderInTestApp(
@@ -56,6 +58,7 @@ function renderCard() {
             getEntityUsageHistory,
             setEntityGuestPower,
             getEntityGuestInfo,
+            getEntityGuestProtection,
           },
         ],
       ],
@@ -92,6 +95,8 @@ describe('ProxmoxCard', () => {
     getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
     setEntityGuestPower.mockReset();
     getEntityGuestInfo.mockReset().mockResolvedValue(agentDisabledInfo);
+    // Never answered, unless a test is about it.
+    getEntityGuestProtection.mockReset().mockReturnValue(new Promise(() => {}));
   });
 
   it('summarizes a running virtual machine', async () => {
@@ -486,5 +491,56 @@ describe('ProxmoxCard', () => {
       view.unmount();
     }
     expect(getEntityGuestInfo).not.toHaveBeenCalled();
+  });
+
+  it('shows the last backup of a guest and warns when no backup job covers it', async () => {
+    getEntityDetails.mockResolvedValue(runningVm);
+    getEntityGuestProtection.mockResolvedValue({
+      ...protectedGuest,
+      backups: [
+        {
+          ...protectedGuest.backups[0],
+          time: Math.floor(Date.now() / 1000) - 5 * 3600,
+        },
+        protectedGuest.backups[1],
+      ],
+    });
+    const covered = renderCard();
+    expect(await screen.findByText('Last backup')).toBeInTheDocument();
+    expect(valueOf('Last backup')).toHaveTextContent(/^5 hours ago \(.+\)$/);
+    expect(screen.queryByText(/No backup job/)).not.toBeInTheDocument();
+    expect(getEntityGuestProtection).toHaveBeenCalledTimes(1);
+    expect(getEntityGuestProtection).toHaveBeenCalledWith(
+      'component:default/shop',
+    );
+    covered.unmount();
+
+    // A stopped guest is asked just the same.
+    getEntityDetails.mockResolvedValue(stoppedContainer);
+    getEntityGuestProtection.mockResolvedValue(unprotectedGuest);
+    const never = renderCard();
+    expect(await screen.findByText('Last backup')).toBeInTheDocument();
+    expect(valueOf('Last backup')).toHaveTextContent(
+      'noneNo backup job covers this container.',
+    );
+    never.unmount();
+
+    // Not readable: the card is as it was.
+    getEntityGuestProtection.mockRejectedValue(new Error('no answer'));
+    const failed = renderCard();
+    expect(await screen.findByText('Connection')).toBeInTheDocument();
+    expect(screen.queryByText('Last backup')).not.toBeInTheDocument();
+    expect(screen.queryByText(/no answer/)).not.toBeInTheDocument();
+    failed.unmount();
+
+    getEntityGuestProtection.mockClear();
+    for (const details of [onlineNode, cluster]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderCard();
+      expect(await screen.findByText('Connection')).toBeInTheDocument();
+      expect(screen.queryByText('Last backup')).not.toBeInTheDocument();
+      view.unmount();
+    }
+    expect(getEntityGuestProtection).not.toHaveBeenCalled();
   });
 });

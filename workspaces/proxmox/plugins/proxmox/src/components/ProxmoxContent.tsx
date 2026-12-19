@@ -41,6 +41,8 @@ import {
 } from './common';
 import { GuestSystem } from '../guestInfo/GuestSystem';
 import { GuestInfoFetcher } from '../guestInfo/useGuestInfo';
+import { GuestProtection } from '../protection/GuestProtection';
+import { GuestProtectionFetcher } from '../protection/useGuestProtection';
 import { GuestDetails } from './GuestDetails';
 import { GuestGroupDetails } from './GuestGroupDetails';
 import { InstanceDetails } from './InstanceDetails';
@@ -53,6 +55,7 @@ function Details(props: {
   details: ProxmoxEntityDetails;
   usage: ReactNode;
   fetchGuestInfo: GuestInfoFetcher;
+  fetchProtection: GuestProtectionFetcher;
   guestHref: (guest: ProxmoxGuestSummary) => string;
 }) {
   const { details, usage } = props;
@@ -65,6 +68,12 @@ function Details(props: {
           usage={usage}
           guestSystem={
             <GuestSystem details={details} fetchInfo={props.fetchGuestInfo} />
+          }
+          protection={
+            <GuestProtection
+              details={details}
+              fetchProtection={props.fetchProtection}
+            />
           }
         />
       );
@@ -165,6 +174,10 @@ function EntityContent() {
     () => proxmoxApi.getEntityGuestInfo(entityRef),
     [proxmoxApi, entityRef],
   );
+  const fetchProtection = useCallback(
+    () => proxmoxApi.getEntityGuestProtection(entityRef),
+    [proxmoxApi, entityRef],
+  );
 
   return (
     <ContentLayout {...details} sendPower={sendPower}>
@@ -174,6 +187,7 @@ function EntityContent() {
           usage={usage}
           guestHref={guestHref}
           fetchGuestInfo={fetchGuestInfo}
+          fetchProtection={fetchProtection}
         />
       )}
     </ContentLayout>
@@ -215,6 +229,10 @@ function MemberContent(props: { vmid: number }) {
     () => proxmoxApi.getEntityGuestInfo(entityRef, vmid),
     [proxmoxApi, entityRef, vmid],
   );
+  const fetchProtection = useCallback(
+    () => proxmoxApi.getEntityGuestProtection(entityRef, vmid),
+    [proxmoxApi, entityRef, vmid],
+  );
 
   return (
     <ContentLayout
@@ -235,6 +253,12 @@ function MemberContent(props: { vmid: number }) {
           usage={usage}
           guestSystem={
             <GuestSystem details={details.value} fetchInfo={fetchGuestInfo} />
+          }
+          protection={
+            <GuestProtection
+              details={details.value}
+              fetchProtection={fetchProtection}
+            />
           }
         />
       )}

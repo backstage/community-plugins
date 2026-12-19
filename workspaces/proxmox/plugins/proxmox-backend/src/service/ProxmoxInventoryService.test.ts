@@ -143,6 +143,8 @@ describe('ProxmoxInventoryService', () => {
         cpus: 4,
         memory: { used: GIB, total: 4 * GIB },
         uptime: 3600,
+        // Proxmox does not list it among the guests without a backup job.
+        backupJob: true,
         // Ingested and hand-annotated, both listed.
         entityRefs: [
           'component:default/shop',
@@ -158,6 +160,7 @@ describe('ProxmoxInventoryService', () => {
         status: 'stopped',
         // A container reports the usage of its root disk.
         disk: { used: 2 * GIB, total: 8 * GIB },
+        backupJob: false,
         // Two connections: the entity without an instance is not matched.
         entityRefs: [],
       }),
@@ -180,10 +183,14 @@ describe('ProxmoxInventoryService', () => {
         entityRefs: [],
       }),
     ]);
+    // A template is not expected in a backup job, and the office connection
+    // could not say which guests are in one: neither is flagged.
+    expect(result.guests[2]).not.toHaveProperty('backupJob');
+    expect(result.guests[3]).not.toHaveProperty('backupJob');
     expect(result.catalogError).toBeUndefined();
 
-    // Three reads per connection, nothing else.
-    expect(requests()).toHaveLength(6);
+    // Four reads per connection, nothing else.
+    expect(requests()).toHaveLength(8);
     expect(requests().every(request => request.method === 'GET')).toBe(true);
   });
 

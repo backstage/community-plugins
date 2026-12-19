@@ -24,6 +24,7 @@ import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './service/ProxmoxGuestInfoService';
+import { ProxmoxGuestProtectionService } from './service/ProxmoxGuestProtectionService';
 import { ProxmoxPowerService } from './service/ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './service/ProxmoxUsageHistoryService';
 import { createRouter } from './service/router';
@@ -111,6 +112,7 @@ export const proxmoxPlugin = createBackendPlugin({
             usage: new ProxmoxUsageHistoryService({ details }),
             power: new ProxmoxPowerService({ details }),
             guestInfo: new ProxmoxGuestInfoService({ details }),
+            protection: new ProxmoxGuestProtectionService({ details }),
             auditor,
             inventory: new ProxmoxInventoryService({
               instances: connections.map(connection => ({

@@ -137,7 +137,7 @@ describe('ProxmoxClient', () => {
     });
   });
 
-  it('reads the guest information of an entity, a group member and a guest by address', async () => {
+  it('reads the guest information and the protection of an entity, a group member and a guest by address', async () => {
     const info = { type: 'vm', vmid: 100, interfaces: [] };
     fetchMock.mockImplementation(async () => json(info));
 
@@ -146,6 +146,9 @@ describe('ProxmoxClient', () => {
     ).resolves.toEqual(info);
     await client.getEntityGuestInfo('Component:default/shop', 102);
     await client.getGuestInfo('pve.example.com:8006', 100);
+    await client.getEntityGuestProtection('Component:default/my shop');
+    await client.getEntityGuestProtection('Component:default/shop', 102);
+    await client.getGuestProtection('pve.example.com:8006', 100);
 
     const base = 'http://localhost:7007/api/proxmox';
     expect(fetchMock.mock.calls).toEqual([
@@ -153,6 +156,11 @@ describe('ProxmoxClient', () => {
       [`${base}/entities/component/default/shop/guests/102/guest-info`],
       [
         `${base}/inventory/instances/pve.example.com%3A8006/guests/100/guest-info`,
+      ],
+      [`${base}/entities/component/default/my%20shop/protection`],
+      [`${base}/entities/component/default/shop/guests/102/protection`],
+      [
+        `${base}/inventory/instances/pve.example.com%3A8006/guests/100/protection`,
       ],
     ]);
   });

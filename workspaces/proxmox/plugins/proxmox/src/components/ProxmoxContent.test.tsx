@@ -30,6 +30,7 @@ import {
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
+import { protectedGuest, unprotectedGuest } from '../__fixtures__/protection';
 import { agentDisabledInfo, vmGuestInfo } from '../__fixtures__/guestInfo';
 import { groupHistory, guestHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
@@ -41,6 +42,7 @@ const getEntityGuestDetails = jest.fn();
 const getEntityGuestUsageHistory = jest.fn();
 const setEntityGuestPower = jest.fn();
 const getEntityGuestInfo = jest.fn();
+const getEntityGuestProtection = jest.fn();
 
 function renderContent(route?: string) {
   return renderInTestApp(
@@ -58,6 +60,7 @@ function renderContent(route?: string) {
             getEntityGuestUsageHistory,
             setEntityGuestPower,
             getEntityGuestInfo,
+            getEntityGuestProtection,
           },
         ],
       ],
@@ -96,6 +99,7 @@ describe('ProxmoxContent', () => {
     getEntityGuestUsageHistory.mockReset().mockResolvedValue(guestHistory);
     setEntityGuestPower.mockReset();
     getEntityGuestInfo.mockReset().mockResolvedValue(vmGuestInfo);
+    getEntityGuestProtection.mockReset().mockResolvedValue(protectedGuest);
   });
 
   it('shows everything about a virtual machine', async () => {
@@ -551,7 +555,12 @@ describe('ProxmoxContent', () => {
     expect(
       await screen.findByRole('region', { name: 'Usage' }),
     ).toBeInTheDocument();
-    // The member is asked about itself through the entity.
+    // The member is asked about itself and its backups through the entity.
+    expect(await screen.findByText('before-upgrade')).toBeInTheDocument();
+    expect(getEntityGuestProtection).toHaveBeenCalledWith(
+      'component:default/shop',
+      100,
+    );
     expect(await screen.findByText('web-01.example.com')).toBeInTheDocument();
     expect(getEntityGuestInfo).toHaveBeenCalledWith(
       'component:default/shop',
@@ -701,5 +710,59 @@ describe('ProxmoxContent', () => {
       view.unmount();
     }
     expect(getEntityGuestInfo).not.toHaveBeenCalled();
+  });
+
+  it('shows the snapshots and backups of a guest, and of nothing else', async () => {
+    getEntityDetails.mockResolvedValue(runningVm);
+    const vm = renderContent();
+    expect(await screen.findByText('before-upgrade')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Snapshots' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Backups' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('A backup job covers this virtual machine.'),
+    ).toBeInTheDocument();
+    expect(getEntityGuestProtection).toHaveBeenCalledWith(
+      'component:default/shop',
+    );
+    vm.unmount();
+
+    // A stopped guest has them as well, and here a warning.
+    getEntityDetails.mockResolvedValue(stoppedContainer);
+    getEntityGuestProtection.mockResolvedValue(unprotectedGuest);
+    const stopped = renderContent();
+    expect(
+      await screen.findByText('No backup job covers this container.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No snapshots.')).toBeInTheDocument();
+    stopped.unmount();
+
+    // A failure stays in its cards.
+    getEntityDetails.mockResolvedValue(runningVm);
+    getEntityGuestProtection.mockRejectedValue(new Error('gateway timeout'));
+    const failed = renderContent();
+    expect(
+      await screen.findAllByText(
+        'The snapshots and backups could not be read: gateway timeout',
+      ),
+    ).toHaveLength(2);
+    expect(valueOf('Status', 'Status')).toHaveTextContent('running');
+    expect(await screen.findByText('web-01.example.com')).toBeInTheDocument();
+    failed.unmount();
+
+    getEntityGuestProtection.mockClear();
+    for (const details of [onlineNode, cluster, shopGroup]) {
+      getEntityDetails.mockResolvedValue(details);
+      const view = renderContent();
+      expect(await screen.findByText('Connection')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Backups' }),
+      ).not.toBeInTheDocument();
+      view.unmount();
+    }
+    expect(getEntityGuestProtection).not.toHaveBeenCalled();
   });
 });

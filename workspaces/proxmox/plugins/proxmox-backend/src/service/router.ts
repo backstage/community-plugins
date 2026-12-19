@@ -34,6 +34,7 @@ import Router from 'express-promise-router';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
+import { ProxmoxGuestProtectionService } from './ProxmoxGuestProtectionService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
 import { resolveProxmoxTarget } from './resolveTarget';
@@ -60,6 +61,7 @@ export function createRouter(options: {
   usage: ProxmoxUsageHistoryService;
   power: ProxmoxPowerService;
   guestInfo: ProxmoxGuestInfoService;
+  protection: ProxmoxGuestProtectionService;
   auditor: AuditorService;
 }): express.Router {
   const {
@@ -71,6 +73,7 @@ export function createRouter(options: {
     usage,
     power,
     guestInfo,
+    protection,
     auditor,
   } = options;
   const router = Router();
@@ -189,37 +192,6 @@ export function createRouter(options: {
     },
   );
 
-  router.get(
-    '/entities/:kind/:namespace/:name/guests/:vmid/guest-info',
-    async (req, res) => {
-      res.json(
-        await guestInfo.getGuestInfo(await memberTarget(req), {
-          fromAnnotations: true,
-        }),
-      );
-    },
-  );
-
-  router.get(
-    '/entities/:kind/:namespace/:name/guest-info',
-    async (req, res) => {
-      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-      const { kind, namespace, name } = req.params;
-      const entityRef = stringifyEntityRef({ kind, namespace, name });
-      const entity = await catalog.getEntityByRef(entityRef, { credentials });
-      if (!entity) {
-        throw new NotFoundError(`No entity "${entityRef}" was found`);
-      }
-      const target = resolveProxmoxTarget(entity.metadata.annotations);
-      if (target.kind !== 'guest') {
-        throw new InputError(
-          `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is no guest to ask`,
-        );
-      }
-      res.json(await guestInfo.getGuestInfo(target, { fromAnnotations: true }));
-    },
-  );
-
   /** Every inventory route starts here, before anything is read. */
   const authorizeInventory = async (
     req: express.Request,
@@ -272,13 +244,63 @@ export function createRouter(options: {
     },
   );
 
-  router.get(
-    '/inventory/instances/:instance/guests/:vmid/guest-info',
-    async (req, res) => {
-      await authorizeInventory(req);
-      const { instance, vmid } = req.params;
-      res.json(await guestInfo.getGuestInfo({ instance, vmid: guestId(vmid) }));
-    },
+  /**
+   * Registers the three routes of something that is read about one guest: by
+   * the entity that refers to it, as a member of the group of an entity, and
+   * by its address. Each has the access rules of the details route next to it.
+   */
+  const guestRoutes = (
+    name: string,
+    read: (
+      target: { instance?: string; vmid: number },
+      readOptions?: { fromAnnotations?: boolean },
+    ) => Promise<unknown>,
+  ) => {
+    router.get(
+      `/entities/:kind/:namespace/:name/guests/:vmid/${name}`,
+      async (req, res) => {
+        res.json(
+          await read(await memberTarget(req), { fromAnnotations: true }),
+        );
+      },
+    );
+
+    router.get(`/entities/:kind/:namespace/:name/${name}`, async (req, res) => {
+      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+      const { kind, namespace } = req.params;
+      const entityRef = stringifyEntityRef({
+        kind,
+        namespace,
+        name: req.params.name,
+      });
+      const entity = await catalog.getEntityByRef(entityRef, { credentials });
+      if (!entity) {
+        throw new NotFoundError(`No entity "${entityRef}" was found`);
+      }
+      const target = resolveProxmoxTarget(entity.metadata.annotations);
+      if (target.kind !== 'guest') {
+        throw new InputError(
+          `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is no guest to ask`,
+        );
+      }
+      res.json(await read(target, { fromAnnotations: true }));
+    });
+
+    router.get(
+      `/inventory/instances/:instance/guests/:vmid/${name}`,
+      async (req, res) => {
+        await authorizeInventory(req);
+        const { instance, vmid } = req.params;
+        res.json(await read({ instance, vmid: guestId(vmid) }));
+      },
+    );
+  };
+
+  guestRoutes('guest-info', (target, readOptions) =>
+    guestInfo.getGuestInfo(target, readOptions),
+  );
+  guestRoutes('protection', (target, readOptions) =>
+    protection.getProtection(target, readOptions),
   );
 
   router.get('/inventory/instances/:instance/usage', async (req, res) => {

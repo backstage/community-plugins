@@ -47,6 +47,10 @@ import {
   ProxmoxResource,
   usage,
 } from './ProxmoxDetailsService';
+import {
+  NOT_BACKED_UP_PATH,
+  NotBackedUpEntry,
+} from './ProxmoxGuestProtectionService';
 import { ProxmoxTarget } from './resolveTarget';
 
 type InstanceInventory = {
@@ -209,14 +213,20 @@ export class ProxmoxInventoryService {
       );
       const base = detailsBase(connection);
 
-      const [resources, version, clusterStatus] = await Promise.all([
-        client.get<ProxmoxResource[]>('/cluster/resources'),
-        client.get<{ version?: string }>('/version'),
-        // Needs Sys.Audit; the cluster name is not worth failing for.
-        client
-          .get<Array<{ type?: string; name?: string }>>('/cluster/status')
-          .catch(() => undefined),
-      ]);
+      const [resources, version, clusterStatus, notBackedUp] =
+        await Promise.all([
+          client.get<ProxmoxResource[]>('/cluster/resources'),
+          client.get<{ version?: string }>('/version'),
+          // Needs Sys.Audit; the cluster name is not worth failing for.
+          client
+            .get<Array<{ type?: string; name?: string }>>('/cluster/status')
+            .catch(() => undefined),
+          // Needs Sys.Audit as well; without it the coverage is not known.
+          client
+            .get<NotBackedUpEntry[]>(NOT_BACKED_UP_PATH)
+            .then(entries => new Set((entries ?? []).map(e => Number(e.vmid))))
+            .catch(() => undefined),
+        ]);
 
       const nodes = (resources ?? [])
         .filter(resource => resource.type === 'node' && resource.node)
@@ -232,6 +242,10 @@ export class ProxmoxInventoryService {
           ...guestSummary(resource),
           ...base,
           uptime: resource.uptime,
+          // Templates are not meant to be backed up by a schedule.
+          ...(notBackedUp && !resource.template
+            ? { backupJob: !notBackedUp.has(Number(resource.vmid)) }
+            : {}),
           entityRefs: [],
         }))
         .sort((a, b) => a.vmid - b.vmid);

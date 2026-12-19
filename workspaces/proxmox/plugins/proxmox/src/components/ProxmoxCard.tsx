@@ -18,6 +18,7 @@ import { EntityInfoCard, useEntity } from '@backstage/plugin-catalog-react';
 import { Flex, Link } from '@backstage/ui';
 import {
   ProxmoxEntityDetails,
+  ProxmoxGuestProtection,
   ProxmoxPowerAction,
   ProxmoxUsagePoint,
 } from '@backstage-community/plugin-proxmox-common';
@@ -39,6 +40,7 @@ import {
   RefreshButton,
 } from './common';
 import { reachableAddresses, useGuestInfo } from '../guestInfo/useGuestInfo';
+import { useGuestProtection } from '../protection/useGuestProtection';
 import { GuestSummary } from './GuestDetails';
 import { GuestGroupSummary } from './GuestGroupDetails';
 import { InstanceSummary } from './InstanceDetails';
@@ -48,6 +50,7 @@ function Summary(props: {
   details: ProxmoxEntityDetails;
   history?: ProxmoxUsagePoint[];
   addresses?: string[];
+  protection?: ProxmoxGuestProtection;
 }) {
   const { details, history } = props;
   switch (details.type) {
@@ -58,6 +61,7 @@ function Summary(props: {
           details={details}
           history={history}
           addresses={props.addresses}
+          protection={props.protection}
         />
       );
     case 'guests':
@@ -94,6 +98,14 @@ export function ProxmoxCard() {
     value,
     useCallback(
       () => proxmoxApi.getEntityGuestInfo(entityRef),
+      [proxmoxApi, entityRef],
+    ),
+  );
+  // The last backup of a guest; without it the card is as before.
+  const protection = useGuestProtection(
+    value,
+    useCallback(
+      () => proxmoxApi.getEntityGuestProtection(entityRef),
       [proxmoxApi, entityRef],
     ),
   );
@@ -137,6 +149,7 @@ export function ProxmoxCard() {
             details={value}
             history={history.value?.points}
             addresses={reachableAddresses(guestInfo.value)}
+            protection={protection.value}
           />
         </Flex>
       )}

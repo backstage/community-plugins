@@ -21,6 +21,7 @@ import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxGuestInfo } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxGuestProtection } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInstanceDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
@@ -45,6 +46,10 @@ export interface ProxmoxApi {
     entityRef: string,
     vmid?: number,
   ): Promise<ProxmoxGuestInfo>;
+  getEntityGuestProtection(
+    entityRef: string,
+    vmid?: number,
+  ): Promise<ProxmoxGuestProtection>;
   getEntityGuestUsageHistory(
     entityRef: string,
     vmid: number,
@@ -52,6 +57,10 @@ export interface ProxmoxApi {
   getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
   getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo>;
+  getGuestProtection(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestProtection>;
   getGuestUsageHistory(
     instance: string,
     vmid: number,

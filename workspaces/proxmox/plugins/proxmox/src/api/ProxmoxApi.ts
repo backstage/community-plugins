@@ -19,6 +19,7 @@ import {
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
+  ProxmoxGuestProtection,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
@@ -105,6 +106,23 @@ export interface ProxmoxApi {
    * the inside. Requires the `proxmox.inventory.read` permission.
    */
   getGuestInfo(instance: string, vmid: number): Promise<ProxmoxGuestInfo>;
+  /**
+   * Reads the snapshots and backups of the virtual machine or container a
+   * catalog entity refers to, and whether a backup job covers it. With an
+   * id, the same for one of the guests of an entity that refers to several.
+   */
+  getEntityGuestProtection(
+    entityRef: string,
+    vmid?: number,
+  ): Promise<ProxmoxGuestProtection>;
+  /**
+   * Reads the snapshots and backups of a virtual machine or container of an
+   * instance. Requires the `proxmox.inventory.read` permission.
+   */
+  getGuestProtection(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestProtection>;
   /**
    * Starts, shuts down, reboots or stops the virtual machine or container a
    * catalog entity refers to, or, with an id, one of the guests of an entity

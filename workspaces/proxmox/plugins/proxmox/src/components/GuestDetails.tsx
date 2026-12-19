@@ -16,6 +16,7 @@
 
 import {
   ProxmoxGuestDetails,
+  ProxmoxGuestProtection,
   ProxmoxUsagePoint,
 } from '@backstage-community/plugin-proxmox-common';
 import { ReactNode } from 'react';
@@ -30,6 +31,7 @@ import {
   parseGuestNetworkDevices,
   parseGuestSettings,
 } from '../guestConfig';
+import { LastBackup } from '../protection/GuestProtection';
 import { INLINE_ROW, KeyValue, KeyValueList, StatusTag } from './common';
 
 const NO_PAGINATION = { type: 'none' } as const;
@@ -114,6 +116,8 @@ export function GuestSummary(props: {
   history?: ProxmoxUsagePoint[];
   /** The addresses the guest can be reached at, when they are known. */
   addresses?: string[];
+  /** The snapshots and backups, when they are known. */
+  protection?: ProxmoxGuestProtection;
 }) {
   const { details } = props;
   return (
@@ -132,6 +136,12 @@ export function GuestSummary(props: {
           : undefined,
         details.tags.length
           ? { label: 'Tags', value: details.tags.join(', ') }
+          : undefined,
+        props.protection
+          ? {
+              label: 'Last backup',
+              value: <LastBackup protection={props.protection} />,
+            }
           : undefined,
       ]}
     />
@@ -155,6 +165,8 @@ export function GuestDetails(props: {
   usage?: ReactNode;
   /** What the guest reports from the inside, shown below the graphs. */
   guestSystem?: ReactNode;
+  /** The snapshots and backups, shown below the guest system. */
+  protection?: ReactNode;
 }) {
   const { details } = props;
   const running = details.status === 'running';
@@ -221,6 +233,8 @@ export function GuestDetails(props: {
       {props.usage}
 
       {props.guestSystem}
+
+      {props.protection}
 
       <EntityInfoCard title={isContainer ? 'Mount points' : 'Disks'}>
         <Table

@@ -77,6 +77,40 @@ export function formatDuration(seconds: number | undefined): string {
   return parts.join(' ');
 }
 
+/**
+ * Formats how long ago a moment was: `5 minutes ago`, `3 hours ago`,
+ * `12 days ago`. Both are in seconds since the epoch.
+ */
+export function formatAge(time: number | undefined, now: number): string {
+  if (!isNumber(time) || time <= 0) {
+    return UNAVAILABLE;
+  }
+  const seconds = Math.max(0, now - time);
+  const plural = (count: number, unit: string) =>
+    `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+  if (seconds < 60) {
+    return 'just now';
+  }
+  if (seconds < 3600) {
+    return plural(Math.floor(seconds / 60), 'minute');
+  }
+  if (seconds < 2 * 86400) {
+    return plural(Math.floor(seconds / 3600), 'hour');
+  }
+  return plural(Math.floor(seconds / 86400), 'day');
+}
+
+/** Formats a moment, given in seconds since the epoch, as date and time. */
+export function formatDateTime(time: number | undefined): string {
+  if (!isNumber(time) || time <= 0) {
+    return UNAVAILABLE;
+  }
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(new Date(time * 1000));
+}
+
 /** Formats a CPU usage of a number of CPUs: `25 % of 4 CPUs`. */
 export function formatCpu(
   fraction: number | undefined,

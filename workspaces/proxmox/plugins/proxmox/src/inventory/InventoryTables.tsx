@@ -125,6 +125,13 @@ function InventoryTable<T extends TableItem>(props: {
 const instanceLabel = (item: { connectionTitle: string }) =>
   item.connectionTitle;
 
+/** Guests without a backup job first, those whose coverage is unknown last. */
+const BACKUP_JOB_ORDER: Record<string, number> = {
+  false: 0,
+  true: 1,
+  undefined: 2,
+};
+
 /** All virtual machines and containers that pass the filters. */
 export function GuestsTable(props: {
   guests: ProxmoxInventoryGuest[];
@@ -245,6 +252,21 @@ export function GuestsTable(props: {
           <AmountUsage compact usage={guest.disk} label="Disk" />
         </Cell>
       ),
+    },
+    {
+      id: 'backupJob',
+      label: 'Backup job',
+      sortValue: guest => BACKUP_JOB_ORDER[String(guest.backupJob)],
+      cell: guest =>
+        guest.backupJob === false ? (
+          <Cell>
+            <Text variant="body-medium" color="warning" weight="bold">
+              none
+            </Text>
+          </Cell>
+        ) : (
+          <CellText title={guest.backupJob ? 'yes' : '—'} />
+        ),
     },
     {
       id: 'catalog',

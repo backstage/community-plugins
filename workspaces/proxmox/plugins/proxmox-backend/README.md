@@ -396,6 +396,41 @@ for an entity, membership for a guest of a group, and the
 - The addresses show the network layout of the guest to everyone who may read
   the entity, as the configuration in the details already does.
 
+## Protection API
+
+The snapshots and backups of a guest, and whether a backup job covers it:
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/protection
+GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/protection
+GET /api/proxmox/inventory/instances/:instance/guests/:vmid/protection
+```
+
+Each route has the access rules of the details route next to it, and all of
+them only read. The response has:
+
+- `snapshots`, newest first, without the entry Proxmox adds for the current
+  state;
+- `backups`, the archives of the guest in the enabled and active backup
+  storages of the node the guest is on, newest first. Archives on a local
+  storage of a node the guest has left are not found;
+- `backupJob`: `false` when Proxmox lists the guest among those no backup job
+  covers, `true` when it does not, and left out when Proxmox could not be
+  asked;
+- `warnings`: the parts that could not be read (`snapshots`, `backups`,
+  `backup-job`) with the reason. The rest of the response is still there, so a
+  storage that is offline does not hide the snapshots.
+
+**Proxmox privileges.** Snapshots need `VM.Audit` on the guest, the archives
+`Datastore.Audit` on the backup storages (or `VM.Backup` on the guest), and
+the backup job coverage `Sys.Audit` on `/`.
+
+The inventory carries the same `backupJob` for every guest that is not a
+template, at the cost of one more request per instance.
+
+The result of a single backup run is not part of this: a job that backs up
+several guests is one Proxmox task.
+
 ## Power API
 
 The power menu of the frontend plugin starts, shuts down, reboots and stops

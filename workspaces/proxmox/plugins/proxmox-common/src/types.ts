@@ -275,6 +275,11 @@ export type ProxmoxInventoryGuest = ProxmoxGuestSummary & {
   instance: string;
   /** Uptime in seconds. */
   uptime?: number;
+  /**
+   * Whether a backup job covers the guest. Left out for templates and when
+   * Proxmox could not be asked.
+   */
+  backupJob?: boolean;
   /** References of the catalog entities that refer to the guest. */
   entityRefs: string[];
 };
@@ -435,4 +440,74 @@ export type ProxmoxGuestInfo = {
   kernel?: string;
   /** Set when there is nothing to report, with the reason. */
   unavailable?: ProxmoxGuestInfoUnavailable;
+};
+
+/**
+ * A snapshot of a virtual machine or container.
+ *
+ * @public
+ */
+export type ProxmoxGuestSnapshot = {
+  name: string;
+  /** When it was taken, in seconds since the epoch. */
+  time?: number;
+  description?: string;
+  /** The snapshot this one is based on. */
+  parent?: string;
+  /** Whether the memory of the running guest was saved with it. */
+  withMemory?: boolean;
+};
+
+/**
+ * A backup archive of a virtual machine or container.
+ *
+ * @public
+ */
+export type ProxmoxGuestBackup = {
+  /** The volume as Proxmox names it, starting with the storage. */
+  volumeId: string;
+  storage: string;
+  /** When the backup was made, in seconds since the epoch. */
+  time: number;
+  /** Size in bytes. */
+  size?: number;
+  /** For example `vma.zst`, `tar.zst` or `pbs-vm`. */
+  format?: string;
+  notes?: string;
+  /** Protected archives are not removed by retention. */
+  protected?: boolean;
+  /** Result of the last verification, on storages that verify: `ok`, `failed`. */
+  verification?: string;
+};
+
+/**
+ * A part of the protection of a guest that could not be read.
+ *
+ * @public
+ */
+export type ProxmoxGuestProtectionWarning = {
+  part: 'snapshots' | 'backups' | 'backup-job';
+  /** What is missing and why, ready to be shown. */
+  message: string;
+};
+
+/**
+ * How a virtual machine or container is protected: its snapshots, its backup
+ * archives, and whether a backup job covers it.
+ *
+ * @public
+ */
+export type ProxmoxGuestProtection = {
+  type: 'vm' | 'container';
+  vmid: number;
+  name?: string;
+  template: boolean;
+  /** Newest first. */
+  snapshots: ProxmoxGuestSnapshot[];
+  /** The archives in the backup storages of the guest's node, newest first. */
+  backups: ProxmoxGuestBackup[];
+  /** Whether a backup job covers the guest; left out when not known. */
+  backupJob?: boolean;
+  /** The parts that could not be read. Empty when everything was read. */
+  warnings: ProxmoxGuestProtectionWarning[];
 };

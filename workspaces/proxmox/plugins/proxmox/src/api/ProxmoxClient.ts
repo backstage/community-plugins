@@ -21,6 +21,7 @@ import {
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
+  ProxmoxGuestProtection,
   ProxmoxInstanceDetails,
   ProxmoxInventory,
   ProxmoxNodeDetails,
@@ -138,6 +139,28 @@ export class ProxmoxClient implements ProxmoxApi {
       `inventory/instances/${encodeURIComponent(
         instance,
       )}/guests/${vmid}/guest-info`,
+    );
+  }
+
+  async getEntityGuestProtection(
+    entityRef: string,
+    vmid?: number,
+  ): Promise<ProxmoxGuestProtection> {
+    return this.get(
+      `${entityPath(entityRef)}${
+        vmid === undefined ? '' : `/guests/${vmid}`
+      }/protection`,
+    );
+  }
+
+  getGuestProtection(
+    instance: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestProtection> {
+    return this.get(
+      `inventory/instances/${encodeURIComponent(
+        instance,
+      )}/guests/${vmid}/protection`,
     );
   }
 

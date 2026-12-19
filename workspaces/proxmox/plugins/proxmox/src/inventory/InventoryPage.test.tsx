@@ -24,6 +24,7 @@ import { ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { SWRConfig } from 'swr';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
+import { protectedGuest } from '../__fixtures__/protection';
 import { vmGuestInfo } from '../__fixtures__/guestInfo';
 import { inventory } from '../__fixtures__/inventory';
 import {
@@ -67,6 +68,7 @@ const api = {
   getGuestUsageHistory: jest.fn(),
   setGuestPower: jest.fn(),
   getGuestInfo: jest.fn(),
+  getGuestProtection: jest.fn(),
 };
 
 function renderPage(
@@ -112,6 +114,7 @@ beforeEach(() => {
   api.getNodeUsageHistory.mockResolvedValue(nodeHistory);
   api.getInstanceUsageHistory.mockResolvedValue(instanceHistory);
   api.getGuestInfo.mockResolvedValue(vmGuestInfo);
+  api.getGuestProtection.mockResolvedValue(protectedGuest);
 });
 
 describe('InventoryPage', () => {
@@ -185,6 +188,27 @@ describe('InventoryPage', () => {
     const cache = screen.getByRole('row', { name: /cache-01/ });
     expect(within(cache).getByText('Not in catalog')).toBeInTheDocument();
     expect(within(cache).getByText('stopped')).toBeInTheDocument();
+
+    // Guests that no backup job covers are set apart; a template and a guest
+    // whose coverage is not known are neither flagged nor reassured.
+    const backupJob = (name: RegExp) =>
+      within(screen.getByRole('row', { name })).getAllByRole('gridcell')[
+        screen
+          .getAllByRole('columnheader')
+          .findIndex(header => header.textContent?.startsWith('Backup job')) - 1
+      ];
+    expect(backupJob(/db-01/)).toHaveTextContent('none');
+    expect(backupJob(/cache-01/)).toHaveTextContent('none');
+    expect(backupJob(/web-01/)).toHaveTextContent('yes');
+    expect(backupJob(/debian-12/)).toHaveTextContent('—');
+    // Sorted by it, those without a job stand together at the top.
+    await userEvent.click(
+      screen.getByRole('columnheader', { name: /^Backup job/ }),
+    );
+    expect((await rowNames()).slice(0, 2).sort()).toEqual([
+      'cache-01',
+      'db-01',
+    ]);
 
     // Sorting by another column, and back.
     await userEvent.click(screen.getByRole('columnheader', { name: /^ID/ }));
@@ -395,6 +419,11 @@ describe('InventoryPage', () => {
       screen.getByRole('heading', { name: 'Guest system' }),
     ).toBeInTheDocument();
     expect(api.getGuestInfo).toHaveBeenCalledWith(HOMELAB, 100);
+    expect(await screen.findByText('before-upgrade')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Backups' }),
+    ).toBeInTheDocument();
+    expect(api.getGuestProtection).toHaveBeenCalledWith(HOMELAB, 100);
     // Breadcrumbs: the instance, the node, and the guest itself.
     expect(
       Array.from(document.querySelectorAll('a[rel="up"]')).map(link => [

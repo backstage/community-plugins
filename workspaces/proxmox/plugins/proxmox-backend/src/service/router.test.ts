@@ -92,14 +92,22 @@ function setup(options?: {
   const connections = options?.connections ?? [
     connection('Homelab', 'pve.example.com:8006'),
   ];
-  const { catalog, details, inventory, usage, power, guestInfo, requests } =
-    createInventory({
-      connections,
-      proxmox:
-        options?.proxmoxByTitle ??
-        Object.fromEntries(connections.map(c => [c.title, proxmox])),
-      entities,
-    });
+  const {
+    catalog,
+    details,
+    inventory,
+    usage,
+    power,
+    guestInfo,
+    protection,
+    requests,
+  } = createInventory({
+    connections,
+    proxmox:
+      options?.proxmoxByTitle ??
+      Object.fromEntries(connections.map(c => [c.title, proxmox])),
+    entities,
+  });
   const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
   const permissions = mockServices.permissions.mock({
     authorize: jest.fn(async requests_ => [
@@ -129,6 +137,7 @@ function setup(options?: {
       usage,
       power,
       guestInfo,
+      protection,
       auditor,
     }),
   );
@@ -924,6 +933,99 @@ describe('createRouter guest information', () => {
     // By address it takes the inventory permission; by entity it does not.
     const denied = setup({
       proxmox: withGuests(),
+      denied: [proxmoxInventoryReadPermission.name],
+    });
+    const refused = await denied.asUser(ADDRESS);
+    expect(refused.status).toBe(403);
+    expect(refused.body.error.name).toBe('NotAllowedError');
+    expect(denied.requests()).toEqual([]);
+    expect((await denied.asUser(SINGLE)).status).toBe(200);
+    expect((await denied.asUser(MEMBER)).status).toBe(200);
+  });
+});
+
+describe('createRouter protection', () => {
+  const SINGLE = '/entities/component/default/shop-web/protection';
+  const MEMBER = '/entities/component/default/shop-pair/guests/101/protection';
+  const ADDRESS =
+    '/inventory/instances/pve.example.com:8006/guests/101/protection';
+
+  const withBackups = () =>
+    shopProxmox()
+      .on('GET', '/nodes/pve1/qemu/101/snapshot', {
+        data: [{ name: 'current' }, { name: 'clean', snaptime: 1_700_000_000 }],
+      })
+      .on('GET', '/nodes/pve1/storage', {
+        data: [{ storage: 'local', enabled: 1, active: 1 }],
+      })
+      .on('GET', '/nodes/pve1/storage/local/content', {
+        data: [{ volid: 'local:backup/a.vma.zst', ctime: 1_700_000_500 }],
+      })
+      .on('GET', '/cluster/backup-info/not-backed-up', {
+        data: [{ vmid: 101 }],
+      });
+
+  it('answers by entity, by group member and by address, with only read requests', async () => {
+    const { asUser, requests } = setup({ proxmox: withBackups() });
+    const expected = {
+      type: 'vm',
+      vmid: 101,
+      name: 'web-01',
+      template: false,
+      snapshots: [{ name: 'clean', time: 1_700_000_000 }],
+      backups: [
+        {
+          volumeId: 'local:backup/a.vma.zst',
+          storage: 'local',
+          time: 1_700_000_500,
+        },
+      ],
+      backupJob: false,
+      warnings: [],
+    };
+
+    for (const path of [SINGLE, MEMBER, ADDRESS]) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, 200]);
+      expect(response.body).toEqual(expected);
+    }
+    expect(requests().every(r => r.method === 'GET')).toBe(true);
+  });
+
+  it('follows the access rules of the details next to it', async () => {
+    const { app, asUser, requests } = setup({ proxmox: withBackups() });
+
+    expect((await request(app).get(SINGLE)).status).toBe(401);
+    expect((await request(app).get(ADDRESS)).status).toBe(401);
+    expect(requests()).toEqual([]);
+
+    for (const [path, status, name] of [
+      ['/entities/component/default/shop-pair/protection', 400, 'InputError'],
+      [
+        '/entities/component/default/shop-pair/guests/300/protection',
+        404,
+        'NotFoundError',
+      ],
+      [
+        '/entities/component/default/shop-web/guests/101/protection',
+        404,
+        'NotFoundError',
+      ],
+      ['/entities/component/default/missing/protection', 404, 'NotFoundError'],
+      [
+        '/inventory/instances/pve.example.com:8006/guests/999/protection',
+        404,
+        'NotFoundError',
+      ],
+    ] as const) {
+      const response = await asUser(path);
+      expect([path, response.status]).toEqual([path, status]);
+      expect(response.body.error.name).toBe(name);
+    }
+
+    // By address it takes the inventory permission; by entity it does not.
+    const denied = setup({
+      proxmox: withBackups(),
       denied: [proxmoxInventoryReadPermission.name],
     });
     const refused = await denied.asUser(ADDRESS);
