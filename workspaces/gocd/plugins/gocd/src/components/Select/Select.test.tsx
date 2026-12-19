@@ -36,11 +36,11 @@ describe('Select', () => {
         onChange={() => undefined}
       />,
     );
-    expect(rendered.getAllByText(testLabel)).toHaveLength(2);
+    expect(rendered.getByText(testLabel)).toBeInTheDocument();
   });
 
   describe("when the user hasn't clicked on it", () => {
-    it('should only render the current select item', async () => {
+    it('should only show the current item and no option list', async () => {
       const rendered = await renderInTestApp(
         <SelectComponent
           value="lastMonth"
@@ -49,26 +49,30 @@ describe('Select', () => {
           onChange={() => undefined}
         />,
       );
-      expect(rendered.getByText(testItems[0].label)).toBeInTheDocument();
-      expect(rendered.queryByText(testItems[1].label)).toBeNull();
+      expect(rendered.getByRole('button')).toHaveTextContent(
+        testItems[0].label,
+      );
+      expect(rendered.queryByRole('option')).toBeNull();
     });
   });
 
   describe('when the user clicked on it', () => {
-    it('should render all the items', async () => {
+    it('should render all the items and report the selection', async () => {
+      const onChange = jest.fn();
       const rendered = await renderInTestApp(
         <SelectComponent
           value="lastMonth"
           items={testItems}
           label={testLabel}
-          onChange={() => undefined}
+          onChange={onChange}
         />,
       );
-      await user.tab();
-      await userEvent.keyboard('{enter}');
+      await user.click(rendered.getByRole('button'));
 
-      expect(rendered.getAllByText(testItems[0].label)).toHaveLength(2);
-      expect(rendered.getByText(testItems[1].label)).toBeInTheDocument();
+      expect(await rendered.findAllByRole('option')).toHaveLength(2);
+
+      await user.click(rendered.getByRole('option', { name: 'All' }));
+      expect(onChange).toHaveBeenCalledWith('all');
     });
   });
 });
