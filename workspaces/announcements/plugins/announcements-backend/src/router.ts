@@ -271,7 +271,7 @@ export async function createRouter(
           ? DateTime.fromISO(req.body.until_date)
           : undefined;
 
-        if (untilDate && untilDate < startAt) {
+        if (untilDate && untilDate.endOf('day') < startAt) {
           return res
             .status(400)
             .json({ error: 'until_date cannot be before start_at' });
@@ -357,7 +357,10 @@ export async function createRouter(
         },
       } = req;
 
-      if (until_date && until_date < start_at) {
+      const startAt = DateTime.fromISO(start_at);
+      const untilDate = until_date ? DateTime.fromISO(until_date) : undefined;
+
+      if (untilDate && untilDate.endOf('day') < startAt) {
         return res
           .status(400)
           .json({ error: 'until_date cannot be before start_at' });
@@ -389,8 +392,8 @@ export async function createRouter(
             category,
             active,
             updated_at: DateTime.now(),
-            start_at: DateTime.fromISO(start_at),
-            until_date: until_date ? DateTime.fromISO(until_date) : undefined,
+            start_at: startAt,
+            until_date: untilDate,
             on_behalf_of,
             tags: validatedTags,
           },

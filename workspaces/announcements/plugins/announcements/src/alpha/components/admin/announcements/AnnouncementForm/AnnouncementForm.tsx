@@ -336,9 +336,7 @@ export const AnnouncementForm = ({
                   id="until-date"
                   value={form.until_date ? parseDate(form.until_date) : null}
                   minValue={
-                    form.start_at
-                      ? parseDate(form.start_at).add({ days: 1 })
-                      : undefined
+                    form.start_at ? parseDate(form.start_at) : undefined
                   }
                   onChange={date =>
                     setForm({
