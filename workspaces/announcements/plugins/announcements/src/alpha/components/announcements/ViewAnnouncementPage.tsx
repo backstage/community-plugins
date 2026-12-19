@@ -50,6 +50,7 @@ import {
   Category,
 } from '@backstage-community/plugin-announcements-common';
 
+import { getPublishedAt } from '../../../components/utils/announcementDateUtils';
 import { announcementViewRouteRef, rootRouteRef } from '../../../routes';
 import {
   MarkdownRenderer,
@@ -105,19 +106,31 @@ type AnnouncementDetailsCardProps = {
 
 const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
   const { announcement, markdownRenderer } = props;
-  const { title, category, body, created_at, on_behalf_of, publisher, tags } =
-    announcement;
+  const { title, category, body, on_behalf_of, publisher, tags } = announcement;
 
   const announcementsApi = useApi(announcementsApiRef);
   const analytics = useAnalytics();
   const { t } = useAnnouncementsTranslation();
 
-  const lastSeen = announcementsApi.lastSeenDate();
-  const announcementCreatedAt = DateTime.fromISO(created_at);
+  useEffect(() => {
+    // Drafts can still change before they're published
+    if (!announcement.active) {
+      return;
+    }
+    announcementsApi.dismissAnnouncement(announcement.id);
 
-  if (announcementCreatedAt > lastSeen) {
-    announcementsApi.markLastSeenDate(announcementCreatedAt);
-  }
+    const publishedAt = DateTime.fromISO(
+      announcement.published_at ?? announcement.created_at,
+    );
+    // Just before it, since all announcements scheduled for a day have the same date
+    const seenUntil = publishedAt.minus({ milliseconds: 1 });
+    if (
+      publishedAt <= DateTime.now() &&
+      seenUntil > announcementsApi.lastSeenDate()
+    ) {
+      announcementsApi.markLastSeenDate(seenUntil);
+    }
+  }, [announcementsApi, announcement]);
 
   useEffect(() => {
     if (!announcement) {
@@ -146,7 +159,7 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
             <AnnouncementCategoryBadge category={category} />
 
             <Text variant="body-small" as="p">
-              {DateTime.fromISO(created_at).toRelative()}
+              {getPublishedAt(announcement).toRelative()}
             </Text>
           </Flex>
           <Text variant="title-medium" as="h2">

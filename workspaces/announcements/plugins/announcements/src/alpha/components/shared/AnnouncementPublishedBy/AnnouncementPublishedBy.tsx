@@ -13,13 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { DateTime } from 'luxon';
 import { useRouteRef } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import { Text, Link } from '@backstage/ui';
 
 import { Announcement } from '@backstage-community/plugin-announcements-common';
 import { useAnnouncementsTranslation } from '@backstage-community/plugin-announcements-react';
+import { getPublishedAt } from '../../../../components/utils/announcementDateUtils';
 import { rootRouteRef } from '../../../../routes';
 
 type AnnouncementPublishedByProps = {
@@ -53,7 +53,7 @@ export const AnnouncementPublishedBy = ({
           </Link>
         </>
       )}
-      , {DateTime.fromISO(announcement.created_at).toRelative()}
+      , {getPublishedAt(announcement).toRelative()}
     </Text>
   );
 };

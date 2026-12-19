@@ -108,6 +108,15 @@ describe('AnnouncementPublishedBy', () => {
     expect(screen.queryByRole('link', { name: 'Maintenance' })).toBeNull();
   });
 
+  it('shows when the announcement was published instead of created', () => {
+    renderAnnouncementPublishedBy({
+      ...mockAnnouncement,
+      published_at: DateTime.now().minus({ hours: 2 }).toISO(),
+    });
+
+    expect(screen.getByText(/2 hours ago/i)).toBeInTheDocument();
+  });
+
   it('renders category link when category is present', () => {
     const announcement: Announcement = {
       ...mockAnnouncement,

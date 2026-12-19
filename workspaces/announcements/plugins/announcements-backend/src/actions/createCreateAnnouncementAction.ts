@@ -21,6 +21,7 @@ import { announcementEntityPermissions } from '@backstage-community/plugin-annou
 import { DateTime } from 'luxon';
 import { v4 as uuid } from 'uuid';
 import { PersistenceContext } from '../service/persistence';
+import { getPublishedAt } from '../service/publishedAt';
 
 const { announcementCreatePermission } = announcementEntityPermissions;
 
@@ -99,6 +100,7 @@ export function createCreateAnnouncementAction(options: {
           start_at: z.string(),
           until_date: z.string().nullable().optional(),
           updated_at: z.string(),
+          published_at: z.string().nullable().optional(),
           category: z
             .object({ slug: z.string(), title: z.string() })
             .optional(),
@@ -139,6 +141,10 @@ export function createCreateAnnouncementAction(options: {
           start_at: startAt,
           until_date: untilDate,
           updated_at: now,
+          published_at: getPublishedAt({
+            active: input.active,
+            start_at: startAt,
+          }),
         });
 
       return {
@@ -155,6 +161,7 @@ export function createCreateAnnouncementAction(options: {
             ? announcement.until_date.toUTC().toISO()
             : undefined,
           updated_at: announcement.updated_at.toUTC().toISO()!,
+          published_at: announcement.published_at?.toUTC().toISO(),
           category: announcement.category,
           on_behalf_of: announcement.on_behalf_of,
         },
