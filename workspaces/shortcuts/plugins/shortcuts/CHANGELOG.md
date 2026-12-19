@@ -1,5 +1,11 @@
 # @backstage-community/plugin-shortcuts
 
+## 0.27.3
+
+### Patch Changes
+
+- 604e378: Removed the nested `SidebarScrollWrapper` from the `Shortcuts` component so shortcuts scroll with the rest of the sidebar instead of in their own hidden scroll area.
+
 ## 0.27.2
 
 ### Patch Changes
