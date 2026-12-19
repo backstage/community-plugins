@@ -23,11 +23,15 @@ import {
 import { Config } from '@backstage/config';
 import express from 'express';
 import Router from 'express-promise-router';
-import { createPermissionIntegrationRouter } from '@backstage/plugin-permission-node';
-import { InputError, NotAllowedError } from '@backstage/errors';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import {
-  blackduckPermissions,
+  AuthorizeResult,
+  ResourcePermission,
+} from '@backstage/plugin-permission-common';
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+import { CatalogService } from '@backstage/plugin-catalog-node';
+import {
+  BLACKDUCK_PROJECT_ANNOTATION,
   blackduckRiskProfileReadPermission,
   blackduckVulnerabilitiesReadPermission,
 } from '@backstage-community/plugin-blackduck-common';
@@ -43,21 +47,25 @@ export interface RouterOptions {
   permissions: PermissionsService;
   discovery: DiscoveryService;
   httpAuth: HttpAuthService;
+  catalog: CatalogService;
   blackDuckConfig: BlackDuckConfig;
 }
+
+type BlackDuckProject = {
+  host: string;
+  token: string;
+  projectName: string;
+  projectVersion: string;
+};
 
 /** @internal */
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { logger, permissions, config, blackDuckConfig, httpAuth } = options;
-  const permissionIntegrationRouter = createPermissionIntegrationRouter({
-    permissions: blackduckPermissions,
-  });
-
+  const { logger, permissions, config, blackDuckConfig, httpAuth, catalog } =
+    options;
   const router = Router();
   router.use(express.json());
-  router.use(permissionIntegrationRouter);
 
   router.get('/health', (_, response) => {
     logger.info('PONG!');
@@ -66,187 +74,150 @@ export async function createRouter(
 
   const middleware = MiddlewareFactory.create({ logger, config });
 
-  router.post(
-    '/risk-profile/:hostKey/:projectName/:projectVersion',
-    async (_request, response) => {
-      logger.debug('getting vulnarabilities..');
-      const { hostKey, projectName, projectVersion } = _request.params;
+  /**
+   * Authorizes the request for the entity given in the body, loads that
+   * entity from the catalog with the caller's credentials and resolves the
+   * Black Duck host, project and version from its annotation.
+   */
+  async function resolveProject(
+    request: express.Request,
+    permission: ResourcePermission<'catalog-entity'>,
+  ): Promise<BlackDuckProject> {
+    const rawEntityRef = request.body?.entityRef;
+    if (typeof rawEntityRef !== 'string' || rawEntityRef.trim() === '') {
+      throw new InputError('Invalid entityRef, must be a non-empty string');
+    }
 
-      if (!hostKey || !projectName || !projectVersion) {
-        response.status(400).json({
-          message: 'The hostKey, projectName and projectVersion are required',
-        });
-        return;
-      }
+    let entityRef: string;
+    try {
+      entityRef = stringifyEntityRef(parseEntityRef(rawEntityRef));
+    } catch (error) {
+      throw new InputError(`Invalid entityRef, ${error}`);
+    }
 
-      let host: string;
-      let token: string;
+    const credentials = await httpAuth.credentials(request);
+    const decision = (
+      await permissions.authorize([{ permission, resourceRef: entityRef }], {
+        credentials,
+      })
+    )[0];
+    if (decision.result !== AuthorizeResult.ALLOW) {
+      throw new NotAllowedError('Unauthorized');
+    }
 
-      try {
-        const hostConfig = blackDuckConfig.getHostConfigByName(hostKey);
-        host = hostConfig.host;
-        token = hostConfig.token;
-      } catch (error) {
-        response.status(400).json({
-          message: 'The hostKey is not valid.',
-        });
-        return;
-      }
+    const entity = await catalog.getEntityByRef(entityRef, { credentials });
+    if (!entity) {
+      throw new NotFoundError(`No entity found for ${entityRef}`);
+    }
 
-      const credentials = await httpAuth.credentials(_request);
-      const entityRef = _request.body.entityRef;
-      logger.info('getting risk profile for project: ', entityRef);
-      if (typeof entityRef !== 'string') {
-        throw new InputError('Invalid entityRef, not a string');
-      }
-
-      const decision = (
-        await permissions.authorize(
-          [
-            {
-              permission: blackduckRiskProfileReadPermission,
-              resourceRef: entityRef,
-            },
-          ],
-          {
-            credentials,
-          },
-        )
-      )[0];
-
-      if (decision.result !== AuthorizeResult.ALLOW) {
-        throw new NotAllowedError('Unauthorized');
-      }
-
-      const blackDuck = new BlackDuckRestApi(logger, host, token);
-
-      await blackDuck.auth();
-      const risk_profile = await blackDuck.getRiskProfile(
-        projectName,
-        projectVersion,
+    const annotation =
+      entity.metadata.annotations?.[BLACKDUCK_PROJECT_ANNOTATION];
+    if (!annotation) {
+      throw new InputError(
+        `Entity ${entityRef} is missing the ${BLACKDUCK_PROJECT_ANNOTATION} annotation`,
       );
-      response.json(risk_profile);
-    },
-  );
+    }
 
-  router.post(
-    '/vulns/:hostKey/:projectName/:projectVersion',
-    async (_request, response) => {
-      const { hostKey, projectName, projectVersion } = _request.params;
-      const credentials = await httpAuth.credentials(_request);
-      const entityRef = _request.body.entityRef;
-      logger.info('getting vulnarabilities for project: ', entityRef);
-      if (typeof entityRef !== 'string') {
-        throw new InputError('Invalid entityRef, not a string');
-      }
-
-      if (!hostKey || !projectName || !projectVersion) {
-        response.status(400).json({
-          message: 'The hostKey, projectName and projectVersion are required',
-        });
-        return;
-      }
-
-      let host: string;
-      let token: string;
-
-      try {
-        const hostConfig = blackDuckConfig.getHostConfigByName(hostKey);
-        host = hostConfig.host;
-        token = hostConfig.token;
-      } catch (error) {
-        response.status(400).json({
-          message: 'The hostKey is not valid.',
-        });
-        return;
-      }
-
-      const decision = (
-        await permissions.authorize(
-          [
-            {
-              permission: blackduckVulnerabilitiesReadPermission,
-              resourceRef: entityRef,
-            },
-          ],
-          {
-            credentials,
-          },
-        )
-      )[0];
-      logger.info('decision', decision);
-      if (decision.result !== AuthorizeResult.ALLOW) {
-        throw new NotAllowedError('Unauthorized');
-      }
-
-      const blackDuck = new BlackDuckRestApi(logger, host, token);
-
-      await blackDuck.auth();
-      const vulns = await blackDuck.getVulnerableComponents(
-        projectName,
-        projectVersion,
+    const parts = annotation.split('/');
+    if (
+      (parts.length !== 2 && parts.length !== 3) ||
+      parts.some(part => part.trim() === '')
+    ) {
+      throw new InputError(
+        `Invalid ${BLACKDUCK_PROJECT_ANNOTATION} annotation on ${entityRef}, must be either 'projectName/projectVersion' or 'hostKey/projectName/projectVersion'`,
       );
-      response.json(vulns);
-    },
-  );
+    }
+    const [hostKey, projectName, projectVersion] =
+      parts.length === 2 ? ['default', ...parts] : parts;
 
-  router.post(
-    '/project-versions/:hostKey/:projectName',
-    async (_request, response) => {
-      const { hostKey, projectName } = _request.params;
-      const credentials = await httpAuth.credentials(_request);
-      const entityRef = _request.body.entityRef;
-      logger.info(`getting versions for the project: ${projectName}`);
-      if (typeof entityRef !== 'string') {
-        throw new InputError('Invalid entityRef, not a string');
+    let hostConfig;
+    try {
+      hostConfig = blackDuckConfig.getHostConfigByName(hostKey);
+    } catch (error) {
+      throw new InputError(
+        `Unknown Black Duck host '${hostKey}' in ${BLACKDUCK_PROJECT_ANNOTATION} annotation on ${entityRef}`,
+      );
+    }
+
+    return {
+      host: hostConfig.host,
+      token: hostConfig.token,
+      projectName,
+      projectVersion,
+    };
+  }
+
+  router.post('/risk-profile', async (request, response) => {
+    const project = await resolveProject(
+      request,
+      blackduckRiskProfileReadPermission,
+    );
+    logger.debug(`getting risk profile for project: ${project.projectName}`);
+
+    const blackDuck = new BlackDuckRestApi(logger, project.host, project.token);
+    await blackDuck.auth();
+    const riskProfile = await blackDuck.getRiskProfile(
+      project.projectName,
+      project.projectVersion,
+    );
+    response.json(riskProfile);
+  });
+
+  router.post('/vulns', async (request, response) => {
+    const project = await resolveProject(
+      request,
+      blackduckVulnerabilitiesReadPermission,
+    );
+
+    const requestedVersion = request.body.projectVersion;
+    if (
+      requestedVersion !== undefined &&
+      (typeof requestedVersion !== 'string' || requestedVersion.trim() === '')
+    ) {
+      throw new InputError(
+        'Invalid projectVersion, must be a non-empty string',
+      );
+    }
+
+    const blackDuck = new BlackDuckRestApi(logger, project.host, project.token);
+    await blackDuck.auth();
+
+    let projectVersion = project.projectVersion;
+    if (requestedVersion !== undefined && requestedVersion !== projectVersion) {
+      const versions = await blackDuck.getProjectVersions(project.projectName);
+      const known = (versions?.items ?? []).some(
+        item => item.versionName === requestedVersion,
+      );
+      if (!known) {
+        throw new NotFoundError(
+          `Version '${requestedVersion}' not found for project ${project.projectName}`,
+        );
       }
+      projectVersion = requestedVersion;
+    }
 
-      if (!hostKey || !projectName) {
-        response.status(400).json({
-          message: 'The hostKey, projectName and projectVersion are required',
-        });
-        return;
-      }
+    logger.debug(
+      `getting vulnerabilities for project: ${project.projectName}, version: ${projectVersion}`,
+    );
+    const vulns = await blackDuck.getVulnerableComponents(
+      project.projectName,
+      projectVersion,
+    );
+    response.json(vulns);
+  });
 
-      let host: string;
-      let token: string;
+  router.post('/project-versions', async (request, response) => {
+    const project = await resolveProject(
+      request,
+      blackduckVulnerabilitiesReadPermission,
+    );
+    logger.debug(`getting versions for project: ${project.projectName}`);
 
-      try {
-        const hostConfig = blackDuckConfig.getHostConfigByName(hostKey);
-        host = hostConfig.host;
-        token = hostConfig.token;
-      } catch (error) {
-        response.status(400).json({
-          message: 'The hostKey is not valid.',
-        });
-        return;
-      }
-
-      const decision = (
-        await permissions.authorize(
-          [
-            {
-              permission: blackduckVulnerabilitiesReadPermission,
-              resourceRef: entityRef,
-            },
-          ],
-          {
-            credentials,
-          },
-        )
-      )[0];
-      logger.info('decision', decision);
-      if (decision.result !== AuthorizeResult.ALLOW) {
-        throw new NotAllowedError('Unauthorized');
-      }
-
-      const blackDuck = new BlackDuckRestApi(logger, host, token);
-
-      await blackDuck.auth();
-      const versions = await blackDuck.getProjectVersions(projectName);
-      response.json(versions);
-    },
-  );
+    const blackDuck = new BlackDuckRestApi(logger, project.host, project.token);
+    await blackDuck.auth();
+    const versions = await blackDuck.getProjectVersions(project.projectName);
+    response.json(versions);
+  });
 
   router.use(middleware.error());
   return router;
