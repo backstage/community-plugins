@@ -241,10 +241,18 @@ export class ProxmoxReportService {
         everything.nodes
           .filter(
             node =>
-              node.instance === instance.instance && node.status === 'online',
+              // A token that may not audit the node sees no status; the
+              // node answers all the same.
+              node.instance === instance.instance && node.status !== 'offline',
           )
           .map(node => node.node),
       );
+      if (backups.asked === 0) {
+        warnings.push(
+          `No node of Proxmox instance "${instance.connectionTitle}" could be asked for its backup storages, so none of its guests is reported as without a recent backup.`,
+        );
+        continue;
+      }
       if (backups.unread.length > 0) {
         warnings.push(
           `The backup storage${
@@ -314,14 +322,18 @@ export class ProxmoxReportService {
 
   /**
    * When the newest good backup of each guest of an instance was made, by
-   * guest id, from every backup storage its online nodes can see. A shared
+   * guest id, from every backup storage the given nodes can see. A shared
    * storage is read once. `unread` names what could not be read: without
    * it, nothing can be said about any guest.
    */
   private async lastBackups(
     instance: string,
     nodes: string[],
-  ): Promise<{ newest: Map<number, number>; unread: string[] }> {
+  ): Promise<{
+    newest: Map<number, number>;
+    unread: string[];
+    asked: number;
+  }> {
     const newest = new Map<number, number>();
     const unread: string[] = [];
     const debug = (what: string, error: unknown) =>
@@ -334,7 +346,7 @@ export class ProxmoxReportService {
       ({ client } = await this.options.details.connect(instance));
     } catch (error) {
       debug('the backups', error);
-      return { newest, unread: ['*'] };
+      return { newest, unread: ['*'], asked: nodes.length };
     }
 
     // What to read: every local storage on its node, a shared one once.
@@ -400,7 +412,11 @@ export class ProxmoxReportService {
         worker,
       ),
     );
-    return { newest, unread: [...new Set(unread)].sort() };
+    return {
+      newest,
+      unread: [...new Set(unread)].sort(),
+      asked: nodes.length,
+    };
   }
 
   /**

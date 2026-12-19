@@ -806,3 +806,102 @@ export type ProxmoxReport = {
    */
   limited?: boolean;
 };
+
+/**
+ * What a node, or all nodes of an instance, have, and what is promised to
+ * their guests. Templates do not count.
+ *
+ * @public
+ */
+export type ProxmoxCapacityFigures = {
+  /** Number of CPUs. */
+  cpus?: number;
+  /** Current CPU usage as a fraction, 0 to 1. */
+  cpu?: number;
+  /** Memory that is in use right now, and all there is. */
+  memory?: ProxmoxUsage;
+  /** Number of guests, and of those that run. */
+  guests: number;
+  runningGuests: number;
+  /** CPUs and memory, in bytes, of the guests that run. */
+  assignedCpus: number;
+  assignedMemory: number;
+  /** CPUs and memory, in bytes, of all guests, running or not. */
+  configuredCpus: number;
+  configuredMemory: number;
+};
+
+/**
+ * The capacity of a node.
+ *
+ * @public
+ */
+export type ProxmoxCapacityNode = ProxmoxCapacityFigures & {
+  connectionTitle: string;
+  /** Host and port of the instance the node belongs to. */
+  instance: string;
+  node: string;
+  /** Status as Proxmox reports it: `online`, `offline` or `unknown`. */
+  status: string;
+};
+
+/**
+ * The capacity of all nodes of an instance taken together.
+ *
+ * @public
+ */
+export type ProxmoxCapacityInstance = ProxmoxCapacityFigures & {
+  connectionTitle: string;
+  /** Host and port of the instance. */
+  instance: string;
+  nodeCount: number;
+};
+
+/**
+ * A storage, how fast it fills up and when it is full at that rate.
+ *
+ * @public
+ */
+export type ProxmoxCapacityStorage = {
+  connectionTitle: string;
+  /** Host and port of the instance the storage belongs to. */
+  instance: string;
+  storage: string;
+  /** The nodes that have the storage; several for a shared one. */
+  nodes: string[];
+  shared: boolean;
+  /** The kind of storage, for example `dir`, `lvmthin`, `zfspool`, `nfs`. */
+  type?: string;
+  usage: ProxmoxUsage;
+  /**
+   * How much the usage grew per day over the last month, in bytes; negative
+   * when it went down. Left out when too little is recorded.
+   */
+  growthPerDay?: number;
+  /**
+   * When the storage is full at that rate, in seconds since the epoch. Left
+   * out when it does not grow.
+   */
+  fullAt?: number;
+};
+
+/**
+ * How much of the Proxmox instances is promised to guests, and when their
+ * storages run full.
+ *
+ * @public
+ */
+export type ProxmoxCapacity = {
+  /** When the figures were read, as an ISO 8601 timestamp. */
+  generatedAt: string;
+  instances: ProxmoxCapacityInstance[];
+  nodes: ProxmoxCapacityNode[];
+  storages: ProxmoxCapacityStorage[];
+  /** What could not be read, and why. */
+  warnings: string[];
+  /**
+   * Set when the permission of the caller covers only some resources, and
+   * the lists are limited to those.
+   */
+  limited?: boolean;
+};

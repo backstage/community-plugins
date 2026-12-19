@@ -46,6 +46,57 @@ export const PROXMOX_USAGE_TIMEFRAMES: readonly ProxmoxUsageTimeframe[];
 export const PROXMOX_VMID_ANNOTATION = 'proxmox.com/vmid';
 
 // @public
+export type ProxmoxCapacity = {
+  generatedAt: string;
+  instances: ProxmoxCapacityInstance[];
+  nodes: ProxmoxCapacityNode[];
+  storages: ProxmoxCapacityStorage[];
+  warnings: string[];
+  limited?: boolean;
+};
+
+// @public
+export type ProxmoxCapacityFigures = {
+  cpus?: number;
+  cpu?: number;
+  memory?: ProxmoxUsage;
+  guests: number;
+  runningGuests: number;
+  assignedCpus: number;
+  assignedMemory: number;
+  configuredCpus: number;
+  configuredMemory: number;
+};
+
+// @public
+export type ProxmoxCapacityInstance = ProxmoxCapacityFigures & {
+  connectionTitle: string;
+  instance: string;
+  nodeCount: number;
+};
+
+// @public
+export type ProxmoxCapacityNode = ProxmoxCapacityFigures & {
+  connectionTitle: string;
+  instance: string;
+  node: string;
+  status: string;
+};
+
+// @public
+export type ProxmoxCapacityStorage = {
+  connectionTitle: string;
+  instance: string;
+  storage: string;
+  nodes: string[];
+  shared: boolean;
+  type?: string;
+  usage: ProxmoxUsage;
+  growthPerDay?: number;
+  fullAt?: number;
+};
+
+// @public
 export type ProxmoxCephCheck = {
   name: string;
   severity: string;

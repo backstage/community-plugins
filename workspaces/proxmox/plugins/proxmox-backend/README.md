@@ -566,8 +566,9 @@ that may not read the backup coverage, a backup storage that did not answer
 (no guest of that instance is then called without a recent backup), a usage
 history that could not be read.
 
-**Backups** are looked for in every backup storage the online nodes of an
-instance can see. A Proxmox Backup Server counts when it is attached to
+**Backups** are looked for in every backup storage that the nodes of an
+instance can see, leaving out nodes that are offline. When no node can be
+asked, no guest is reported. A Proxmox Backup Server counts when it is attached to
 Proxmox VE as a storage; one that is not is invisible here. Backups are
 matched to guests by their id within the instance, so a new guest that
 reuses the id of a deleted one inherits its backups, and a backup storage
@@ -579,6 +580,81 @@ guest that has been running for a week, six at a time, plus one read per
 node and one per backup storage (a shared storage once). The thresholds are
 fixed. The memory of a virtual machine without ballooning reads as mostly
 used, so such a machine is not reported for memory.
+
+## Capacity API
+
+How much of each node is promised to its guests, and when the storages run
+full:
+
+```
+GET /api/proxmox/capacity
+```
+
+```json
+{
+  "generatedAt": "2026-12-19T10:00:00.000Z",
+  "instances": [
+    {
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "nodeCount": 2,
+      "cpus": 24,
+      "...": "the figures of a node, summed up"
+    }
+  ],
+  "nodes": [
+    {
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "node": "pve1",
+      "status": "online",
+      "cpus": 8,
+      "cpu": 0.5,
+      "memory": { "used": 42949672960, "total": 68719476736 },
+      "guests": 4,
+      "runningGuests": 3,
+      "assignedCpus": 12,
+      "assignedMemory": 51539607552,
+      "configuredCpus": 14,
+      "configuredMemory": 60129542144
+    }
+  ],
+  "storages": [
+    {
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "storage": "local",
+      "nodes": ["pve1"],
+      "shared": false,
+      "type": "dir",
+      "usage": { "used": 75161927680, "total": 107374182400 },
+      "growthPerDay": 1073741824,
+      "fullAt": 1800266400
+    }
+  ],
+  "warnings": []
+}
+```
+
+- **Assigned** is what the running guests of a node have been given;
+  **configured** is what all its guests have, running or not. Templates do
+  not count. The API answers with sums; a ratio such as "12 CPUs on 8" is
+  for the reader to make.
+- `growthPerDay` is the trend of the usage Proxmox recorded over the last
+  month, in bytes per day, negative when the storage emptied. It is left out
+  when less than three days are recorded. `fullAt` is when the storage is
+  full at that rate, in seconds since the epoch, and left out when it does
+  not grow.
+- The forecast is a straight line through a month. Thin provisioning, and
+  several storages on one pool, make it optimistic; a one-off copy job
+  makes it pessimistic.
+
+The endpoint requires `proxmox.inventory.read`. With a conditional decision
+it lists the instances, nodes and storages the decision covers and is marked
+`limited`; the figures of a node are always about all its guests, as sums
+over a part of them would be wrong, and sums reveal no guest. It costs what
+the inventory costs plus a month of history per storage, six at a time, a
+shared storage once. What could not be read is said in `warnings`.
 
 ## Guest information API
 
@@ -855,6 +931,12 @@ Also confirmed end to end:
   All six guests are also reported as never backed up, which is true: the
   backup storage of the dev instance is empty. Old backups, failed
   verifications and shared storages are covered by unit tests only.
+- **Capacity.** `GET /capacity` against the dev instance (read requests
+  only) lists its node with six guests, none running, 10 CPUs and 8.5 GiB
+  configured, and its two storages without a forecast, as the instance has
+  not recorded a month. Its token sees neither the CPUs nor the memory of
+  the node, so the ratios show as "—" there. Commitment figures, trends and
+  the day a storage is full are covered by unit tests.
 - **Self-service.** A request with only the required values sends no empty
   pool, tags or description; the sizes arrive as numbers; the start step is
   skipped unless asked for; a component name that is no valid entity name is

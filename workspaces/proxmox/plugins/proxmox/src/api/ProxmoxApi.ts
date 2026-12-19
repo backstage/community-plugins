@@ -16,18 +16,19 @@
 
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  ProxmoxCapacity,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
   ProxmoxGuestProtection,
-  ProxmoxInstanceHealth,
-  ProxmoxTaskList,
   ProxmoxInstanceDetails,
+  ProxmoxInstanceHealth,
   ProxmoxInventory,
-  ProxmoxReport,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
+  ProxmoxReport,
+  ProxmoxTaskList,
   ProxmoxUsageHistory,
   ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
@@ -59,6 +60,13 @@ export interface ProxmoxApi {
    * `proxmox.inventory.read` permission, and is about what it covers.
    */
   getReport(): Promise<ProxmoxReport>;
+
+  /**
+   * Reads the capacity: how much of each node and instance is promised to
+   * guests, and when the storages run full. Requires the
+   * `proxmox.inventory.read` permission, and lists what it covers.
+   */
+  getCapacity(): Promise<ProxmoxCapacity>;
 
   /**
    * Reads the details of an instance, given by its host and port. Requires

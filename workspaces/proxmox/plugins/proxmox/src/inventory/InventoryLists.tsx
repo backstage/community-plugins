@@ -47,6 +47,7 @@ import {
   NodesTable,
   StoragesTable,
 } from './InventoryTables';
+import { InventoryCapacity } from '../capacity/InventoryCapacity';
 import { InventoryReports } from '../reports/InventoryReports';
 import { useInventoryFilters } from './useInventoryFilters';
 import { useInventoryPaths } from './useInventoryPaths';
@@ -56,6 +57,7 @@ const VIEW_LABELS: Record<InventoryView, string> = {
   nodes: 'Nodes',
   storages: 'Storages',
   instances: 'Instances',
+  capacity: 'Capacity',
   reports: 'Reports',
 };
 
@@ -77,6 +79,7 @@ export function InventoryLists(props: { view: InventoryView }) {
     nodes: [nodes.length, value?.nodes.length ?? 0],
     storages: [storages.length, allStorages.length],
     instances: [0, 0],
+    capacity: [0, 0],
     reports: [0, 0],
   };
   const filtered = hasFilters(filters);
@@ -111,15 +114,15 @@ export function InventoryLists(props: { view: InventoryView }) {
               </Tab>
             ))}
           </TabList>
-          {view !== 'reports' && (
+          {view !== 'reports' && view !== 'capacity' && (
             <RefreshButton loading={loading} onRefresh={refresh} />
           )}
         </Flex>
 
         <TabPanel id={view}>
-          {view === 'reports' ? (
-            <InventoryReports paths={paths} />
-          ) : (
+          {view === 'reports' && <InventoryReports paths={paths} />}
+          {view === 'capacity' && <InventoryCapacity paths={paths} />}
+          {view !== 'reports' && view !== 'capacity' && (
             <Flex direction="column" gap="4">
               {!value && error && (
                 <DetailsError

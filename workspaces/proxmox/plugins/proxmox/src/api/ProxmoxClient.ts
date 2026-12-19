@@ -18,18 +18,19 @@ import { parseEntityRef } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
+  ProxmoxCapacity,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
   ProxmoxGuestInfo,
   ProxmoxGuestProtection,
-  ProxmoxInstanceHealth,
-  ProxmoxTaskList,
   ProxmoxInstanceDetails,
+  ProxmoxInstanceHealth,
   ProxmoxInventory,
-  ProxmoxReport,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
+  ProxmoxReport,
+  ProxmoxTaskList,
   ProxmoxUsageHistory,
   ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
@@ -70,6 +71,10 @@ export class ProxmoxClient implements ProxmoxApi {
 
   getReport(): Promise<ProxmoxReport> {
     return this.get('reports');
+  }
+
+  getCapacity(): Promise<ProxmoxCapacity> {
+    return this.get('capacity');
   }
 
   getInstanceDetails(instance: string): Promise<ProxmoxInstanceDetails> {

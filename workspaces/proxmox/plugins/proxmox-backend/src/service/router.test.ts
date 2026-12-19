@@ -114,6 +114,7 @@ function setup(options?: {
     tasks,
     health,
     reports,
+    capacity,
     resources,
     requests,
   } = createInventory({
@@ -170,6 +171,7 @@ function setup(options?: {
       tasks,
       health,
       reports,
+      capacity,
       auditor,
       resources,
     }),
@@ -361,6 +363,56 @@ describe('createRouter inventory', () => {
         ],
       ),
     ).toEqual([['no-entity', 100]]);
+  });
+
+  it('serves the capacity of what the user may see of the inventory', async () => {
+    const INVENTORY = proxmoxInventoryReadPermission.name;
+    const allowed = setup(twoInstances());
+    const capacity = await allowed.asUser('/capacity');
+    expect(capacity.status).toBe(200);
+    expect(capacity.body.limited).toBeUndefined();
+    expect(capacity.body.generatedAt).toEqual(expect.any(String));
+    expect(
+      capacity.body.instances.map(
+        (instance: { connectionTitle: string }) => instance.connectionTitle,
+      ),
+    ).toEqual(['Homelab', 'Office']);
+    expect(capacity.body.nodes).toHaveLength(3);
+    expect(capacity.body.nodes[0]).toEqual(
+      expect.objectContaining({
+        node: 'pve1',
+        guests: expect.any(Number),
+        assignedCpus: expect.any(Number),
+        assignedMemory: expect.any(Number),
+      }),
+    );
+    expect(
+      capacity.body.storages.map((storage: { storage: string }) => [
+        storage.storage,
+      ]),
+    ).toEqual([['local'], ['nfs']]);
+
+    const denied = setup({ ...twoInstances(), denied: [INVENTORY] });
+    expect((await denied.asUser('/capacity')).status).toBe(403);
+    expect(denied.requests()).toEqual([]);
+
+    // One instance only: the other, its nodes and its storages are left out.
+    const one = setup({
+      ...twoInstances(),
+      conditions: {
+        [INVENTORY]: proxmoxConditions.isInstance({
+          instances: ['office.example.com:8006'],
+        }),
+      },
+    });
+    const limited = await one.asUser('/capacity');
+    expect(limited.status).toBe(200);
+    expect(limited.body.limited).toBe(true);
+    expect(
+      limited.body.nodes.map((node: { node: string }) => node.node),
+    ).toEqual(['office1']);
+    expect(limited.body.instances).toHaveLength(1);
+    expect(limited.body.storages).toEqual([]);
   });
 
   it('serves the inventory and the details of any resource to an allowed user', async () => {

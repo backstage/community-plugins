@@ -482,6 +482,8 @@ describe('ProxmoxReportService', () => {
           node('pve3'),
           // Cannot be asked for its storages, and is not.
           node('pve4', 'offline'),
+          // The token may not audit it; it is asked all the same.
+          node('pve5', 'unknown'),
           { type: 'qemu', vmid: 101, node: 'pve1', status: 'stopped' },
           { type: 'lxc', vmid: 202, node: 'pve2', status: 'stopped' },
           { type: 'qemu', vmid: 303, node: 'pve3', status: 'stopped' },
@@ -493,6 +495,7 @@ describe('ProxmoxReportService', () => {
       .on('GET', '/nodes/pve1/storage', storages)
       .on('GET', '/nodes/pve2/storage', storages)
       .on('GET', '/nodes/pve3/storage', storages)
+      .on('GET', '/nodes/pve5/storage', { data: [] })
       .on('GET', '/nodes/pve1/storage/nfs/content', {
         data: [backup(101, 2), backup(202, 9)],
       })
@@ -514,6 +517,8 @@ describe('ProxmoxReportService', () => {
       'stale-backup: 202',
     ]);
     expect(report.warnings).toEqual([]);
+    expect(proxmox.requestsFor('GET', '/nodes/pve5/storage')).toHaveLength(1);
+    expect(proxmox.requestsFor('GET', '/nodes/pve4/storage')).toHaveLength(0);
     expect(
       proxmox.requests
         .map(request => request.path)
@@ -524,6 +529,31 @@ describe('ProxmoxReportService', () => {
       '/nodes/pve1/storage/nfs/content',
       '/nodes/pve2/storage/local/content',
       '/nodes/pve3/storage/local/content',
+    ]);
+  });
+
+  it('does not call a guest unprotected when no node can be asked for backups', async () => {
+    const proxmox = FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          { type: 'node', node: 'pve1', status: 'offline' },
+          { type: 'qemu', vmid: 101, node: 'pve1', status: 'stopped' },
+        ],
+      })
+      .on('GET', '/version', { data: { version: '8.4.1' } })
+      .on('GET', '/cluster/status', { data: [] })
+      .on('GET', '/cluster/backup-info/not-backed-up', { data: [] });
+    const { reports } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: proxmox },
+      entities: [],
+    });
+
+    const report = await reports.getReport(USER);
+
+    expect(summary(report).filter(line => /^stale/.test(line))).toEqual([]);
+    expect(report.warnings).toEqual([
+      'No node of Proxmox instance "Homelab" could be asked for its backup storages, so none of its guests is reported as without a recent backup.',
     ]);
   });
 });

@@ -330,6 +330,15 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   with the time of that backup. Every row links to
   the guest or the entity. The report is made when the tab is opened and on
   request, and is about what your permissions cover.
+- **Capacity** (`/proxmox/capacity`) answers "is there room?" before the
+  next request is granted. Per node, and per instance with several nodes:
+  the CPUs assigned to running guests as a ratio of the CPUs there are
+  (`1.5 : 1`), the memory assigned to them as a share of the memory there
+  is — marked "overcommitted" above 100 % — the memory that is still
+  free to assign, and what both would be if every stopped guest ran too. Per storage: how much it grew per day over the last
+  month and when it is full at that rate, soonest first, marked when that
+  is within 30 days. The figures are read when the tab is opened and on
+  request.
 - Four lists, each with an address of its own: **virtual machines and
   containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`), **storages**
   (`/proxmox/storages`) and **instances** (`/proxmox/instances`). The lists can

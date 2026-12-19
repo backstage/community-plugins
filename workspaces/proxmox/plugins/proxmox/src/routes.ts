@@ -28,6 +28,7 @@ export const INVENTORY_VIEWS = [
   'nodes',
   'storages',
   'instances',
+  'capacity',
   'reports',
 ] as const;
 export type InventoryView = (typeof INVENTORY_VIEWS)[number];

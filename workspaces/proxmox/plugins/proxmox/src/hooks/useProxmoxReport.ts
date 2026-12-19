@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import { useApi } from '@backstage/frontend-plugin-api';
 import { ProxmoxReport } from '@backstage-community/plugin-proxmox-common';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { proxmoxApiRef } from '../api/ProxmoxApi';
+import { ProxmoxApi } from '../api/ProxmoxApi';
+import { useReadOnRequest } from './useReadOnRequest';
+
+const readReport = (api: ProxmoxApi) => api.getReport();
 
 /**
  * Reads the report when it is shown and again on request. A report costs
@@ -29,38 +30,5 @@ export function useProxmoxReport(): {
   loading: boolean;
   refresh: () => void;
 } {
-  const proxmoxApi = useApi(proxmoxApiRef);
-  const [state, setState] = useState<{
-    value?: ProxmoxReport;
-    error?: Error;
-    loading: boolean;
-  }>({ loading: true });
-  const latest = useRef(0);
-
-  const refresh = useCallback(() => {
-    const request = ++latest.current;
-    setState(previous => ({ ...previous, loading: true }));
-    proxmoxApi.getReport().then(
-      value => {
-        if (request === latest.current) {
-          setState({ value, loading: false });
-        }
-      },
-      error => {
-        if (request === latest.current) {
-          // What was read before stays on the page.
-          setState(previous => ({ ...previous, error, loading: false }));
-        }
-      },
-    );
-  }, [proxmoxApi]);
-
-  useEffect(() => {
-    refresh();
-    return () => {
-      latest.current += 1;
-    };
-  }, [refresh]);
-
-  return { ...state, refresh };
+  return useReadOnRequest(readReport);
 }

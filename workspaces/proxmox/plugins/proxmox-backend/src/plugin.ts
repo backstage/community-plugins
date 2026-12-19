@@ -27,6 +27,7 @@ import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './service/ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './service/ProxmoxGuestProtectionService';
 import { ProxmoxHealthService } from './service/ProxmoxHealthService';
+import { ProxmoxCapacityService } from './service/ProxmoxCapacityService';
 import { ProxmoxReportService } from './service/ProxmoxReportService';
 import { ProxmoxPowerService } from './service/ProxmoxPowerService';
 import { ProxmoxTasksService } from './service/ProxmoxTasksService';
@@ -151,6 +152,11 @@ export const proxmoxPlugin = createBackendPlugin({
               inventory,
               details,
               instances,
+              logger,
+            }),
+            capacity: new ProxmoxCapacityService({
+              inventory,
+              details,
               logger,
             }),
           }),
