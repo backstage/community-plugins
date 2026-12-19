@@ -65,6 +65,8 @@ export type ProxmoxGuestSummary = {
   memory?: ProxmoxUsage;
   /** Usage of the root disk; Proxmox reports it for containers only. */
   disk?: ProxmoxUsage;
+  /** The resource pool the guest belongs to. */
+  pool?: string;
 };
 
 /**
@@ -163,8 +165,46 @@ export type ProxmoxInstanceDetails = ProxmoxDetailsBase & {
  */
 export type ProxmoxEntityDetails =
   | ProxmoxGuestDetails
+  | ProxmoxGuestGroupDetails
   | ProxmoxNodeDetails
   | ProxmoxInstanceDetails;
+
+/**
+ * How an entity defines its group of guests: by naming their ids, or by
+ * selecting them by tag and pool.
+ *
+ * @public
+ */
+export type ProxmoxGuestGroupSelector = {
+  vmids?: number[];
+  /** A guest matches when it has at least one of the tags. */
+  tags?: string[];
+  pool?: string;
+};
+
+/**
+ * The virtual machines and containers an entity refers to when it names
+ * several of them.
+ *
+ * @public
+ */
+export type ProxmoxGuestGroupDetails = ProxmoxDetailsBase & {
+  type: 'guests';
+  selector: ProxmoxGuestGroupSelector;
+  /** The members, sorted by id. */
+  guests: ProxmoxGuestSummary[];
+  runningCount: number;
+  /** CPU usage of the running members, weighted by their CPUs, 0 to 1. */
+  cpu?: number;
+  /** CPUs of all members. */
+  cpus?: number;
+  /** Memory in use by the running members, of the memory of all members. */
+  memory?: ProxmoxUsage;
+  /** Disk usage of the members that report one. */
+  disk?: ProxmoxUsage;
+  /** Named ids that do not exist on the instance. */
+  missing: number[];
+};
 
 /**
  * A Proxmox connection in the inventory.
@@ -287,9 +327,11 @@ export type ProxmoxUsagePoint = {
  * @public
  */
 export type ProxmoxUsageHistory = {
-  type: 'vm' | 'container' | 'node' | 'instance';
+  type: 'vm' | 'container' | 'guests' | 'node' | 'instance';
   timeframe: 'hour';
   points: ProxmoxUsagePoint[];
   /** Nodes of an instance whose history could not be read. */
   missingNodes?: string[];
+  /** Members of a guest group whose history could not be read. */
+  missingGuests?: number[];
 };

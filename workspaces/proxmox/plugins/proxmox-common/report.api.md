@@ -12,6 +12,12 @@ export const PROXMOX_INSTANCE_ANNOTATION = 'proxmox.com/instance';
 export const PROXMOX_NODE_ANNOTATION = 'proxmox.com/node';
 
 // @public
+export const PROXMOX_POOL_ANNOTATION = 'proxmox.com/pool';
+
+// @public
+export const PROXMOX_TAG_ANNOTATION = 'proxmox.com/tag';
+
+// @public
 export const PROXMOX_VMID_ANNOTATION = 'proxmox.com/vmid';
 
 // @public
@@ -25,6 +31,7 @@ export type ProxmoxDetailsBase = {
 // @public
 export type ProxmoxEntityDetails =
   | ProxmoxGuestDetails
+  | ProxmoxGuestGroupDetails
   | ProxmoxNodeDetails
   | ProxmoxInstanceDetails;
 
@@ -47,6 +54,26 @@ export type ProxmoxGuestDetails = ProxmoxDetailsBase &
   };
 
 // @public
+export type ProxmoxGuestGroupDetails = ProxmoxDetailsBase & {
+  type: 'guests';
+  selector: ProxmoxGuestGroupSelector;
+  guests: ProxmoxGuestSummary[];
+  runningCount: number;
+  cpu?: number;
+  cpus?: number;
+  memory?: ProxmoxUsage;
+  disk?: ProxmoxUsage;
+  missing: number[];
+};
+
+// @public
+export type ProxmoxGuestGroupSelector = {
+  vmids?: number[];
+  tags?: string[];
+  pool?: string;
+};
+
+// @public
 export type ProxmoxGuestSummary = {
   type: 'vm' | 'container';
   vmid: number;
@@ -59,6 +86,7 @@ export type ProxmoxGuestSummary = {
   cpus?: number;
   memory?: ProxmoxUsage;
   disk?: ProxmoxUsage;
+  pool?: string;
 };
 
 // @public
@@ -155,10 +183,11 @@ export type ProxmoxUsage = {
 
 // @public
 export type ProxmoxUsageHistory = {
-  type: 'vm' | 'container' | 'node' | 'instance';
+  type: 'vm' | 'container' | 'guests' | 'node' | 'instance';
   timeframe: 'hour';
   points: ProxmoxUsagePoint[];
   missingNodes?: string[];
+  missingGuests?: number[];
 };
 
 // @public

@@ -15,7 +15,12 @@
  */
 
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
-import { resolveProxmoxTarget } from './resolveTarget';
+import { ProxmoxGuestGroupSelector } from '@backstage-community/plugin-proxmox-common';
+import {
+  GroupCandidate,
+  isGroupMember,
+  resolveProxmoxTarget,
+} from './resolveTarget';
 
 /** A configured connection, as far as matching entities to it is concerned. */
 export type ProxmoxInstanceIdentity = {
@@ -28,7 +33,8 @@ export type ProxmoxInstanceIdentity = {
 export type ProxmoxEntityLinks = {
   forInstance(host: string): string[];
   forNode(host: string, node: string): string[];
-  forGuest(host: string, vmid: number): string[];
+  /** The entities that name the guest, or whose group includes it. */
+  forGuest(host: string, guest: GroupCandidate): string[];
 };
 
 /** Links for when the catalog could not be asked. */
@@ -49,6 +55,10 @@ export function indexEntityLinks(
   instances: ProxmoxInstanceIdentity[],
 ): ProxmoxEntityLinks {
   const index = new Map<string, string[]>();
+  const groups = new Map<
+    string,
+    Array<{ selector: ProxmoxGuestGroupSelector; ref: string }>
+  >();
 
   const hostOf = (instance: string | undefined): string | undefined => {
     if (!instance) {
@@ -75,6 +85,14 @@ export function indexEntityLinks(
       continue;
     }
 
+    if (target.kind === 'guests') {
+      groups.set(host, [
+        ...(groups.get(host) ?? []),
+        { selector: target, ref: stringifyEntityRef(entity) },
+      ]);
+      continue;
+    }
+
     let key = `${host}|instance`;
     if (target.kind === 'guest') {
       key = `${host}|guest|${target.vmid}`;
@@ -90,6 +108,12 @@ export function indexEntityLinks(
   return {
     forInstance: host => get(`${host}|instance`),
     forNode: (host, node) => get(`${host}|node|${node}`),
-    forGuest: (host, vmid) => get(`${host}|guest|${vmid}`),
+    forGuest: (host, guest) =>
+      [
+        ...get(`${host}|guest|${guest.vmid}`),
+        ...(groups.get(host) ?? [])
+          .filter(group => isGroupMember(group.selector, guest))
+          .map(group => group.ref),
+      ].sort(),
   };
 }

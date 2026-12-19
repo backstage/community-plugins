@@ -18,11 +18,15 @@ import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { ReactNode, useCallback } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
-import { LIVE_INTERVAL_MS } from '../hooks/usePolledValue';
+import { LIVE_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
 import { useUsageSection } from '../usage/useUsage';
-import { Flex, Header } from '@backstage/ui';
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import { Flex, Header, Link } from '@backstage/ui';
+import {
+  ProxmoxEntityDetails,
+  ProxmoxGuestSummary,
+} from '@backstage-community/plugin-proxmox-common';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
   describeKind,
@@ -33,15 +37,31 @@ import {
   RefreshButton,
 } from './common';
 import { GuestDetails } from './GuestDetails';
+import { GuestGroupDetails } from './GuestGroupDetails';
 import { InstanceDetails } from './InstanceDetails';
 import { NodeDetails } from './NodeDetails';
 
-function Details(props: { details: ProxmoxEntityDetails; usage: ReactNode }) {
+/** The search parameter that says which guest of a group is open. */
+const MEMBER_PARAM = 'vmid';
+
+function Details(props: {
+  details: ProxmoxEntityDetails;
+  usage: ReactNode;
+  guestHref: (guest: ProxmoxGuestSummary) => string;
+}) {
   const { details, usage } = props;
   switch (details.type) {
     case 'vm':
     case 'container':
       return <GuestDetails details={details} usage={usage} />;
+    case 'guests':
+      return (
+        <GuestGroupDetails
+          details={details}
+          usage={usage}
+          guestHref={props.guestHref}
+        />
+      );
     case 'node':
       return <NodeDetails details={details} usage={usage} />;
     default:
@@ -51,24 +71,18 @@ function Details(props: { details: ProxmoxEntityDetails; usage: ReactNode }) {
 
 const HEADER_OUTDENT = { marginInline: 'calc(-1 * var(--bui-space-5))' };
 
-/** The "Proxmox" tab: everything Proxmox reports about the entity's object. */
-export function ProxmoxContent() {
-  const { entity } = useEntity();
-  // The graphs move with every reading, so the tab reads often.
-  const { value, error, loading, refresh } = useProxmoxDetails(entity, {
-    intervalMs: LIVE_INTERVAL_MS,
-  });
-  const proxmoxApi = useApi(proxmoxApiRef);
-  const entityRef = stringifyEntityRef(entity);
-  const usage = useUsageSection(
-    entityRef,
-    value,
-    useCallback(
-      () => proxmoxApi.getEntityUsageHistory(entityRef),
-      [proxmoxApi, entityRef],
-    ),
-  );
-
+/** The header and body every view of the tab has. */
+function ContentLayout(props: {
+  value?: ProxmoxEntityDetails;
+  error?: Error;
+  loading: boolean;
+  refresh: () => void;
+  errorTitle?: string;
+  /** Shown above the details, also when they could not be read. */
+  navigation?: ReactNode;
+  children: ReactNode;
+}) {
+  const { value, error, loading, refresh } = props;
   return (
     <Flex direction="column" gap="4">
       {/* The header brings the inset of a page; the tab already has one. */}
@@ -86,11 +100,105 @@ export function ProxmoxContent() {
         />
       </div>
 
-      {value && <Details details={value} usage={usage} />}
+      {props.navigation}
+      {value && props.children}
       {!value && error && (
-        <DetailsError error={error} loading={loading} onRetry={refresh} />
+        <DetailsError
+          error={error}
+          loading={loading}
+          onRetry={refresh}
+          title={props.errorTitle}
+        />
       )}
       {!value && !error && <DetailsSkeleton rows={8} />}
     </Flex>
+  );
+}
+
+/** What the entity refers to: one object, or a group of guests. */
+function EntityContent() {
+  const { entity } = useEntity();
+  const { pathname } = useLocation();
+  // The graphs move with every reading, so the tab reads often.
+  const details = useProxmoxDetails(entity, { intervalMs: LIVE_INTERVAL_MS });
+  const proxmoxApi = useApi(proxmoxApiRef);
+  const entityRef = stringifyEntityRef(entity);
+  const usage = useUsageSection(
+    entityRef,
+    details.value,
+    useCallback(
+      () => proxmoxApi.getEntityUsageHistory(entityRef),
+      [proxmoxApi, entityRef],
+    ),
+  );
+  const guestHref = useCallback(
+    (guest: ProxmoxGuestSummary) => `${pathname}?${MEMBER_PARAM}=${guest.vmid}`,
+    [pathname],
+  );
+
+  return (
+    <ContentLayout {...details}>
+      {details.value && (
+        <Details details={details.value} usage={usage} guestHref={guestHref} />
+      )}
+    </ContentLayout>
+  );
+}
+
+/** One guest of the group the entity refers to, opened from its table. */
+function MemberContent(props: { vmid: number }) {
+  const { vmid } = props;
+  const { entity } = useEntity();
+  const { pathname } = useLocation();
+  const proxmoxApi = useApi(proxmoxApiRef);
+  const entityRef = stringifyEntityRef(entity);
+  const details = usePolledValue(
+    useCallback(
+      () => proxmoxApi.getEntityGuestDetails(entityRef, vmid),
+      [proxmoxApi, entityRef, vmid],
+    ),
+    { intervalMs: LIVE_INTERVAL_MS },
+  );
+  const usage = useUsageSection(
+    `${entityRef}#${vmid}`,
+    details.value,
+    useCallback(
+      () => proxmoxApi.getEntityGuestUsageHistory(entityRef, vmid),
+      [proxmoxApi, entityRef, vmid],
+    ),
+  );
+  const notFound =
+    (details.error as { response?: { status?: number } } | undefined)?.response
+      ?.status === 404;
+
+  return (
+    <ContentLayout
+      {...details}
+      errorTitle={
+        notFound ? `Guest ${vmid} is not part of this entity` : undefined
+      }
+      navigation={
+        <div>
+          <Link href={pathname}>All guests of this entity</Link>
+        </div>
+      }
+    >
+      {details.value && <GuestDetails details={details.value} usage={usage} />}
+    </ContentLayout>
+  );
+}
+
+/**
+ * The "Proxmox" tab: everything Proxmox reports about the entity's object.
+ * For an entity with several guests, the address says which one is open.
+ */
+export function ProxmoxContent() {
+  const [search] = useSearchParams();
+  const member = search.get(MEMBER_PARAM);
+
+  return member && /^[1-9][0-9]*$/.test(member) ? (
+    <MemberContent key={member} vmid={Number(member)} />
+  ) : (
+    <EntityContent />
   );
 }

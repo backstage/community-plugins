@@ -29,6 +29,8 @@ import {
 import {
   PROXMOX_INSTANCE_ANNOTATION,
   PROXMOX_NODE_ANNOTATION,
+  PROXMOX_POOL_ANNOTATION,
+  PROXMOX_TAG_ANNOTATION,
   PROXMOX_VMID_ANNOTATION,
 } from '@backstage-community/plugin-proxmox-common';
 import { RiServerLine } from '@remixicon/react';
@@ -48,6 +50,8 @@ export function isProxmoxAvailable(entity: Entity): boolean {
     PROXMOX_INSTANCE_ANNOTATION,
     PROXMOX_NODE_ANNOTATION,
     PROXMOX_VMID_ANNOTATION,
+    PROXMOX_TAG_ANNOTATION,
+    PROXMOX_POOL_ANNOTATION,
   ].some(name => Boolean(annotations[name]?.trim()));
 }
 

@@ -23,6 +23,8 @@
 export {
   PROXMOX_INSTANCE_ANNOTATION,
   PROXMOX_NODE_ANNOTATION,
+  PROXMOX_POOL_ANNOTATION,
+  PROXMOX_TAG_ANNOTATION,
   PROXMOX_VMID_ANNOTATION,
 } from './annotations';
 export {
@@ -33,6 +35,8 @@ export type {
   ProxmoxDetailsBase,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
+  ProxmoxGuestGroupDetails,
+  ProxmoxGuestGroupSelector,
   ProxmoxGuestSummary,
   ProxmoxInstanceDetails,
   ProxmoxInventory,

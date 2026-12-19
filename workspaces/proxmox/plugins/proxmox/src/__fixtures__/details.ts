@@ -17,6 +17,7 @@
 import { Entity } from '@backstage/catalog-model';
 import {
   ProxmoxGuestDetails,
+  ProxmoxGuestGroupDetails,
   ProxmoxInstanceDetails,
   ProxmoxNodeDetails,
 } from '@backstage-community/plugin-proxmox-common';
@@ -210,6 +211,85 @@ export const cluster: ProxmoxInstanceDetails = {
 };
 
 /** An entity as the catalog module creates it. */
+/** Three guests tagged `shop`, two of them running, on two nodes. */
+export const shopGroup: ProxmoxGuestGroupDetails = {
+  connectionTitle: 'Homelab',
+  instance: 'pve.example.com:8006',
+  webUrl: 'https://pve.example.com:8006',
+  type: 'guests',
+  selector: { tags: ['shop'] },
+  guests: [
+    {
+      type: 'vm',
+      vmid: 101,
+      name: 'web-01',
+      node: 'pve1',
+      status: 'running',
+      template: false,
+      tags: ['shop', 'web'],
+      pool: 'pool-prod',
+      cpu: 0.5,
+      cpus: 2,
+      memory: { used: GIB, total: 2 * GIB },
+    },
+    {
+      type: 'vm',
+      vmid: 102,
+      name: 'db-01',
+      node: 'pve2',
+      status: 'stopped',
+      template: false,
+      tags: ['shop', 'db'],
+      cpu: 0,
+      cpus: 2,
+      memory: { used: 0, total: 2 * GIB },
+    },
+    {
+      type: 'container',
+      vmid: 201,
+      node: 'pve1',
+      status: 'running',
+      template: false,
+      tags: ['shop'],
+      cpu: 0.25,
+      cpus: 2,
+      memory: { used: GIB / 2, total: GIB },
+      disk: { used: 2 * GIB, total: 8 * GIB },
+    },
+  ],
+  runningCount: 2,
+  cpu: 0.375,
+  cpus: 6,
+  memory: { used: 1.5 * GIB, total: 5 * GIB },
+  disk: { used: 2 * GIB, total: 8 * GIB },
+  missing: [],
+};
+
+/** A list of ids of which one exists, and it is stopped. */
+export const idGroup: ProxmoxGuestGroupDetails = {
+  ...shopGroup,
+  selector: { vmids: [102, 998, 999] },
+  guests: [shopGroup.guests[1]],
+  runningCount: 0,
+  cpu: undefined,
+  cpus: 2,
+  memory: { used: 0, total: 2 * GIB },
+  disk: undefined,
+  missing: [998, 999],
+};
+
+/** A selector nothing matches. */
+export const emptyGroup: ProxmoxGuestGroupDetails = {
+  connectionTitle: 'Homelab',
+  instance: 'pve.example.com:8006',
+  webUrl: 'https://pve.example.com:8006',
+  type: 'guests',
+  selector: { tags: ['shop', 'db'], pool: 'pool-prod' },
+  guests: [],
+  runningCount: 0,
+  missing: [],
+};
+
 export const ingestedEntity: Entity = {
   apiVersion: 'backstage.io/v1alpha1',
   kind: 'Resource',

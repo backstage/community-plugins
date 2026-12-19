@@ -106,6 +106,8 @@ describe('ProxmoxClient', () => {
     await client.getInstanceUsageHistory('pve.example.com:8006');
     await client.getNodeUsageHistory('pve.example.com:8006', 'pve 1');
     await client.getGuestUsageHistory('pve.example.com:8006', 100);
+    await client.getEntityGuestUsageHistory('Component:default/shop', 102);
+    await client.getEntityGuestDetails('Component:default/my shop', 102);
 
     const base = 'http://localhost:7007/api/proxmox';
     const instance = `${base}/inventory/instances/pve.example.com%3A8006`;
@@ -114,6 +116,8 @@ describe('ProxmoxClient', () => {
       [`${instance}/usage`],
       [`${instance}/nodes/pve%201/usage`],
       [`${instance}/guests/100/usage`],
+      [`${base}/entities/component/default/shop/guests/102/usage`],
+      [`${base}/entities/component/default/my%20shop/guests/102/details`],
     ]);
 
     fetchMock.mockResolvedValueOnce(

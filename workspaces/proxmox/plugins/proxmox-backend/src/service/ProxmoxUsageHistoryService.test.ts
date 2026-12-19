@@ -23,6 +23,7 @@ import {
   homelabProxmox,
   NODE_RRD,
   SECRET,
+  shopProxmox,
 } from './__testUtils__/inventory';
 import {
   aggregateUsagePoints,
@@ -270,5 +271,43 @@ describe('ProxmoxUsageHistoryService', () => {
       .catch(e => e);
     expect(error.message).toContain('"Homelab"');
     expect(error.message).not.toContain(SECRET);
+  });
+
+  it('adds up the members of a group and names the ones without a history', async () => {
+    const { usage, requests } = setup(shopProxmox());
+
+    const history = await usage.getHistory({ kind: 'guests', tags: ['shop'] });
+    expect(history).toEqual({
+      type: 'guests',
+      timeframe: 'hour',
+      points: [
+        expect.objectContaining({
+          time: 1_800_000_000,
+          // 0.25 on 4 CPUs and 0.75 on 4 CPUs.
+          cpu: 0.5,
+          cpus: 8,
+          memoryUsed: 2 * GIB,
+          memoryTotal: 8 * GIB,
+          netIn: 1100,
+          netOut: 550,
+        }),
+        expect.objectContaining({ time: 1_800_000_060, cpu: 0.5, cpus: 4 }),
+      ],
+      missingGuests: [102],
+    });
+    expect(requests().map(r => `${r.method} ${r.path}`)).toEqual([
+      'GET /cluster/resources',
+      'GET /nodes/pve1/qemu/101/rrddata',
+      'GET /nodes/pve2/qemu/102/rrddata',
+      'GET /nodes/pve1/lxc/201/rrddata',
+    ]);
+
+    // Named ids that do not exist are not members, so they are not missing.
+    expect(
+      await usage.getHistory({ kind: 'guests', vmids: [101, 999] }),
+    ).toMatchObject({ type: 'guests', points: [{ cpu: 0.25 }, { cpu: 0.5 }] });
+    expect(
+      await usage.getHistory({ kind: 'guests', tags: ['nothing'] }),
+    ).toEqual({ type: 'guests', timeframe: 'hour', points: [] });
   });
 });

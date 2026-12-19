@@ -74,7 +74,7 @@ function headerMetadata(
   paths: InventoryPaths,
 ): HeaderMetadataItem[] {
   // An instance has no status of its own; it was read, so it is available.
-  if (details.type === 'instance') {
+  if (details.type === 'instance' || details.type === 'guests') {
     return [status('available')];
   }
   const items = [

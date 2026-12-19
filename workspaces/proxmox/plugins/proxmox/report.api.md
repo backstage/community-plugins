@@ -34,6 +34,14 @@ export function isProxmoxAvailable(entity: Entity): boolean;
 // @public
 export interface ProxmoxApi {
   getEntityDetails(entityRef: string): Promise<ProxmoxEntityDetails>;
+  getEntityGuestDetails(
+    entityRef: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestDetails>;
+  getEntityGuestUsageHistory(
+    entityRef: string,
+    vmid: number,
+  ): Promise<ProxmoxUsageHistory>;
   getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
   getGuestDetails(instance: string, vmid: number): Promise<ProxmoxGuestDetails>;
   getGuestUsageHistory(

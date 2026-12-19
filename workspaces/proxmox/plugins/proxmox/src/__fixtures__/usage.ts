@@ -58,6 +58,13 @@ export const stoppedHistory: ProxmoxUsageHistory = {
 };
 
 /** Ten minutes of a node with 16 CPUs and 64 GiB. */
+/** The members of a group taken together; one could not be read. */
+export const groupHistory: ProxmoxUsageHistory = {
+  ...guestHistory,
+  type: 'guests',
+  missingGuests: [102],
+};
+
 export const nodeHistory: ProxmoxUsageHistory = {
   type: 'node',
   timeframe: 'hour',

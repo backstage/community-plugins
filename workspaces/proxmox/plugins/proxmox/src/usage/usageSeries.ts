@@ -82,7 +82,7 @@ const COUNTER_FIELDS = ['netIn', 'netOut', 'diskRead', 'diskWrite'] as const;
  * Adds a point from a live reading of the details. A guest reports its
  * traffic as counters, so its rates are the difference to the reading
  * before. What a reading does not say (the network of a node, anything of an
- * instance) is left to the history.
+ * instance or of a group of guests) is left to the history.
  */
 export function appendLiveSample(
   series: UsageSeries,
@@ -91,7 +91,11 @@ export function appendLiveSample(
 ): UsageSeries {
   const time = Math.floor(nowMs / 1000);
   const last = series.points[series.points.length - 1];
-  if (details.type === 'instance' || (last && last.time >= time)) {
+  if (
+    details.type === 'instance' ||
+    details.type === 'guests' ||
+    (last && last.time >= time)
+  ) {
     return series;
   }
 

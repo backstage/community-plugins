@@ -21,25 +21,43 @@ import userEvent from '@testing-library/user-event';
 import {
   annotatedEntity,
   cluster,
+  emptyGroup,
+  idGroup,
+  shopGroup,
   offlineNode,
   onlineNode,
   runningVm,
   stoppedContainer,
   templateVm,
 } from '../__fixtures__/details';
-import { guestHistory } from '../__fixtures__/usage';
+import { groupHistory, guestHistory } from '../__fixtures__/usage';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { ProxmoxContent } from './ProxmoxContent';
 
 const getEntityDetails = jest.fn();
 const getEntityUsageHistory = jest.fn();
+const getEntityGuestDetails = jest.fn();
+const getEntityGuestUsageHistory = jest.fn();
 
-function renderContent() {
+function renderContent(route?: string) {
   return renderInTestApp(
     <EntityProvider entity={annotatedEntity}>
       <ProxmoxContent />
     </EntityProvider>,
-    { apis: [[proxmoxApiRef, { getEntityDetails, getEntityUsageHistory }]] },
+    {
+      apis: [
+        [
+          proxmoxApiRef,
+          {
+            getEntityDetails,
+            getEntityUsageHistory,
+            getEntityGuestDetails,
+            getEntityGuestUsageHistory,
+          },
+        ],
+      ],
+      ...(route ? { initialRouteEntries: [route] } : {}),
+    },
   );
 }
 
@@ -69,6 +87,8 @@ describe('ProxmoxContent', () => {
   beforeEach(() => {
     getEntityDetails.mockReset();
     getEntityUsageHistory.mockReset().mockResolvedValue(guestHistory);
+    getEntityGuestDetails.mockReset();
+    getEntityGuestUsageHistory.mockReset().mockResolvedValue(guestHistory);
   });
 
   it('shows everything about a virtual machine', async () => {
@@ -402,5 +422,158 @@ describe('ProxmoxContent', () => {
     expect(
       screen.queryByText('The Proxmox details could not be loaded'),
     ).not.toBeInTheDocument();
+  });
+
+  it('shows a group of guests with what they use together', async () => {
+    getEntityDetails.mockResolvedValue(shopGroup);
+    getEntityUsageHistory.mockResolvedValue(groupHistory);
+    const { unmount } = renderContent();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Guests tagged shop' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Status', 'Guests')).toHaveTextContent(
+      '3 guests, 2 running',
+    );
+    expect(valueOf('Status', 'CPU')).toHaveTextContent('37.5 % of 6 CPUs');
+    expect(valueOf('Status', 'Memory')).toHaveTextContent(
+      '30 % - 1.5 GiB of 5 GiB',
+    );
+
+    // The graphs of the group: what adds up, and who is not in them.
+    const usage = await screen.findByRole('region', { name: 'Usage' });
+    expect(
+      within(usage)
+        .getAllByRole('heading')
+        .map(heading => heading.textContent),
+    ).toEqual(['CPU', 'Memory', 'Network', 'Disk I/O']);
+    expect(
+      await within(usage).findByText('The graphs do not include all guests'),
+    ).toBeInTheDocument();
+    expect(
+      within(usage).getByText('No usage history could be read for: 102'),
+    ).toBeInTheDocument();
+
+    expect(rowsOf('Guests (3)')).toEqual([
+      [
+        '101',
+        'web-01',
+        'Virtual machine',
+        'running',
+        'pve1',
+        '50 %',
+        '50 %',
+        'shop, web',
+      ],
+      [
+        '102',
+        'db-01',
+        'Virtual machine',
+        'stopped',
+        'pve2',
+        '2 CPUs',
+        '2 GiB',
+        'shop, db',
+      ],
+      ['201', '201', 'Container', 'running', 'pve1', '25 %', '50 %', 'shop'],
+    ]);
+    // Each guest opens inside the tab.
+    expect(screen.getByRole('link', { name: 'db-01' })).toHaveAttribute(
+      'href',
+      '/?vmid=102',
+    );
+    expect(getEntityGuestDetails).not.toHaveBeenCalled();
+    unmount();
+
+    getEntityDetails.mockResolvedValue(idGroup);
+    const ids = renderContent();
+    expect(
+      await screen.findByRole('heading', { name: 'Guests 102, 998, 999' }),
+    ).toBeInTheDocument();
+    expect(
+      within(card('Status')).getByText('Guests 998, 999 were not found'),
+    ).toBeInTheDocument();
+    expect(rowsOf('Guests (1)')).toHaveLength(1);
+    ids.unmount();
+
+    // Nothing matches: an explanation, and nothing that would be empty.
+    getEntityDetails.mockResolvedValue(emptyGroup);
+    renderContent();
+    expect(
+      await screen.findByText(
+        'No virtual machine or container is tagged shop or db in pool pool-prod on Homelab.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Usage' })).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('opens a guest of a group by the address, with the way back', async () => {
+    getEntityGuestDetails.mockResolvedValue(runningVm);
+    const { unmount } = renderContent('/?vmid=100');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Virtual machine web-01 (100)',
+      }),
+    ).toBeInTheDocument();
+    expect(getEntityGuestDetails).toHaveBeenCalledWith(
+      'component:default/shop',
+      100,
+    );
+    expect(getEntityGuestUsageHistory).toHaveBeenCalledWith(
+      'component:default/shop',
+      100,
+    );
+    // The group itself is not read while one of its guests is open.
+    expect(getEntityDetails).not.toHaveBeenCalled();
+    expect(getEntityUsageHistory).not.toHaveBeenCalled();
+
+    expect(valueOf('Status', 'Status')).toHaveTextContent('running');
+    expect(
+      screen.getByRole('heading', { name: 'Settings' }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole('region', { name: 'Usage' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'All guests of this entity' }),
+    ).toHaveAttribute('href', '/');
+    unmount();
+
+    // A guest that left the group, or never was in it.
+    getEntityGuestDetails.mockRejectedValue(
+      Object.assign(new Error('Request failed with 404'), {
+        response: { status: 404 },
+        body: {
+          error: {
+            message:
+              'The entity "component:default/shop" does not refer to a group of guests that includes the id 300',
+          },
+        },
+      }),
+    );
+    const gone = renderContent('/?vmid=300');
+    expect(
+      await screen.findByText('Guest 300 is not part of this entity'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'The entity "component:default/shop" does not refer to a group of guests that includes the id 300',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'All guests of this entity' }),
+    ).toBeInTheDocument();
+    gone.unmount();
+
+    // Anything but an id shows the entity itself.
+    getEntityDetails.mockResolvedValue(shopGroup);
+    getEntityGuestDetails.mockClear();
+    renderContent('/?vmid=abc');
+    expect(
+      await screen.findByRole('heading', { name: 'Guests tagged shop' }),
+    ).toBeInTheDocument();
+    expect(getEntityGuestDetails).not.toHaveBeenCalled();
   });
 });

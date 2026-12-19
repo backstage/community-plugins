@@ -21,6 +21,8 @@ import {
   ProxmoxDetailsBase,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
+  ProxmoxGuestGroupDetails,
+  ProxmoxGuestGroupSelector,
   ProxmoxGuestSummary,
   ProxmoxInstanceDetails,
   ProxmoxNodeDetails,
@@ -33,7 +35,12 @@ import {
   ProxmoxConnectionsService,
   SelectedProxmoxConnection,
 } from '@backstage-community/plugin-proxmox-node';
-import { ProxmoxTarget, resolveProxmoxTarget } from './resolveTarget';
+import {
+  isGroupMember,
+  ProxmoxGuestGroupTarget,
+  ProxmoxTarget,
+  resolveProxmoxTarget,
+} from './resolveTarget';
 
 /** An entry of the Proxmox `/cluster/resources` inventory. */
 export type ProxmoxResource = {
@@ -44,6 +51,7 @@ export type ProxmoxResource = {
   status?: string;
   template?: number | boolean;
   tags?: string;
+  pool?: string;
   cpu?: number;
   maxcpu?: number;
   mem?: number;
@@ -120,11 +128,76 @@ export function guestSummary(resource: ProxmoxResource): ProxmoxGuestSummary {
     memory: usage(resource.mem, resource.maxmem),
     // Proxmox reports 0 for virtual machines, whose disks it cannot look into.
     disk: resource.disk ? usage(resource.disk, resource.maxdisk) : undefined,
+    ...(resource.pool ? { pool: resource.pool } : {}),
   };
 }
 
 export function isGuest(resource: ProxmoxResource): boolean {
   return resource.type in GUEST_TYPES && resource.vmid !== undefined;
+}
+
+/**
+ * The members of a guest group among the guests of an instance, sorted by
+ * id, and the named ids that are not among them.
+ */
+export function selectGuests(
+  resources: ProxmoxResource[],
+  selector: ProxmoxGuestGroupSelector,
+): { guests: ProxmoxGuestSummary[]; missing: number[] } {
+  const guests = resources
+    .filter(isGuest)
+    .map(guestSummary)
+    .filter(guest => isGroupMember(selector, guest))
+    .sort((a, b) => a.vmid - b.vmid);
+  const found = new Set(guests.map(guest => guest.vmid));
+  return {
+    guests,
+    missing: (selector.vmids ?? []).filter(vmid => !found.has(vmid)),
+  };
+}
+
+/**
+ * The usage of the members of a group taken together: what all of them may
+ * use, and what the running ones use right now.
+ */
+export function groupUsage(
+  guests: ProxmoxGuestSummary[],
+): Pick<ProxmoxGuestGroupDetails, 'cpu' | 'cpus' | 'memory' | 'disk'> {
+  const sum = (values: Array<number | undefined>) =>
+    values.reduce<number>((total, value) => total + (value ?? 0), 0);
+  const running = guests.filter(guest => guest.status === 'running');
+
+  const cpus = sum(guests.map(guest => guest.cpus));
+  const runningCpus = sum(running.map(guest => guest.cpus));
+  const memoryTotal = sum(guests.map(guest => guest.memory?.total));
+  const disks = guests.flatMap(guest => (guest.disk ? [guest.disk] : []));
+
+  return {
+    ...(runningCpus > 0
+      ? {
+          cpu:
+            sum(running.map(guest => (guest.cpu ?? 0) * (guest.cpus ?? 0))) /
+            runningCpus,
+        }
+      : {}),
+    ...(cpus > 0 ? { cpus } : {}),
+    ...(memoryTotal > 0
+      ? {
+          memory: {
+            used: sum(running.map(guest => guest.memory?.used)),
+            total: memoryTotal,
+          },
+        }
+      : {}),
+    ...(disks.length
+      ? {
+          disk: {
+            used: sum(disks.map(disk => disk.used)),
+            total: sum(disks.map(disk => disk.total)),
+          },
+        }
+      : {}),
+  };
 }
 
 /** The figures of an offline node are stale or zero, so they are left out. */
@@ -199,6 +272,8 @@ export class ProxmoxDetailsService {
     switch (target.kind) {
       case 'guest':
         return this.guestDetails(connected, target.vmid);
+      case 'guests':
+        return this.groupDetails(connected, target);
       case 'node':
         return this.nodeDetails(connected, target.node);
       default:
@@ -307,6 +382,41 @@ export class ProxmoxDetailsService {
             typeof entry[1] === 'string' || typeof entry[1] === 'number',
         ),
       ),
+    };
+  }
+
+  /** The guests of the instance that belong to a group. */
+  async groupMembers(
+    { client }: ConnectedProxmox,
+    selector: ProxmoxGuestGroupSelector,
+  ): Promise<{ guests: ProxmoxGuestSummary[]; missing: number[] }> {
+    const resources =
+      (await client.get<ProxmoxResource[]>('/cluster/resources', {
+        type: 'vm',
+      })) ?? [];
+    return selectGuests(resources, selector);
+  }
+
+  private async groupDetails(
+    connected: ConnectedProxmox,
+    target: ProxmoxGuestGroupTarget,
+  ): Promise<ProxmoxGuestGroupDetails> {
+    const { vmids, tags, pool } = target;
+    const selector = {
+      ...(vmids ? { vmids } : {}),
+      ...(tags ? { tags } : {}),
+      ...(pool ? { pool } : {}),
+    };
+    const { guests, missing } = await this.groupMembers(connected, selector);
+
+    return {
+      ...this.base(connected),
+      type: 'guests',
+      selector,
+      guests,
+      runningCount: guests.filter(guest => guest.status === 'running').length,
+      ...groupUsage(guests),
+      missing,
     };
   }
 

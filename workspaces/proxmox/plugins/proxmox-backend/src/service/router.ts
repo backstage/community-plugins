@@ -106,6 +106,61 @@ export function createRouter(options: {
     );
   });
 
+  /**
+   * A member of the guest group of an entity. Answers only for a guest that
+   * belongs to the group right now, so that an entity gives access to its own
+   * guests and to no others.
+   */
+  const memberTarget = async (req: express.Request) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const { kind, namespace, name } = req.params;
+    const vmid = guestId(req.params.vmid);
+    const entityRef = stringifyEntityRef({ kind, namespace, name });
+
+    const entity = await catalog.getEntityByRef(entityRef, { credentials });
+    if (!entity) {
+      throw new NotFoundError(`No entity "${entityRef}" was found`);
+    }
+    const target = resolveProxmoxTarget(entity.metadata.annotations);
+    const notMember = new NotFoundError(
+      `The entity "${entityRef}" does not refer to a group of guests that includes the id ${vmid}`,
+    );
+    if (target.kind !== 'guests') {
+      throw notMember;
+    }
+    const connected = await details.connect(target.instance, {
+      fromAnnotations: true,
+    });
+    const { guests } = await details.groupMembers(connected, target);
+    if (!guests.some(guest => guest.vmid === vmid)) {
+      throw notMember;
+    }
+    return { instance: target.instance, kind: 'guest' as const, vmid };
+  };
+
+  router.get(
+    '/entities/:kind/:namespace/:name/guests/:vmid/details',
+    async (req, res) => {
+      res.json(
+        await details.getDetailsOf(await memberTarget(req), {
+          fromAnnotations: true,
+        }),
+      );
+    },
+  );
+
+  router.get(
+    '/entities/:kind/:namespace/:name/guests/:vmid/usage',
+    async (req, res) => {
+      checkTimeframe(req);
+      res.json(
+        await usage.getHistory(await memberTarget(req), {
+          fromAnnotations: true,
+        }),
+      );
+    },
+  );
+
   /** Every inventory route starts here, before anything is read. */
   const authorizeInventory = async (
     req: express.Request,

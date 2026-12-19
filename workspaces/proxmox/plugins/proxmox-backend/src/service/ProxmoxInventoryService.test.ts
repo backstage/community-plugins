@@ -25,6 +25,7 @@ import {
   OFFICE,
   officeProxmox,
   SECRET,
+  shopProxmox,
 } from './__testUtils__/inventory';
 
 const credentials = mockCredentials.user();
@@ -357,5 +358,50 @@ describe('ProxmoxInventoryService', () => {
       name: 'NotFoundError',
       message: expect.stringContaining('other.example.com:8006'),
     });
+  });
+
+  it('links guests to the entities that include them in a group', async () => {
+    const { inventory } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: shopProxmox() },
+      entities: [
+        entity('Component', 'web', { 'proxmox.com/vmid': '101' }),
+        entity('Component', 'pair', { 'proxmox.com/vmid': '101,102' }),
+        entity('Component', 'shop', { 'proxmox.com/tag': 'shop' }),
+        entity('System', 'production', { 'proxmox.com/pool': 'pool-prod' }),
+      ],
+    });
+
+    const { guests } = await inventory.getInventory(credentials);
+    expect(
+      Object.fromEntries(guests.map(guest => [guest.vmid, guest.entityRefs])),
+    ).toEqual({
+      101: [
+        'component:default/pair',
+        'component:default/shop',
+        'component:default/web',
+        'system:default/production',
+      ],
+      102: [
+        'component:default/pair',
+        'component:default/shop',
+        'system:default/production',
+      ],
+      201: ['component:default/shop'],
+      300: [],
+      // A template is not selected by its tag or pool.
+      900: [],
+    });
+
+    // The page of a single guest names them too.
+    const details = await inventory.getDetails(
+      { instance: 'Homelab', kind: 'guest', vmid: 102 },
+      credentials,
+    );
+    expect(details.entityRefs).toEqual([
+      'component:default/pair',
+      'component:default/shop',
+      'system:default/production',
+    ]);
   });
 });

@@ -72,6 +72,13 @@ describe('proxmoxPlugin', () => {
       ),
     ).toBe(true);
 
+    expect(
+      isProxmoxAvailable(withAnnotations({ 'proxmox.com/tag': 'shop' })),
+    ).toBe(true);
+    expect(
+      isProxmoxAvailable(withAnnotations({ 'proxmox.com/pool': 'pool-prod' })),
+    ).toBe(true);
+
     expect(isProxmoxAvailable(unrelatedEntity)).toBe(false);
     expect(isProxmoxAvailable(withAnnotations(undefined))).toBe(false);
     expect(

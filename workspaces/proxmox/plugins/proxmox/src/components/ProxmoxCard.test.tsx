@@ -23,6 +23,9 @@ import userEvent from '@testing-library/user-event';
 import {
   annotatedEntity,
   cluster,
+  emptyGroup,
+  idGroup,
+  shopGroup,
   offlineNode,
   onlineNode,
   runningVm,
@@ -303,5 +306,62 @@ describe('ProxmoxCard', () => {
     expect(
       screen.queryByText('The Proxmox details could not be loaded'),
     ).not.toBeInTheDocument();
+  });
+
+  it('summarizes a group of guests, also one with missing ids or no members', async () => {
+    getEntityDetails.mockResolvedValue(shopGroup);
+    const { unmount } = renderCard();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Guests tagged shop' }),
+    ).toBeInTheDocument();
+    expect(valueOf('Connection')).toHaveTextContent('Homelab');
+    expect(valueOf('Guests')).toHaveTextContent('3 guests, 2 running');
+    expect(valueOf('CPU')).toHaveTextContent('37.5 % of 6 CPUs');
+    expect(valueOf('Memory')).toHaveTextContent('30 % - 1.5 GiB of 5 GiB');
+    expect(valueOf('Disk')).toHaveTextContent('25 % - 2 GiB of 8 GiB');
+    expect(screen.getAllByRole('meter')).toHaveLength(3);
+    expect(screen.queryByText(/not found/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View details' })).toHaveAttribute(
+      'href',
+      '/proxmox',
+    );
+    // A group has no sparklines, so the history of its members is not read.
+    expect(getEntityUsageHistory).not.toHaveBeenCalled();
+    unmount();
+
+    getEntityDetails.mockResolvedValue(idGroup);
+    const ids = renderCard();
+    expect(
+      await screen.findByRole('heading', { name: 'Guests 102, 998, 999' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Guests 998, 999 were not found'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Proxmox connection "Homelab" has no virtual machine or container with these ids.',
+      ),
+    ).toBeInTheDocument();
+    expect(valueOf('Guests')).toHaveTextContent('1 guest, 0 running');
+    expect(valueOf('CPU')).toHaveTextContent('2 CPUs');
+    expect(screen.queryByRole('meter')).not.toBeInTheDocument();
+    expect(screen.queryByText('Disk')).not.toBeInTheDocument();
+    ids.unmount();
+
+    getEntityDetails.mockResolvedValue(emptyGroup);
+    renderCard();
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Guests tagged shop or db in pool pool-prod',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'No virtual machine or container is tagged shop or db in pool pool-prod on Homelab.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Connection')).not.toBeInTheDocument();
+    expect(screen.queryByText(/not found/)).not.toBeInTheDocument();
   });
 });

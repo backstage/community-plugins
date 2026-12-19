@@ -36,6 +36,7 @@ import {
   OFFICE,
   officeProxmox,
   SECRET,
+  shopProxmox,
 } from './__testUtils__/inventory';
 import { createRouter } from './router';
 
@@ -58,6 +59,8 @@ const entities = [
   }),
   // Written by hand: nothing but the guest id.
   entity('Component', 'shop', { 'proxmox.com/vmid': '100' }),
+  entity('Component', 'shop-pair', { 'proxmox.com/vmid': '101, 102' }),
+  entity('Component', 'shop-tagged', { 'proxmox.com/tag': 'shop' }),
   entity('Component', 'unrelated', { 'backstage.io/techdocs-ref': 'dir:.' }),
   entity('Component', 'elsewhere', {
     'proxmox.com/instance': 'other.example.com:8006',
@@ -367,6 +370,105 @@ describe('createRouter inventory', () => {
       error: { name: 'AuthenticationError' },
     });
     expect(JSON.stringify(inventory.body)).not.toContain(SECRET);
+  });
+});
+
+describe('createRouter guest groups', () => {
+  const PAIR = '/entities/component/default/shop-pair';
+  const TAGGED = '/entities/component/default/shop-tagged';
+
+  it('serves a group and its members to anyone who may read the entity', async () => {
+    // Without the inventory permission: entity views follow catalog access.
+    const { asUser, requests } = setup({
+      proxmox: shopProxmox(),
+      permission: AuthorizeResult.DENY,
+    });
+
+    const group = await asUser(`${PAIR}/details`);
+    expect(group.status).toBe(200);
+    expect(group.body).toMatchObject({
+      type: 'guests',
+      selector: { vmids: [101, 102] },
+      guests: [{ vmid: 101 }, { vmid: 102 }],
+      runningCount: 1,
+      missing: [],
+    });
+    const tagged = await asUser(`${TAGGED}/details`);
+    expect(
+      tagged.body.guests.map((guest: { vmid: number }) => guest.vmid),
+    ).toEqual([101, 102, 201]);
+
+    const member = await asUser(`${PAIR}/guests/102/details`);
+    expect(member.status).toBe(200);
+    expect(member.body).toMatchObject({
+      type: 'vm',
+      vmid: 102,
+      name: 'db-01',
+      node: 'pve2',
+      status: 'stopped',
+      config: { cores: 2 },
+    });
+
+    const history = await asUser(`${TAGGED}/usage`);
+    expect(history.body).toMatchObject({
+      type: 'guests',
+      points: [{ cpu: 0.5, cpus: 8 }, {}],
+      missingGuests: [102],
+    });
+    const memberHistory = await asUser(`${TAGGED}/guests/101/usage`);
+    expect(memberHistory.status).toBe(200);
+    expect(memberHistory.body).toMatchObject({
+      type: 'vm',
+      points: [{ cpu: 0.25 }, { cpu: 0.5 }],
+    });
+
+    expect(requests().every(r => r.method === 'GET')).toBe(true);
+  });
+
+  it('answers for members only, and for nobody without credentials', async () => {
+    const { asUser, app, requests } = setup({ proxmox: shopProxmox() });
+
+    // Guest 300 exists and its details could be read, but it is no member.
+    for (const path of [
+      `${PAIR}/guests/300/details`,
+      `${PAIR}/guests/300/usage`,
+      `${PAIR}/guests/201/details`,
+      `${TAGGED}/guests/300/details`,
+      // The template has the tag, but selectors leave templates out.
+      `${TAGGED}/guests/900/details`,
+    ]) {
+      const response = await asUser(path);
+      expect(response.status).toBe(404);
+      expect(response.body.error.message).toMatch(
+        /does not refer to a group of guests that includes the id (300|201|900)/,
+      );
+    }
+    // Membership was decided from the inventory alone.
+    expect(new Set(requests().map(r => r.path))).toEqual(
+      new Set(['/cluster/resources']),
+    );
+
+    const before = requests().length;
+    // An entity for a single guest has no members, and no way to others.
+    expect(
+      (await asUser('/entities/component/default/shop/guests/100/details'))
+        .status,
+    ).toBe(404);
+    expect(
+      (await asUser('/entities/component/default/missing/guests/101/details'))
+        .status,
+    ).toBe(404);
+    expect((await asUser(`${PAIR}/guests/abc/details`)).status).toBe(400);
+    expect(
+      (await asUser(`${PAIR}/guests/101/usage?timeframe=day`)).status,
+    ).toBe(400);
+    expect((await request(app).get(`${PAIR}/guests/101/details`)).status).toBe(
+      401,
+    );
+    expect((await request(app).get(`${PAIR}/guests/101/usage`)).status).toBe(
+      401,
+    );
+    expect(requests()).toHaveLength(before);
   });
 });
 

@@ -14,7 +14,10 @@
  * limitations under the License.
  */
 
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxEntityDetails,
+  ProxmoxGuestGroupSelector,
+} from '@backstage-community/plugin-proxmox-common';
 import {
   Alert,
   Button,
@@ -37,11 +40,29 @@ export function describeKind(details: ProxmoxEntityDetails): string {
       return 'Virtual machine';
     case 'container':
       return 'Container';
+    case 'guests':
+      return 'Guests';
     case 'node':
       return 'Node';
     default:
       return 'Proxmox VE instance';
   }
+}
+
+/**
+ * How a group of guests is defined: `101, 102`, `tagged shop`,
+ * `in pool pool-prod`, or `tagged shop or db in pool pool-prod`.
+ */
+export function describeSelector(selector: ProxmoxGuestGroupSelector): string {
+  if (selector.vmids) {
+    return selector.vmids.join(', ');
+  }
+  return [
+    selector.tags?.length ? `tagged ${selector.tags.join(' or ')}` : undefined,
+    selector.pool ? `in pool ${selector.pool}` : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** The name of the object: `web-01 (100)`, `pve1`, or the connection title. */
@@ -52,6 +73,8 @@ export function describeName(details: ProxmoxEntityDetails): string {
       return details.name
         ? `${details.name} (${details.vmid})`
         : String(details.vmid);
+    case 'guests':
+      return describeSelector(details.selector);
     case 'node':
       return details.node;
     default:

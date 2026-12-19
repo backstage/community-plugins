@@ -23,6 +23,8 @@ import { CatalogService } from '@backstage/plugin-catalog-node';
 import {
   PROXMOX_INSTANCE_ANNOTATION,
   PROXMOX_NODE_ANNOTATION,
+  PROXMOX_POOL_ANNOTATION,
+  PROXMOX_TAG_ANNOTATION,
   PROXMOX_VMID_ANNOTATION,
   ProxmoxEntityDetails,
   ProxmoxInventory,
@@ -151,7 +153,7 @@ export class ProxmoxInventoryService {
       inventory.guests.push(
         ...guests.map(guest => ({
           ...guest,
-          entityRefs: links.forGuest(host, guest.vmid),
+          entityRefs: links.forGuest(host, guest),
         })),
       );
     }
@@ -177,8 +179,11 @@ export class ProxmoxInventoryService {
       entityRefs = links.forInstance(details.instance);
     } else if (details.type === 'node') {
       entityRefs = links.forNode(details.instance, details.node);
+    } else if (details.type === 'guests') {
+      // The inventory addresses single resources; a group has no page.
+      entityRefs = [];
     } else {
-      entityRefs = links.forGuest(details.instance, details.vmid);
+      entityRefs = links.forGuest(details.instance, details);
     }
     return { ...details, entityRefs };
   }
@@ -280,6 +285,8 @@ export class ProxmoxInventoryService {
             PROXMOX_INSTANCE_ANNOTATION,
             PROXMOX_NODE_ANNOTATION,
             PROXMOX_VMID_ANNOTATION,
+            PROXMOX_TAG_ANNOTATION,
+            PROXMOX_POOL_ANNOTATION,
           ].map(annotation => ({
             [`metadata.annotations.${annotation}`]: CATALOG_FILTER_EXISTS,
           })),

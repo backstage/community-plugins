@@ -214,6 +214,101 @@ export function homelabProxmox() {
   );
 }
 
+/**
+ * Guests for groups: three tagged `shop` on two nodes and in two pools, one
+ * of them stopped and without a readable history, an untagged guest and a
+ * tagged template.
+ */
+export function shopProxmox() {
+  return (
+    FakeProxmox.create()
+      .on('GET', '/cluster/resources', {
+        data: [
+          {
+            type: 'lxc',
+            vmid: 201,
+            name: 'cache-01',
+            node: 'pve1',
+            status: 'running',
+            tags: 'shop',
+            pool: 'pool-dev',
+            cpu: 0.25,
+            maxcpu: 2,
+            mem: GIB / 2,
+            maxmem: GIB,
+            disk: 2 * GIB,
+            maxdisk: 8 * GIB,
+          },
+          {
+            type: 'qemu',
+            vmid: 101,
+            name: 'web-01',
+            node: 'pve1',
+            status: 'running',
+            tags: 'shop;web',
+            pool: 'pool-prod',
+            cpu: 0.5,
+            maxcpu: 2,
+            mem: GIB,
+            maxmem: 2 * GIB,
+          },
+          {
+            type: 'qemu',
+            vmid: 102,
+            name: 'db-01',
+            node: 'pve2',
+            status: 'stopped',
+            tags: 'Shop;db',
+            pool: 'pool-prod',
+            cpu: 0,
+            maxcpu: 2,
+            mem: 0,
+            maxmem: 2 * GIB,
+          },
+          { type: 'qemu', vmid: 300, name: 'other', node: 'pve1', maxcpu: 1 },
+          {
+            type: 'qemu',
+            vmid: 900,
+            name: 'debian',
+            node: 'pve1',
+            status: 'stopped',
+            template: 1,
+            tags: 'shop',
+            pool: 'pool-prod',
+          },
+        ],
+      })
+      .on('GET', '/version', { data: { version: '8.4.1' } })
+      .on('GET', '/nodes/pve2/qemu/102/status/current', {
+        data: { status: 'stopped', cpus: 2 },
+      })
+      .on('GET', '/nodes/pve2/qemu/102/config', { data: { cores: 2 } })
+      .on('GET', '/nodes/pve1/qemu/300/status/current', {
+        data: { status: 'running' },
+      })
+      .on('GET', '/nodes/pve1/qemu/300/config', { data: {} })
+      .on('GET', '/nodes/pve1/qemu/101/rrddata', { data: GUEST_RRD })
+      .on('GET', '/nodes/pve1/lxc/201/rrddata', {
+        data: [
+          {
+            time: 1_800_000_000,
+            cpu: 0.75,
+            maxcpu: 4,
+            mem: GIB,
+            maxmem: 4 * GIB,
+            netin: 100,
+            netout: 50,
+          },
+        ],
+      })
+      // The node of the stopped guest cannot be reached.
+      .on('GET', '/nodes/pve2/qemu/102/rrddata', {
+        status: 595,
+        raw: 'no route to host',
+      })
+  );
+}
+
 /** A standalone node with one container. */
 export function officeProxmox() {
   return FakeProxmox.create()

@@ -77,6 +77,20 @@ export class ProxmoxClient implements ProxmoxApi {
     return this.get(`${entityPath(entityRef)}/usage`);
   }
 
+  async getEntityGuestDetails(
+    entityRef: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestDetails> {
+    return this.get(`${entityPath(entityRef)}/guests/${vmid}/details`);
+  }
+
+  async getEntityGuestUsageHistory(
+    entityRef: string,
+    vmid: number,
+  ): Promise<ProxmoxUsageHistory> {
+    return this.get(`${entityPath(entityRef)}/guests/${vmid}/usage`);
+  }
+
   getInstanceUsageHistory(instance: string): Promise<ProxmoxUsageHistory> {
     return this.get(
       `inventory/instances/${encodeURIComponent(instance)}/usage`,

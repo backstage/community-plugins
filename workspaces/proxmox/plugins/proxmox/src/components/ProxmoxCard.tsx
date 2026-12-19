@@ -36,6 +36,7 @@ import {
   RefreshButton,
 } from './common';
 import { GuestSummary } from './GuestDetails';
+import { GuestGroupSummary } from './GuestGroupDetails';
 import { InstanceSummary } from './InstanceDetails';
 import { NodeSummary } from './NodeDetails';
 
@@ -48,6 +49,8 @@ function Summary(props: {
     case 'vm':
     case 'container':
       return <GuestSummary details={details} history={history} />;
+    case 'guests':
+      return <GuestGroupSummary details={details} />;
     case 'node':
       return <NodeSummary details={details} history={history} />;
     default:
@@ -61,10 +64,12 @@ function Summary(props: {
 export function ProxmoxCard() {
   const { entity } = useEntity();
   const { value, error, loading, refresh } = useProxmoxDetails(entity);
-  // The sparklines; an instance has none, so its history is not read.
+  // The sparklines; an instance and a group have none, so their history is
+  // not read.
   const proxmoxApi = useApi(proxmoxApiRef);
   const entityRef = stringifyEntityRef(entity);
-  const hasSparklines = value !== undefined && value.type !== 'instance';
+  const hasSparklines =
+    value !== undefined && value.type !== 'instance' && value.type !== 'guests';
   const history = usePolledValue(
     useCallback(
       async () =>

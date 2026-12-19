@@ -228,17 +228,33 @@ It returns the current status, resource usage and complete configuration of
 the Proxmox object a catalog entity refers to. Which object that is follows
 from the entity's annotations:
 
-| Annotations on the entity                | Details returned for                                      |
-| ---------------------------------------- | --------------------------------------------------------- |
-| `proxmox.com/vmid`                       | that virtual machine or container, wherever it runs today |
-| `proxmox.com/node`, no `vmid`            | that node and its guests                                  |
-| `proxmox.com/instance` only              | the instance: version, nodes and guest counts             |
-| `proxmox.com/instance` next to the above | selects the connection, by host and port or by title      |
+| Annotations on the entity                        | Details returned for                                              |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `proxmox.com/vmid`                               | that virtual machine or container, wherever it runs today         |
+| `proxmox.com/vmid` with several ids              | a group: these guests and what they use together                  |
+| `proxmox.com/tag`, `proxmox.com/pool`, no `vmid` | a group: the guests that have one of the tags and are in the pool |
+| `proxmox.com/node`, no `vmid`                    | that node and its guests                                          |
+| `proxmox.com/instance` only                      | the instance: version, nodes and guest counts                     |
+| `proxmox.com/instance` next to the above         | selects the connection, by host and port or by title              |
 
 `proxmox.com/instance` may be left out when exactly one connection is
 configured. The [catalog module](../catalog-backend-module-proxmox) writes
 these annotations on the entities it ingests; any other entity can carry them
 too.
+
+For an entity that refers to a group (type `guests`), two more routes serve
+one of its guests, in the form of an entity that names that guest alone:
+
+```
+GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/details
+GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/usage
+```
+
+They answer only for a guest that belongs to the group at that moment, and
+with "not found" for every other id, so an entity gives access to its own
+guests and to no others. Members of a tag or pool group are worked out on
+every request from one `GET /cluster/resources`; templates are not selected,
+and ids named in a list that do not exist are returned as `missing`.
 
 Things to know:
 
@@ -291,6 +307,7 @@ records. It is served for the last hour, at the resolution Proxmox keeps it
 
 ```
 GET /api/proxmox/entities/:kind/:namespace/:name/usage
+GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/usage
 GET /api/proxmox/inventory/instances/:instance/usage
 GET /api/proxmox/inventory/instances/:instance/nodes/:node/usage
 GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
@@ -302,6 +319,9 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
   recorded are absent, not zero — a stopped guest has only its totals.
 - The history of an instance adds up its nodes, with CPU figures weighted by
   the CPUs of each node. Nodes without a history are listed in `missingNodes`.
+- The history of a group of guests adds up its members the same way. It
+  costs one request per member, at most eight at a time; members without a
+  history are listed in `missingGuests`.
 - Access is the same as for the details next to it: the entity route follows
   catalog access, the inventory routes need `proxmox.inventory.read`.
 - Other time ranges are not offered; `?timeframe=` accepts only `hour`.

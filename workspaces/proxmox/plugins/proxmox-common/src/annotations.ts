@@ -34,8 +34,27 @@ export const PROXMOX_NODE_ANNOTATION = 'proxmox.com/node';
 
 /**
  * The numeric id of a virtual machine or container, which makes an entity
- * refer to that guest.
+ * refer to that guest. Several ids separated by commas make the entity refer
+ * to all of these guests, a guest group.
  *
  * @public
  */
 export const PROXMOX_VMID_ANNOTATION = 'proxmox.com/vmid';
+
+/**
+ * One or several Proxmox tags, separated by commas. Without
+ * {@link PROXMOX_VMID_ANNOTATION} it makes an entity refer to every virtual
+ * machine and container that has at least one of the tags.
+ *
+ * @public
+ */
+export const PROXMOX_TAG_ANNOTATION = 'proxmox.com/tag';
+
+/**
+ * The name of a Proxmox resource pool. Without
+ * {@link PROXMOX_VMID_ANNOTATION} it makes an entity refer to every virtual
+ * machine and container of that pool.
+ *
+ * @public
+ */
+export const PROXMOX_POOL_ANNOTATION = 'proxmox.com/pool';

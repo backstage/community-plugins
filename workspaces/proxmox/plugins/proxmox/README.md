@@ -45,15 +45,18 @@ const app = createApp({ features: [proxmoxPlugin] });
 
 Every entity that carries at least one of these annotations, whatever its kind:
 
-| Annotation             | Value                                                                     |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `proxmox.com/vmid`     | Numeric id of a virtual machine or container                              |
-| `proxmox.com/node`     | Name of a node                                                            |
-| `proxmox.com/instance` | Host and port of the Proxmox connection, or its title from the app-config |
+| Annotation             | Value                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `proxmox.com/vmid`     | Numeric id of a virtual machine or container, or several separated by commas    |
+| `proxmox.com/tag`      | A Proxmox tag, or several separated by commas: every guest that has one of them |
+| `proxmox.com/pool`     | Name of a resource pool: every guest in it                                      |
+| `proxmox.com/node`     | Name of a node                                                                  |
+| `proxmox.com/instance` | Host and port of the Proxmox connection, or its title from the app-config       |
 
 What is shown follows from the annotations: with a `vmid` the virtual machine
-or container with that id, otherwise with a `node` that node, otherwise the
-instance.
+or container with that id, or the group of guests when there are several ids;
+otherwise with a `tag` or `pool` the group of guests they select; otherwise
+with a `node` that node; otherwise the instance.
 
 The entities ingested by
 [`@backstage-community/plugin-catalog-backend-module-proxmox`](../catalog-backend-module-proxmox)
@@ -79,13 +82,51 @@ A `vmid` is enough: the plugin finds out whether it is a virtual machine or a
 container and which node it runs on right now, so the views keep working after
 a migration.
 
+### Several guests on one entity
+
+A service rarely runs on one machine. Name all of them, or let Proxmox say
+which ones belong together:
+
+```yaml
+metadata:
+  annotations:
+    # Either the ids ...
+    proxmox.com/vmid: '101, 102, 201'
+    # ... or everything tagged "shop" (or with one of several tags: 'shop, db'),
+    proxmox.com/tag: shop
+    # and/or everything in a resource pool. With both, a guest has to match both.
+    proxmox.com/pool: pool-prod
+```
+
+- The card and the tab then show the group: how many guests there are and how
+  many are running, and CPU, memory and disk over all of them. The tab adds
+  graphs for the group and a table of the guests; a row opens that guest with
+  everything the tab shows for a single guest, and a link leads back. The
+  address says which guest is open (`?vmid=102`), so it can be shared.
+- Tags and pools are looked up on every read: a guest that gets the tag shows
+  up, one that loses it is gone. Tags are compared without regard to case,
+  pool names exactly. Templates are not selected; an id list takes whatever
+  it names.
+- Ids win over selectors, so `vmid` next to `tag` means just those ids. Ids
+  that do not exist are pointed out; a selector that matches nothing is
+  explained, not an error.
+- A group lives on one instance, the one `proxmox.com/instance` names.
+- The graphs of a group come from the usage Proxmox recorded and advance once
+  a minute; the bars and the table follow every 5 seconds.
+- **Whoever may read the entity sees its guests**, as with a single id. A tag
+  or pool selector covers whatever matches it in Proxmox, now and later, so
+  consider who may edit both the entity and the tags.
+- The connection's token decides what can be selected at all: guests it may
+  not audit are not in the group.
+
 ## What is shown
 
-|                               | Card                                                                                   | "Proxmox" tab                                                                                                                                |
-| ----------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Virtual machine and container | Status, id, node, connection, CPU, memory, swap, disk, uptime, tags                    | The same plus network and disk I/O, HA state and lock; general settings; disks or mount points; network devices; **every configuration key** |
-| Node                          | Status, connection, CPU, memory, root filesystem, swap, load, uptime, number of guests | Versions, CPU model, CPU, memory, root filesystem, swap, load, uptime; a table of its virtual machines and containers                        |
-| Instance                      | Connection, version, cluster, number of nodes and of guests                            | The same plus a table of the nodes with status and usage                                                                                     |
+|                               | Card                                                                                    | "Proxmox" tab                                                                                                                                |
+| ----------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Virtual machine and container | Status, id, node, connection, CPU, memory, swap, disk, uptime, tags                     | The same plus network and disk I/O, HA state and lock; general settings; disks or mount points; network devices; **every configuration key** |
+| Several guests                | Connection, number of guests and of running ones, CPU, memory and disk over all of them | The same plus usage graphs of the group and a table of the guests with status, node, usage and tags; each guest opens in the tab             |
+| Node                          | Status, connection, CPU, memory, root filesystem, swap, load, uptime, number of guests  | Versions, CPU model, CPU, memory, root filesystem, swap, load, uptime; a table of its virtual machines and containers                        |
+| Instance                      | Connection, version, cluster, number of nodes and of guests                             | The same plus a table of the nodes with status and usage                                                                                     |
 
 Both views link to the object in the Proxmox web interface.
 

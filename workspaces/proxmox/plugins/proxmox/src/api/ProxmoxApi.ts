@@ -70,6 +70,24 @@ export interface ProxmoxApi {
   getEntityUsageHistory(entityRef: string): Promise<ProxmoxUsageHistory>;
 
   /**
+   * Reads the details of one of the guests of an entity that refers to
+   * several of them. Fails when the guest is not one of them.
+   */
+  getEntityGuestDetails(
+    entityRef: string,
+    vmid: number,
+  ): Promise<ProxmoxGuestDetails>;
+
+  /**
+   * Reads the usage of the last hour of one of the guests of an entity that
+   * refers to several of them.
+   */
+  getEntityGuestUsageHistory(
+    entityRef: string,
+    vmid: number,
+  ): Promise<ProxmoxUsageHistory>;
+
+  /**
    * Reads the usage of the nodes of an instance, taken together, over the
    * last hour. Requires the `proxmox.inventory.read` permission.
    */

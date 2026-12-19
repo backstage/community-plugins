@@ -16,6 +16,7 @@
 
 import { NotFoundError } from '@backstage/errors';
 import {
+  ProxmoxGuestGroupSelector,
   ProxmoxUsageHistory,
   ProxmoxUsagePoint,
 } from '@backstage-community/plugin-proxmox-common';
@@ -152,6 +153,9 @@ export function aggregateUsagePoints(
     });
 }
 
+/** How many histories of the members of a group are read at once. */
+const GROUP_CONCURRENCY = 8;
+
 /**
  * Reads the usage Proxmox recorded over the last hour for a virtual machine,
  * a container, a node or, taken together, the nodes of an instance. Only
@@ -172,6 +176,8 @@ export class ProxmoxUsageHistoryService {
     switch (target.kind) {
       case 'guest':
         return this.guestHistory(connected, target.vmid);
+      case 'guests':
+        return this.groupHistory(connected, target);
       case 'node':
         return this.nodeHistory(connected, target.node);
       default:
@@ -204,6 +210,55 @@ export class ProxmoxUsageHistoryService {
       type: resource.type === 'lxc' ? 'container' : 'vm',
       timeframe: 'hour',
       points: toUsagePoints(rows, 'guest'),
+    };
+  }
+
+  /**
+   * The members of a group taken together. Their histories are read a few
+   * at a time, and one that cannot be read must not hide the others.
+   */
+  private async groupHistory(
+    connected: ConnectedProxmox,
+    selector: ProxmoxGuestGroupSelector,
+  ): Promise<ProxmoxUsageHistory> {
+    const { guests } = await this.options.details.groupMembers(
+      connected,
+      selector,
+    );
+    const histories: ProxmoxUsagePoint[][] = new Array(guests.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < guests.length) {
+        const index = next++;
+        const guest = guests[index];
+        histories[index] = await connected.client
+          .get<ProxmoxRrdRow[]>(
+            `/nodes/${encodeURIComponent(guest.node)}/${
+              guest.type === 'container' ? 'lxc' : 'qemu'
+            }/${guest.vmid}/rrddata`,
+            RRD_QUERY,
+          )
+          .then(
+            rows => toUsagePoints(rows, 'guest'),
+            (): ProxmoxUsagePoint[] => [],
+          );
+      }
+    };
+    await Promise.all(
+      Array.from(
+        { length: Math.min(GROUP_CONCURRENCY, guests.length) },
+        worker,
+      ),
+    );
+    const missingGuests = guests
+      .filter((_, index) => !histories[index].length)
+      .map(guest => guest.vmid);
+
+    return {
+      type: 'guests',
+      timeframe: 'hour',
+      points: aggregateUsagePoints(histories),
+      ...(missingGuests.length ? { missingGuests } : {}),
     };
   }
 

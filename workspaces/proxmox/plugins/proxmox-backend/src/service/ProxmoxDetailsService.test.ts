@@ -21,6 +21,7 @@ import {
   resolveProxmoxConnections,
 } from '@backstage-community/plugin-proxmox-node';
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
+import { createInventory, shopProxmox } from './__testUtils__/inventory';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 
 const SECRET = 'very-secret-token';
@@ -29,6 +30,8 @@ const GIB = 1024 ** 3;
 const INSTANCE = 'proxmox.com/instance';
 const NODE = 'proxmox.com/node';
 const VMID = 'proxmox.com/vmid';
+const TAG = 'proxmox.com/tag';
+const POOL = 'proxmox.com/pool';
 
 const connection = (title: string, host: string) => ({
   type: 'proxmox',
@@ -439,5 +442,87 @@ describe('ProxmoxDetailsService', () => {
     await expect(unreachable.getDetails({ [VMID]: '100' })).rejects.toThrow(
       /"Homelab".*could not be reached/,
     );
+  });
+
+  it('reads a group of guests named by id, tag or pool, with its totals', async () => {
+    const { details, requests } = createInventory({
+      connections: [HOMELAB],
+      proxmox: { Homelab: shopProxmox() },
+    });
+
+    const byId = await details.getDetails({
+      [VMID]: '102, 101, 999',
+      [NODE]: 'pve1',
+    });
+    expect(byId).toEqual({
+      connectionTitle: 'Homelab',
+      instance: 'pve.example.com:8006',
+      webUrl: 'https://pve.example.com:8006',
+      type: 'guests',
+      selector: { vmids: [101, 102, 999] },
+      guests: [
+        expect.objectContaining({
+          type: 'vm',
+          vmid: 101,
+          name: 'web-01',
+          node: 'pve1',
+          status: 'running',
+          tags: ['shop', 'web'],
+          pool: 'pool-prod',
+          cpu: 0.5,
+          cpus: 2,
+          memory: { used: GIB, total: 2 * GIB },
+        }),
+        expect.objectContaining({ vmid: 102, node: 'pve2', status: 'stopped' }),
+      ],
+      runningCount: 1,
+      // The stopped guest counts for what it may use, not for what is used.
+      cpu: 0.5,
+      cpus: 4,
+      memory: { used: GIB, total: 4 * GIB },
+      missing: [999],
+    });
+    // One request, whatever the size of the group, and nothing but reads.
+    expect(requests()).toHaveLength(1);
+    expect(requests()[0]).toMatchObject({
+      method: 'GET',
+      path: '/cluster/resources',
+    });
+
+    // Tags match in any case; the template and the untagged guest stay out.
+    const byTag = await details.getDetails({ [TAG]: 'shop' });
+    expect(byTag).toMatchObject({
+      type: 'guests',
+      selector: { tags: ['shop'] },
+      runningCount: 2,
+      cpu: 0.375,
+      cpus: 6,
+      memory: { used: 1.5 * GIB, total: 5 * GIB },
+      disk: { used: 2 * GIB, total: 8 * GIB },
+      missing: [],
+    });
+    expect(
+      byTag.type === 'guests' && byTag.guests.map(guest => guest.vmid),
+    ).toEqual([101, 102, 201]);
+
+    const vmids = async (annotations: Record<string, string>) => {
+      const group = await details.getDetails(annotations);
+      return group.type === 'guests' && group.guests.map(guest => guest.vmid);
+    };
+    expect(await vmids({ [TAG]: 'web, db' })).toEqual([101, 102]);
+    expect(await vmids({ [POOL]: 'pool-prod' })).toEqual([101, 102]);
+    expect(await vmids({ [TAG]: 'shop', [POOL]: 'pool-dev' })).toEqual([201]);
+
+    // Nothing matches: an empty group, not an error.
+    expect(await details.getDetails({ [TAG]: 'nothing' })).toEqual({
+      connectionTitle: 'Homelab',
+      instance: 'pve.example.com:8006',
+      webUrl: 'https://pve.example.com:8006',
+      type: 'guests',
+      selector: { tags: ['nothing'] },
+      guests: [],
+      runningCount: 0,
+      missing: [],
+    });
   });
 });

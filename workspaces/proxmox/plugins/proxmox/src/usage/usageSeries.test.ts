@@ -17,6 +17,7 @@
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
 import {
   cluster,
+  shopGroup,
   offlineNode,
   onlineNode,
   runningVm,
@@ -127,6 +128,7 @@ describe('appendLiveSample', () => {
       [],
     );
     expect(appendLiveSample(EMPTY_SERIES, cluster, at(0)).points).toEqual([]);
+    expect(appendLiveSample(EMPTY_SERIES, shopGroup, at(0)).points).toEqual([]);
 
     // A stopped guest adds nothing and forgets the counters.
     const running = appendLiveSample(EMPTY_SERIES, vm({ netIn: 1 }), at(0));

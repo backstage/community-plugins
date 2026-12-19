@@ -10,11 +10,13 @@ Shared by the Proxmox plugins, for use in both frontend and backend packages:
 
 ## Annotations
 
-| Annotation             | Value                                                                |
-| ---------------------- | -------------------------------------------------------------------- |
-| `proxmox.com/instance` | Host and port of the Proxmox connection, e.g. `pve.example.com:8006` |
-| `proxmox.com/node`     | Name of a node                                                       |
-| `proxmox.com/vmid`     | Numeric id of a virtual machine or container                         |
+| Annotation             | Value                                                                        |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `proxmox.com/instance` | Host and port of the Proxmox connection, e.g. `pve.example.com:8006`         |
+| `proxmox.com/node`     | Name of a node                                                               |
+| `proxmox.com/vmid`     | Numeric id of a virtual machine or container, or several separated by commas |
+| `proxmox.com/tag`      | One or several Proxmox tags; selects the guests that have one of them        |
+| `proxmox.com/pool`     | Name of a resource pool; selects the guests in it                            |
 
 The [frontend plugin README](../proxmox/README.md) explains how they are used.
 

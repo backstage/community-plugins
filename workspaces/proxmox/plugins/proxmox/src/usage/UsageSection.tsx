@@ -99,6 +99,7 @@ export function UsageSection(props: {
   const failed = !history.value && history.error;
   const loading = !history.value && !history.error;
   const missingNodes = history.value?.missingNodes ?? [];
+  const missingGuests = history.value?.missingGuests ?? [];
 
   return (
     <section aria-label="Usage">
@@ -127,6 +128,16 @@ export function UsageSection(props: {
             icon
             title="The graphs do not include all nodes"
             description={`No usage history could be read for: ${missingNodes.join(
+              ', ',
+            )}`}
+          />
+        )}
+        {missingGuests.length > 0 && (
+          <Alert
+            status="warning"
+            icon
+            title="The graphs do not include all guests"
+            description={`No usage history could be read for: ${missingGuests.join(
               ', ',
             )}`}
           />

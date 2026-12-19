@@ -153,6 +153,11 @@ const INSTANCE_CARDS: UsageCard[] = [
   ROOT_FILESYSTEM,
 ];
 
+/** What adds up over the guests of a group; their disks are too different. */
+const GROUP_CARDS: UsageCard[] = GUEST_CARDS.filter(
+  card => card.title !== 'Disk usage',
+);
+
 /** The graph cards for a kind of Proxmox object. */
 export function usageCardsFor(type: ProxmoxEntityDetails['type']): UsageCard[] {
   switch (type) {
@@ -160,6 +165,8 @@ export function usageCardsFor(type: ProxmoxEntityDetails['type']): UsageCard[] {
       return NODE_CARDS;
     case 'instance':
       return INSTANCE_CARDS;
+    case 'guests':
+      return GROUP_CARDS;
     default:
       return GUEST_CARDS;
   }
@@ -205,6 +212,11 @@ export function noDataReason(
   card: UsageCard,
   details: ProxmoxEntityDetails,
 ): string {
+  if (details.type === 'guests') {
+    return details.runningCount
+      ? 'Proxmox has no usage data for these guests.'
+      : 'There is no usage data while none of the guests is running.';
+  }
   if (details.type === 'vm' || details.type === 'container') {
     const what = details.type === 'vm' ? 'virtual machine' : 'container';
     if (details.status !== 'running') {
