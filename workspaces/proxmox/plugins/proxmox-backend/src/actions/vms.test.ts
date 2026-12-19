@@ -407,6 +407,64 @@ describe('proxmox:update-vm-config', () => {
     expect(output).toMatchObject({ config: { memory: 4096 } });
   });
 
+  it('sets up cloud-init and the guest agent, and refuses what is not a public key', async () => {
+    const proxmox = fake();
+    const { invoke } = setupActions({ proxmox });
+    const sent = () =>
+      proxmox
+        .requestsFor('POST', '/nodes/pve/qemu/101/config')
+        .map(request => Object.fromEntries(request.body.entries()));
+    const ed = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGtest jane@laptop';
+    const rsa = 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQC7+/x==';
+
+    await invoke('update-vm-config', {
+      node: 'pve',
+      vmid: 101,
+      ciuser: 'deploy',
+      sshKeys: `${ed}\r\n\n  ${rsa}  \n`,
+      ipconfig0: 'ip=dhcp',
+      nameserver: '10.0.0.1',
+      searchdomain: 'example.com',
+      agent: true,
+    });
+    // Keys alone are a change; fields a template left empty are not sent.
+    await invoke('update-vm-config', {
+      node: 'pve',
+      vmid: 101,
+      sshKeys: ed,
+      ciuser: '',
+      ipconfig0: '',
+      agent: false,
+    });
+
+    expect(sent()).toEqual([
+      {
+        ciuser: 'deploy',
+        // Percent-encoded, one key per line, as Proxmox requires.
+        sshkeys: encodeURIComponent(`${ed}\n${rsa}\n`),
+        ipconfig0: 'ip=dhcp',
+        nameserver: '10.0.0.1',
+        searchdomain: 'example.com',
+        agent: '1',
+      },
+      { sshkeys: encodeURIComponent(`${ed}\n`), agent: '0' },
+    ]);
+    expect(sent()[0].sshkeys).toContain('%20jane%40laptop%0A');
+
+    await expect(
+      invoke('update-vm-config', {
+        node: 'pve',
+        vmid: 101,
+        sshKeys: `${ed}\n-----BEGIN OPENSSH PRIVATE KEY-----`,
+      }),
+    ).rejects.toThrow('Line 2 of "sshKeys" is not a public SSH key');
+    // Only blank lines: nothing to change.
+    await expect(
+      invoke('update-vm-config', { node: 'pve', vmid: 101, sshKeys: ' \n' }),
+    ).rejects.toThrow();
+    expect(sent()).toHaveLength(2);
+  });
+
   it('is idempotent when applied twice', async () => {
     const proxmox = fake();
     const { invoke } = setupActions({ proxmox });

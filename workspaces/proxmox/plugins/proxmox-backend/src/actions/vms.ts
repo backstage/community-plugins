@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
+import { InputError } from '@backstage/errors';
 import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 import { resolveProxmoxTask } from '../client/tasks';
 import {
@@ -334,6 +335,33 @@ function registerCloneVm(
   });
 }
 
+const PUBLIC_KEY =
+  /^(ssh-(rsa|dss|ed25519)|ecdsa-sha2-nistp(256|384|521)|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com) [A-Za-z0-9+/]+={0,3}( .*)?$/;
+
+/**
+ * Public SSH keys the way Proxmox wants them for cloud-init: one per line,
+ * percent-encoded. Anything that is not a public key is refused, which also
+ * keeps a private key that was pasted by mistake out of Proxmox.
+ */
+export function encodeSshKeys(keys: string | undefined): string | undefined {
+  const lines = (keys ?? '')
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(Boolean);
+  if (lines.length === 0) {
+    return undefined;
+  }
+  const invalid = lines.findIndex(line => !PUBLIC_KEY.test(line));
+  if (invalid !== -1) {
+    throw new InputError(
+      `Line ${
+        invalid + 1
+      } of "sshKeys" is not a public SSH key in OpenSSH format, such as "ssh-ed25519 AAAA… user@host"`,
+    );
+  }
+  return encodeURIComponent(`${lines.join('\n')}\n`);
+}
+
 function registerUpdateVmConfig(
   actionsRegistry: ActionsRegistryService,
   deps: ProxmoxActionDeps,
@@ -368,6 +396,38 @@ function registerUpdateVmConfig(
             .string()
             .optional()
             .describe('Resource pool the VM should belong to'),
+          ciuser: z
+            .string()
+            .optional()
+            .describe(
+              'Cloud-init: the user to set up in the VM instead of the default user of the image',
+            ),
+          sshKeys: z
+            .string()
+            .optional()
+            .describe(
+              'Cloud-init: public SSH keys for that user, one per line (OpenSSH format)',
+            ),
+          ipconfig0: z
+            .string()
+            .optional()
+            .describe(
+              'Cloud-init: network configuration of the first interface, for example "ip=dhcp" or "ip=10.0.0.5/24,gw=10.0.0.1"',
+            ),
+          nameserver: z
+            .string()
+            .optional()
+            .describe('Cloud-init: DNS server of the VM'),
+          searchdomain: z
+            .string()
+            .optional()
+            .describe('Cloud-init: DNS search domain of the VM'),
+          agent: z
+            .boolean()
+            .optional()
+            .describe(
+              'Whether the QEMU guest agent option is enabled, which lets Proxmox ask the VM for its addresses',
+            ),
           ...taskFields(z),
         }),
       output: z =>
@@ -389,6 +449,13 @@ function registerUpdateVmConfig(
         memory: input.memory,
         tags: input.tags,
         description: input.description,
+        // An empty string is what a template passes for a field left empty.
+        ciuser: input.ciuser || undefined,
+        sshkeys: encodeSshKeys(input.sshKeys),
+        ipconfig0: input.ipconfig0 || undefined,
+        nameserver: input.nameserver || undefined,
+        searchdomain: input.searchdomain || undefined,
+        agent: input.agent,
       });
       requireAtLeastOneField(
         { ...changes, pool: input.pool },

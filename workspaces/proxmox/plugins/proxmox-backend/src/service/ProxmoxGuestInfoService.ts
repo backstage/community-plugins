@@ -46,7 +46,7 @@ const isLoopbackAddress = (address: string) =>
 const isLoopbackInterface = (name: string) =>
   name === 'lo' || /^Loopback Pseudo-Interface/i.test(name);
 
-function toInterfaces(
+export function toInterfaces(
   reported: ContainerInterface[] | undefined,
 ): ProxmoxGuestInterface[] {
   return (Array.isArray(reported) ? reported : [])

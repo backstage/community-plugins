@@ -55,6 +55,32 @@ spec:
         pool:
           title: Resource pool
           type: string
+    - title: Cloud-init
+      description: Takes effect on a VM with a cloud-init drive, at its next start.
+      properties:
+        ciuser:
+          title: User
+          type: string
+          description: The user to set up instead of the default user of the image
+        sshKeys:
+          title: Public SSH keys
+          type: string
+          description: One per line, for example ssh-ed25519 AAAA… jane@laptop
+          ui:widget: textarea
+        ipconfig0:
+          title: Network
+          type: string
+          description: For example ip=dhcp or ip=10.0.0.5/24,gw=10.0.0.1
+        nameserver:
+          title: DNS server
+          type: string
+        searchdomain:
+          title: DNS search domain
+          type: string
+        agent:
+          title: QEMU guest agent
+          type: boolean
+          description: Lets Proxmox ask the VM for its addresses
 
   steps:
     - id: action
@@ -71,6 +97,12 @@ spec:
         tags: ${{ parameters.tags }}
         description: ${{ parameters.description }}
         pool: ${{ parameters.pool }}
+        ciuser: ${{ parameters.ciuser }}
+        sshKeys: ${{ parameters.sshKeys }}
+        ipconfig0: ${{ parameters.ipconfig0 }}
+        nameserver: ${{ parameters.nameserver }}
+        searchdomain: ${{ parameters.searchdomain }}
+        agent: ${{ parameters.agent }}
 
   output:
     text:

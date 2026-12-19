@@ -30,7 +30,7 @@ describe('Proxmox action registration', () => {
     const { registry } = setupActions();
     const { actions } = await registry.list();
 
-    expect(actions).toHaveLength(15);
+    expect(actions).toHaveLength(16);
   });
 
   it('declares attributes that match what each action does', async () => {
@@ -45,6 +45,7 @@ describe('Proxmox action registration', () => {
     expect(attributes['get-vm']).toEqual(readOnly);
     expect(attributes['get-container']).toEqual(readOnly);
     expect(attributes['wait-for-tasks']).toEqual(readOnly);
+    expect(attributes['wait-for-guest-addresses']).toEqual(readOnly);
 
     expect(attributes['set-vm-power-state'].destructive).toBe(true);
     expect(attributes['set-container-power-state'].destructive).toBe(true);
@@ -90,6 +91,7 @@ describe('Proxmox action registration', () => {
       'get-container',
       'get-vm',
       'list-nodes',
+      'wait-for-guest-addresses',
       'wait-for-tasks',
     ]);
   });

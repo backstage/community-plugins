@@ -152,6 +152,7 @@ the host and port of the Proxmox instance, which is what the
 | `proxmox:update-pool`               | no        | no          | yes        | Changes a pool's comment and adds members             |
 | `proxmox:delete-pool`               | no        | **yes**     | no         | Removes a pool. Never deletes its members             |
 | `proxmox:wait-for-tasks`            | yes       | no          | yes        | Waits for a list of Proxmox tasks to finish           |
+| `proxmox:wait-for-guest-addresses`  | yes       | no          | yes        | Waits until a guest reports an IP address             |
 
 VMs and containers have separate actions rather than one action that switches
 on a kind, so each schema describes exactly one thing — a VM has `cores` and
@@ -207,10 +208,10 @@ pattern as a runnable template.
 `examples/proxmox-templates/self-service` has two templates to copy and adapt
 for "I need a machine for my service":
 
-| Template                  | What it does                                                                                                         |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Request a virtual machine | Clones a template (`proxmox:clone-vm`), sets cores, memory and tags (`proxmox:update-vm-config`), starts it if asked |
-| Request a container       | Creates a container from an OS template in the chosen size (`proxmox:create-container`)                              |
+| Template                  | What it does                                                                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request a virtual machine | Clones a template (`proxmox:clone-vm`), sets cores, memory, tags, user and SSH keys (`proxmox:update-vm-config`), starts it if asked, and can wait for its IP address (`proxmox:wait-for-guest-addresses`) |
+| Request a container       | Creates a container from an OS template in the chosen size (`proxmox:create-container`)                                                                                                                    |
 
 Both ask for the component the guest is for, its owner and a size (small,
 medium, large; the numbers are expressions in the template, there to be
@@ -241,6 +242,42 @@ instead of asking for.
 
 A step that fails after the guest was created leaves the guest in Proxmox;
 the log of the run names its VMID.
+
+### Access through cloud-init
+
+`proxmox:update-vm-config` sets the cloud-init options of a virtual machine
+along with its size:
+
+| Input                        | What it sets                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| `ciuser`                     | The user to set up, instead of the default user of the image                 |
+| `sshKeys`                    | Public SSH keys of that user, one per line. The action encodes them          |
+| `ipconfig0`                  | Network of the first interface: `ip=dhcp`, or `ip=10.0.0.5/24,gw=10.0.0.1`   |
+| `nameserver`, `searchdomain` | DNS                                                                          |
+| `agent`                      | Whether the QEMU guest agent option is on (not cloud-init, but needed below) |
+
+"Request a virtual machine" asks for user, keys and network on a page of
+its own, all optional, and applies them to the clone. A line of `sshKeys`
+that is not a public key fails the step before anything is sent, so a
+private key pasted by mistake does not reach Proxmox. There is no input for
+a password, on purpose: see [No secrets in action inputs](#no-secrets-in-action-inputs).
+
+`proxmox:wait-for-guest-addresses` waits until a guest reports an address
+that is neither loopback nor link-local, asking every five seconds up to
+`timeoutSeconds` (default 300), and returns `ipAddress` (IPv4 when there is
+one) and `ipAddresses`. A virtual machine is asked through the QEMU guest
+agent, a container (`type: container`) directly. The request template runs
+it when the requester starts the machine and ticks "Wait for its IP
+address", and shows the address in its result.
+
+**What the Proxmox template has to bring.** None of this is checked:
+
+- a cloud-init drive (`qm set <vmid> --ide2 <storage>:cloudinit`) and an
+  image that runs cloud-init, or Proxmox stores the settings and nothing
+  reads them;
+- for the address, the QEMU guest agent installed in the image and enabled
+  in the options (`qm set <vmid> --agent 1`). Without it the waiting step
+  fails after its timeout. The virtual machine exists all the same.
 
 ### Proxmox tasks
 
@@ -764,26 +801,26 @@ real Proxmox API's exact responses; running the templates against a live
 instance is still worth doing before trusting this against production
 hardware, and needs a host with rootful podman.
 
-| Template                                     | Action                                                                                         | Result against the stand-in                                                                   |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Proxmox — List Nodes                         | `proxmox:list-nodes`                                                                           | Returned the node with status and usage                                                       |
-| Proxmox — Get VM                             | `proxmox:get-vm`                                                                               | Read VM 101, config and status                                                                |
-| Proxmox — Get Container                      | `proxmox:get-container`                                                                        | Read container 201, reporting its hostname                                                    |
-| Proxmox — Create VM                          | `proxmox:create-vm`                                                                            | Allocated a VMID, created the VM, awaited the task                                            |
-| Proxmox — Clone VM                           | `proxmox:clone-vm`                                                                             | Cloned VM 101 to an allocated VMID                                                            |
-| Proxmox — Create Container                   | `proxmox:create-container`                                                                     | Created the container from an OS template                                                     |
-| Proxmox — Update VM Configuration            | `proxmox:update-vm-config`                                                                     | Applied only the given field; others untouched                                                |
-| Proxmox — Set VM Power State                 | `proxmox:set-vm-power-state`                                                                   | Started a stopped VM, reported it running                                                     |
-| Proxmox — Set Container Power State          | `proxmox:set-container-power-state`                                                            | Started a stopped container                                                                   |
-| Proxmox — Delete VM                          | `proxmox:delete-vm`                                                                            | Stopped and removed a running VM                                                              |
-| Proxmox — Delete Container                   | `proxmox:delete-container`                                                                     | Removed a stopped container                                                                   |
-| Proxmox — Create Resource Pool               | `proxmox:create-pool`                                                                          | Created the pool                                                                              |
-| Proxmox — Update Resource Pool               | `proxmox:update-pool`                                                                          | Updated the comment and added a member                                                        |
-| Proxmox — Delete Resource Pool               | `proxmox:delete-pool`                                                                          | Detached the member, then removed the pool                                                    |
-| Proxmox — Wait for Tasks                     | `proxmox:wait-for-tasks`                                                                       | Succeeded on an empty list without polling                                                    |
-| Proxmox — Create Two VMs and Wait (showcase) | `proxmox:create-vm` ×2, `proxmox:wait-for-tasks`                                               | Both VMs created and both tasks awaited                                                       |
-| Request a virtual machine (self-service)     | `proxmox:clone-vm`, `proxmox:update-vm-config`, `proxmox:set-vm-power-state`, `fetch:template` | Cloned, sized to the chosen size, started when asked, component rendered with its annotations |
-| Request a container (self-service)           | `proxmox:create-container`, `fetch:template`                                                   | Created in the chosen size, component rendered with its annotations                           |
+| Template                                     | Action                                                                                                                             | Result against the stand-in                                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Proxmox — List Nodes                         | `proxmox:list-nodes`                                                                                                               | Returned the node with status and usage                                                                                            |
+| Proxmox — Get VM                             | `proxmox:get-vm`                                                                                                                   | Read VM 101, config and status                                                                                                     |
+| Proxmox — Get Container                      | `proxmox:get-container`                                                                                                            | Read container 201, reporting its hostname                                                                                         |
+| Proxmox — Create VM                          | `proxmox:create-vm`                                                                                                                | Allocated a VMID, created the VM, awaited the task                                                                                 |
+| Proxmox — Clone VM                           | `proxmox:clone-vm`                                                                                                                 | Cloned VM 101 to an allocated VMID                                                                                                 |
+| Proxmox — Create Container                   | `proxmox:create-container`                                                                                                         | Created the container from an OS template                                                                                          |
+| Proxmox — Update VM Configuration            | `proxmox:update-vm-config`                                                                                                         | Applied only the given field; others untouched                                                                                     |
+| Proxmox — Set VM Power State                 | `proxmox:set-vm-power-state`                                                                                                       | Started a stopped VM, reported it running                                                                                          |
+| Proxmox — Set Container Power State          | `proxmox:set-container-power-state`                                                                                                | Started a stopped container                                                                                                        |
+| Proxmox — Delete VM                          | `proxmox:delete-vm`                                                                                                                | Stopped and removed a running VM                                                                                                   |
+| Proxmox — Delete Container                   | `proxmox:delete-container`                                                                                                         | Removed a stopped container                                                                                                        |
+| Proxmox — Create Resource Pool               | `proxmox:create-pool`                                                                                                              | Created the pool                                                                                                                   |
+| Proxmox — Update Resource Pool               | `proxmox:update-pool`                                                                                                              | Updated the comment and added a member                                                                                             |
+| Proxmox — Delete Resource Pool               | `proxmox:delete-pool`                                                                                                              | Detached the member, then removed the pool                                                                                         |
+| Proxmox — Wait for Tasks                     | `proxmox:wait-for-tasks`                                                                                                           | Succeeded on an empty list without polling                                                                                         |
+| Proxmox — Create Two VMs and Wait (showcase) | `proxmox:create-vm` ×2, `proxmox:wait-for-tasks`                                                                                   | Both VMs created and both tasks awaited                                                                                            |
+| Request a virtual machine (self-service)     | `proxmox:clone-vm`, `proxmox:update-vm-config`, `proxmox:set-vm-power-state`, `proxmox:wait-for-guest-addresses`, `fetch:template` | Cloned, sized to the chosen size, user and keys set, started when asked, address reported, component rendered with its annotations |
+| Request a container (self-service)           | `proxmox:create-container`, `fetch:template`                                                                                       | Created in the chosen size, component rendered with its annotations                                                                |
 
 Also confirmed end to end:
 
@@ -808,8 +845,16 @@ Also confirmed end to end:
   pool, tags or description; the sizes arrive as numbers; the start step is
   skipped unless asked for; a component name that is no valid entity name is
   refused before anything is created.
-- **Catalog.** All 18 templates register — 15 `proxmox-action`, one
-  `proxmox-showcase`, two `proxmox-self-service` — and all 15 actions appear
+- **Cloud-init and the address.** Run against a scripted stand-in for
+  Proxmox, as the guests of the dev instance cannot be started: a request
+  with a user and two keys posts `ciuser` and the encoded `sshkeys` with
+  cores and memory in one change; with "start" and "wait" the run asks the
+  guest agent until it answers and reports its IPv4 address; without
+  "start" the waiting step is skipped and the result says so; a request
+  without user and keys sends no cloud-init setting. Not verified against a
+  real cloud-init image.
+- **Catalog.** All 19 templates register — 16 `proxmox-action`, one
+  `proxmox-showcase`, two `proxmox-self-service` — and all 16 actions appear
   in the scaffolder.
 
 ## Development

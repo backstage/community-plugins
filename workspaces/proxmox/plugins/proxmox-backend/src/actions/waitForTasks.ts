@@ -31,7 +31,7 @@ import {
  * this action with placeholders rather than task ids, and dry-running it must
  * not fail. Anything else that is not a task id still does.
  */
-const DRY_RUN_PLACEHOLDERS = ['<example>', '<unknown>'];
+export const DRY_RUN_PLACEHOLDERS = ['<example>', '<unknown>'];
 
 /** How many tasks are polled at once, so a long list stays well behaved. */
 const MAX_CONCURRENT_POLLS = 8;

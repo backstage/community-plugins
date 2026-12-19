@@ -325,6 +325,7 @@ describe('Proxmox software templates', () => {
         'proxmox:create-container',
         'proxmox:set-vm-power-state',
         'proxmox:update-vm-config',
+        'proxmox:wait-for-guest-addresses',
       ]);
     });
 
@@ -362,6 +363,37 @@ describe('Proxmox software templates', () => {
       )!;
       expect(start.if).toBe('${{ parameters.start }}');
       expect(start.input.state).toBe('start');
+
+      // Access goes in with the size, in one change of the configuration.
+      const sized = vm.spec.steps.find(step => 'cores' in step.input)!;
+      expect(sized.input).toMatchObject({
+        ciuser: '${{ parameters.ciuser }}',
+        sshKeys: '${{ parameters.sshKeys }}',
+        ipconfig0: '${{ parameters.ipconfig0 }}',
+      });
+      // No password, and nothing about access is required.
+      const asked = vm.spec.parameters.flatMap(section =>
+        Object.keys(section.properties ?? {}),
+      );
+      expect(asked.filter(name => /pass/i.test(name))).toEqual([]);
+      expect(
+        vm.spec.parameters.flatMap(section => section.required ?? []),
+      ).not.toEqual(expect.arrayContaining(['ciuser', 'sshKeys', 'ipconfig0']));
+
+      // The address is waited for only when the machine was started and the
+      // requester asked for it; the result copes with the step being skipped.
+      const address = vm.spec.steps.find(
+        step => step.action === 'proxmox:wait-for-guest-addresses',
+      )!;
+      expect(address.if).toBe(
+        '${{ parameters.start and parameters.waitForAddress }}',
+      );
+      expect(vm.spec.steps.indexOf(address)).toBeGreaterThan(
+        vm.spec.steps.indexOf(start),
+      );
+      expect(JSON.stringify(vm.spec.output)).toMatch(
+        /steps\['address'\]\.output\.ipAddress or '/,
+      );
     });
 
     it('annotate the component with the guest that was created, and link to it', () => {

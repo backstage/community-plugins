@@ -15,6 +15,7 @@
  */
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
 import { registerContainerActions } from './containers';
+import { registerWaitForGuestAddresses } from './guestAddresses';
 import { ProxmoxActionDeps } from './helpers';
 import { registerListNodes } from './listNodes';
 import {
@@ -42,6 +43,7 @@ export function registerProxmoxActions(
   registerDeletePool(actionsRegistry, deps);
 
   registerWaitForTasks(actionsRegistry, deps);
+  registerWaitForGuestAddresses(actionsRegistry, deps);
 }
 
 /** The names of the actions this plugin registers, without the plugin prefix. */
@@ -61,4 +63,5 @@ export const PROXMOX_ACTION_NAMES = [
   'update-pool',
   'delete-pool',
   'wait-for-tasks',
+  'wait-for-guest-addresses',
 ] as const;
