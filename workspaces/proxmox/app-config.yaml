@@ -2,7 +2,9 @@
 # plugins/proxmox/dev (frontend, port 3000) and
 # plugins/proxmox-backend/dev (backend, port 7007).
 #
-# Put your Proxmox connections into an untracked app-config.local.yaml.
+# The connection below points at the Proxmox VE dev instance from pve8/ (or
+# pve9/), started with podman. Put other connections, or overrides, into an
+# untracked app-config.local.yaml.
 app:
   title: Proxmox Plugin Dev App
   baseUrl: http://localhost:3000
@@ -30,9 +32,41 @@ backend:
     pluginSources:
       - proxmox
 
+proxmox:
+  connections:
+    # The dev instance from pve8/README.md. The token secrets are the pinned,
+    # well-known values that instance is seeded with; they are not real secrets.
+    - title: Local dev Proxmox
+      baseUrl: https://localhost:8006
+      # The dev instance has a self-signed certificate.
+      skipTlsVerify: true
+      auth:
+        # Read-only token (role BackstageAuditor) for the catalog ingestion.
+        - method: token
+          tokenId: svc-backstage@pve!readonly
+          secret: 00000000-0000-4000-8000-000000000002
+          match:
+            plugins: [catalog]
+        # Full admin token for the actions.
+        - method: token
+          tokenId: root@pam!full-access
+          secret: 00000000-0000-4000-8000-000000000001
+          match:
+            plugins: [proxmox]
+
 catalog:
   rules:
     - allow: [Component, System, API, Resource, Location, Template, User, Group]
+  providers:
+    # Ingests the instances, nodes, VMs and containers of the connections above.
+    proxmox:
+      instances: true
+      nodes: true
+      vms: true
+      containers: true
+      schedule:
+        frequency: { minutes: 5 }
+        timeout: { minutes: 1 }
   locations:
     # Paths are relative to plugins/proxmox-backend, where the dev backend runs.
     - type: file

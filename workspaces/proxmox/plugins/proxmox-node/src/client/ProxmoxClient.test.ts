@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { FakeProxmox, recordingLogger } from '../__testUtils__/fakeProxmox';
+import { FakeProxmox, recordingLogger } from '../testing/fakeProxmox';
 import { SelectedProxmoxConnection } from '../connections/ProxmoxConnectionsService';
 import { encodeParams, ProxmoxClient } from './ProxmoxClient';
 

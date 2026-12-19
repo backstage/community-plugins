@@ -14,15 +14,18 @@
  * limitations under the License.
  */
 import { ConfigReader } from '@backstage/config';
-import { recordingLogger } from '../__testUtils__/fakeProxmox';
+import { recordingLogger } from '../testing/fakeProxmox';
 import { resolveProxmoxConnections } from './resolveConnections';
 
 const tokenAuth = [
   { method: 'token', tokenId: 'root@pam!full-access', secret: 'shh' },
 ];
 
-function resolve(data: object) {
-  return resolveProxmoxConnections({ config: new ConfigReader(data) });
+function resolve(data: object, pluginId: string = 'proxmox') {
+  return resolveProxmoxConnections({
+    config: new ConfigReader(data),
+    pluginId,
+  });
 }
 
 describe('resolveProxmoxConnections', () => {
@@ -155,6 +158,60 @@ describe('resolveProxmoxConnections', () => {
         ],
       }),
     ).toEqual([]);
+  });
+
+  it('offers each consuming plugin only the connections and auth entries scoped to it', () => {
+    const data = {
+      connections: [
+        {
+          type: 'proxmox',
+          title: 'Shared',
+          baseUrl: 'https://shared.example.com:8006',
+          auth: [
+            {
+              method: 'token',
+              tokenId: 'audit@pve!catalog',
+              secret: 'read-only',
+              match: { plugins: ['catalog'] },
+            },
+            {
+              method: 'token',
+              tokenId: 'root@pam!actions',
+              secret: 'privileged',
+              match: { plugins: ['proxmox'] },
+            },
+          ],
+        },
+        {
+          type: 'proxmox',
+          title: 'Actions only',
+          baseUrl: 'https://actions.example.com:8006',
+          match: { plugins: ['proxmox'] },
+          auth: tokenAuth,
+        },
+        {
+          type: 'proxmox',
+          title: 'Catalog only',
+          baseUrl: 'https://catalog.example.com:8006',
+          match: { plugins: ['catalog'] },
+          auth: tokenAuth,
+        },
+      ],
+    };
+
+    const forActions = resolve(data, 'proxmox');
+    expect(forActions.map(c => c.title)).toEqual(['Shared', 'Actions only']);
+    expect(forActions[0].auth).toEqual([
+      expect.objectContaining({ tokenId: 'root@pam!actions' }),
+    ]);
+
+    const forCatalog = resolve(data, 'catalog');
+    expect(forCatalog.map(c => c.title)).toEqual(['Shared', 'Catalog only']);
+    expect(forCatalog[0].auth).toEqual([
+      expect.objectContaining({ tokenId: 'audit@pve!catalog' }),
+    ]);
+
+    expect(resolve(data, 'scaffolder')).toEqual([]);
   });
 
   it.each([
@@ -301,6 +358,7 @@ describe('resolveProxmoxConnections', () => {
           },
         ],
       }),
+      pluginId: 'proxmox',
       logger,
     });
 

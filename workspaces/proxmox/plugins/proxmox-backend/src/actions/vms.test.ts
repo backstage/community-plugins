@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { FakeProxmox } from '../__testUtils__/fakeProxmox';
+import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 import { completedTask, setupActions } from '../__testUtils__/actionHarness';
 
 const CREATE_TASK = 'UPID:pve:0001:qmcreate:101:root@pam:';

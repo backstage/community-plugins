@@ -13,12 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { LoggerService } from '@backstage/backend-plugin-api';
 import { readFileSync } from 'fs';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { SelectedProxmoxConnection } from '../connections/ProxmoxConnectionsService';
 import { proxmoxError, redactSecrets } from './errors';
 
-/** The subset of `fetch` this client uses; injectable so tests can fake it. */
+/**
+ * The subset of `fetch` this client uses; injectable so tests can fake it.
+ *
+ * @public
+ */
 export type ProxmoxFetch = (
   url: string,
   init: {
@@ -34,12 +39,18 @@ export type ProxmoxFetch = (
   text(): Promise<string>;
 }>;
 
-type Logger = { warn(message: string): void; debug(message: string): void };
-
-/** A value that can be sent as a Proxmox request parameter. */
+/**
+ * A value that can be sent as a Proxmox request parameter.
+ *
+ * @public
+ */
 export type ProxmoxParamValue = string | number | boolean | undefined;
 
-/** Request parameters, with `undefined` entries omitted from the request. */
+/**
+ * Request parameters, with `undefined` entries omitted from the request.
+ *
+ * @public
+ */
 export type ProxmoxParams = Record<string, ProxmoxParamValue>;
 
 const TICKET_PATH = '/access/ticket';
@@ -68,6 +79,8 @@ export function encodeParams(params: ProxmoxParams): string {
 /**
  * A thin client for the Proxmox VE REST API, bound to one connection and one
  * selected auth method.
+ *
+ * @public
  */
 export class ProxmoxClient {
   private ticket: Ticket | undefined;
@@ -75,14 +88,14 @@ export class ProxmoxClient {
 
   private constructor(
     private readonly connection: SelectedProxmoxConnection,
-    private readonly logger: Logger | undefined,
+    private readonly logger: Pick<LoggerService, 'warn' | 'debug'> | undefined,
     private readonly fetchApi: ProxmoxFetch,
     private readonly dispatcher: unknown,
   ) {}
 
   static create(options: {
     connection: SelectedProxmoxConnection;
-    logger?: Logger;
+    logger?: Pick<LoggerService, 'warn' | 'debug'>;
     fetchApi?: ProxmoxFetch;
   }): ProxmoxClient {
     const { connection, logger } = options;

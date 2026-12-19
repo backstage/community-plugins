@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ProxmoxClient } from './ProxmoxClient';
+import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 
 /** The status document Proxmox returns for a task. */
 export type ProxmoxTaskStatus = {

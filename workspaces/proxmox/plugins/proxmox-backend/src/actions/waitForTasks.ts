@@ -15,7 +15,7 @@
  */
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
 import { InputError } from '@backstage/errors';
-import { ProxmoxClient } from '../client/ProxmoxClient';
+import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 import { nodeFromTaskId, waitForProxmoxTask } from '../client/tasks';
 import {
   clientFor,

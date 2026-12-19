@@ -18,10 +18,12 @@ import { mockServices } from '@backstage/backend-test-utils';
 import { JsonObject } from '@backstage/types';
 import { ConfigReader } from '@backstage/config';
 import { registerProxmoxActions } from '../actions';
-import { ProxmoxClient } from '../client/ProxmoxClient';
-import { DefaultProxmoxConnectionsService } from '../connections/ProxmoxConnectionsService';
-import { resolveProxmoxConnections } from '../connections/resolveConnections';
-import { FakeProxmox } from './fakeProxmox';
+import {
+  DefaultProxmoxConnectionsService,
+  ProxmoxClient,
+  resolveProxmoxConnections,
+} from '@backstage-community/plugin-proxmox-node';
+import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 
 /** The single dev-style connection most action tests use. */
 export const DEV_CONNECTION = {
@@ -55,6 +57,7 @@ export function setupActions(options?: {
       config: new ConfigReader({
         connections: options?.connections ?? [DEV_CONNECTION],
       }),
+      pluginId: 'proxmox',
     }),
   );
 

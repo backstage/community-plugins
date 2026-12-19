@@ -89,11 +89,12 @@ const passwordAuthSchema = z
   })
   .strict();
 
-/** The auth methods the `proxmox` connection type supports. */
-export const proxmoxAuthMethods = ['token', 'password'] as const;
-
-/** One of the auth methods the `proxmox` connection type supports. */
-export type ProxmoxAuthMethod = (typeof proxmoxAuthMethods)[number];
+/**
+ * One of the auth methods the `proxmox` connection type supports.
+ *
+ * @public
+ */
+export type ProxmoxAuthMethod = 'token' | 'password';
 
 /** The `proxmox` connection type definition. */
 export const proxmoxConnectionType = {
@@ -116,20 +117,41 @@ export const proxmoxConnectionType = {
   ],
 } as const;
 
-/** The connection-level fields of a `proxmox` connection. */
-export type ProxmoxConnectionConfig = z.infer<typeof connectionConfigSchema>;
+/**
+ * The connection-level fields of a `proxmox` connection.
+ *
+ * @public
+ */
+export type ProxmoxConnectionConfig = {
+  /** Base URL of the Proxmox VE instance, including the port. */
+  baseUrl: string;
+  /** Disables TLS certificate verification for this instance. */
+  skipTlsVerify?: boolean;
+  /** Path to a PEM file with the CA that issued the instance certificate. */
+  caFile?: string;
+};
 
-/** A resolved auth entry, with the title the connection type guarantees. */
+/**
+ * A resolved auth entry, with the title the connection type guarantees.
+ *
+ * @public
+ */
 export type ProxmoxAuthValue =
-  | ({ method: 'token'; title: string } & z.infer<typeof tokenAuthSchema>)
-  | ({ method: 'password'; title: string } & z.infer<
-      typeof passwordAuthSchema
-    >);
+  | { method: 'token'; title: string; tokenId: string; secret: string }
+  | { method: 'password'; title: string; username: string; password: string };
 
-/** Restricts a connection or auth entry to a set of plugins. */
+/**
+ * Restricts a connection or auth entry to a set of plugins.
+ *
+ * @public
+ */
 export type ProxmoxConnectionMatch = { plugins: string[] };
 
-/** A fully resolved and validated Proxmox connection. */
+/**
+ * A fully resolved and validated Proxmox connection.
+ *
+ * @public
+ */
 export type ProxmoxConnection<
   TAuthMethod extends ProxmoxAuthMethod = ProxmoxAuthMethod,
 > = ProxmoxConnectionConfig & {

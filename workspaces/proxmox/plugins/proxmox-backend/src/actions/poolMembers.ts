@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ProxmoxClient } from '../client/ProxmoxClient';
+import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 
 /** A pool as Proxmox reports it, with its members. */
 export type ProxmoxPool = {

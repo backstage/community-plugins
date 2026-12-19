@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { InputError } from '@backstage/errors';
 import { z } from 'zod/v3';
@@ -24,18 +25,21 @@ import {
   proxmoxConnectionType,
 } from './proxmoxConnectionType';
 
-/** The plugin id connections are matched against. */
-export const PROXMOX_PLUGIN_ID = 'proxmox';
-
-/** Where a connection was read from. */
+/**
+ * Where a connection was read from.
+ *
+ * @public
+ */
 export type ProxmoxConnectionSource = 'connections' | 'proxmox.connections';
 
-/** A resolved connection, annotated with the config key it came from. */
+/**
+ * A resolved connection, annotated with the config key it came from.
+ *
+ * @public
+ */
 export type ResolvedProxmoxConnection = ProxmoxConnection & {
   source: ProxmoxConnectionSource;
 };
-
-type Logger = { warn(message: string): void; debug(message: string): void };
 
 function describe(error: unknown): string {
   if (error instanceof z.ZodError) {
@@ -69,11 +73,18 @@ function readMatch(
   return parsed.data;
 }
 
-function matchesThisPlugin(match: ProxmoxConnectionMatch | undefined): boolean {
-  return !match || match.plugins.includes(PROXMOX_PLUGIN_ID);
+function matchesPlugin(
+  match: ProxmoxConnectionMatch | undefined,
+  pluginId: string,
+): boolean {
+  return !match || match.plugins.includes(pluginId);
 }
 
-function validateAuth(rawAuth: unknown, label: string): ProxmoxAuthValue[] {
+function validateAuth(
+  rawAuth: unknown,
+  label: string,
+  pluginId: string,
+): ProxmoxAuthValue[] {
   if (!Array.isArray(rawAuth) || rawAuth.length === 0) {
     throw new InputError(
       `${label} must configure at least one auth method under "auth"`,
@@ -106,7 +117,10 @@ function validateAuth(rawAuth: unknown, label: string): ProxmoxAuthValue[] {
       );
     }
     if (
-      !matchesThisPlugin(readMatch(rawAuthMatch, `${label} auth "${method}"`))
+      !matchesPlugin(
+        readMatch(rawAuthMatch, `${label} auth "${method}"`),
+        pluginId,
+      )
     ) {
       continue;
     }
@@ -130,6 +144,7 @@ function validateConnection(
   raw: unknown,
   source: ProxmoxConnectionSource,
   index: number,
+  pluginId: string,
 ): ResolvedProxmoxConnection | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
     throw new InputError(
@@ -150,7 +165,7 @@ function validateConnection(
   }`;
 
   const match = readMatch(rawMatch, label);
-  if (!matchesThisPlugin(match)) {
+  if (!matchesPlugin(match, pluginId)) {
     return undefined;
   }
 
@@ -159,7 +174,7 @@ function validateConnection(
     throw new InputError(`Invalid ${label}: ${describe(parsed.error)}`);
   }
 
-  const auth = validateAuth(rawAuth, label);
+  const auth = validateAuth(rawAuth, label, pluginId);
   if (auth.length === 0) {
     return undefined;
   }
@@ -196,7 +211,11 @@ function readRawEntries(
   });
 }
 
-/** Host used to detect duplicate connections, per the `host` lookup strategy. */
+/**
+ * Host used to detect duplicate connections, per the `host` lookup strategy.
+ *
+ * @public
+ */
 export function connectionHost(connection: { baseUrl: string }): string {
   return new URL(connection.baseUrl).host;
 }
@@ -217,12 +236,19 @@ function assignDefaultTitles(connections: ResolvedProxmoxConnection[]): void {
  * Entries are taken from the top-level `connections` array (only those with
  * `type: proxmox`; other types are ignored rather than rejected) and from the
  * plugin-owned `proxmox.connections` key, and the union of both is returned.
+ *
+ * @public
  */
 export function resolveProxmoxConnections(options: {
   config: Config;
-  logger?: Logger;
+  /**
+   * The id of the plugin that will use the connections. Connections and auth
+   * entries that set `match.plugins` are only returned when it lists this id.
+   */
+  pluginId: string;
+  logger?: Pick<LoggerService, 'warn' | 'debug'>;
 }): ResolvedProxmoxConnection[] {
-  const { config, logger } = options;
+  const { config, pluginId, logger } = options;
 
   const raw: Array<[unknown, ProxmoxConnectionSource, number]> = [
     ...readRawEntries(config, 'connections', true).map(
@@ -235,12 +261,12 @@ export function resolveProxmoxConnections(options: {
 
   const connections: ResolvedProxmoxConnection[] = [];
   for (const [entry, source, index] of raw) {
-    const connection = validateConnection(entry, source, index);
+    const connection = validateConnection(entry, source, index, pluginId);
     if (connection) {
       connections.push(connection);
     } else {
       logger?.debug(
-        `Ignoring Proxmox connection at "${source}[${index}]" because it is not scoped to the ${PROXMOX_PLUGIN_ID} plugin`,
+        `Ignoring Proxmox connection at "${source}[${index}]" because it is not scoped to the ${pluginId} plugin`,
       );
     }
   }

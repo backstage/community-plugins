@@ -14,4 +14,10 @@
  * limitations under the License.
  */
 
+/**
+ * The Proxmox backend plugin, which registers the Proxmox actions.
+ *
+ * @packageDocumentation
+ */
+
 export { proxmoxPlugin as default } from './plugin';

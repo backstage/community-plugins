@@ -231,6 +231,11 @@ Point the plugin/proxy at `https://localhost:8006` with the
 minimal read-only permission set), and disable TLS verification for the
 self-signed certificate in dev.
 
+The workspace `app-config.yaml` already contains this instance as a
+connection: `yarn start` in the workspace root uses the `readonly` token to
+ingest the instance, its node, VMs and containers into the catalog, and the
+`full-access` token for the Proxmox actions.
+
 ## How it works
 
 - `proxmox/Containerfile` installs `pve-manager` from the

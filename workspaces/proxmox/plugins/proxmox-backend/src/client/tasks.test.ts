@@ -13,9 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { FakeProxmox } from '../__testUtils__/fakeProxmox';
-import { SelectedProxmoxConnection } from '../connections/ProxmoxConnectionsService';
-import { ProxmoxClient } from './ProxmoxClient';
+import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
+import {
+  ProxmoxClient,
+  SelectedProxmoxConnection,
+} from '@backstage-community/plugin-proxmox-node';
 import { resolveProxmoxTask, waitForProxmoxTask } from './tasks';
 
 const connection: SelectedProxmoxConnection = {

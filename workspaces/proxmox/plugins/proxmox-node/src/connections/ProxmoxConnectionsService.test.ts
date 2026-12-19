@@ -26,6 +26,7 @@ function service(...entries: object[]) {
       config: new ConfigReader({
         connections: entries.map(entry => ({ type: 'proxmox', ...entry })),
       }),
+      pluginId: 'proxmox',
     }),
   );
 }

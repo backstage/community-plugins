@@ -28,13 +28,19 @@ import {
  * How a connection is selected. Mirrors the `query` of an upstream connection
  * type with the `host` lookup strategy, extended with `title` so a connection
  * can also be named directly.
+ *
+ * @public
  */
 export type ProxmoxConnectionQuery = {
   url?: string;
   title?: string;
 };
 
-/** A connection together with the single auth entry selected for a request. */
+/**
+ * A connection together with the single auth entry selected for a request.
+ *
+ * @public
+ */
 export type SelectedProxmoxConnection<
   TAuthMethod extends ProxmoxAuthMethod = ProxmoxAuthMethod,
 > = Omit<ProxmoxConnection, 'auth'> & {
@@ -48,6 +54,8 @@ export type SelectedProxmoxConnection<
  * the caller names the connection type, a query, and the auth methods it is
  * able to use, and gets back exactly one connection with exactly one auth
  * entry selected.
+ *
+ * @public
  */
 export interface ProxmoxConnectionsService {
   find<TAuthMethod extends ProxmoxAuthMethod>(options: {
@@ -67,6 +75,9 @@ function hostOf(value: string): string | undefined {
   }
 }
 
+/**
+ * @public
+ */
 export class DefaultProxmoxConnectionsService
   implements ProxmoxConnectionsService
 {

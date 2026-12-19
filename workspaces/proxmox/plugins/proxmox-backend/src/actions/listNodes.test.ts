@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { FakeProxmox } from '../__testUtils__/fakeProxmox';
+import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
 import { setupActions } from '../__testUtils__/actionHarness';
 
 describe('proxmox:list-nodes', () => {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
-import { ProxmoxClient } from '../client/ProxmoxClient';
+import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 import { resolveProxmoxTask } from '../client/tasks';
 import {
   clientFor,

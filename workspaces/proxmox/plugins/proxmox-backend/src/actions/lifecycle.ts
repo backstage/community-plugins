@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { ConflictError } from '@backstage/errors';
-import { ProxmoxClient } from '../client/ProxmoxClient';
+import { ProxmoxClient } from '@backstage-community/plugin-proxmox-node';
 import { resolveProxmoxTask } from '../client/tasks';
 import {
   connectionOutputField,

@@ -15,7 +15,7 @@
  */
 export interface Config {
   /**
-   * Configuration for the Proxmox actions plugin.
+   * Configuration shared by the Proxmox backend packages.
    *
    * Proxmox connections are normally declared in the top-level `connections`
    * array with `type: proxmox`. This key accepts exactly the same entries and
@@ -27,7 +27,7 @@ export interface Config {
     connections?: Array<{
       /** Always `proxmox`. May be left out under this key. */
       type?: 'proxmox';
-      /** Human readable name, used to select this instance from an action. */
+      /** Human readable name of this instance. */
       title?: string;
       /** Restricts this connection to the listed plugins. */
       match?: {

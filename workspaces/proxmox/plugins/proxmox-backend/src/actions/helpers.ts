@@ -16,12 +16,12 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import { z as zod3 } from 'zod/v3';
-import { ProxmoxClient } from '../client/ProxmoxClient';
 import {
+  ProxmoxClient,
   ProxmoxConnectionQuery,
   ProxmoxConnectionsService,
   SelectedProxmoxConnection,
-} from '../connections/ProxmoxConnectionsService';
+} from '@backstage-community/plugin-proxmox-node';
 
 /** The zod instance the actions registry hands to schema builders. */
 export type Zod = typeof zod3;

@@ -68,7 +68,7 @@ under `proxmox.connections` is then the one-line fix, and the fallback key is
 unaffected by the framework either way.
 
 When custom connection types become registerable upstream, the connection type
-defined in `src/connections/proxmoxConnectionType.ts` can be handed to the
+defined in `@backstage-community/plugin-proxmox-node` can be handed to the
 framework and the local resolver deleted. The configuration above does not
 change.
 
@@ -293,7 +293,8 @@ Also confirmed end to end:
 yarn workspace @internal/plugin-proxmox-backend test
 ```
 
-Unit tests run against a fake Proxmox instance (`src/__testUtils__/`), so they
+Unit tests run against a fake Proxmox instance (from
+`@backstage-community/plugin-proxmox-node/testUtils`), so they
 need no Proxmox and no network. They cover connection resolution and lookup,
 both auth methods, TLS options, error mapping, secret redaction, UPID polling
 (success, failure, timeout, no-wait), each action, and the templates' agreement

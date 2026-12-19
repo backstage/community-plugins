@@ -29,6 +29,12 @@ backend.add(
   import('@backstage/plugin-catalog-backend-module-scaffolder-entity-model'),
 );
 
+// Ingests the configured Proxmox instances into the catalog. The entity types
+// are enabled in the app-config.yaml of this workspace.
+backend.add(
+  import('@backstage-community/plugin-catalog-backend-module-proxmox'),
+);
+
 backend.add(import('@backstage/plugin-scaffolder-backend'));
 
 backend.add(import('../src'));
