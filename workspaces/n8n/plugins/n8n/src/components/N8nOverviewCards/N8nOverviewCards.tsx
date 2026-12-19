@@ -14,21 +14,51 @@
  * limitations under the License.
  */
 
+import { WarningPanel } from '@backstage/core-components';
 import { useApi } from '@backstage/core-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import Box from '@material-ui/core/Box';
 import Grid from '@material-ui/core/Grid';
 import Paper from '@material-ui/core/Paper';
 import Typography from '@material-ui/core/Typography';
-import { makeStyles } from '@material-ui/core/styles';
+import { makeStyles, useTheme } from '@material-ui/core/styles';
 import CheckCircleOutlineIcon from '@material-ui/icons/CheckCircleOutline';
 import ErrorOutlineIcon from '@material-ui/icons/ErrorOutline';
+import HelpOutlineIcon from '@material-ui/icons/HelpOutline';
 import PlayCircleOutlineIcon from '@material-ui/icons/PlayCircleOutline';
 import TimelineIcon from '@material-ui/icons/Timeline';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import { n8nApiRef } from '../../api';
 import { N8N_ANNOTATION } from '../../constants';
-import { useWorkflows } from '../../hooks/useWorkflows';
+import {
+  partitionSettled,
+  useWorkflows,
+  type N8nRequestFailure,
+} from '../../hooks/useWorkflows';
+
+/** Shown instead of a number that would be based on incomplete data. */
+const UNAVAILABLE = '–';
+
+function FailureList(props: {
+  workflowFailures: N8nRequestFailure[];
+  executionFailures: N8nRequestFailure[];
+}) {
+  const lines = [
+    ...props.workflowFailures.map(
+      f => `Workflow ${f.workflowId}: ${f.error.message}`,
+    ),
+    ...props.executionFailures.map(
+      f => `Executions of workflow ${f.workflowId}: ${f.error.message}`,
+    ),
+  ];
+  return (
+    <ul>
+      {lines.map(line => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
 
 const useStyles = makeStyles(theme => ({
   card: {
@@ -63,7 +93,12 @@ const useStyles = makeStyles(theme => ({
 /** @public */
 export const N8nOverviewCards = () => {
   const classes = useStyles();
-  const { workflows, loading: wfLoading } = useWorkflows();
+  const theme = useTheme();
+  const {
+    workflows,
+    failures: workflowFailures,
+    loading: wfLoading,
+  } = useWorkflows();
   const api = useApi(n8nApiRef);
   const { entity } = useEntity();
 
@@ -72,13 +107,12 @@ export const N8nOverviewCards = () => {
       id.trim(),
     ) ?? [];
 
-  const { value: executions = [], loading: exLoading } =
+  const { value: executionResults, loading: exLoading } =
     useAsyncRetry(async () => {
-      if (workflowIds.length === 0) return [];
-      const results = await Promise.all(
+      const results = await Promise.allSettled(
         workflowIds.map(id => api.getExecutions(id, 50)),
       );
-      return results.flat();
+      return partitionSettled(workflowIds, results);
     }, [workflowIds.join(',')]);
 
   const loading = wfLoading || exLoading;
@@ -86,6 +120,12 @@ export const N8nOverviewCards = () => {
   if (loading) {
     return null;
   }
+
+  const executions = executionResults?.values.flat() ?? [];
+  const executionFailures = executionResults?.failures ?? [];
+  // A number is only shown when every request behind it succeeded.
+  const workflowsComplete = workflowFailures.length === 0;
+  const executionsComplete = executionFailures.length === 0;
 
   const active = workflows.filter(w => w.active).length;
   const successCount = executions.filter(e => e.status === 'success').length;
@@ -110,7 +150,7 @@ export const N8nOverviewCards = () => {
   const stats = [
     {
       label: 'Workflows',
-      value: workflows.length,
+      value: workflowsComplete ? workflows.length : UNAVAILABLE,
       color: '#1976d2',
       bgColor: '#e3f2fd',
       icon: (
@@ -119,7 +159,7 @@ export const N8nOverviewCards = () => {
     },
     {
       label: 'Active',
-      value: active,
+      value: workflowsComplete ? active : UNAVAILABLE,
       color: '#388e3c',
       bgColor: '#e8f5e9',
       icon: (
@@ -131,7 +171,7 @@ export const N8nOverviewCards = () => {
     },
     {
       label: 'Success Rate',
-      value: `${successRate}%`,
+      value: executionsComplete ? `${successRate}%` : UNAVAILABLE,
       color: rateColor(successRate),
       bgColor: rateBgColor(successRate),
       icon: (
@@ -143,7 +183,7 @@ export const N8nOverviewCards = () => {
     },
     {
       label: 'Errors',
-      value: errorCount,
+      value: executionsComplete ? errorCount : UNAVAILABLE,
       color: errorCount > 0 ? '#d32f2f' : '#388e3c',
       bgColor: errorCount > 0 ? '#ffebee' : '#e8f5e9',
       icon: (
@@ -153,10 +193,33 @@ export const N8nOverviewCards = () => {
         />
       ),
     },
-  ];
+  ].map(stat =>
+    stat.value === UNAVAILABLE
+      ? {
+          ...stat,
+          color: theme.palette.text.secondary,
+          bgColor: theme.palette.action.hover,
+          icon: <HelpOutlineIcon className={classes.icon} color="disabled" />,
+        }
+      : stat,
+  );
 
   return (
     <Grid container spacing={2}>
+      {(!workflowsComplete || !executionsComplete) && (
+        <Grid item xs={12}>
+          <WarningPanel
+            severity="error"
+            title="Some n8n data could not be loaded"
+            message={`Values that depend on the failed requests are shown as ${UNAVAILABLE}.`}
+          >
+            <FailureList
+              workflowFailures={workflowFailures}
+              executionFailures={executionFailures}
+            />
+          </WarningPanel>
+        </Grid>
+      )}
       {stats.map(stat => (
         <Grid item xs={6} sm={3} key={stat.label}>
           <Paper className={classes.card} variant="outlined">
