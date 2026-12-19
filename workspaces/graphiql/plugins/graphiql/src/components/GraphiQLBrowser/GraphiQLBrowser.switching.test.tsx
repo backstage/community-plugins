@@ -23,7 +23,11 @@ import { StorageBucket } from '../../lib/storage';
 import { GraphiQLIcon } from '../../GraphiQLIcon';
 import { GraphiQLBrowser } from './GraphiQLBrowser';
 
+// Monaco worker setup relies on bundler-only features
+jest.mock('./setupMonacoWorkers', () => ({}));
+
 jest.mock('graphiql', () => ({
+  HISTORY_PLUGIN: { title: 'History', content: () => null, icon: () => null },
   GraphiQL: ({
     fetcher,
     storage,
@@ -33,7 +37,7 @@ jest.mock('graphiql', () => ({
     return (
       <div>
         <p>Stored query: {storage.getItem('query')}</p>
-        <p>Plugin: {plugins?.[0].title}</p>
+        <p>Plugins: {plugins?.map(plugin => plugin.title).join(', ')}</p>
         <button
           onClick={() => {
             setCount(count + 1);
@@ -88,7 +92,7 @@ describe('GraphiQLBrowser endpoint switching', () => {
     expect(
       await screen.findByText('Stored query: { endpointA }'),
     ).toBeVisible();
-    expect(screen.getByText('Plugin: Plugin A')).toBeVisible();
+    expect(screen.getByText('Plugins: History, Plugin A')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Execute query (0)' }));
     expect(fetcherA).toHaveBeenCalledWith({ query: '{ endpointA }' });
     expect(fetcherB).not.toHaveBeenCalled();
@@ -97,8 +101,10 @@ describe('GraphiQLBrowser endpoint switching', () => {
     expect(
       await screen.findByText('Stored query: { endpointB }'),
     ).toBeVisible();
-    expect(screen.getByText('Plugin: Plugin B')).toBeVisible();
-    expect(screen.queryByText('Plugin: Plugin A')).not.toBeInTheDocument();
+    expect(screen.getByText('Plugins: History, Plugin B')).toBeVisible();
+    expect(
+      screen.queryByText('Plugins: History, Plugin A'),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Endpoint B' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -111,8 +117,10 @@ describe('GraphiQLBrowser endpoint switching', () => {
     expect(
       await screen.findByText('Stored query: { endpointA }'),
     ).toBeVisible();
-    expect(screen.getByText('Plugin: Plugin A')).toBeVisible();
-    expect(screen.queryByText('Plugin: Plugin B')).not.toBeInTheDocument();
+    expect(screen.getByText('Plugins: History, Plugin A')).toBeVisible();
+    expect(
+      screen.queryByText('Plugins: History, Plugin B'),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Execute query (0)' }),
     ).toBeVisible();
