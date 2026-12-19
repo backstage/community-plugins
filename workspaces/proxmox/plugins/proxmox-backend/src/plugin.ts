@@ -144,11 +144,23 @@ export const proxmoxPlugin = createBackendPlugin({
         const permissionRules = permissionsRegistry.getPermissionRuleset(
           proxmoxPermissionResourceRef,
         );
+        const capacity = new ProxmoxCapacityService({
+          inventory,
+          details,
+          logger,
+        });
+        const maintenance = new ProxmoxMaintenanceService({
+          inventory,
+          details,
+          logger,
+        });
         registerProxmoxInventoryActions(actionsRegistry, {
           permissions,
           inventory,
           reports,
           health,
+          capacity,
+          maintenance,
           instances,
           permissionRules,
         });
@@ -169,16 +181,8 @@ export const proxmoxPlugin = createBackendPlugin({
             permissionRules,
             inventory,
             reports,
-            capacity: new ProxmoxCapacityService({
-              inventory,
-              details,
-              logger,
-            }),
-            maintenance: new ProxmoxMaintenanceService({
-              inventory,
-              details,
-              logger,
-            }),
+            capacity,
+            maintenance,
           }),
         );
       },

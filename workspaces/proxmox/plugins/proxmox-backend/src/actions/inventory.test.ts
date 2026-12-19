@@ -71,6 +71,8 @@ function setup(options?: {
     inventory: services.inventory,
     reports: services.reports,
     health: services.health,
+    capacity: services.capacity,
+    maintenance: services.maintenance,
     instances: [
       { title: 'Homelab', host: 'pve.example.com:8006' },
       { title: 'Office', host: 'office.example.com:8006' },
@@ -145,7 +147,13 @@ describe('the actions that read the inventory', () => {
 
   it('answers about what the permission of the caller covers, and about nothing without it', async () => {
     const denied = setup({ denied: true });
-    for (const action of ['list-guests', 'get-report', 'get-health']) {
+    for (const action of [
+      'list-guests',
+      'get-report',
+      'get-health',
+      'get-capacity',
+      'get-maintenance',
+    ]) {
       await expect(denied.invoke(action)).rejects.toThrow(
         'requires the "proxmox.inventory.read" permission',
       );
@@ -260,5 +268,76 @@ describe('the actions that read the inventory', () => {
     expect(guests.warnings).toEqual([
       expect.stringMatching(/^Proxmox instance "Office" could not be read: /),
     ]);
+  });
+
+  it('says how much room there is and what is pending, per connection and permission', async () => {
+    const { invoke } = setup();
+
+    const capacity = await invoke('get-capacity');
+    expect(capacity).toMatchObject({
+      connectionTitle: 'Homelab, Office',
+      limited: false,
+      generatedAt: '2026-12-19T10:00:00.000Z',
+    });
+    expect(capacity.instances.map((i: any) => i.connectionTitle)).toEqual([
+      'Homelab',
+      'Office',
+    ]);
+    expect(capacity.nodes.map((n: any) => n.node).sort()).toEqual([
+      'office1',
+      'pve1',
+      'pve2',
+    ]);
+    expect(capacity.nodes.find((n: any) => n.node === 'pve1')).toMatchObject({
+      status: 'online',
+      guests: expect.any(Number),
+      configuredCpus: expect.any(Number),
+      configuredMemory: expect.any(Number),
+    });
+    expect(capacity.storages.length).toBeGreaterThan(0);
+
+    const office = await invoke('get-capacity', { connection: 'Office' });
+    expect(office.connectionTitle).toBe('Office');
+    expect(office.instances.map((i: any) => i.connectionTitle)).toEqual([
+      'Office',
+    ]);
+    expect(office.nodes.map((n: any) => n.node)).toEqual(['office1']);
+    expect(
+      office.storages.every(
+        (s: any) => s.instance === 'office.example.com:8006',
+      ),
+    ).toBe(true);
+
+    const maintenance = await invoke('get-maintenance');
+    expect(maintenance.nodes.map((n: any) => n.node).sort()).toEqual([
+      'office1',
+      'pve1',
+      'pve2',
+    ]);
+    expect(maintenance.nodes.find((n: any) => n.node === 'pve1')).toMatchObject(
+      {
+        connectionTitle: 'Homelab',
+        status: 'online',
+        guests: expect.any(Number),
+        runningGuests: expect.any(Number),
+      },
+    );
+    expect(
+      (await invoke('get-maintenance', { connection: 'Homelab' })).nodes.map(
+        (n: any) => n.node,
+      ),
+    ).toEqual(['pve1', 'pve2']);
+
+    const limited = setup({
+      conditions: proxmoxConditions.isInstance({
+        instances: ['office.example.com:8006'],
+      }),
+    });
+    const part = await limited.invoke('get-maintenance');
+    expect(part.limited).toBe(true);
+    expect(part.nodes.map((n: any) => n.node)).toEqual(['office1']);
+    expect(
+      (await limited.invoke('get-capacity')).nodes.map((n: any) => n.node),
+    ).toEqual(['office1']);
   });
 });

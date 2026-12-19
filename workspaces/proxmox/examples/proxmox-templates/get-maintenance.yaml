@@ -1,0 +1,39 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-get-maintenance
+  title: Proxmox — Get Maintenance
+  description: |
+    Says what is pending on the Proxmox nodes you may see: updates, and kernels that wait for a reboot.
+    Invokes the `proxmox:get-maintenance` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: What to ask
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of one Proxmox connection. Leave empty to ask all of them.
+
+  steps:
+    - id: action
+      name: Get maintenance
+      action: proxmox:get-maintenance
+      input:
+        connection: ${{ parameters.connection }}
+
+  output:
+    text:
+      - title: Proxmox instances
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Nodes
+        content: |
+          ${{ steps['action'].output.nodes | dump }}
+      - title: Warnings
+        content: |
+          ${{ steps['action'].output.warnings | dump }}

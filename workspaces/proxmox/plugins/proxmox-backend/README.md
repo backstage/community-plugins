@@ -135,30 +135,32 @@ task id (`taskId`). The actions that create a guest also report `instance`,
 the host and port of the Proxmox instance, which is what the
 `proxmox.com/instance` annotation of a component takes.
 
-| Action                              | Read-only | Destructive | Idempotent | What it does                                                     |
-| ----------------------------------- | --------- | ----------- | ---------- | ---------------------------------------------------------------- |
-| `proxmox:list-nodes`                | yes       | no          | yes        | Lists cluster nodes with status and usage                        |
-| `proxmox:get-vm`                    | yes       | no          | yes        | Reads a VM's config and status                                   |
-| `proxmox:get-container`             | yes       | no          | yes        | Reads a container's config and status                            |
-| `proxmox:create-vm`                 | no        | no          | no         | Creates a QEMU VM, allocating a VMID if none is given            |
-| `proxmox:clone-vm`                  | no        | no          | no         | Clones a VM or template to a new VM                              |
-| `proxmox:create-container`          | no        | no          | no         | Creates an LXC container from an OS template                     |
-| `proxmox:update-vm-config`          | no        | no          | yes        | Applies the given config fields to a VM                          |
-| `proxmox:set-vm-power-state`        | no        | **yes**     | no         | start / stop / shutdown / reboot / suspend / resume              |
-| `proxmox:set-container-power-state` | no        | **yes**     | no         | start / stop / shutdown / reboot                                 |
-| `proxmox:delete-vm`                 | no        | **yes**     | no         | Removes a VM                                                     |
-| `proxmox:delete-container`          | no        | **yes**     | no         | Removes a container                                              |
-| `proxmox:create-pool`               | no        | no          | no         | Creates a resource pool                                          |
-| `proxmox:update-pool`               | no        | no          | yes        | Changes a pool's comment and adds members                        |
-| `proxmox:delete-pool`               | no        | **yes**     | no         | Removes a pool. Never deletes its members                        |
-| `proxmox:wait-for-tasks`            | yes       | no          | yes        | Waits for a list of Proxmox tasks to finish                      |
-| `proxmox:wait-for-guest-addresses`  | yes       | no          | yes        | Waits until a guest reports an IP address                        |
-| `proxmox:migrate-vm`                | no        | **yes**     | no         | Migrates a VM to another node, online when it runs               |
-| `proxmox:migrate-container`         | no        | **yes**     | no         | Migrates a container to another node; a running one is restarted |
-| `proxmox:drain-node`                | no        | **yes**     | no         | Moves every running guest off a node                             |
-| `proxmox:list-guests`               | **yes**   | no          | **yes**    | Lists the guests the caller may see, with filters                |
-| `proxmox:get-report`                | **yes**   | no          | **yes**    | The findings of the report                                       |
-| `proxmox:get-health`                | **yes**   | no          | **yes**    | Quorum, nodes, HA and Ceph of every instance                     |
+| Action                              | Read-only | Destructive | Idempotent | What it does                                                      |
+| ----------------------------------- | --------- | ----------- | ---------- | ----------------------------------------------------------------- |
+| `proxmox:list-nodes`                | yes       | no          | yes        | Lists cluster nodes with status and usage                         |
+| `proxmox:get-vm`                    | yes       | no          | yes        | Reads a VM's config and status                                    |
+| `proxmox:get-container`             | yes       | no          | yes        | Reads a container's config and status                             |
+| `proxmox:create-vm`                 | no        | no          | no         | Creates a QEMU VM, allocating a VMID if none is given             |
+| `proxmox:clone-vm`                  | no        | no          | no         | Clones a VM or template to a new VM                               |
+| `proxmox:create-container`          | no        | no          | no         | Creates an LXC container from an OS template                      |
+| `proxmox:update-vm-config`          | no        | no          | yes        | Applies the given config fields to a VM                           |
+| `proxmox:set-vm-power-state`        | no        | **yes**     | no         | start / stop / shutdown / reboot / suspend / resume               |
+| `proxmox:set-container-power-state` | no        | **yes**     | no         | start / stop / shutdown / reboot                                  |
+| `proxmox:delete-vm`                 | no        | **yes**     | no         | Removes a VM                                                      |
+| `proxmox:delete-container`          | no        | **yes**     | no         | Removes a container                                               |
+| `proxmox:create-pool`               | no        | no          | no         | Creates a resource pool                                           |
+| `proxmox:update-pool`               | no        | no          | yes        | Changes a pool's comment and adds members                         |
+| `proxmox:delete-pool`               | no        | **yes**     | no         | Removes a pool. Never deletes its members                         |
+| `proxmox:wait-for-tasks`            | yes       | no          | yes        | Waits for a list of Proxmox tasks to finish                       |
+| `proxmox:wait-for-guest-addresses`  | yes       | no          | yes        | Waits until a guest reports an IP address                         |
+| `proxmox:migrate-vm`                | no        | **yes**     | no         | Migrates a VM to another node, online when it runs                |
+| `proxmox:migrate-container`         | no        | **yes**     | no         | Migrates a container to another node; a running one is restarted  |
+| `proxmox:drain-node`                | no        | **yes**     | no         | Moves every running guest off a node                              |
+| `proxmox:list-guests`               | **yes**   | no          | **yes**    | Lists the guests the caller may see, with filters                 |
+| `proxmox:get-report`                | **yes**   | no          | **yes**    | The findings of the report                                        |
+| `proxmox:get-health`                | **yes**   | no          | **yes**    | Quorum, nodes, HA and Ceph of every instance                      |
+| `proxmox:get-capacity`              | **yes**   | no          | **yes**    | What is there, what is promised to guests, when storages are full |
+| `proxmox:get-maintenance`           | **yes**   | no          | **yes**    | Versions, kernels that wait for a reboot, pending updates         |
 
 VMs and containers have separate actions rather than one action that switches
 on a kind, so each schema describes exactly one thing — a VM has `cores` and
@@ -319,14 +321,16 @@ install updates, reboot nodes or move guests back.
 
 ### Reading the inventory, for agents and templates
 
-Three actions answer from what the Proxmox page shows. They are what an
+Five actions answer from what the Proxmox page shows. They are what an
 agent that reaches the actions through MCP needs to look before it acts:
 
-| Action                | Answers                                                                                                                                                                 |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `proxmox:list-guests` | The virtual machines and containers, narrowed by `status`, `guestType` (`vm` or `container`), `node`, `pool`, `tag` and `name` (a part of the name, or the id) together |
-| `proxmox:get-report`  | The findings of the [report](#reports-api), all or of some `kinds`, with the number of findings of every kind                                                           |
-| `proxmox:get-health`  | The [health](#health-api) of every instance; one that cannot be read is listed with its `error`                                                                         |
+| Action                    | Answers                                                                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `proxmox:list-guests`     | The virtual machines and containers, narrowed by `status`, `guestType` (`vm` or `container`), `node`, `pool`, `tag` and `name` (a part of the name, or the id) together |
+| `proxmox:get-report`      | The findings of the [report](#reports-api), all or of some `kinds`, with the number of findings of every kind                                                           |
+| `proxmox:get-health`      | The [health](#health-api) of every instance; one that cannot be read is listed with its `error`                                                                         |
+| `proxmox:get-capacity`    | The [capacity](#capacity-api) of instances, nodes and storages; it reads a month of history per storage, so it is not for loops                                         |
+| `proxmox:get-maintenance` | What is [pending](#maintenance-api) on the nodes: versions, a kernel that waits for a reboot, updates, and the guests that would have to move                           |
 
 They follow other rules than the actions above:
 
@@ -1074,7 +1078,8 @@ Also confirmed end to end:
   most free memory; a second run found nothing to move. Not verified
   against a real cluster.
 - **Reading actions.** The example templates of `proxmox:list-guests`,
-  `proxmox:get-report` and `proxmox:get-health` ran through the scaffolder
+  `proxmox:get-report`, `proxmox:get-health`, `proxmox:get-capacity` and
+  `proxmox:get-maintenance` ran through the scaffolder
   against the dev instance (read requests only): the two stopped containers
   with their pools and catalog entities, the six guests without a backup
   with the counts of every kind, and the health of the instance. An unknown
@@ -1092,8 +1097,8 @@ Also confirmed end to end:
   "start" the waiting step is skipped and the result says so; a request
   without user and keys sends no cloud-init setting. Not verified against a
   real cloud-init image.
-- **Catalog.** All 25 templates register — 22 `proxmox-action`, one
-  `proxmox-showcase`, two `proxmox-self-service` — and all 22 actions appear
+- **Catalog.** All 27 templates register — 24 `proxmox-action`, one
+  `proxmox-showcase`, two `proxmox-self-service` — and all 24 actions appear
   in the scaffolder.
 
 ## Development

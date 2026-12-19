@@ -26,11 +26,11 @@ describe('Proxmox action registration', () => {
     );
   });
 
-  it('registers twenty-two actions', async () => {
+  it('registers twenty-four actions', async () => {
     const { registry } = setupActions();
     const { actions } = await registry.list();
 
-    expect(actions).toHaveLength(22);
+    expect(actions).toHaveLength(24);
   });
 
   it('declares attributes that match what each action does', async () => {
@@ -49,6 +49,8 @@ describe('Proxmox action registration', () => {
     expect(attributes['list-guests']).toEqual(readOnly);
     expect(attributes['get-report']).toEqual(readOnly);
     expect(attributes['get-health']).toEqual(readOnly);
+    expect(attributes['get-capacity']).toEqual(readOnly);
+    expect(attributes['get-maintenance']).toEqual(readOnly);
 
     expect(attributes['set-vm-power-state'].destructive).toBe(true);
     expect(attributes['set-container-power-state'].destructive).toBe(true);
@@ -94,8 +96,10 @@ describe('Proxmox action registration', () => {
       .sort();
 
     expect(dryRunnable).toEqual([
+      'get-capacity',
       'get-container',
       'get-health',
+      'get-maintenance',
       'get-report',
       'get-vm',
       'list-guests',

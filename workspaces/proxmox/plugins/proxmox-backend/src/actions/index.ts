@@ -80,4 +80,6 @@ export const PROXMOX_ACTION_NAMES = [
   'list-guests',
   'get-report',
   'get-health',
+  'get-capacity',
+  'get-maintenance',
 ] as const;

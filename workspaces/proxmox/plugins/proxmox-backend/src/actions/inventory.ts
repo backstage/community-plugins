@@ -33,8 +33,10 @@ import {
 import { ProxmoxPermissionResource } from '@backstage-community/plugin-proxmox-node';
 import { ProxmoxInstanceIdentity } from '../service/entityLinks';
 import { decideInventoryAccess } from '../service/inventoryAccess';
+import { ProxmoxCapacityService } from '../service/ProxmoxCapacityService';
 import { ProxmoxHealthService } from '../service/ProxmoxHealthService';
 import { ProxmoxInventoryService } from '../service/ProxmoxInventoryService';
+import { ProxmoxMaintenanceService } from '../service/ProxmoxMaintenanceService';
 import {
   defaultPermissionRuleset,
   filterInventory,
@@ -48,6 +50,8 @@ export type ProxmoxInventoryActionDeps = {
   inventory: ProxmoxInventoryService;
   reports: ProxmoxReportService;
   health: ProxmoxHealthService;
+  capacity: ProxmoxCapacityService;
+  maintenance: ProxmoxMaintenanceService;
   /** The configured instances, by title and host. */
   instances: ProxmoxInstanceIdentity[];
   /** The rules that conditions refer to; those of the plugin by default. */
@@ -437,6 +441,170 @@ export function registerProxmoxInventoryActions(
           connectionTitle: titles(selected),
           limited: isConditional(decision),
           instances,
+        },
+      };
+    },
+  });
+
+  actionsRegistry.register({
+    name: 'get-capacity',
+    title: 'Get Proxmox Capacity',
+    description: [
+      'Says how much room the Proxmox instances have: per instance and node the CPUs and memory that are there, assigned to running guests and configured for all guests, and per storage its usage, its growth per day and when it is full at that rate.',
+      'Reads a month of history per storage, so it is not meant to be called in a loop.',
+      PERMISSION_NOTE,
+    ].join(' '),
+    attributes: ATTRIBUTES,
+    schema: {
+      input: z => z.object({ ...instanceField(z) }),
+      output: z => {
+        const figures = {
+          connectionTitle: z.string(),
+          instance: z
+            .string()
+            .describe('Host and port of the Proxmox instance'),
+          cpus: z.number().optional(),
+          memory: z
+            .object({ used: z.number(), total: z.number() })
+            .optional()
+            .describe('Memory in bytes'),
+          guests: z.number(),
+          runningGuests: z.number(),
+          assignedCpus: z.number().describe('CPUs of the running guests'),
+          assignedMemory: z
+            .number()
+            .describe('Memory of the running guests, in bytes'),
+          configuredCpus: z.number().describe('CPUs of all guests'),
+          configuredMemory: z
+            .number()
+            .describe('Memory of all guests, in bytes'),
+        };
+        return z.object({
+          ...commonOutput(z),
+          generatedAt: z.string(),
+          instances: z.array(z.object(figures).passthrough()),
+          nodes: z.array(
+            z
+              .object({ ...figures, node: z.string(), status: z.string() })
+              .passthrough(),
+          ),
+          storages: z.array(
+            z
+              .object({
+                connectionTitle: z.string(),
+                instance: z.string(),
+                storage: z.string(),
+                nodes: z.array(z.string()),
+                shared: z.boolean(),
+                usage: z.object({ used: z.number(), total: z.number() }),
+                growthPerDay: z
+                  .number()
+                  .optional()
+                  .describe('Bytes per day over the last month'),
+                fullAt: z
+                  .number()
+                  .optional()
+                  .describe('When it is full at that rate, in epoch seconds'),
+              })
+              .passthrough(),
+          ),
+          warnings: z
+            .array(z.string())
+            .describe('What could not be read, and why'),
+        });
+      },
+    },
+    action: async ({ input, credentials }) => {
+      const selected = selectInstances(deps.instances, input.connection);
+      const decision = await decideInventoryAccess(
+        deps.permissions,
+        credentials,
+      );
+      const capacity = await deps.capacity.getCapacity(credentials, {
+        filter: filterFor(decision),
+      });
+      const hosts = selected.map(instance => instance.host);
+      const ofSelected = <T extends { instance: string }>(entries: T[]) =>
+        entries.filter(entry => hosts.includes(entry.instance));
+      return {
+        output: {
+          connectionTitle: titles(selected),
+          limited: isConditional(decision),
+          generatedAt: capacity.generatedAt,
+          instances: ofSelected(capacity.instances),
+          nodes: ofSelected(capacity.nodes),
+          storages: ofSelected(capacity.storages),
+          warnings: capacity.warnings,
+        },
+      };
+    },
+  });
+
+  actionsRegistry.register({
+    name: 'get-maintenance',
+    title: 'Get Proxmox Maintenance',
+    description: [
+      'Says what is pending on the Proxmox nodes: the Proxmox VE version, the kernel a node runs, a newer installed kernel that waits for a reboot, the number of pending package updates, and how many guests are on the node and run, which would have to move before a reboot.',
+      PERMISSION_NOTE,
+    ].join(' '),
+    attributes: ATTRIBUTES,
+    schema: {
+      input: z => z.object({ ...instanceField(z) }),
+      output: z =>
+        z.object({
+          ...commonOutput(z),
+          generatedAt: z.string(),
+          nodes: z.array(
+            z
+              .object({
+                connectionTitle: z.string(),
+                instance: z
+                  .string()
+                  .describe('Host and port of the Proxmox instance'),
+                node: z.string(),
+                status: z.string(),
+                version: z.string().optional(),
+                uptime: z.number().optional().describe('In seconds'),
+                runningKernel: z.string().optional(),
+                newerKernel: z
+                  .string()
+                  .optional()
+                  .describe(
+                    'A newer installed kernel: the node waits for a reboot',
+                  ),
+                pendingUpdates: z
+                  .number()
+                  .optional()
+                  .describe('Left out when they could not be read'),
+                guests: z.number(),
+                runningGuests: z.number(),
+              })
+              .passthrough(),
+          ),
+          warnings: z
+            .array(z.string())
+            .describe('What could not be read, and why'),
+        }),
+    },
+    action: async ({ input, credentials }) => {
+      const selected = selectInstances(deps.instances, input.connection);
+      const decision = await decideInventoryAccess(
+        deps.permissions,
+        credentials,
+      );
+      const maintenance = await deps.maintenance.getMaintenance(credentials, {
+        filter: filterFor(decision),
+      });
+      const hosts = selected.map(instance => instance.host);
+      return {
+        output: {
+          connectionTitle: titles(selected),
+          limited: isConditional(decision),
+          generatedAt: maintenance.generatedAt,
+          nodes: maintenance.nodes.filter(node =>
+            hosts.includes(node.instance),
+          ),
+          warnings: maintenance.warnings,
         },
       };
     },

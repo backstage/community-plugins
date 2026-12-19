@@ -1,0 +1,45 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-get-capacity
+  title: Proxmox — Get Capacity
+  description: |
+    Says how much room the Proxmox instances you may see have, and when their storages run full.
+    Invokes the `proxmox:get-capacity` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: What to ask
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of one Proxmox connection. Leave empty to ask all of them.
+
+  steps:
+    - id: action
+      name: Get capacity
+      action: proxmox:get-capacity
+      input:
+        connection: ${{ parameters.connection }}
+
+  output:
+    text:
+      - title: Proxmox instances
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Instances
+        content: |
+          ${{ steps['action'].output.instances | dump }}
+      - title: Nodes
+        content: |
+          ${{ steps['action'].output.nodes | dump }}
+      - title: Storages
+        content: |
+          ${{ steps['action'].output.storages | dump }}
+      - title: Warnings
+        content: |
+          ${{ steps['action'].output.warnings | dump }}

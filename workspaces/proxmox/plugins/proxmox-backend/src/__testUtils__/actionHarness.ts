@@ -24,7 +24,9 @@ import {
   registerProxmoxInventoryActions,
 } from '../actions';
 import { ProxmoxDetailsService } from '../service/ProxmoxDetailsService';
+import { ProxmoxCapacityService } from '../service/ProxmoxCapacityService';
 import { ProxmoxHealthService } from '../service/ProxmoxHealthService';
+import { ProxmoxMaintenanceService } from '../service/ProxmoxMaintenanceService';
 import { ProxmoxInventoryService } from '../service/ProxmoxInventoryService';
 import { ProxmoxReportService } from '../service/ProxmoxReportService';
 import {
@@ -108,6 +110,8 @@ export function setupActions(options?: {
       logger,
     }),
     health: new ProxmoxHealthService({ details }),
+    capacity: new ProxmoxCapacityService({ inventory, details, logger }),
+    maintenance: new ProxmoxMaintenanceService({ inventory, details, logger }),
     instances,
   });
 
