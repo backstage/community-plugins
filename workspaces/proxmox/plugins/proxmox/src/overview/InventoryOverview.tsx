@@ -30,6 +30,7 @@ import {
 import { InventoryPaths } from '../routes';
 import { AmountUsage, CpuUsage, UsageBar, usageLevel } from '../usage/UsageBar';
 import { AttentionCards } from './AttentionCards';
+import { InstanceHealthCards } from './InstanceHealthCards';
 import { guestsOfNode, Ratio, sortNodes, summarize } from './summary';
 
 const SUMMARY_GRID = {
@@ -209,6 +210,19 @@ export function InventoryOverview(props: {
         </Text>
         <AttentionCards paths={paths} refreshToken={props.refreshToken ?? 0} />
       </Flex>
+
+      {inventory.instances.length > 0 && (
+        <Flex direction="column" gap="3">
+          <Text as="h2" variant="title-small">
+            Instances
+          </Text>
+          <InstanceHealthCards
+            instances={inventory.instances}
+            paths={paths}
+            refreshToken={props.refreshToken ?? 0}
+          />
+        </Flex>
+      )}
 
       <Flex direction="column" gap="3">
         <Text as="h2" variant="title-small">

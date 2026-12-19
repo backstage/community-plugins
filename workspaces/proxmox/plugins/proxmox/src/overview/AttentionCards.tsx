@@ -15,11 +15,11 @@
  */
 
 import { Card, CardBody, Flex, Link, Skeleton, Text } from '@backstage/ui';
-import { useEffect, useRef } from 'react';
 import { formatCount } from '../format';
 import { useProxmoxCapacity } from '../hooks/useProxmoxCapacity';
 import { useProxmoxMaintenance } from '../hooks/useProxmoxMaintenance';
 import { useProxmoxReport } from '../hooks/useProxmoxReport';
+import { useRefreshOn } from '../hooks/useRefreshOn';
 import { KINDS } from '../reports/InventoryReports';
 import { InventoryPaths } from '../routes';
 import {
@@ -108,20 +108,12 @@ export function AttentionCards(props: {
   const maintenance = useProxmoxMaintenance();
   const capacity = useProxmoxCapacity();
 
-  const refreshes = useRef([
+  useRefreshOn(
+    refreshToken,
     report.refresh,
     maintenance.refresh,
     capacity.refresh,
-  ]);
-  refreshes.current = [report.refresh, maintenance.refresh, capacity.refresh];
-  const shownWith = useRef(refreshToken);
-  useEffect(() => {
-    // The first read is made by the hooks themselves.
-    if (shownWith.current !== refreshToken) {
-      shownWith.current = refreshToken;
-      refreshes.current.forEach(refresh => refresh());
-    }
-  }, [refreshToken]);
+  );
 
   return (
     <div style={GRID}>

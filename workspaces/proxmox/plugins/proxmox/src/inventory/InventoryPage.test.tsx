@@ -24,7 +24,11 @@ import { Route, Routes } from 'react-router-dom';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
 import { protectedGuest } from '../__fixtures__/protection';
 import { vmGuestInfo } from '../__fixtures__/guestInfo';
-import { healthyCluster } from '../__fixtures__/health';
+import {
+  healthyCluster,
+  standaloneHealth,
+  troubledCluster,
+} from '../__fixtures__/health';
 import { guestTasks, nodeTasks } from '../__fixtures__/tasks';
 import { inventory } from '../__fixtures__/inventory';
 import {
@@ -363,6 +367,70 @@ describe('InventoryPage', () => {
     expect(nodes.getByText('2 nodes have updates pending')).toBeInTheDocument();
     expect(api.getReport).toHaveBeenCalledTimes(2);
     expect(api.getCapacity).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows on the overview how every instance is doing', async () => {
+    api.getInventory.mockResolvedValue({
+      ...inventory,
+      instances: [
+        ...inventory.instances,
+        {
+          ...inventory.instances[1],
+          connectionTitle: 'Shop',
+          instance: 'shop.example.com:8006',
+          error: { name: 'Error', message: 'connect ETIMEDOUT' },
+        },
+      ],
+    });
+    api.getInstanceHealth.mockImplementation(async (instance: string) => {
+      if (instance === HOMELAB) {
+        return troubledCluster;
+      }
+      throw new Error('Your permission does not cover this instance');
+    });
+    await renderPage('/proxmox/overview');
+
+    const card = async (name: string) =>
+      within(await screen.findByRole('group', { name: `Instance ${name}` }));
+    const homelab = await card('Homelab');
+    expect(await homelab.findByText('critical')).toBeInTheDocument();
+    expect(homelab.getByText('quorate')).toBeInTheDocument();
+    expect(homelab.getByText('2 of 3 nodes online')).toBeInTheDocument();
+    expect(homelab.getByText('offline: pve2')).toBeInTheDocument();
+    expect(homelab.getByText('vm:100 on pve2: error')).toBeInTheDocument();
+    expect(homelab.getByText('HEALTH_WARN')).toBeInTheDocument();
+    // Updates are counted under "Needs attention".
+    expect(homelab.queryByText('Updates')).not.toBeInTheDocument();
+    expect(homelab.getByRole('link', { name: 'Homelab' })).toHaveAttribute(
+      'href',
+      HOMELAB_PATH,
+    );
+
+    // One refuses its health, one could not be read at all and is not asked.
+    const office = await card('Office');
+    expect(
+      await office.findByText('Its health could not be read.'),
+    ).toBeInTheDocument();
+    expect(
+      office.getByText('Your permission does not cover this instance'),
+    ).toBeInTheDocument();
+    const shop = await card('Shop');
+    expect(
+      shop.getByText('The instance could not be read.'),
+    ).toBeInTheDocument();
+    expect(shop.getByText('connect ETIMEDOUT')).toBeInTheDocument();
+    expect(api.getInstanceHealth).toHaveBeenCalledTimes(2);
+    expect(api.getInstanceHealth).not.toHaveBeenCalledWith(
+      'shop.example.com:8006',
+    );
+
+    api.getInstanceHealth.mockResolvedValue(standaloneHealth);
+    await userEvent.click(screen.getByRole('button', { name: /refresh/i }));
+    expect(
+      await office.findByText('not needed, standalone node'),
+    ).toBeInTheDocument();
+    expect(await homelab.findByText('healthy')).toBeInTheDocument();
+    expect(office.queryByText('Ceph')).not.toBeInTheDocument();
   });
 
   it('shows on the overview what could be read, and says what is missing', async () => {

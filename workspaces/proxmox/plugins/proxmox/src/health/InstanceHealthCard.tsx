@@ -194,23 +194,44 @@ function updates(health: ProxmoxInstanceHealth): ReactNode {
   );
 }
 
-function Health(props: { health: ProxmoxInstanceHealth }) {
+/** The level of a health, with the status circle. */
+export function HealthLevel(props: { level: ProxmoxHealthLevel }) {
+  const level = LEVELS[props.level] ?? LEVELS.warning;
+  return <HeaderMetadataStatus label={level.label} color={level.color} />;
+}
+
+/**
+ * The facts of a health as a list: quorum, nodes, high availability and
+ * Ceph, and on request the overall level and the pending updates.
+ */
+export function InstanceHealthFacts(props: {
+  health: ProxmoxInstanceHealth;
+  /** Whether to list the overall level; a card may show it in its header. */
+  overall?: boolean;
+  /** Whether to list the pending updates. */
+  updates?: boolean;
+}) {
   const { health } = props;
-  const level = LEVELS[health.level] ?? LEVELS.warning;
   const items: Array<KeyValue | undefined> = [
-    {
-      label: 'Overall',
-      value: <HeaderMetadataStatus label={level.label} color={level.color} />,
-    },
+    props.overall === false
+      ? undefined
+      : { label: 'Overall', value: <HealthLevel level={health.level} /> },
     { label: 'Quorum', value: quorum(health) },
     { label: 'Nodes', value: nodes(health) },
     { label: 'High availability', value: highAvailability(health) },
     health.ceph ? { label: 'Ceph', value: ceph(health.ceph) } : undefined,
-    { label: 'Updates', value: updates(health) },
+    props.updates === false
+      ? undefined
+      : { label: 'Updates', value: updates(health) },
   ];
+  return <KeyValueList items={items} />;
+}
+
+function Health(props: { health: ProxmoxInstanceHealth }) {
+  const { health } = props;
   return (
     <Flex direction="column" gap="3">
-      <KeyValueList items={items} />
+      <InstanceHealthFacts health={health} />
       {health.warnings.map(warning => (
         <Text key={warning.message} variant="body-medium" color="warning">
           {warning.message}

@@ -337,6 +337,11 @@ The page at `/proxmox` looks into all configured Proxmox instances at once.
   growth, each with a link to its tab. These three are read when the
   overview is opened and with the refresh control, not every 30 seconds,
   and each on its own: one that cannot be read says so.
+  A card per instance then says how its cluster is doing — the overall
+  level, quorum, nodes online, high availability and Ceph, as on the page
+  of the instance. The health is read per instance, also once and on
+  refresh; with a permission that does not cover an instance as a whole
+  its card says that the health could not be read.
 - **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
   drifted apart and which guests hold resources they do not use: guests that
   no catalog entity refers to, entities whose annotations name a guest, node
