@@ -182,14 +182,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@asyncapi/protobuf-schema-parser@npm:3.8.3":
-  version: 3.8.3
-  resolution: "@asyncapi/protobuf-schema-parser@npm:3.8.3"
+"@asyncapi/protobuf-schema-parser@npm:3.9.0":
+  version: 3.9.0
+  resolution: "@asyncapi/protobuf-schema-parser@npm:3.9.0"
   dependencies:
     "@asyncapi/parser": "npm:^3.6.2"
     "@types/protocol-buffers-schema": "npm:^3.4.3"
     protobufjs: "npm:^8.7.1"
-  checksum: 10/8e517e51074a1fa6baa2b4de7a95cefd187b22271db64a686fa1a002c64c8f4fa47284c222001775d318e15d24f5e06722f3559d997f6fec2fec6962ae6b0832
+  checksum: 10/7fb4d275ea87c4b38be66993cbc98238ea1af81c846a89e90cb254d8637ec9ca391ab00b88c935eb47d6a3705cc2fe3c015ed6c04a5173362df7c9d556e2eb89
   languageName: node
   linkType: hard
 
