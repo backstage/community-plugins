@@ -22,12 +22,15 @@ import {
   TabList,
   TabPanel,
   Tabs,
+  Text,
 } from '@backstage/ui';
 import { useNavigate } from 'react-router-dom';
 import {
   DetailsError,
   DetailsSkeleton,
   RefreshButton,
+  InventoryNotAllowed,
+  isNotAllowed,
 } from '../components/common';
 import { useProxmoxInventory } from '../hooks/useProxmoxInventory';
 import { INVENTORY_VIEWS, InventoryView } from '../routes';
@@ -75,6 +78,18 @@ export function InventoryLists(props: { view: InventoryView }) {
   };
   const filtered = hasFilters(filters);
   const failed = value?.instances.filter(instance => instance.error) ?? [];
+  // Someone whose permissions cover some guests may see no instance at all.
+  const listed = Boolean(
+    value && (value.instances.length > 0 || value.limited),
+  );
+
+  if (error && isNotAllowed(error)) {
+    return (
+      <Container>
+        <InventoryNotAllowed error={error} />
+      </Container>
+    );
+  }
 
   return (
     <Container>
@@ -134,7 +149,13 @@ export function InventoryLists(props: { view: InventoryView }) {
               />
             )}
 
-            {value && value.instances.length === 0 && (
+            {value?.limited && (
+              <Text color="secondary">
+                Your permissions cover a part of the Proxmox inventory; only
+                that part is listed.
+              </Text>
+            )}
+            {value && !listed && (
               <Alert
                 status="info"
                 icon
@@ -143,7 +164,7 @@ export function InventoryLists(props: { view: InventoryView }) {
               />
             )}
 
-            {value && value.instances.length > 0 && (
+            {value && listed && (
               <>
                 <InventoryFilterBar
                   view={view}

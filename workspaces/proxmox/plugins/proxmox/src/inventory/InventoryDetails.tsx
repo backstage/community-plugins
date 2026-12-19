@@ -39,6 +39,8 @@ import {
   describeName,
   DetailsError,
   DetailsSkeleton,
+  InventoryNotAllowed,
+  isNotAllowed,
   ProxmoxLink,
   RefreshButton,
   StatusDot,
@@ -136,7 +138,12 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
   const proxmoxApi = useApi(proxmoxApiRef);
   const paths = useInventoryPaths();
 
-  const { value, error, loading, refresh } = usePolledValue(
+  const {
+    value: read,
+    error,
+    loading,
+    refresh,
+  } = usePolledValue(
     useCallback((): Promise<ProxmoxEntityDetails> => {
       if (kind === 'guest') {
         return proxmoxApi.getGuestDetails(instance, vmid);
@@ -148,6 +155,9 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
     // The graphs move with every reading, so the page reads often.
     { intervalMs: LIVE_INTERVAL_MS },
   );
+  // What was read before is not shown to someone who may no longer see it.
+  const refused = isNotAllowed(error);
+  const value = refused ? undefined : read;
   const usage = useUsageSection(
     `${kind}/${instance}/${node}/${vmid}`,
     value,
@@ -280,7 +290,10 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
                 />
               )}
 
-              {!value && error && (
+              {error && refused && (
+                <InventoryNotAllowed error={error} what={WHAT[kind]} />
+              )}
+              {!value && error && !refused && (
                 <DetailsError
                   title={`This Proxmox ${WHAT[kind]} could not be loaded`}
                   error={error}

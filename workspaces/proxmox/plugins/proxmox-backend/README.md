@@ -342,10 +342,10 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
 Because the inventory gives a deep look into Proxmox, it is guarded by a
 permission of its own:
 
-| Permission               | Type  | Guards                                           |
-| ------------------------ | ----- | ------------------------------------------------ |
-| `proxmox.inventory.read` | basic | All `/inventory` routes                          |
-| `proxmox.guest.power`    | basic | All `/power` routes; see [Power API](#power-api) |
+| Permission               | Type                          | Guards                                           |
+| ------------------------ | ----------------------------- | ------------------------------------------------ |
+| `proxmox.inventory.read` | resource (`proxmox-resource`) | All `/inventory` routes                          |
+| `proxmox.guest.power`    | resource (`proxmox-resource`) | All `/power` routes; see [Power API](#power-api) |
 
 The entity details API is **not** guarded by the inventory permission; it
 follows catalog access.
@@ -368,6 +368,71 @@ if (isPermission(request.permission, proxmoxInventoryReadPermission)) {
   };
 }
 ```
+
+### Permissions for some resources only
+
+Both permissions are decided per resource, so a policy can also answer with
+conditions: this user may see, or start and stop, the resources that match.
+The rules come from
+[`@backstage-community/plugin-proxmox-node`](../proxmox-node):
+
+| Condition                                     | Rule          | Matches                                                                  |
+| --------------------------------------------- | ------------- | ------------------------------------------------------------------------ |
+| `proxmoxConditions.isInstance({ instances })` | `IS_INSTANCE` | Everything of the given instances, named by host and port                |
+| `proxmoxConditions.isInPool({ pools })`       | `IS_IN_POOL`  | The guests in one of the given resource pools                            |
+| `proxmoxConditions.hasTag({ tags })`          | `HAS_TAG`     | The guests with at least one of the given tags, without regard to case   |
+| `proxmoxConditions.isKind({ kinds })`         | `IS_KIND`     | The resources of the given kinds: `instance`, `node`, `storage`, `guest` |
+
+```ts
+import { PROXMOX_RESOURCE_TYPE } from '@backstage-community/plugin-proxmox-common';
+import {
+  createProxmoxConditionalDecision,
+  proxmoxConditions,
+} from '@backstage-community/plugin-proxmox-node';
+import { isResourcePermission } from '@backstage/plugin-permission-common';
+
+// inside PermissionPolicy.handle(request, user)
+if (isResourcePermission(request.permission, PROXMOX_RESOURCE_TYPE)) {
+  if (user?.info.ownershipEntityRefs.includes('group:default/infra')) {
+    return { result: AuthorizeResult.ALLOW };
+  }
+  // Team A sees its pool and the instances and nodes around it, and may
+  // start and stop the guests of the pool.
+  return createProxmoxConditionalDecision(request.permission, {
+    anyOf: [
+      proxmoxConditions.isInPool({ pools: ['team-a'] }),
+      ...(request.permission.attributes.action === 'read'
+        ? [proxmoxConditions.isKind({ kinds: ['instance', 'node'] })]
+        : []),
+    ],
+  });
+}
+```
+
+What a conditional decision means:
+
+- **The inventory** lists the instances, nodes, storages and guests that
+  match, and says that it is `limited`. Only guests have a pool and tags, so
+  "in the pool team-a" alone lists guests and nothing else; add `isKind` for
+  what should be visible around them.
+- **A route for a single instance, node or guest** answers only when that
+  resource matches, and with "not allowed" otherwise. A guest that does not
+  exist is refused the same way, so the answer does not tell which ids exist.
+- **A power request** is served only for a guest that matches, however the
+  guest is addressed. By instance and id the guest also has to match the
+  decision for `proxmox.inventory.read`.
+- **An instance that is visible shows its totals**: the number of guests and
+  the usage of the whole instance, also to someone who sees only some of its
+  guests. Leave instances out if that is too much.
+- **Entity details stay with the catalog.** Whoever may read an entity sees
+  its Proxmox tab, whatever these permissions say.
+- **Cost.** A plain allow or deny costs nothing extra. With conditions, each
+  request about a single guest reads the resource list of its instance once
+  more, for the pool and tags of the guest.
+- Resource references, for permission checks from a frontend, are
+  `guest:<host>:<port>/<vmid>`, `node:<host>:<port>/<node>` and
+  `instance:<host>:<port>`; `stringifyProxmoxResourceRef` from the common
+  package writes them.
 
 ## Guest information API
 
@@ -528,7 +593,8 @@ entity that refers to several, the third for any guest of an instance.
 - **Who may call them.** A signed-in user with the permission
   `proxmox.guest.power`, who can also see the guest: the catalog returns the
   entity to them (and the guest belongs to its group), or they have
-  `proxmox.inventory.read` for the third route. The permission alone opens
+  `proxmox.inventory.read` for the third route. Both permissions may be
+  limited to some guests. The permission alone opens
   nothing, and seeing a guest alone does not allow to stop it.
 - **What comes back.** The guest, the action, the Proxmox task id and
   `finished`. The backend waits up to ten seconds for the task: a task that
@@ -545,7 +611,8 @@ entity that refers to several, the third for any guest of an instance.
   [actions](#actions).
 
 Without a permission policy every signed-in user has the permission. To keep
-the views read-only, or to open the menu to some users only:
+the views read-only, or to open the menu to some users only (for some guests
+only, see [Permissions for some resources only](#permissions-for-some-resources-only)):
 
 ```ts
 import { proxmoxGuestPowerPermission } from '@backstage-community/plugin-proxmox-common';

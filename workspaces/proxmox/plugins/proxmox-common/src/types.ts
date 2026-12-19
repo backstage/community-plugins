@@ -330,6 +330,11 @@ export type ProxmoxInventory = {
    * resources; every `entityRefs` is empty then.
    */
   catalogError?: string;
+  /**
+   * Set when the permission of the caller covers only some resources, and
+   * the lists are limited to those.
+   */
+  limited?: boolean;
 };
 
 /**

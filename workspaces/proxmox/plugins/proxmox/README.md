@@ -306,7 +306,8 @@ page — a **Power** menu offers:
   requested and Proxmox is still working on it (a shutdown easily takes
   longer than the ten seconds the backend waits), or it failed and why. The
   status in the view follows on its own.
-- The menu needs the permission `proxmox.guest.power`. Users without it do
+- The menu needs the permission `proxmox.guest.power` for the guest that is
+  shown; a policy may allow it for some guests only. Users without it do
   not see the menu, and the backend rejects their requests. **Without a
   permission policy Backstage allows everything, so every signed-in user who
   can see a guest can then stop it.** See the
@@ -351,6 +352,12 @@ is guarded by the permission `proxmox.inventory.read`. Users without it see
 a note instead of the inventory, and the backend rejects their requests. See
 the [backend README](../proxmox-backend/README.md#permission) for a policy
 example; without a permission policy every signed-in user may see the page.
+
+A policy can also limit the permission to some resources: an instance, a
+resource pool, a tag. The lists then show those resources and say that only a
+part of the inventory is listed, and the page of anything else says that the
+user is not allowed to view it. See
+[Permissions for some resources only](../proxmox-backend/README.md#permissions-for-some-resources-only).
 
 The entity card and tab do **not** need this permission; they follow catalog
 access.

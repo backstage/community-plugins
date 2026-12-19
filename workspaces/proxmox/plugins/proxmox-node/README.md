@@ -22,6 +22,13 @@ into a Backstage backend on its own; it comes along as a dependency of:
 - **API client.** `ProxmoxClient` sends authenticated requests to the Proxmox
   VE REST API for one selected connection, with API token or ticket auth, the
   connection's TLS options, error mapping and secret redaction.
+- **Permission rules.** `proxmoxConditions` and
+  `createProxmoxConditionalDecision` let a permission policy allow the
+  Proxmox permissions for some resources only: by instance, resource pool,
+  tag or kind. `proxmoxPermissionRules` and `proxmoxPermissionResourceRef`
+  are the rules and the resource type behind them. The
+  [backend plugin README](../proxmox-backend/README.md#permissions-for-some-resources-only)
+  has an example policy.
 
 ## Testing against a fake Proxmox
 

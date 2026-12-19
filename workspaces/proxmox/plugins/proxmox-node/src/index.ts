@@ -16,11 +16,22 @@
 
 /**
  * Node.js library for the Proxmox plugin: the connection configuration and
- * the API client shared by the Proxmox backend packages.
+ * the API client shared by the Proxmox backend packages, and the permission
+ * rules and conditions for permission policies.
  *
  * @packageDocumentation
  */
 
+export {
+  createProxmoxConditionalDecision,
+  proxmoxConditions,
+} from './permissions/conditions';
+export { proxmoxPermissionResourceRef } from './permissions/resource';
+export type {
+  ProxmoxPermissionResource,
+  ProxmoxResourceFilter,
+} from './permissions/resource';
+export { proxmoxPermissionRules } from './permissions/rules';
 export { ProxmoxClient } from './client/ProxmoxClient';
 export type {
   ProxmoxFetch,

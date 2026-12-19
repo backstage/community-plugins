@@ -8,7 +8,7 @@ Defines the backend API that gives a view across all configured Proxmox VE conne
 
 ### Requirement: A dedicated permission guards the inventory
 
-The system SHALL define a permission named `proxmox.inventory.read`, SHALL make it known to the permission framework, and SHALL authorize it for the calling user on every request to the inventory API before contacting Proxmox. The API SHALL accept user credentials only.
+The system SHALL define a resource permission named `proxmox.inventory.read` of the resource type `proxmox-resource`, SHALL make it known to the permission framework, and SHALL obtain the decision for the calling user on every request to the inventory API before contacting Proxmox. A denial SHALL reject the request; a conditional decision SHALL limit it to the resources that match. The API SHALL accept user credentials only.
 
 #### Scenario: Allowed user
 
@@ -34,6 +34,11 @@ The system SHALL define a permission named `proxmox.inventory.read`, SHALL make 
 
 - **WHEN** a user for whom the permission is denied requests the entity details of an entity they may read
 - **THEN** the entity details are returned as before
+
+#### Scenario: Conditional decision
+
+- **WHEN** the decision for a user is conditional
+- **THEN** the inventory and its single resources are limited to what matches the conditions, and the entity details of entities the user may read are returned as before
 
 ### Requirement: The inventory spans all connections
 

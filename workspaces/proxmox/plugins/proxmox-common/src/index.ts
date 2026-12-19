@@ -28,10 +28,14 @@ export {
   PROXMOX_VMID_ANNOTATION,
 } from './annotations';
 export {
+  parseProxmoxResourceRef,
+  PROXMOX_RESOURCE_TYPE,
   proxmoxGuestPowerPermission,
   proxmoxInventoryReadPermission,
   proxmoxPermissions,
+  stringifyProxmoxResourceRef,
 } from './permissions';
+export type { ProxmoxResourceKind, ProxmoxResourceRef } from './permissions';
 export { PROXMOX_POWER_ACTIONS, PROXMOX_USAGE_TIMEFRAMES } from './types';
 export type {
   ProxmoxCephCheck,

@@ -24,7 +24,15 @@ import {
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  AuthorizeResult,
+  PolicyDecision,
+} from '@backstage/plugin-permission-common';
+import {
+  createConditionAuthorizer,
+  PermissionRuleset,
+} from '@backstage/plugin-permission-node';
+import { ProxmoxPermissionResource } from '@backstage-community/plugin-proxmox-node';
 import {
   PROXMOX_USAGE_TIMEFRAMES,
   proxmoxGuestPowerPermission,
@@ -38,6 +46,12 @@ import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
 import { ProxmoxGuestProtectionService } from './ProxmoxGuestProtectionService';
 import { ProxmoxHealthService } from './ProxmoxHealthService';
+import {
+  defaultPermissionRuleset,
+  filterInventory,
+  ProxmoxPermissionResources,
+  ProxmoxResourceAddress,
+} from './ProxmoxPermissionResources';
 import { ProxmoxTasksService } from './ProxmoxTasksService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
@@ -55,6 +69,10 @@ import { resolveProxmoxTarget } from './resolveTarget';
  *
  * Changing the power state of a guest needs a permission of its own on top of
  * what reading that guest needs, and every attempt is audited.
+ *
+ * Both permissions may be decided with conditions. The inventory then lists
+ * what matches them, and a request about a single resource is served only
+ * when that resource matches.
  */
 export function createRouter(options: {
   httpAuth: HttpAuthService;
@@ -69,6 +87,9 @@ export function createRouter(options: {
   tasks: ProxmoxTasksService;
   health: ProxmoxHealthService;
   auditor: AuditorService;
+  resources: ProxmoxPermissionResources;
+  /** The rules that conditions refer to; those of the plugin by default. */
+  permissionRules?: PermissionRuleset<ProxmoxPermissionResource>;
 }): express.Router {
   const {
     httpAuth,
@@ -83,7 +104,11 @@ export function createRouter(options: {
     tasks,
     health,
     auditor,
+    resources,
   } = options;
+  const matches = createConditionAuthorizer(
+    options.permissionRules ?? defaultPermissionRuleset,
+  );
   const router = Router();
   router.use(express.json());
 
@@ -210,30 +235,76 @@ export function createRouter(options: {
     },
   );
 
-  /** Every inventory route starts here, before anything is read. */
-  const authorizeInventory = async (
+  /** What the route of a single instance, node or guest is about. */
+  const addressOf = (
     req: express.Request,
-  ): Promise<BackstageCredentials<BackstageUserPrincipal>> => {
+    kind: ProxmoxResourceAddress['kind'],
+  ): ProxmoxResourceAddress => {
+    const { instance, node, vmid } = req.params;
+    switch (kind) {
+      case 'guest':
+        return { kind, instance, vmid: guestId(vmid) };
+      case 'node':
+        return { kind, instance, node };
+      default:
+        return { kind: 'instance', instance };
+    }
+  };
+
+  /** Who asks, and what the policy says about their view of the inventory. */
+  const inventoryAccess = async (
+    req: express.Request,
+  ): Promise<{
+    credentials: BackstageCredentials<BackstageUserPrincipal>;
+    decision: PolicyDecision;
+  }> => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const [decision] = await permissions.authorize(
+    const [decision] = await permissions.authorizeConditional(
       [{ permission: proxmoxInventoryReadPermission }],
       { credentials },
     );
-    if (decision.result !== AuthorizeResult.ALLOW) {
+    if (decision.result === AuthorizeResult.DENY) {
       throw new NotAllowedError(
         `You are not allowed to view the Proxmox inventory; it requires the "${proxmoxInventoryReadPermission.name}" permission`,
       );
+    }
+    return { credentials, decision };
+  };
+
+  /**
+   * Every inventory route about a single instance, node or guest starts
+   * here, before anything else is read. With a conditional decision the
+   * resource has to match; a guest that does not exist is refused like one
+   * that does not match, so that the answer does not say which ids exist.
+   */
+  const authorizeInventory = async (
+    req: express.Request,
+    kind: ProxmoxResourceAddress['kind'],
+  ): Promise<BackstageCredentials<BackstageUserPrincipal>> => {
+    const { credentials, decision } = await inventoryAccess(req);
+    if (decision.result === AuthorizeResult.CONDITIONAL) {
+      const resource = await resources.find(addressOf(req, kind));
+      if (!resource || !matches(decision, resource)) {
+        throw new NotAllowedError(
+          `You are not allowed to view this part of the Proxmox inventory; your "${proxmoxInventoryReadPermission.name}" permission does not cover it`,
+        );
+      }
     }
     return credentials;
   };
 
   router.get('/inventory', async (req, res) => {
-    const credentials = await authorizeInventory(req);
-    res.json(await inventory.getInventory(credentials));
+    const { credentials, decision } = await inventoryAccess(req);
+    const everything = await inventory.getInventory(credentials);
+    res.json(
+      decision.result === AuthorizeResult.CONDITIONAL
+        ? filterInventory(everything, resource => matches(decision, resource))
+        : everything,
+    );
   });
 
   router.get('/inventory/instances/:instance', async (req, res) => {
-    const credentials = await authorizeInventory(req);
+    const credentials = await authorizeInventory(req, 'instance');
     const { instance } = req.params;
     res.json(
       await inventory.getDetails({ instance, kind: 'instance' }, credentials),
@@ -241,7 +312,7 @@ export function createRouter(options: {
   });
 
   router.get('/inventory/instances/:instance/nodes/:node', async (req, res) => {
-    const credentials = await authorizeInventory(req);
+    const credentials = await authorizeInventory(req, 'node');
     const { instance, node } = req.params;
     res.json(
       await inventory.getDetails({ instance, kind: 'node', node }, credentials),
@@ -251,7 +322,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/guests/:vmid',
     async (req, res) => {
-      const credentials = await authorizeInventory(req);
+      const credentials = await authorizeInventory(req, 'guest');
       const { instance, vmid } = req.params;
       res.json(
         await inventory.getDetails(
@@ -307,7 +378,7 @@ export function createRouter(options: {
     router.get(
       `/inventory/instances/:instance/guests/:vmid/${name}`,
       async (req, res) => {
-        await authorizeInventory(req);
+        await authorizeInventory(req, 'guest');
         const { instance, vmid } = req.params;
         res.json(await read({ instance, vmid: guestId(vmid) }));
       },
@@ -341,7 +412,7 @@ export function createRouter(options: {
   });
 
   router.get('/inventory/instances/:instance/health', async (req, res) => {
-    await authorizeInventory(req);
+    await authorizeInventory(req, 'instance');
     res.json(await health.getHealth(req.params.instance));
   });
 
@@ -395,7 +466,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/guests/:vmid/tasks',
     async (req, res) => {
-      await authorizeInventory(req);
+      await authorizeInventory(req, 'guest');
       const { instance, vmid } = req.params;
       res.json(
         await tasks.getTasks(
@@ -409,7 +480,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/nodes/:node/tasks',
     async (req, res) => {
-      await authorizeInventory(req);
+      await authorizeInventory(req, 'node');
       const { instance, node } = req.params;
       res.json(
         await tasks.getTasks(
@@ -421,7 +492,7 @@ export function createRouter(options: {
   );
 
   router.get('/inventory/instances/:instance/usage', async (req, res) => {
-    await authorizeInventory(req);
+    await authorizeInventory(req, 'instance');
     const timeframe = timeframeOf(req);
     const { instance } = req.params;
     res.json(
@@ -432,7 +503,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/nodes/:node/usage',
     async (req, res) => {
-      await authorizeInventory(req);
+      await authorizeInventory(req, 'node');
       const timeframe = timeframeOf(req);
       const { instance, node } = req.params;
       res.json(
@@ -444,7 +515,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/guests/:vmid/usage',
     async (req, res) => {
-      await authorizeInventory(req);
+      await authorizeInventory(req, 'guest');
       const timeframe = timeframeOf(req);
       const { instance, vmid } = req.params;
       res.json(
@@ -459,7 +530,9 @@ export function createRouter(options: {
   /**
    * A request to change the power state of a guest. `resolve` says which
    * guest, after checking that the caller may see it; it is only asked once
-   * the caller is known to be allowed to change power states at all.
+   * the caller is known to be allowed to change power states at all. Whether
+   * that includes this guest is checked last, when the decision depends on
+   * the guest.
    */
   const handlePower = async (
     req: express.Request,
@@ -487,17 +560,35 @@ export function createRouter(options: {
     });
 
     try {
-      const [decision] = await permissions.authorize(
+      const [decision] = await permissions.authorizeConditional(
         [{ permission: proxmoxGuestPowerPermission }],
         { credentials },
       );
-      if (decision.result !== AuthorizeResult.ALLOW) {
+      if (decision.result === AuthorizeResult.DENY) {
         throw new NotAllowedError(
           `You are not allowed to change the power state of Proxmox guests; it requires the "${proxmoxGuestPowerPermission.name}" permission`,
         );
       }
       const action = parsePowerAction(requested);
       const target = await resolve(credentials);
+      if (decision.result === AuthorizeResult.CONDITIONAL) {
+        const resource = await resources.find(
+          { kind: 'guest', ...target },
+          powerOptions,
+        );
+        // Whoever reached the guest through an entity may know that it is
+        // gone; by address that is not told apart from "not yours".
+        if (!resource && powerOptions?.fromAnnotations) {
+          throw new NotFoundError(
+            `Proxmox has no virtual machine or container with the id ${target.vmid}`,
+          );
+        }
+        if (!resource || !matches(decision, resource)) {
+          throw new NotAllowedError(
+            `You are not allowed to change the power state of this guest; your "${proxmoxGuestPowerPermission.name}" permission does not cover it`,
+          );
+        }
+      }
       const result = await power.setPower(target, action, powerOptions);
       await event.success({
         meta: { vmid: result.vmid, node: result.node, taskId: result.taskId },
@@ -549,7 +640,7 @@ export function createRouter(options: {
   // Not below /inventory, whose routes only read.
   router.post('/instances/:instance/guests/:vmid/power', async (req, res) => {
     await handlePower(req, res, async () => {
-      await authorizeInventory(req);
+      await authorizeInventory(req, 'guest');
       return {
         instance: req.params.instance,
         vmid: guestId(req.params.vmid),

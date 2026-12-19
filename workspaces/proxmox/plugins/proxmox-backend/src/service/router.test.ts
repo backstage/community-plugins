@@ -23,7 +23,12 @@ import {
 import { Entity } from '@backstage/catalog-model';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  AuthorizeResult,
+  PermissionCondition,
+  PermissionCriteria,
+} from '@backstage/plugin-permission-common';
+import { proxmoxConditions } from '@backstage-community/plugin-proxmox-node';
 import { proxmoxInventoryReadPermission } from '@backstage-community/plugin-proxmox-common';
 import express from 'express';
 import request from 'supertest';
@@ -91,6 +96,8 @@ function setup(options?: {
   permission?: AuthorizeResult.ALLOW | AuthorizeResult.DENY;
   /** The permissions that are denied, when it is not all or none. */
   denied?: string[];
+  /** The permissions that are decided with conditions, and the conditions. */
+  conditions?: Record<string, PermissionCriteria<PermissionCondition>>;
 }) {
   const proxmox = options?.proxmox ?? proxmoxWithVm();
   const connections = options?.connections ?? [
@@ -106,6 +113,7 @@ function setup(options?: {
     protection,
     tasks,
     health,
+    resources,
     requests,
   } = createInventory({
     connections,
@@ -116,13 +124,27 @@ function setup(options?: {
   });
   const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
   const permissions = mockServices.permissions.mock({
-    authorize: jest.fn(async requests_ => [
-      {
-        result: options?.denied?.includes(requests_[0].permission.name)
-          ? AuthorizeResult.DENY
-          : options?.permission ?? AuthorizeResult.ALLOW,
-      } as const,
-    ]),
+    authorizeConditional: jest.fn(async requests_ => {
+      const { name } = requests_[0].permission;
+      const conditions = options?.conditions?.[name];
+      if (conditions) {
+        return [
+          {
+            result: AuthorizeResult.CONDITIONAL,
+            pluginId: 'proxmox',
+            resourceType: 'proxmox-resource',
+            conditions,
+          } as const,
+        ];
+      }
+      return [
+        {
+          result: options?.denied?.includes(name)
+            ? AuthorizeResult.DENY
+            : options?.permission ?? AuthorizeResult.ALLOW,
+        } as const,
+      ];
+    }),
   });
   const auditEvent = { success: jest.fn(), fail: jest.fn() };
   const auditor = mockServices.auditor.mock({
@@ -147,6 +169,7 @@ function setup(options?: {
       tasks,
       health,
       auditor,
+      resources,
     }),
   );
   app.use(mockErrorHandler());
@@ -294,7 +317,8 @@ describe('createRouter inventory', () => {
     expect(inventory.body.instances).toHaveLength(2);
     expect(inventory.body.nodes).toHaveLength(3);
     expect(inventory.body.guests).toHaveLength(4);
-    expect(permissions.authorize).toHaveBeenLastCalledWith(
+    expect(inventory.body.limited).toBeUndefined();
+    expect(permissions.authorizeConditional).toHaveBeenLastCalledWith(
       [{ permission: proxmoxInventoryReadPermission }],
       { credentials: mockCredentials.user() },
     );
@@ -357,6 +381,132 @@ describe('createRouter inventory', () => {
     expect(entityDetails.body).toMatchObject({ type: 'vm', vmid: 100 });
   });
 
+  it('limits the inventory and its single resources to what a conditional decision covers', async () => {
+    const INVENTORY = proxmoxInventoryReadPermission.name;
+    const HOME = '/inventory/instances/pve.example.com:8006';
+    const WORK = '/inventory/instances/office.example.com:8006';
+    const guestsOf = (body: {
+      guests: Array<{ instance: string; vmid: number }>;
+    }) => body.guests.map(guest => `${guest.instance}/${guest.vmid}`).sort();
+
+    // By tag: the two guests tagged "prod", and nothing they run on.
+    const homelab = homelabProxmox();
+    const tagged = setup({
+      connections: [HOMELAB, OFFICE],
+      proxmoxByTitle: { Homelab: homelab, Office: officeProxmox() },
+      conditions: { [INVENTORY]: proxmoxConditions.hasTag({ tags: ['PROD'] }) },
+    });
+    const list = await tagged.asUser('/inventory');
+    expect(list.status).toBe(200);
+    expect(guestsOf(list.body)).toEqual([
+      'office.example.com:8006/100',
+      'pve.example.com:8006/100',
+    ]);
+    expect(list.body.limited).toBe(true);
+    expect(list.body.instances).toEqual([]);
+    expect(list.body.nodes).toEqual([]);
+    expect(list.body.storages).toEqual([]);
+
+    const allowed = await tagged.asUser(`${HOME}/guests/100`);
+    expect(allowed.status).toBe(200);
+    expect(allowed.body).toMatchObject({ type: 'vm', vmid: 100 });
+
+    // Everything about another guest is refused, as is a guest that does
+    // not exist, after nothing but a look at the guests of the instance.
+    const asked = homelab.requests.length;
+    for (const path of [
+      `${HOME}/guests/201`,
+      `${HOME}/guests/201/usage`,
+      `${HOME}/guests/201/tasks`,
+      `${HOME}/guests/201/guest-info`,
+      `${HOME}/guests/201/protection`,
+      `${HOME}/guests/999`,
+    ]) {
+      const response = await tagged.asUser(path);
+      expect([path, response.status]).toEqual([path, 403]);
+      expect(response.body.error.message).toMatch(
+        /not allowed to view this part .* "proxmox\.inventory\.read" permission does not cover it/,
+      );
+    }
+    expect(
+      homelab.requests
+        .slice(asked)
+        .map(r => `${r.method} ${r.path}?${r.query}`),
+    ).toEqual(Array(6).fill('GET /cluster/resources?type=vm'));
+
+    // Instances and nodes have no tags; they are refused without a read,
+    // and so is an instance that is not configured.
+    const before = tagged.requests().length;
+    for (const path of [
+      HOME,
+      `${HOME}/health`,
+      `${HOME}/usage`,
+      `${HOME}/nodes/pve1`,
+      `${HOME}/nodes/pve1/usage`,
+      `${HOME}/nodes/pve1/tasks`,
+      '/inventory/instances/other.example.com:8006/guests/100',
+    ]) {
+      expect([path, (await tagged.asUser(path)).status]).toEqual([path, 403]);
+    }
+    expect(tagged.requests()).toHaveLength(before);
+    // Input is still checked, and entities follow the catalog as before.
+    expect((await tagged.asUser(`${HOME}/guests/abc`)).status).toBe(400);
+    expect(
+      (await tagged.get('resource/default/pve.example.com-8006-100')).status,
+    ).toBe(200);
+
+    // By instance: everything of the one, nothing of the other.
+    const office = setup({
+      ...twoInstances(),
+      conditions: {
+        [INVENTORY]: proxmoxConditions.isInstance({
+          instances: ['office.example.com:8006'],
+        }),
+      },
+    });
+    const officeList = await office.asUser('/inventory');
+    expect(officeList.body.instances).toEqual([
+      expect.objectContaining({ instance: 'office.example.com:8006' }),
+    ]);
+    expect(officeList.body.nodes).toEqual([
+      expect.objectContaining({ node: 'office1' }),
+    ]);
+    expect(guestsOf(officeList.body)).toEqual(['office.example.com:8006/100']);
+    expect(
+      officeList.body.storages.map((s: { instance: string }) => s.instance),
+    ).not.toContain('pve.example.com:8006');
+    expect((await office.asUser(WORK)).status).toBe(200);
+    // Let through; the stand-in has no more to say about them.
+    expect((await office.asUser(`${WORK}/nodes/office1`)).status).not.toBe(403);
+    expect((await office.asUser(`${WORK}/guests/100`)).status).not.toBe(403);
+    expect((await office.asUser(HOME)).status).toBe(403);
+    expect((await office.asUser(`${HOME}/guests/100`)).status).toBe(403);
+
+    // A pool, plus the instances and nodes around it.
+    const pool = setup({
+      proxmox: shopProxmox(),
+      conditions: {
+        [INVENTORY]: {
+          anyOf: [
+            proxmoxConditions.isInPool({ pools: ['pool-prod'] }),
+            proxmoxConditions.isKind({ kinds: ['instance', 'node'] }),
+          ],
+        },
+      },
+    });
+    const poolList = await pool.asUser('/inventory');
+    expect(poolList.body.instances).toHaveLength(1);
+    expect(guestsOf(poolList.body)).toEqual([
+      'pve.example.com:8006/101',
+      'pve.example.com:8006/102',
+      'pve.example.com:8006/900',
+    ]);
+    expect(poolList.body.storages).toEqual([]);
+    expect((await pool.asUser(`${HOME}/guests/101`)).status).not.toBe(403);
+    expect((await pool.asUser(`${HOME}/guests/201`)).status).toBe(403);
+    expect((await pool.asUser(`${HOME}/guests/300`)).status).toBe(403);
+  });
+
   it('rejects callers that are not users before anything is checked or read', async () => {
     const { app, permissions, requests } = setup(twoInstances());
 
@@ -370,7 +520,7 @@ describe('createRouter inventory', () => {
         ).status,
       ).toBe(403);
     }
-    expect(permissions.authorize).not.toHaveBeenCalled();
+    expect(permissions.authorizeConditional).not.toHaveBeenCalled();
     expect(requests()).toHaveLength(0);
   });
 
@@ -678,6 +828,32 @@ describe('proxmoxPlugin', () => {
       expect.objectContaining({ name: 'proxmox.inventory.read' }),
     );
 
+    // Both are resource permissions, and the rules are listed for policies.
+    expect(
+      metadata.body.permissions.map(
+        (permission: { name: string; resourceType?: string }) => [
+          permission.name,
+          permission.resourceType,
+        ],
+      ),
+    ).toEqual([
+      ['proxmox.inventory.read', 'proxmox-resource'],
+      ['proxmox.guest.power', 'proxmox-resource'],
+    ]);
+    expect(
+      metadata.body.rules.map(
+        (rule: { name: string; resourceType: string }) => rule.name,
+      ),
+    ).toEqual(['IS_INSTANCE', 'IS_IN_POOL', 'HAS_TAG', 'IS_KIND']);
+    expect(metadata.body.rules[0]).toMatchObject({
+      resourceType: 'proxmox-resource',
+      paramsSchema: {
+        type: 'object',
+        required: ['instances'],
+        properties: { instances: { type: 'array', minItems: 1 } },
+      },
+    });
+
     // Without any connection, the answer says so.
     const shop = await request(server)
       .get('/api/proxmox/entities/component/default/shop/details')
@@ -726,7 +902,7 @@ describe('createRouter power', () => {
       taskId: TASK,
       finished: true,
     });
-    expect(permissions.authorize).toHaveBeenLastCalledWith(
+    expect(permissions.authorizeConditional).toHaveBeenLastCalledWith(
       [{ permission: expect.objectContaining({ name: POWER }) }],
       { credentials: mockCredentials.user() },
     );
@@ -842,6 +1018,69 @@ describe('createRouter power', () => {
     }
     expect(auditor.createEvent).toHaveBeenCalledTimes(audited);
     expect(requests()).toHaveLength(before);
+  });
+
+  it('limits power changes to the guests a conditional decision covers', async () => {
+    const other = '/instances/pve.example.com:8006/guests/102/power';
+    const { post, requests, auditEvent, asUser } = setup({
+      proxmox: powered(),
+      conditions: { [POWER]: proxmoxConditions.hasTag({ tags: ['web'] }) },
+    });
+
+    // 101 is tagged "web": by entity and by address.
+    expect((await post(SINGLE, { action: 'start' })).status).toBe(200);
+    expect((await post(ADDRESS, { action: 'shutdown' })).status).toBe(200);
+
+    // 102 is not, however it is addressed; neither is a guest that is not
+    // there, which by address is not told apart.
+    for (const path of [
+      MEMBER,
+      other,
+      '/instances/pve.example.com:8006/guests/999/power',
+    ]) {
+      const response = await post(path, { action: 'reboot' });
+      expect([path, response.status]).toEqual([path, 403]);
+      expect(response.body.error.message).toMatch(
+        /not allowed to change the power state of this guest; your "proxmox\.guest\.power" permission does not cover it/,
+      );
+    }
+    // Through an entity, a guest that is gone is said to be gone.
+    expect(
+      (
+        await post('/entities/component/default/shop/power', {
+          action: 'start',
+        })
+      ).status,
+    ).toBe(404);
+    expect(posts(requests)).toEqual([
+      '/nodes/pve1/qemu/101/status/start',
+      '/nodes/pve1/qemu/101/status/shutdown',
+    ]);
+    expect(auditEvent.success).toHaveBeenCalledTimes(2);
+    expect(auditEvent.fail).toHaveBeenCalledTimes(4);
+    expect(auditEvent.fail).toHaveBeenCalledWith({
+      error: expect.objectContaining({ name: 'NotAllowedError' }),
+    });
+    // Reading is not what this permission is about.
+    expect(
+      (await asUser('/inventory/instances/pve.example.com:8006/guests/102'))
+        .status,
+    ).toBe(200);
+
+    // By address the guest also has to be one the caller may view.
+    const limitedView = setup({
+      proxmox: powered(),
+      conditions: {
+        [INVENTORY]: proxmoxConditions.isInPool({ pools: ['pool-dev'] }),
+      },
+    });
+    const byAddress = await limitedView.post(ADDRESS, { action: 'start' });
+    expect(byAddress.status).toBe(403);
+    expect(byAddress.body.error.message).toContain(INVENTORY);
+    expect(posts(limitedView.requests)).toEqual([]);
+    expect((await limitedView.post(SINGLE, { action: 'start' })).status).toBe(
+      200,
+    );
   });
 
   it('reports what Proxmox refuses, without secrets, and audits the failure', async () => {

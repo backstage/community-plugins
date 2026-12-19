@@ -30,6 +30,7 @@ import {
 import {
   ProxmoxEntityDetails,
   proxmoxGuestPowerPermission,
+  stringifyProxmoxResourceRef,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
 } from '@backstage-community/plugin-proxmox-common';
@@ -105,7 +106,8 @@ type Outcome = {
  * a guest is interrupted, and the message that says what became of a request.
  *
  * Returns nothing to show unless the details are those of a virtual machine
- * or container that is no template, and the user may change power states.
+ * or container that is no template, and the user may change the power state
+ * of that guest.
  *
  * @param send - sends the request for the guest of the view
  * @param refresh - reads the details again, after a request
@@ -115,9 +117,6 @@ export function usePowerControl(
   send: PowerSender,
   refresh: () => void,
 ): { menu: ReactNode; feedback: ReactNode } {
-  const { allowed } = usePermission({
-    permission: proxmoxGuestPowerPermission,
-  });
   const [confirming, setConfirming] = useState<ProxmoxPowerAction>();
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
@@ -128,6 +127,18 @@ export function usePowerControl(
     !details.template
       ? details
       : undefined;
+  // The permission is decided per guest: a policy may allow some only. No
+  // guest is no question, which the hook answers with "not allowed".
+  const { allowed } = usePermission({
+    permission: proxmoxGuestPowerPermission,
+    resourceRef: guest
+      ? stringifyProxmoxResourceRef({
+          kind: 'guest',
+          instance: guest.instance,
+          vmid: guest.vmid,
+        })
+      : undefined,
+  });
   const name = guest ? describeName(guest) : '';
 
   const run = useCallback(

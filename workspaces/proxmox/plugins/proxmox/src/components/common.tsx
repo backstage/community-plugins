@@ -261,6 +261,43 @@ export function DetailsSkeleton(props: { rows?: number }) {
   );
 }
 
+/** Whether the backend refused a request because the user may not make it. */
+export function isNotAllowed(error: Error | undefined): boolean {
+  const failed = error as
+    | { response?: { status?: number }; body?: { error?: { name?: string } } }
+    | undefined;
+  return (
+    failed?.response?.status === 403 ||
+    failed?.body?.error?.name === 'NotAllowedError'
+  );
+}
+
+/**
+ * Shown in place of inventory data the user may not see: all of it, or the
+ * one resource a page is about.
+ */
+export function InventoryNotAllowed(props: {
+  error: Error;
+  /** The resource of the page; the inventory as a whole when left out. */
+  what?: string;
+}) {
+  return (
+    <Alert
+      status="warning"
+      icon
+      title={
+        props.what
+          ? `You are not allowed to view this Proxmox ${props.what}`
+          : 'You are not allowed to view the Proxmox inventory'
+      }
+      description={`${errorMessage(props.error).replace(
+        /\.$/,
+        '',
+      )}. Ask an administrator of this portal for access.`}
+    />
+  );
+}
+
 /** Shown in place of the values when they could not be read. */
 export function DetailsError(props: {
   error: Error;

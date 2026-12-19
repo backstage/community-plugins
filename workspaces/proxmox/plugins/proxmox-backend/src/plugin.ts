@@ -21,6 +21,7 @@ import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { registerProxmoxActions } from './actions';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxPermissionResources } from './service/ProxmoxPermissionResources';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './service/ProxmoxGuestInfoService';
@@ -33,6 +34,8 @@ import { createRouter } from './service/router';
 import {
   connectionHost,
   DefaultProxmoxConnectionsService,
+  proxmoxPermissionResourceRef,
+  proxmoxPermissionRules,
   resolveProxmoxConnections,
 } from '@backstage-community/plugin-proxmox-node';
 
@@ -99,11 +102,20 @@ export const proxmoxPlugin = createBackendPlugin({
           logger,
         });
 
-        permissionsRegistry.addPermissions(proxmoxPermissions);
-
         const details = new ProxmoxDetailsService({
           connections: connectionsService,
           logger,
+        });
+        const resources = new ProxmoxPermissionResources({ details, logger });
+
+        // Both permissions are decided per resource, so that a policy can
+        // answer with conditions. The permission framework asks back about
+        // single resources, for the permission checks of the frontend.
+        permissionsRegistry.addResourceType({
+          resourceRef: proxmoxPermissionResourceRef,
+          permissions: proxmoxPermissions,
+          rules: Object.values(proxmoxPermissionRules),
+          getResources: refs => resources.findByRefs(refs),
         });
         httpRouter.use(
           createRouter({
@@ -118,6 +130,11 @@ export const proxmoxPlugin = createBackendPlugin({
             tasks: new ProxmoxTasksService({ details }),
             health: new ProxmoxHealthService({ details }),
             auditor,
+            resources,
+            // Includes the rules that modules add to the resource type.
+            permissionRules: permissionsRegistry.getPermissionRuleset(
+              proxmoxPermissionResourceRef,
+            ),
             inventory: new ProxmoxInventoryService({
               instances: connections.map(connection => ({
                 title: connection.title,

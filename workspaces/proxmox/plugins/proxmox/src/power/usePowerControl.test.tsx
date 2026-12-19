@@ -49,7 +49,14 @@ function Harness(props: { details?: ProxmoxEntityDetails }) {
 
 function renderControl(
   details: ProxmoxEntityDetails | undefined,
-  result: AuthorizeResult.ALLOW | AuthorizeResult.DENY = AuthorizeResult.ALLOW,
+  result:
+    | AuthorizeResult.ALLOW
+    | AuthorizeResult.DENY
+    | ((request: {
+        resourceRef?: string;
+      }) =>
+        | AuthorizeResult.ALLOW
+        | AuthorizeResult.DENY) = AuthorizeResult.ALLOW,
 ) {
   return renderInTestApp(
     // The permission hook remembers answers; every test starts without any.
@@ -191,11 +198,38 @@ describe('usePowerControl', () => {
     expect(screen.queryByRole('button', { name: 'Power' })).toBeNull();
     denied.unmount();
 
+    // What has no power state is not even asked about.
+    const asked: Array<string | undefined> = [];
+    const only = (ref: string) => (request: { resourceRef?: string }) => {
+      asked.push(request.resourceRef);
+      return request.resourceRef === ref
+        ? AuthorizeResult.ALLOW
+        : AuthorizeResult.DENY;
+    };
     for (const details of [templateVm, onlineNode, shopGroup, undefined]) {
-      const view = await renderControl(details);
+      const view = await renderControl(details, only('nothing'));
       await new Promise(resolve => setTimeout(resolve, 50));
       expect(screen.queryByRole('button', { name: 'Power' })).toBeNull();
       view.unmount();
     }
+    expect(asked).toEqual([]);
+
+    // The permission is asked for the guest that is shown: a policy may
+    // allow one guest and not another.
+    const mine = `guest:${runningVm.instance}/${runningVm.vmid}`;
+    const own = await renderControl(runningVm, only(mine));
+    expect(
+      await screen.findByRole('button', { name: 'Power' }),
+    ).toBeInTheDocument();
+    own.unmount();
+    const other = await renderControl(stoppedContainer, only(mine));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(screen.queryByRole('button', { name: 'Power' })).toBeNull();
+    other.unmount();
+    expect(asked).toEqual([
+      mine,
+      `guest:${stoppedContainer.instance}/${stoppedContainer.vmid}`,
+    ]);
+    expect(mine).toMatch(/^guest:[^/]+:8006\/\d+$/);
   });
 });

@@ -14,11 +14,8 @@
  * limitations under the License.
  */
 
-import { usePermission } from '@backstage/plugin-permission-react';
 import { Alert, Container, Link } from '@backstage/ui';
-import { proxmoxInventoryReadPermission } from '@backstage-community/plugin-proxmox-common';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { DetailsSkeleton } from '../components/common';
 import { INVENTORY_VIEWS } from '../routes';
 import { InventoryDetails } from './InventoryDetails';
 import { InventoryLists } from './InventoryLists';
@@ -73,33 +70,10 @@ function InventoryRoutes() {
 }
 
 /**
- * The Proxmox page: everything in all configured Proxmox instances. Nothing
- * is requested from the backend unless the user may see it.
+ * The Proxmox page: what the user may see of all configured Proxmox
+ * instances. The backend decides that, per resource; the lists and pages say
+ * so when it refuses.
  */
 export function InventoryPage() {
-  const { loading, allowed } = usePermission({
-    permission: proxmoxInventoryReadPermission,
-  });
-
-  let content = <InventoryRoutes />;
-  if (loading) {
-    content = (
-      <Container>
-        <DetailsSkeleton rows={8} />
-      </Container>
-    );
-  } else if (!allowed) {
-    content = (
-      <Container>
-        <Alert
-          status="warning"
-          icon
-          title="You are not allowed to view the Proxmox inventory"
-          description={`It shows everything in the connected Proxmox instances and requires the "${proxmoxInventoryReadPermission.name}" permission. Ask an administrator of this portal for access.`}
-        />
-      </Container>
-    );
-  }
-
-  return content;
+  return <InventoryRoutes />;
 }

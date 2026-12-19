@@ -14,15 +14,13 @@
  * limitations under the License.
  */
 
-import { mockApis, renderInTestApp } from '@backstage/frontend-test-utils';
+import { ResponseError } from '@backstage/errors';
+import { renderInTestApp } from '@backstage/frontend-test-utils';
 import { entityRouteRef } from '@backstage/plugin-catalog-react';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
-import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
-import { SWRConfig } from 'swr';
 import { cluster, onlineNode, runningVm } from '../__fixtures__/details';
 import { protectedGuest } from '../__fixtures__/protection';
 import { vmGuestInfo } from '../__fixtures__/guestInfo';
@@ -76,29 +74,27 @@ const api = {
   getNodeTasks: jest.fn(),
 };
 
-function renderPage(
-  path: string,
-  options?: { result?: AuthorizeResult.ALLOW | AuthorizeResult.DENY },
-) {
+/** What the client throws when the backend answers with "not allowed". */
+function notAllowed(message: string) {
+  return ResponseError.fromResponse(
+    new Response(
+      JSON.stringify({
+        error: { name: 'NotAllowedError', message },
+        response: { statusCode: 403 },
+      }),
+      { status: 403, headers: { 'content-type': 'application/json' } },
+    ) as any,
+  );
+}
+
+function renderPage(path: string) {
   return renderInTestApp(
-    // The permission hook remembers answers for the life of the page; every
-    // test starts without any.
-    <SWRConfig value={{ provider: () => new Map() }}>
-      <Routes>
-        <Route path="/proxmox/*" element={<InventoryPage />} />
-      </Routes>
-    </SWRConfig>,
+    <Routes>
+      <Route path="/proxmox/*" element={<InventoryPage />} />
+    </Routes>,
     {
       initialRouteEntries: [path],
-      apis: [
-        [proxmoxApiRef, api],
-        [
-          permissionApiRef,
-          mockApis.permission({
-            authorize: options?.result ?? AuthorizeResult.ALLOW,
-          }),
-        ],
-      ],
+      apis: [[proxmoxApiRef, api]],
       mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
     },
   );
@@ -126,18 +122,76 @@ beforeEach(() => {
 });
 
 describe('InventoryPage', () => {
-  it('requests nothing without the permission', async () => {
-    await renderPage(`${HOMELAB_PATH}/guests/100`, {
-      result: AuthorizeResult.DENY,
-    });
+  it('says so when the backend does not allow the inventory, or the resource of a page', async () => {
+    const denied = await notAllowed(
+      'You are not allowed to view the Proxmox inventory; it requires the "proxmox.inventory.read" permission',
+    );
+    api.getInventory.mockRejectedValue(denied);
+    api.getGuestDetails.mockRejectedValue(denied);
+
+    const lists = await renderPage('/proxmox');
     expect(
       await screen.findByText(
         'You are not allowed to view the Proxmox inventory',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/proxmox\.inventory\.read/)).toBeInTheDocument();
-    expect(api.getInventory).not.toHaveBeenCalled();
-    expect(api.getGuestDetails).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        /requires the "proxmox\.inventory\.read" permission\. Ask an administrator of this portal for access\./,
+      ),
+    ).toBeInTheDocument();
+    // Neither lists nor an error with a retry, and no second attempt.
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(api.getInventory).toHaveBeenCalledTimes(1);
+    lists.unmount();
+
+    const page = await renderPage(`${HOMELAB_PATH}/guests/100`);
+    expect(
+      await screen.findByText(
+        'You are not allowed to view this Proxmox virtual machine or container',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Status' })).toBeNull();
+    // The cards of the guest are not there to ask for more.
+    expect(api.getGuestTasks).not.toHaveBeenCalled();
+    expect(api.getGuestProtection).not.toHaveBeenCalled();
+    expect(api.getGuestDetails).toHaveBeenCalledTimes(1);
+    page.unmount();
+
+    // A permission for some resources: the lists show them, and the page of
+    // a resource outside them says that it is not theirs to see.
+    api.getInventory.mockResolvedValue({
+      ...inventory,
+      instances: [],
+      nodes: [],
+      storages: [],
+      guests: inventory.guests.slice(0, 1),
+      limited: true,
+    });
+    api.getNodeDetails.mockRejectedValue(
+      await notAllowed(
+        'You are not allowed to view this part of the Proxmox inventory; your "proxmox.inventory.read" permission does not cover it',
+      ),
+    );
+    const limited = await renderPage('/proxmox');
+    expect(await rowNames()).toHaveLength(1);
+    expect(
+      screen.getByText(
+        /Your permissions cover a part of the Proxmox inventory/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('No Proxmox instance is configured'),
+    ).not.toBeInTheDocument();
+    limited.unmount();
+    await renderPage(`${HOMELAB_PATH}/nodes/pve1`);
+    expect(
+      await screen.findByText('You are not allowed to view this Proxmox node'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/does not cover it\. Ask an/)).toBeInTheDocument();
   });
 
   it('opens the guests of all instances, with links to their pages and entities', async () => {
