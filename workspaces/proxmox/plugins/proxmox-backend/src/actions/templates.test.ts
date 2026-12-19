@@ -16,6 +16,10 @@
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { parse } from 'yaml';
+import {
+  PROXMOX_INSTANCE_ANNOTATION,
+  PROXMOX_VMID_ANNOTATION,
+} from '@backstage-community/plugin-proxmox-common';
 import { PROXMOX_ACTION_NAMES } from './index';
 import { setupActions } from '../__testUtils__/actionHarness';
 
@@ -36,13 +40,15 @@ type Template = {
     steps: Array<{
       id: string;
       action: string;
+      if?: string;
       input: Record<string, unknown> & { waitForCompletion?: boolean };
     }>;
-    output?: unknown;
+    output?: { links?: Array<{ url?: string }>; text?: unknown[] };
   };
 };
 
 const SHOWCASE_DIR = resolve(TEMPLATE_DIR, 'showcase');
+const SELF_SERVICE_DIR = resolve(TEMPLATE_DIR, 'self-service');
 
 function load(dir: string): Array<[string, Template]> {
   return readdirSync(dir)
@@ -55,6 +61,7 @@ function load(dir: string): Array<[string, Template]> {
 // stays meaningful.
 const templates = load(TEMPLATE_DIR);
 const showcases = load(SHOWCASE_DIR);
+const selfService = load(SELF_SERVICE_DIR);
 
 describe('Proxmox software templates', () => {
   it('ships exactly one template per action', () => {
@@ -238,6 +245,175 @@ describe('Proxmox software templates', () => {
             awaited.includes(`steps['${step.id}'].output.taskId`),
           ]).toEqual([file, step.id, true]);
         }
+      }
+    });
+  });
+
+  describe('self-service templates', () => {
+    // What the scaffolder brings along; everything else has to be ours.
+    const BUILT_IN = ['fetch:template', 'debug:log'];
+    const skeleton = readFileSync(
+      resolve(SELF_SERVICE_DIR, 'skeleton/catalog-info.yaml'),
+      'utf8',
+    );
+
+    it('request a virtual machine and a container, apart from the other templates', () => {
+      expect(selfService.map(([file]) => file).sort()).toEqual([
+        'request-container.yaml',
+        'request-vm.yaml',
+      ]);
+      for (const [file, template] of selfService) {
+        expect([file, template.spec.owner, template.spec.type]).toEqual([
+          file,
+          'user:guest',
+          'proxmox-self-service',
+        ]);
+        // They ask who and what it is for, and how big.
+        const required = template.spec.parameters.flatMap(
+          section => section.required ?? [],
+        );
+        expect([file, required]).toEqual([
+          file,
+          expect.arrayContaining(['name', 'owner', 'size']),
+        ]);
+      }
+    });
+
+    it('use registered actions with inputs they accept, and all they require', async () => {
+      const { registry } = setupActions();
+      const { actions } = await registry.list();
+      const schemas = Object.fromEntries(
+        actions.map(action => [
+          `proxmox:${action.name}`,
+          action.schema.input as {
+            properties?: object;
+            required?: string[];
+          },
+        ]),
+      );
+
+      const used: string[] = [];
+      for (const [file, template] of selfService) {
+        for (const step of template.spec.steps) {
+          if (BUILT_IN.includes(step.action)) {
+            continue;
+          }
+          const schema = schemas[step.action];
+          expect([file, step.action, Boolean(schema)]).toEqual([
+            file,
+            step.action,
+            true,
+          ]);
+          used.push(step.action);
+          const given = Object.keys(step.input);
+          for (const key of given) {
+            expect([
+              file,
+              step.id,
+              Object.keys(schema.properties ?? {}),
+            ]).toEqual([file, step.id, expect.arrayContaining([key])]);
+          }
+          expect([file, step.id, given]).toEqual([
+            file,
+            step.id,
+            expect.arrayContaining(schema.required ?? []),
+          ]);
+        }
+      }
+      expect([...new Set(used)].sort()).toEqual([
+        'proxmox:clone-vm',
+        'proxmox:create-container',
+        'proxmox:set-vm-power-state',
+        'proxmox:update-vm-config',
+      ]);
+    });
+
+    it('use every parameter they collect, and size the guest by the chosen size', () => {
+      for (const [file, template] of selfService) {
+        const parameters = template.spec.parameters.flatMap(section =>
+          Object.keys(section.properties ?? {}),
+        );
+        const used = JSON.stringify(template.spec.steps);
+        for (const parameter of parameters) {
+          expect([
+            file,
+            parameter,
+            used.includes(`parameters.${parameter}`),
+          ]).toEqual([file, parameter, true]);
+        }
+
+        const sized = template.spec.steps.find(step => 'cores' in step.input)!;
+        for (const key of ['cores', 'memory']) {
+          // One expression and nothing else, so that the number stays one.
+          expect([file, key, sized.input[key]]).toEqual([
+            file,
+            key,
+            expect.stringMatching(
+              /^\$\{\{ \d+ if parameters\.size == .* \}\}$/,
+            ),
+          ]);
+        }
+      }
+
+      // Starting is the user's choice, not a consequence of asking.
+      const [, vm] = selfService.find(([file]) => file === 'request-vm.yaml')!;
+      const start = vm.spec.steps.find(
+        step => step.action === 'proxmox:set-vm-power-state',
+      )!;
+      expect(start.if).toBe('${{ parameters.start }}');
+      expect(start.input.state).toBe('start');
+    });
+
+    it('annotate the component with the guest that was created, and link to it', () => {
+      expect(skeleton).toContain('kind: Component');
+      expect(skeleton).toContain(
+        `${PROXMOX_INSTANCE_ANNOTATION}: \${{ values.instance }}`,
+      );
+      // An id is a number; an annotation has to be a string.
+      expect(skeleton).toContain(
+        `${PROXMOX_VMID_ANNOTATION}: '\${{ values.vmid }}'`,
+      );
+      for (const value of ['name', 'owner', 'description']) {
+        expect(skeleton).toContain(`values.${value}`);
+      }
+
+      for (const [file, template] of selfService) {
+        const [creating] = template.spec.steps;
+        expect([file, creating.action]).toEqual([
+          file,
+          expect.stringMatching(/^proxmox:(clone-vm|create-container)$/),
+        ]);
+        const created = `steps['${creating.id}'].output`;
+
+        const render = template.spec.steps.find(
+          step => step.action === 'fetch:template',
+        )!;
+        expect([file, render.input]).toEqual([
+          file,
+          {
+            url: './skeleton',
+            values: {
+              name: '${{ parameters.name }}',
+              description: '${{ parameters.description }}',
+              owner: '${{ parameters.owner }}',
+              instance: `\${{ ${created}.instance }}`,
+              vmid: `\${{ ${created}.vmid }}`,
+            },
+          },
+        ]);
+
+        expect([file, template.spec.output?.links?.[0].url]).toEqual([
+          file,
+          `/proxmox/instances/\${{ ${created}.instance }}/guests/\${{ ${created}.vmid }}`,
+        ]);
+        const shown = JSON.stringify(template.spec.output?.text);
+        expect(shown).toContain(
+          `${PROXMOX_INSTANCE_ANNOTATION}: \${{ ${created}.instance }}`,
+        );
+        expect(shown).toContain(
+          `${PROXMOX_VMID_ANNOTATION}: '\${{ ${created}.vmid }}'`,
+        );
+        expect(shown).toContain('connectionTitle');
       }
     });
   });

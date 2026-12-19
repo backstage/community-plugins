@@ -30,7 +30,7 @@ describe('Proxmox action registration', () => {
     const { registry } = setupActions();
     const { actions } = await registry.list();
 
-    expect(actions).toHaveLength(14);
+    expect(actions).toHaveLength(15);
   });
 
   it('declares attributes that match what each action does', async () => {

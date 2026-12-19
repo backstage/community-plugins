@@ -21,7 +21,9 @@ into a Backstage backend on its own; it comes along as a dependency of:
   caller accepts.
 - **API client.** `ProxmoxClient` sends authenticated requests to the Proxmox
   VE REST API for one selected connection, with API token or ticket auth, the
-  connection's TLS options, error mapping and secret redaction.
+  connection's TLS options, error mapping and secret redaction. It says
+  which connection (`connectionTitle`) and which instance (`instance`, host
+  and port) it talks to.
 - **Permission rules.** `proxmoxConditions` and
   `createProxmoxConditionalDecision` let a permission policy allow the
   Proxmox permissions for some resources only: by instance, resource pool,

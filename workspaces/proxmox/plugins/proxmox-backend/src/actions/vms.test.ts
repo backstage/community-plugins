@@ -126,6 +126,133 @@ describe('proxmox:get-vm', () => {
   });
 });
 
+describe('proxmox:clone-vm', () => {
+  const CLONE_TASK = 'UPID:pve:0009:qmclone:900:root@pam:';
+  const cloning = () =>
+    completedTask(
+      FakeProxmox.create()
+        .on('POST', '/nodes/pve/qemu/900/clone', { data: CLONE_TASK })
+        .on('GET', '/cluster/nextid', { data: '104' }),
+      'pve',
+      CLONE_TASK,
+    );
+
+  it('clones to the next free VMID, sending only what was given', async () => {
+    const proxmox = cloning();
+    const { invoke } = setupActions({ proxmox });
+
+    const { output } = await invoke('clone-vm', {
+      node: 'pve',
+      vmid: 900,
+      name: 'web-02',
+    });
+
+    expect(output).toEqual({
+      connectionTitle: 'Dev Proxmox',
+      instance: 'localhost:8006',
+      node: 'pve',
+      vmid: 104,
+      name: 'web-02',
+      sourceVmid: 900,
+      taskId: CLONE_TASK,
+      exitStatus: 'OK',
+    });
+    const [sent] = proxmox.requestsFor('POST', '/nodes/pve/qemu/900/clone');
+    // Proxmox decides the clone mode when none is asked for.
+    expect(Object.fromEntries(sent.body)).toEqual({
+      newid: '104',
+      name: 'web-02',
+    });
+    expect(
+      proxmox.requestsFor('GET', '/cluster/nextid')[0].query.get('vmid'),
+    ).toBeNull();
+  });
+
+  it('clones in full onto another node, storage and pool, and follows the task on the source node', async () => {
+    const proxmox = cloning().on('GET', '/cluster/nextid', { data: '250' });
+    const { invoke } = setupActions({ proxmox });
+
+    const { output } = await invoke('clone-vm', {
+      node: 'pve',
+      vmid: 900,
+      name: 'db-02',
+      newVmid: 250,
+      full: true,
+      targetNode: 'pve2',
+      storage: 'tank',
+      pool: 'pool-prod',
+      description: 'For the shop',
+    });
+
+    expect(output).toMatchObject({
+      node: 'pve2',
+      vmid: 250,
+      sourceVmid: 900,
+      exitStatus: 'OK',
+    });
+    const [sent] = proxmox.requestsFor('POST', '/nodes/pve/qemu/900/clone');
+    expect(Object.fromEntries(sent.body)).toEqual({
+      newid: '250',
+      name: 'db-02',
+      full: '1',
+      target: 'pve2',
+      storage: 'tank',
+      pool: 'pool-prod',
+      description: 'For the shop',
+    });
+    expect(
+      proxmox.requestsFor('GET', '/cluster/nextid')[0].query.get('vmid'),
+    ).toBe('250');
+    // The clone is a task of the node the source is on.
+    expect(
+      proxmox.requests.filter(r => r.path.includes('/tasks/')).map(r => r.path),
+    ).toEqual([`/nodes/pve/tasks/${encodeURIComponent(CLONE_TASK)}/status`]);
+
+    // A linked clone can be asked for explicitly.
+    await invoke('clone-vm', {
+      node: 'pve',
+      vmid: 900,
+      name: 'web-03',
+      full: false,
+    });
+    expect(
+      proxmox
+        .requestsFor('POST', '/nodes/pve/qemu/900/clone')[1]
+        .body.get('full'),
+    ).toBe('0');
+  });
+
+  it('fails before cloning when the VMID is in use, and reports what Proxmox refuses', async () => {
+    const taken = cloning().on('GET', '/cluster/nextid', {
+      status: 400,
+      errors: { vmid: 'VM 101 already exists' },
+    });
+    await expect(
+      setupActions({ proxmox: taken }).invoke('clone-vm', {
+        node: 'pve',
+        vmid: 900,
+        name: 'web-02',
+        newVmid: 101,
+      }),
+    ).rejects.toThrow(/VMID 101 is already in use/);
+    expect(taken.requestsFor('POST', '/nodes/pve/qemu/900/clone')).toHaveLength(
+      0,
+    );
+
+    const missing = cloning().on('POST', '/nodes/pve/qemu/900/clone', {
+      status: 500,
+      raw: "unable to find configuration file for VM 900 on node 'pve'",
+    });
+    await expect(
+      setupActions({ proxmox: missing }).invoke('clone-vm', {
+        node: 'pve',
+        vmid: 900,
+        name: 'web-02',
+      }),
+    ).rejects.toThrow(/unable to find configuration file for VM 900/);
+  });
+});
+
 describe('proxmox:create-vm', () => {
   function fakeWithCreate() {
     const proxmox = FakeProxmox.create().on('POST', '/nodes/pve/qemu', {
@@ -147,6 +274,7 @@ describe('proxmox:create-vm', () => {
 
     expect(output).toEqual({
       connectionTitle: 'Dev Proxmox',
+      instance: 'localhost:8006',
       node: 'pve',
       vmid: 104,
       name: 'web-02',

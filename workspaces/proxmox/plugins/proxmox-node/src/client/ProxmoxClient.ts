@@ -19,6 +19,7 @@ import { readFileSync } from 'fs';
 import { Agent, fetch as undiciFetch } from 'undici';
 import { SelectedProxmoxConnection } from '../connections/ProxmoxConnectionsService';
 import { proxmoxError, redactSecrets } from './errors';
+import { connectionHost } from '../connections/resolveConnections';
 
 /**
  * The subset of `fetch` this client uses; injectable so tests can fake it.
@@ -126,6 +127,14 @@ export class ProxmoxClient {
   /** The title of the connection this client talks to. */
   get connectionTitle(): string {
     return this.connection.title;
+  }
+
+  /**
+   * Host and port of the instance this client talks to, for example
+   * `pve.example.com:8006`: what the `proxmox.com/instance` annotation takes.
+   */
+  get instance(): string {
+    return connectionHost(this.connection);
   }
 
   async get<T>(path: string, params: ProxmoxParams = {}): Promise<T> {

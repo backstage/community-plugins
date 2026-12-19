@@ -155,6 +155,21 @@ export function connectionOutputField(z: Zod) {
   };
 }
 
+/**
+ * The instance an action created something on, in the form that addresses
+ * it afterwards: in the `proxmox.com/instance` annotation and on the Proxmox
+ * page.
+ */
+export function instanceOutputField(z: Zod) {
+  return {
+    instance: z
+      .string()
+      .describe(
+        'Host and port of the Proxmox instance, for example "pve.example.com:8006", as the proxmox.com/instance annotation takes it',
+      ),
+  };
+}
+
 /** Drops `undefined` entries so blank template parameters are not sent. */
 export function definedOnly<T extends Record<string, unknown>>(params: T): T {
   return Object.fromEntries(

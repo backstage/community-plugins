@@ -1,0 +1,186 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-request-vm
+  title: Request a virtual machine
+  description: |
+    Self-service: clones a virtual machine from a template in Proxmox, sizes it
+    and describes the component it is for, annotated so that the component
+    shows the virtual machine on its Proxmox card and tab.
+  tags:
+    - proxmox
+    - self-service
+spec:
+  owner: user:guest
+  type: proxmox-self-service
+
+  parameters:
+    - title: What is it for?
+      required:
+        - name
+        - owner
+      properties:
+        name:
+          title: Component
+          type: string
+          description: Name of the component in the catalog. The virtual machine gets the same name.
+          pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: What the component does
+        owner:
+          title: Owner
+          type: string
+          description: The team or person who owns the component
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: [Group, User]
+    - title: How big?
+      required:
+        - size
+      properties:
+        size:
+          title: Size
+          type: string
+          default: small
+          oneOf:
+            - const: small
+              title: 'Small: 1 core, 1 GiB memory'
+            - const: medium
+              title: 'Medium: 2 cores, 4 GiB memory'
+            - const: large
+              title: 'Large: 4 cores, 8 GiB memory'
+        start:
+          title: Start it right away
+          type: boolean
+          default: false
+    # What a platform team usually fixes instead of asking: remove the
+    # parameters below and write the values into the steps.
+    - title: Where?
+      required:
+        - node
+        - template
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+        node:
+          title: Node
+          type: string
+          default: pve
+        template:
+          title: Template
+          type: number
+          description: VMID of the virtual machine or template to clone
+          default: 101
+        pool:
+          title: Resource pool
+          type: string
+        tags:
+          title: Tags
+          type: string
+          description: Semicolon separated, for example web;dev
+
+  steps:
+    - id: clone
+      name: Clone the template
+      action: proxmox:clone-vm
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        vmid: ${{ parameters.template }}
+        name: ${{ parameters.name }}
+        pool: ${{ parameters.pool }}
+        description: Component ${{ parameters.name }}, owned by ${{ parameters.owner }}. Requested through Backstage by ${{ user.ref }}.
+
+    # The sizes are here to be changed. A whole-string expression keeps the
+    # number a number, which the action insists on.
+    - id: size
+      name: Size the virtual machine
+      action: proxmox:update-vm-config
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ steps['clone'].output.node }}
+        vmid: ${{ steps['clone'].output.vmid }}
+        cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
+        memory: ${{ 1024 if parameters.size == 'small' else (4096 if parameters.size == 'medium' else 8192) }}
+        tags: ${{ parameters.tags }}
+
+    - id: start
+      name: Start the virtual machine
+      if: ${{ parameters.start }}
+      action: proxmox:set-vm-power-state
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ steps['clone'].output.node }}
+        vmid: ${{ steps['clone'].output.vmid }}
+        state: start
+
+    # The catalog-info.yaml of the component, annotated with the virtual machine
+    # that was just created.
+    - id: skeleton
+      name: Describe the component
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          instance: ${{ steps['clone'].output.instance }}
+          vmid: ${{ steps['clone'].output.vmid }}
+
+    - id: rendered
+      name: Show what was rendered
+      action: debug:log
+      input:
+        message: The component is described in catalog-info.yaml. Publish and register it to see it in the catalog.
+        listWorkspace: with-contents
+
+    # Publishing the component and registering it in the catalog depends on
+    # your source control system. With GitHub, for example, add a `repoUrl`
+    # parameter (`ui:field: RepoUrlPicker`), these two steps in place of the
+    # one above, and a link to the entity in the output:
+    #
+    # - id: publish
+    #   name: Publish the component
+    #   action: publish:github
+    #   input:
+    #     repoUrl: ${{ parameters.repoUrl }}
+    #     description: ${{ parameters.description }}
+    #
+    # - id: register
+    #   name: Register the component
+    #   action: catalog:register
+    #   input:
+    #     repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+    #     catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Open the virtual machine on the Proxmox page
+        icon: dashboard
+        url: /proxmox/instances/${{ steps['clone'].output.instance }}/guests/${{ steps['clone'].output.vmid }}
+      # - title: Open the component in the catalog
+      #   icon: catalog
+      #   entityRef: ${{ steps['register'].output.entityRef }}
+    text:
+      - title: Proxmox instance
+        content: "${{ steps['clone'].output.connectionTitle }} (${{ steps['clone'].output.instance }})"
+      - title: Virtual machine
+        content: "${{ steps['clone'].output.name }} (VMID ${{ steps['clone'].output.vmid }}) on node ${{ steps['clone'].output.node }}"
+      - title: Annotations of the component
+        content: |
+          Until the component is published, add these to the `catalog-info.yaml`
+          of **${{ parameters.name }}** to see the virtual machine on its Proxmox tab:
+
+          ```yaml
+          metadata:
+            annotations:
+              proxmox.com/instance: ${{ steps['clone'].output.instance }}
+              proxmox.com/vmid: '${{ steps['clone'].output.vmid }}'
+          ```

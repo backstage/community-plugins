@@ -117,6 +117,9 @@ describe('proxmox:create-container', () => {
     });
 
     expect(output).toMatchObject({
+      connectionTitle: 'Dev Proxmox',
+      // What the proxmox.com/instance annotation of a component takes.
+      instance: 'localhost:8006',
       vmid: 203,
       hostname: 'cache-02',
       exitStatus: 'OK',

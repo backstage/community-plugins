@@ -70,6 +70,7 @@ export class ProxmoxClient {
   delete<T>(path: string, params?: ProxmoxParams): Promise<T>;
   // (undocumented)
   get<T>(path: string, params?: ProxmoxParams): Promise<T>;
+  get instance(): string;
   // (undocumented)
   post<T>(path: string, params?: ProxmoxParams): Promise<T>;
   // (undocumented)

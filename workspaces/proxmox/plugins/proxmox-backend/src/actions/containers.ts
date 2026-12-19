@@ -21,6 +21,7 @@ import {
   connectionOutputField,
   containerFields,
   definedOnly,
+  instanceOutputField,
   ProxmoxActionDeps,
   taskFields,
   taskOutputFields,
@@ -162,6 +163,7 @@ function registerCreateContainer(
       output: z =>
         z.object({
           ...connectionOutputField(z),
+          ...instanceOutputField(z),
           node: z.string(),
           vmid: z.number().describe('VMID of the created container'),
           hostname: z.string(),
@@ -212,6 +214,7 @@ function registerCreateContainer(
       return {
         output: {
           connectionTitle: client.connectionTitle,
+          instance: client.instance,
           node: input.node,
           vmid,
           hostname: input.hostname,

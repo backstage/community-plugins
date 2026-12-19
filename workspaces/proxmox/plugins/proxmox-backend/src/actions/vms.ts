@@ -21,6 +21,7 @@ import {
   connectionField,
   connectionOutputField,
   definedOnly,
+  instanceOutputField,
   ProxmoxActionDeps,
   requireAtLeastOneField,
   taskFields,
@@ -47,6 +48,7 @@ export function registerVmActions(
 ): void {
   registerGetVm(actionsRegistry, deps);
   registerCreateVm(actionsRegistry, deps);
+  registerCloneVm(actionsRegistry, deps);
   registerUpdateVmConfig(actionsRegistry, deps);
   registerSetVmPowerState(actionsRegistry, deps);
   registerDeleteVm(actionsRegistry, deps);
@@ -159,6 +161,7 @@ function registerCreateVm(
       output: z =>
         z.object({
           ...connectionOutputField(z),
+          ...instanceOutputField(z),
           node: z.string(),
           vmid: z.number().describe('VMID of the created VM'),
           name: z.string(),
@@ -203,9 +206,127 @@ function registerCreateVm(
       return {
         output: {
           connectionTitle: client.connectionTitle,
+          instance: client.instance,
           node: input.node,
           vmid,
           name: input.name,
+          ...task,
+        },
+      };
+    },
+  });
+}
+
+function registerCloneVm(
+  actionsRegistry: ActionsRegistryService,
+  deps: ProxmoxActionDeps,
+) {
+  actionsRegistry.register({
+    name: 'clone-vm',
+    title: 'Clone Proxmox VM',
+    description:
+      'Clones a QEMU virtual machine or template to a new virtual machine. When no VMID is given for the clone, the next free one is allocated.',
+    attributes: { readOnly: false, idempotent: false, destructive: false },
+    schema: {
+      input: z =>
+        z.object({
+          ...connectionField(z),
+          node: z
+            .string()
+            .min(1)
+            .describe('Name of the node the VM or template to clone is on'),
+          vmid: z
+            .number()
+            .int()
+            .min(100)
+            .describe('VMID of the VM or template to clone'),
+          name: z.string().min(1).describe('Name of the new VM'),
+          newVmid: z
+            .number()
+            .int()
+            .min(100)
+            .optional()
+            .describe(
+              'VMID of the new VM. Left out, the next free VMID is allocated.',
+            ),
+          full: z
+            .boolean()
+            .optional()
+            .describe(
+              'Whether to copy all disks instead of linking to those of a template. Left out, Proxmox decides: a linked clone of a template, a full clone of anything else.',
+            ),
+          targetNode: z
+            .string()
+            .optional()
+            .describe(
+              'Node to create the new VM on, when not that of the source. Needs shared storage.',
+            ),
+          storage: z
+            .string()
+            .optional()
+            .describe('Storage for the disks of a full clone'),
+          pool: z
+            .string()
+            .optional()
+            .describe('Resource pool to add the new VM to'),
+          description: z
+            .string()
+            .optional()
+            .describe('Description shown in Proxmox'),
+          ...taskFields(z),
+        }),
+      output: z =>
+        z.object({
+          ...connectionOutputField(z),
+          ...instanceOutputField(z),
+          node: z.string().describe('Node the new VM is on'),
+          vmid: z.number().describe('VMID of the new VM'),
+          name: z.string(),
+          sourceVmid: z.number().describe('VMID the new VM was cloned from'),
+          ...taskOutputFields(z),
+        }),
+    },
+    action: async ({ input, logger }) => {
+      const client = await clientFor(deps, input.connection);
+      const vmid = await resolveVmid(client, input.newVmid);
+      const node = input.targetNode || input.node;
+
+      logger.info(
+        `Cloning Proxmox VM ${input.vmid} on node ${input.node} to ${vmid} ("${input.name}") on node ${node}`,
+      );
+
+      const taskId = await client.post<string>(
+        `${instancePath(input.node, 'qemu', input.vmid)}/clone`,
+        definedOnly({
+          newid: vmid,
+          name: input.name,
+          full: input.full,
+          target: input.targetNode || undefined,
+          storage: input.storage,
+          pool: input.pool,
+          description: input.description,
+        }),
+      );
+
+      // Proxmox runs the clone as a task of the node the source is on.
+      const task = await resolveProxmoxTask({
+        client,
+        node: input.node,
+        taskId,
+        waitForCompletion: input.waitForCompletion,
+        timeoutSeconds: input.timeoutSeconds,
+        operation: `cloning VM ${input.vmid} to ${vmid}`,
+        sleep: deps.sleep,
+      });
+
+      return {
+        output: {
+          connectionTitle: client.connectionTitle,
+          instance: client.instance,
+          node,
+          vmid,
+          name: input.name,
+          sourceVmid: input.vmid,
           ...task,
         },
       };

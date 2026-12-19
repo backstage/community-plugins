@@ -58,6 +58,16 @@ describe('encodeParams', () => {
 });
 
 describe('ProxmoxClient', () => {
+  it('says which connection and instance it talks to', () => {
+    const client = clientFor(tokenConnection, FakeProxmox.create());
+    expect(client.connectionTitle).toBe(tokenConnection.title);
+    // Host and port, without the scheme: the form the annotations take.
+    expect(`https://${client.instance}`).toBe(
+      tokenConnection.baseUrl.replace(/\/+$/, ''),
+    );
+    expect(client.instance).toMatch(/^[^/:]+:\d+$/);
+  });
+
   it('sends the token authorization header and unwraps the data envelope', async () => {
     const proxmox = FakeProxmox.create().on('GET', '/nodes', {
       data: [{ node: 'pve', status: 'online' }],

@@ -49,6 +49,7 @@ export const PROXMOX_ACTION_NAMES = [
   'list-nodes',
   'get-vm',
   'create-vm',
+  'clone-vm',
   'update-vm-config',
   'set-vm-power-state',
   'delete-vm',
