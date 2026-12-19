@@ -21,37 +21,26 @@ export interface Config {
       'policies-csv-file'?: string;
       /**
        * The path to the yaml file containing the conditional policies
-       * @visibility frontend
        */
       conditionalPoliciesFile?: string;
       /**
        * Allow for reloading of the CSV and conditional policies files.
-       * @visibility frontend
        */
       policyFileReload?: boolean;
       /**
        * Optional configuration for admins
-       * @visibility frontend
        */
       admin?: {
         /**
          * The list of users and / or groups with admin access
-         * @visibility frontend
          */
         users?: Array<{
-          /**
-           * @visibility frontend
-           */
           name: string;
         }>;
         /**
          * The list of super users that will have allow all access, should be a list of only users
-         * @visibility frontend
          */
         superUsers?: Array<{
-          /**
-           * @visibility frontend
-           */
           name: string;
         }>;
       };
@@ -62,7 +51,6 @@ export interface Config {
       pluginsWithPermission?: string[];
       /**
        * An optional value that limits the depth when building the hierarchy group graph
-       * @visibility frontend
        */
       maxDepth?: number;
       /**
@@ -70,7 +58,6 @@ export interface Config {
        * - Default: "conditional"
        * - "basic": prefer permission policy first
        * - "conditional": prefer conditional policies first
-       * @visibility frontend
        */
       policyDecisionPrecedence?: 'basic' | 'conditional';
       /**
