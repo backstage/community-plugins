@@ -1054,6 +1054,7 @@ __metadata:
     "@backstage-community/plugin-catalog-backend-module-proxmox": "workspace:^"
     "@backstage-community/plugin-proxmox-common": "workspace:^"
     "@backstage-community/plugin-proxmox-node": "workspace:^"
+    "@backstage-community/plugin-search-backend-module-proxmox": "workspace:^"
     "@backstage/backend-defaults": "npm:^0.20.0"
     "@backstage/backend-plugin-api": "npm:^1.12.1"
     "@backstage/backend-test-utils": "npm:^1.13.0"
@@ -1068,6 +1069,7 @@ __metadata:
     "@backstage/plugin-permission-common": "npm:^0.9.14"
     "@backstage/plugin-permission-node": "npm:^0.11.7"
     "@backstage/plugin-scaffolder-backend": "npm:^4.3.2"
+    "@backstage/plugin-search-backend": "npm:^2.1.10"
     "@backstage/types": "npm:^1.2.3"
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^2.0.12"
@@ -1120,6 +1122,9 @@ __metadata:
     "@backstage/plugin-permission-common": "npm:^0.9.14"
     "@backstage/plugin-permission-react": "npm:^0.5.8"
     "@backstage/plugin-scaffolder": "npm:^1.41.1"
+    "@backstage/plugin-search": "npm:^1.8.1"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+    "@backstage/plugin-search-react": "npm:^1.13.0"
     "@backstage/plugin-user-settings": "npm:^0.9.10"
     "@backstage/ui": "npm:^0.20.1"
     "@remixicon/react": "npm:^4.6.0"
@@ -1135,6 +1140,25 @@ __metadata:
   peerDependencies:
     react: ^18.0.0
     react-router-dom: ^6.30.2
+  languageName: unknown
+  linkType: soft
+
+"@backstage-community/plugin-search-backend-module-proxmox@workspace:^, @backstage-community/plugin-search-backend-module-proxmox@workspace:plugins/search-backend-module-proxmox":
+  version: 0.0.0-use.local
+  resolution: "@backstage-community/plugin-search-backend-module-proxmox@workspace:plugins/search-backend-module-proxmox"
+  dependencies:
+    "@backstage-community/plugin-proxmox-common": "workspace:^"
+    "@backstage-community/plugin-proxmox-node": "workspace:^"
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/backend-test-utils": "npm:^1.13.0"
+    "@backstage/cli": "npm:^0.37.0"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-search-backend": "npm:^2.1.10"
+    "@backstage/plugin-search-backend-node": "npm:^1.4.11"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+    "@types/supertest": "npm:^2.0.12"
+    supertest: "npm:^6.2.4"
   languageName: unknown
   linkType: soft
 
@@ -2894,6 +2918,44 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@backstage/plugin-search-backend-node@npm:^1.4.11":
+  version: 1.4.11
+  resolution: "@backstage/plugin-search-backend-node@npm:1.4.11"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+    "@types/lunr": "npm:^2.3.3"
+    lunr: "npm:^2.3.9"
+    ndjson: "npm:^2.0.0"
+  checksum: 10/3f8ffd8cb28fdb2957d1bd105c746f271354b5b5f4586b81e99e3c5bcfd13ed6ed1bac3c0bc274496d59bc6ce44352b580e4b8a3eb1d7c733a9f066c1cb62894
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-search-backend@npm:^2.1.10":
+  version: 2.1.10
+  resolution: "@backstage/plugin-search-backend@npm:2.1.10"
+  dependencies:
+    "@backstage/backend-openapi-utils": "npm:^0.8.0"
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+    "@backstage/plugin-permission-node": "npm:^0.11.7"
+    "@backstage/plugin-search-backend-node": "npm:^1.4.11"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+    "@backstage/types": "npm:^1.2.3"
+    dataloader: "npm:^2.0.0"
+    express: "npm:^4.22.0"
+    lodash: "npm:^4.17.21"
+    qs: "npm:^6.15.2"
+    zod: "npm:^3.25.76 || ^4.0.0"
+  checksum: 10/7fda329783e98ad6074f87934443cabeb0aa366b36bb9801da781c5c877adac3e9d4f75b84d4efc80e84b9dd381dee14aa3aecb67dcd3624fd2dd5c3d07197a7
+  languageName: node
+  linkType: hard
+
 "@backstage/plugin-search-common@npm:^1.2.28":
   version: 1.2.28
   resolution: "@backstage/plugin-search-common@npm:1.2.28"
@@ -2931,6 +2993,38 @@ __metadata:
     "@types/react":
       optional: true
   checksum: 10/17a54e18ee6ba297c9f7482a5b5c6d32b3ee9501988a8a4c3dbd34631dd656eb133c1ec6bb440752d68fbb57989673046a9965dba38f39002779b1cd2c1d6286
+  languageName: node
+  linkType: hard
+
+"@backstage/plugin-search@npm:^1.8.1":
+  version: 1.8.1
+  resolution: "@backstage/plugin-search@npm:1.8.1"
+  dependencies:
+    "@backstage/core-components": "npm:^0.18.17"
+    "@backstage/core-plugin-api": "npm:^1.13.1"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/frontend-plugin-api": "npm:^1.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.1.0"
+    "@backstage/plugin-home-react": "npm:^0.1.45"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+    "@backstage/plugin-search-react": "npm:^1.13.0"
+    "@backstage/types": "npm:^1.2.3"
+    "@backstage/ui": "npm:^0.20.1"
+    "@backstage/version-bridge": "npm:^1.1.0"
+    "@material-ui/core": "npm:^4.12.2"
+    "@material-ui/icons": "npm:^4.9.1"
+    qs: "npm:^6.15.2"
+    react-use: "npm:^17.2.4"
+    zod: "npm:^4.0.0"
+  peerDependencies:
+    "@types/react": ^18.0.0
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10/3e97d3f5e4437ca37396972535cfe05c6ed39a080997f113406ef7a1406fcae9f578c18a73ed3c198eaf50d877924681c802a80435358e955d082107dfd97edb
   languageName: node
   linkType: hard
 
@@ -8290,6 +8384,13 @@ __metadata:
   dependencies:
     keyv: "npm:*"
   checksum: 10/8713da9382b9346d664866a6cab2f91b0fd479f61379af891303a618e9a2abad6f347adc38a0850540e3f2dad278427de24e7555339264fddb04d1d17d3b50e0
+  languageName: node
+  linkType: hard
+
+"@types/lunr@npm:^2.3.3":
+  version: 2.3.7
+  resolution: "@types/lunr@npm:2.3.7"
+  checksum: 10/262a09c908271bb6b3fb1a9f4d312ddea3436022ea7d17cbf4a04215ca8a909c2af8a03af89b931f7cd0d5389f75c606582a050f900c1837f6527544de5ae014
   languageName: node
   linkType: hard
 
@@ -17245,6 +17346,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"json-stringify-safe@npm:^5.0.1":
+  version: 5.0.1
+  resolution: "json-stringify-safe@npm:5.0.1"
+  checksum: 10/59169a081e4eeb6f9559ae1f938f656191c000e0512aa6df9f3c8b2437a4ab1823819c6b9fd1818a4e39593ccfd72e9a051fdd3e2d1e340ed913679e888ded8c
+  languageName: node
+  linkType: hard
+
 "json-with-bigint@npm:^3.5.3":
   version: 3.5.14
   resolution: "json-with-bigint@npm:3.5.14"
@@ -18050,6 +18158,13 @@ __metadata:
   version: 1.1.5
   resolution: "lru.min@npm:1.1.5"
   checksum: 10/3a12912fde1c60249e42cae9a8b26c3beb5884c6ebb350575f9440459be205d016c7fbbc6eb30cc485eb526ce124bab36b4d6c2de4c7e4aa24ca175194e4e7ff
+  languageName: node
+  linkType: hard
+
+"lunr@npm:^2.3.9":
+  version: 2.3.9
+  resolution: "lunr@npm:2.3.9"
+  checksum: 10/f2f6db34c046f5a767782fe2454e6dd69c75ba3c5cf5c1cb9cacca2313a99c2ba78ff8fa67dac866fb7c4ffd5f22e06684793f5f15ba14bddb598b94513d54bf
   languageName: node
   linkType: hard
 
@@ -19351,6 +19466,21 @@ __metadata:
   version: 1.4.0
   resolution: "natural-compare@npm:1.4.0"
   checksum: 10/23ad088b08f898fc9b53011d7bb78ec48e79de7627e01ab5518e806033861bef68d5b0cd0e2205c2f36690ac9571ff6bcb05eb777ced2eeda8d4ac5b44592c3d
+  languageName: node
+  linkType: hard
+
+"ndjson@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "ndjson@npm:2.0.0"
+  dependencies:
+    json-stringify-safe: "npm:^5.0.1"
+    minimist: "npm:^1.2.5"
+    readable-stream: "npm:^3.6.0"
+    split2: "npm:^3.0.0"
+    through2: "npm:^4.0.0"
+  bin:
+    ndjson: cli.js
+  checksum: 10/f847a51a2275b8a6a1bfdb24095183836b71c3085670161678c9922bc59644f04e53ced385e549a5565fdc44c28e206bd3f2199d12525028f843a86b680c4446
   languageName: node
   linkType: hard
 
@@ -22196,6 +22326,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"readable-stream@npm:3, readable-stream@npm:^3.0.0, readable-stream@npm:^3.0.2, readable-stream@npm:^3.0.6, readable-stream@npm:^3.1.1, readable-stream@npm:^3.4.0, readable-stream@npm:^3.5.0, readable-stream@npm:^3.6.0, readable-stream@npm:^3.6.2":
+  version: 3.6.2
+  resolution: "readable-stream@npm:3.6.2"
+  dependencies:
+    inherits: "npm:^2.0.3"
+    string_decoder: "npm:^1.1.1"
+    util-deprecate: "npm:^1.0.1"
+  checksum: 10/d9e3e53193adcdb79d8f10f2a1f6989bd4389f5936c6f8b870e77570853561c362bee69feca2bbb7b32368ce96a85504aa4cedf7cf80f36e6a9de30d64244048
+  languageName: node
+  linkType: hard
+
 "readable-stream@npm:^2.0.1, readable-stream@npm:^2.0.5, readable-stream@npm:^2.3.8, readable-stream@npm:~2.3.6":
   version: 2.3.8
   resolution: "readable-stream@npm:2.3.8"
@@ -22208,17 +22349,6 @@ __metadata:
     string_decoder: "npm:~1.1.1"
     util-deprecate: "npm:~1.0.1"
   checksum: 10/8500dd3a90e391d6c5d889256d50ec6026c059fadee98ae9aa9b86757d60ac46fff24fafb7a39fa41d54cb39d8be56cc77be202ebd4cd8ffcf4cb226cbaa40d4
-  languageName: node
-  linkType: hard
-
-"readable-stream@npm:^3.0.2, readable-stream@npm:^3.0.6, readable-stream@npm:^3.1.1, readable-stream@npm:^3.4.0, readable-stream@npm:^3.5.0, readable-stream@npm:^3.6.0, readable-stream@npm:^3.6.2":
-  version: 3.6.2
-  resolution: "readable-stream@npm:3.6.2"
-  dependencies:
-    inherits: "npm:^2.0.3"
-    string_decoder: "npm:^1.1.1"
-    util-deprecate: "npm:^1.0.1"
-  checksum: 10/d9e3e53193adcdb79d8f10f2a1f6989bd4389f5936c6f8b870e77570853561c362bee69feca2bbb7b32368ce96a85504aa4cedf7cf80f36e6a9de30d64244048
   languageName: node
   linkType: hard
 
@@ -23611,6 +23741,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"split2@npm:^3.0.0":
+  version: 3.2.2
+  resolution: "split2@npm:3.2.2"
+  dependencies:
+    readable-stream: "npm:^3.0.0"
+  checksum: 10/a426e1e6718e2f7e50f102d5ec3525063d885e3d9cec021a81175fd3497fdb8b867a89c99e70bef4daeef4f2f5e544f7b92df8c1a30b4254e10a9cfdcc3dae87
+  languageName: node
+  linkType: hard
+
 "split2@npm:^4.1.0":
   version: 4.2.0
   resolution: "split2@npm:4.2.0"
@@ -24547,6 +24686,15 @@ __metadata:
   version: 3.0.1
   resolution: "throttle-debounce@npm:3.0.1"
   checksum: 10/c2b591bc881c595d44d5ee82cc607747569a84cd9652e7d9613d92759d84ffd61eab1ca56c6a294316b8c9978ff6d46c2c94ed95de5847f3de4b6c30342cb947
+  languageName: node
+  linkType: hard
+
+"through2@npm:^4.0.0":
+  version: 4.0.2
+  resolution: "through2@npm:4.0.2"
+  dependencies:
+    readable-stream: "npm:3"
+  checksum: 10/72c246233d9a989bbebeb6b698ef0b7b9064cb1c47930f79b25d87b6c867e075432811f69b7b2ac8da00ca308191c507bdab913944be8019ac43b036ce88f6ba
   languageName: node
   linkType: hard
 

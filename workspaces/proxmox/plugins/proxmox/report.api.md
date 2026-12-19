@@ -33,6 +33,9 @@ import { ProxmoxUsageHistory } from '@backstage-community/plugin-proxmox-common'
 import { ProxmoxUsageTimeframe } from '@backstage-community/plugin-proxmox-common';
 import { ReactElement } from 'react';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { SearchResultItemExtensionComponent } from '@backstage/plugin-search-react/alpha';
+import { SearchResultItemExtensionPredicate } from '@backstage/plugin-search-react/alpha';
+import { SearchResultListItemBlueprintParams } from '@backstage/plugin-search-react/alpha';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
 // @public
@@ -373,6 +376,27 @@ const proxmoxPlugin: OverridableFrontendPlugin<
         routeRef?: RouteRef;
         noHeader?: boolean;
       };
+    }>;
+    'search-result-list-item:proxmox': OverridableExtensionDefinition<{
+      kind: 'search-result-list-item';
+      name: undefined;
+      config: {
+        noTrack: boolean;
+      };
+      configInput: {
+        noTrack?: boolean | undefined;
+      };
+      output: ExtensionDataRef<
+        {
+          predicate?: SearchResultItemExtensionPredicate;
+          component: SearchResultItemExtensionComponent;
+          icon?: JSX_2.Element;
+        },
+        'search.search-result-list-item.item',
+        {}
+      >;
+      inputs: {};
+      params: SearchResultListItemBlueprintParams;
     }>;
   }
 >;

@@ -74,3 +74,5 @@ export type {
   ProxmoxPowerResult,
   ProxmoxUsage,
 } from './types';
+export { PROXMOX_SEARCH_DOCUMENT_TYPE } from './search';
+export type { ProxmoxSearchDocument } from './search';

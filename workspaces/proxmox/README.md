@@ -14,8 +14,11 @@ This workspace contains:
 - [`plugins/catalog-backend-module-proxmox`](plugins/catalog-backend-module-proxmox)
   — a catalog module that ingests Proxmox instances, nodes, virtual machines
   and containers as entities.
+- [`plugins/search-backend-module-proxmox`](plugins/search-backend-module-proxmox)
+  — a search module that makes Proxmox instances, nodes, virtual machines and
+  containers findable through Backstage search.
 - [`plugins/proxmox-node`](plugins/proxmox-node) — the connection
-  configuration and API client shared by the two backend packages.
+  configuration and API client shared by the backend packages.
 - [`plugins/proxmox-common`](plugins/proxmox-common) — the annotation names,
   permissions and API types shared by frontend and backend.
 

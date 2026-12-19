@@ -366,6 +366,16 @@ The navigation item is shown to everyone, since the navigation cannot be
 decided per user by a plugin. To hide the page from all users, disable it as
 shown below.
 
+## Search
+
+With the search plugin and
+[`@backstage-community/plugin-search-backend-module-proxmox`](../search-backend-module-proxmox/README.md)
+installed, Proxmox instances, nodes, virtual machines and containers are
+found on the search page. This plugin shows them there as what they are —
+name, kind and id, node and instance, status and tags — with a link to their
+page on the Proxmox page. The item is the extension
+`search-result-list-item:proxmox`; nothing has to be configured.
+
 ## Configuration
 
 The extensions can be switched off or adjusted in the `app-config.yaml`:

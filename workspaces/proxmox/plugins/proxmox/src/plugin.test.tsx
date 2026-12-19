@@ -23,6 +23,7 @@ import {
   EntityCardBlueprint,
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
+import { SearchResultListItemBlueprint } from '@backstage/plugin-search-react/alpha';
 import { screen } from '@testing-library/react';
 import {
   annotatedEntity,
@@ -53,6 +54,43 @@ describe('proxmoxPlugin', () => {
     expect(
       proxmoxPlugin.getExtension('entity-content:proxmox/details'),
     ).toBeDefined();
+  });
+
+  it('shows the Proxmox documents of the search page, and only those', async () => {
+    const extension = proxmoxPlugin.getExtension(
+      'search-result-list-item:proxmox',
+    );
+    const item = createExtensionTester(extension).get(
+      SearchResultListItemBlueprint.dataRefs.item,
+    );
+    const result = (type: string) => ({
+      type,
+      document: {
+        title: 'web-01',
+        text: '',
+        location: '/proxmox/instances/pve.example.com%3A8006/guests/101',
+        kind: 'vm',
+        instance: 'pve.example.com:8006',
+        instanceTitle: 'Homelab',
+        node: 'pve1',
+        vmid: 101,
+        status: 'running',
+      },
+    });
+    expect(item.predicate?.(result('proxmox'))).toBe(true);
+    expect(item.predicate?.(result('software-catalog'))).toBe(false);
+
+    const Item = item.component;
+    await renderInTestApp(
+      <Item result={result('proxmox').document} rank={1} />,
+    );
+    expect(await screen.findByRole('link', { name: 'web-01' })).toHaveAttribute(
+      'href',
+      '/proxmox/instances/pve.example.com%3A8006/guests/101',
+    );
+    expect(
+      screen.getByText('Virtual machine 101 · node pve1 · Homelab'),
+    ).toBeInTheDocument();
   });
 
   it('applies to every entity with a Proxmox annotation, whatever its kind', () => {

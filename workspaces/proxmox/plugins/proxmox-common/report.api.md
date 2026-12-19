@@ -31,6 +31,9 @@ export const PROXMOX_POWER_ACTIONS: readonly [
 export const PROXMOX_RESOURCE_TYPE = 'proxmox-resource';
 
 // @public
+export const PROXMOX_SEARCH_DOCUMENT_TYPE = 'proxmox';
+
+// @public
 export const PROXMOX_TAG_ANNOTATION = 'proxmox.com/tag';
 
 // @public
@@ -362,6 +365,22 @@ export type ProxmoxResourceRef =
       instance: string;
       vmid: number;
     };
+
+// @public
+export interface ProxmoxSearchDocument {
+  instance: string;
+  instanceTitle: string;
+  kind: 'instance' | 'node' | 'vm' | 'container';
+  location: string;
+  node?: string;
+  pool?: string;
+  status?: string;
+  tags?: string[];
+  template?: boolean;
+  text: string;
+  title: string;
+  vmid?: number;
+}
 
 // @public
 export type ProxmoxTask = {

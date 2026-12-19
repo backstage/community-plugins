@@ -17,8 +17,9 @@ import { createDevApp } from '@backstage/frontend-dev-utils';
 
 import catalog from '@backstage/plugin-catalog/alpha';
 import scaffolder from '@backstage/plugin-scaffolder/alpha';
+import search from '@backstage/plugin-search/alpha';
 import settings from '@backstage/plugin-user-settings/alpha';
 
 import proxmox from '../src';
 
-createDevApp({ features: [catalog, scaffolder, settings, proxmox] });
+createDevApp({ features: [catalog, scaffolder, search, settings, proxmox] });

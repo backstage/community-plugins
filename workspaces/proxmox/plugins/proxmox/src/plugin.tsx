@@ -26,10 +26,12 @@ import {
   EntityCardBlueprint,
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
+import { SearchResultListItemBlueprint } from '@backstage/plugin-search-react/alpha';
 import {
   PROXMOX_INSTANCE_ANNOTATION,
   PROXMOX_NODE_ANNOTATION,
   PROXMOX_POOL_ANNOTATION,
+  PROXMOX_SEARCH_DOCUMENT_TYPE,
   PROXMOX_TAG_ANNOTATION,
   PROXMOX_VMID_ANNOTATION,
 } from '@backstage-community/plugin-proxmox-common';
@@ -86,6 +88,18 @@ const proxmoxEntityContent = EntityContentBlueprint.make({
   },
 });
 
+/** Shows the Proxmox resources among the results of the search page. */
+const proxmoxSearchResultListItem = SearchResultListItemBlueprint.make({
+  params: {
+    icon: <RiServerLine />,
+    predicate: result => result.type === PROXMOX_SEARCH_DOCUMENT_TYPE,
+    component: () =>
+      import('./search/ProxmoxSearchResultListItem').then(
+        m => m.ProxmoxSearchResultListItem,
+      ),
+  },
+});
+
 const proxmoxPage = PageBlueprint.make({
   params: {
     path: '/proxmox',
@@ -101,7 +115,8 @@ const proxmoxPage = PageBlueprint.make({
  * The Proxmox plugin for the new frontend system. Adds a "Proxmox" page with
  * the inventory of all connected instances to the navigation, and a card and
  * a "Proxmox" tab to the entity page of every entity with a `proxmox.com/`
- * annotation.
+ * annotation. Proxmox resources among the results of the search page are
+ * shown as what they are.
  *
  * @public
  */
@@ -114,5 +129,6 @@ export const proxmoxPlugin = createFrontendPlugin({
     proxmoxPage,
     proxmoxEntityCard,
     proxmoxEntityContent,
+    proxmoxSearchResultListItem,
   ],
 });

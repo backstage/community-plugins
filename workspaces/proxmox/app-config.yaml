@@ -41,12 +41,13 @@ proxmox:
       # The dev instance has a self-signed certificate.
       skipTlsVerify: true
       auth:
-        # Read-only token (role BackstageAuditor) for the catalog ingestion.
+        # Read-only token (role BackstageAuditor) for the catalog ingestion
+        # and the search index.
         - method: token
           tokenId: svc-backstage@pve!readonly
           secret: 00000000-0000-4000-8000-000000000002
           match:
-            plugins: [catalog]
+            plugins: [catalog, search]
         # Full admin token for the actions.
         - method: token
           tokenId: root@pam!full-access

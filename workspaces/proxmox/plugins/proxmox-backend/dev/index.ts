@@ -37,6 +37,13 @@ backend.add(
 
 backend.add(import('@backstage/plugin-scaffolder-backend'));
 
+// Search, with the Proxmox resources in its index. The index is kept in
+// memory and filled a few seconds after the start.
+backend.add(import('@backstage/plugin-search-backend'));
+backend.add(
+  import('@backstage-community/plugin-search-backend-module-proxmox'),
+);
+
 backend.add(import('../src'));
 
 backend.start();
