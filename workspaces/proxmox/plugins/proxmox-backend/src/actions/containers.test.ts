@@ -192,6 +192,94 @@ describe('proxmox:set-container-power-state', () => {
   });
 });
 
+describe('proxmox:update-container-config', () => {
+  function fake() {
+    return FakeProxmox.create()
+      .on('PUT', '/nodes/pve/lxc/201/config', { data: null })
+      .on('GET', '/nodes/pve/lxc/201/config', {
+        data: { hostname: 'cache-01', cores: 2, memory: 2048, swap: 512 },
+      });
+  }
+
+  it('sends only the fields that were given, and reports the configuration', async () => {
+    const proxmox = fake();
+    const { invoke } = setupActions({ proxmox });
+    const sent = () =>
+      proxmox
+        .requestsFor('PUT', '/nodes/pve/lxc/201/config')
+        .map(request => Object.fromEntries(request.body.entries()));
+
+    const { output } = await invoke('update-container-config', {
+      node: 'pve',
+      vmid: 201,
+      memory: 2048,
+    });
+    expect(sent()).toEqual([{ memory: '2048' }]);
+    expect(output).toEqual({
+      connectionTitle: expect.any(String),
+      instance: expect.stringMatching(/:\d+$/),
+      node: 'pve',
+      vmid: 201,
+      config: { hostname: 'cache-01', cores: 2, memory: 2048, swap: 512 },
+    });
+
+    // Everything it can change; a hostname left empty by a form is not sent.
+    await invoke('update-container-config', {
+      node: 'pve',
+      vmid: 201,
+      hostname: '',
+      cores: 4,
+      memory: 4096,
+      swap: 0,
+      tags: 'web;dev',
+      description: 'Cache of the shop',
+    });
+    expect(sent()[1]).toEqual({
+      cores: '4',
+      memory: '4096',
+      swap: '0',
+      tags: 'web;dev',
+      description: 'Cache of the shop',
+    });
+  });
+
+  it('refuses a call that changes nothing, and reports a missing container', async () => {
+    const proxmox = fake();
+    const { invoke } = setupActions({ proxmox });
+
+    await expect(
+      invoke('update-container-config', { node: 'pve', vmid: 201 }),
+    ).rejects.toThrow(/at least one/i);
+    await expect(
+      invoke('update-container-config', {
+        node: 'pve',
+        vmid: 201,
+        hostname: '',
+      }),
+    ).rejects.toThrow(/at least one/i);
+    expect(proxmox.requests).toHaveLength(0);
+
+    const missing = FakeProxmox.create().on(
+      'PUT',
+      '/nodes/pve/lxc/999/config',
+      {
+        status: 500,
+        raw: JSON.stringify({
+          data: null,
+          message: "Configuration file 'nodes/pve/lxc/999.conf' does not exist",
+        }),
+      },
+    );
+    await expect(
+      setupActions({ proxmox: missing }).invoke('update-container-config', {
+        node: 'pve',
+        vmid: 999,
+        cores: 2,
+      }),
+    ).rejects.toThrow(/does not exist|not found/i);
+  });
+});
+
 describe('proxmox:delete-container', () => {
   it('deletes a stopped container', async () => {
     const proxmox = deleteFake('lxc', 201, 'stopped');
@@ -238,5 +326,58 @@ describe('proxmox:delete-container', () => {
       proxmox.requestsFor('POST', '/nodes/pve/lxc/201/status/stop'),
     ).toHaveLength(1);
     expect(proxmox.requestsFor('DELETE', '/nodes/pve/lxc/201')).toHaveLength(1);
+  });
+
+  it('deletes only the container with the expected name, when one is given', async () => {
+    const named = (status: string) =>
+      completedTask(
+        completedTask(
+          FakeProxmox.create()
+            .on('GET', '/nodes/pve/lxc/201/status/current', {
+              data: { status, name: 'cache-01' },
+            })
+            .on('POST', '/nodes/pve/lxc/201/status/stop', { data: STOP_TASK })
+            .on('DELETE', '/nodes/pve/lxc/201', { data: DELETE_TASK }),
+          'pve',
+          STOP_TASK,
+        ),
+        'pve',
+        DELETE_TASK,
+      );
+
+    // Another guest has that VMID: neither stopped nor deleted.
+    const other = named('running');
+    await expect(
+      setupActions({ proxmox: other }).invoke('delete-container', {
+        node: 'pve',
+        vmid: 201,
+        expectedName: 'proxy-01',
+        stopIfRunning: true,
+      }),
+    ).rejects.toThrow(
+      /container 201 on node pve is named "cache-01", not "proxy-01"; it was not deleted/,
+    );
+    expect(other.requests.filter(request => request.method !== 'GET')).toEqual(
+      [],
+    );
+
+    const same = named('stopped');
+    const { output } = await setupActions({ proxmox: same }).invoke(
+      'delete-container',
+      { node: 'pve', vmid: 201, expectedName: 'cache-01' },
+    );
+    expect(output).toMatchObject({ vmid: 201, taskId: DELETE_TASK });
+    expect(same.requestsFor('DELETE', '/nodes/pve/lxc/201')).toHaveLength(1);
+
+    // A name left empty by a form checks nothing.
+    const unchecked = named('stopped');
+    await setupActions({ proxmox: unchecked }).invoke('delete-container', {
+      node: 'pve',
+      vmid: 201,
+      expectedName: '',
+    });
+    expect(unchecked.requestsFor('DELETE', '/nodes/pve/lxc/201')).toHaveLength(
+      1,
+    );
   });
 });

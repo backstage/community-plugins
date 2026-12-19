@@ -67,6 +67,7 @@ export const PROXMOX_ACTION_NAMES = [
   'delete-vm',
   'get-container',
   'create-container',
+  'update-container-config',
   'set-container-power-state',
   'delete-container',
   'create-pool',

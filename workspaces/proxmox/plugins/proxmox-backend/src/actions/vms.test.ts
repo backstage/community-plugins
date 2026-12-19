@@ -583,6 +583,39 @@ describe('proxmox:delete-vm', () => {
     ).toHaveLength(0);
   });
 
+  it('deletes only the VM with the expected name, when one is given', async () => {
+    const named = () =>
+      completedTask(
+        FakeProxmox.create()
+          .on('GET', '/nodes/pve/qemu/101/status/current', {
+            data: { status: 'stopped', name: 'web-01' },
+          })
+          .on('DELETE', '/nodes/pve/qemu/101', { data: DELETE_TASK }),
+        'pve',
+        DELETE_TASK,
+      );
+
+    const other = named();
+    await expect(
+      setupActions({ proxmox: other }).invoke('delete-vm', {
+        node: 'pve',
+        vmid: 101,
+        expectedName: 'db-01',
+      }),
+    ).rejects.toThrow(
+      /VM 101 on node pve is named "web-01", not "db-01"; it was not deleted/,
+    );
+    expect(other.requestsFor('DELETE', '/nodes/pve/qemu/101')).toHaveLength(0);
+
+    const same = named();
+    await setupActions({ proxmox: same }).invoke('delete-vm', {
+      node: 'pve',
+      vmid: 101,
+      expectedName: 'web-01',
+    });
+    expect(same.requestsFor('DELETE', '/nodes/pve/qemu/101')).toHaveLength(1);
+  });
+
   it('refuses to delete a running VM', async () => {
     const proxmox = deleteFake('qemu', 101, 'running');
     const { invoke } = setupActions({ proxmox });

@@ -1,0 +1,77 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-resize-vm
+  title: Resize a virtual machine
+  description: |
+    Self-service: gives a virtual machine in Proxmox the cores and memory of
+    another size, larger or smaller. Disks are not changed.
+    A running virtual machine takes the new size at its next restart,
+    unless CPU and memory hotplug are enabled for it.
+  tags:
+    - proxmox
+    - self-service
+spec:
+  owner: user:guest
+  type: proxmox-self-service
+
+  parameters:
+    - title: Which virtual machine?
+      required:
+        - node
+        - vmid
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+        node:
+          title: Node
+          type: string
+          default: pve
+        vmid:
+          title: VMID
+          type: number
+          description: The ID of the virtual machine, as the Proxmox page shows it
+    - title: How big?
+      required:
+        - size
+      properties:
+        size:
+          title: New size
+          type: string
+          default: medium
+          oneOf:
+            - const: small
+              title: 'Small: 1 core, 1 GiB memory'
+            - const: medium
+              title: 'Medium: 2 cores, 4 GiB memory'
+            - const: large
+              title: 'Large: 4 cores, 8 GiB memory'
+
+  steps:
+    # The sizes are those of the request template, and here to be changed. A
+    # whole-string expression keeps the number a number, which the action
+    # insists on.
+    - id: resize
+      name: Resize the virtual machine
+      action: proxmox:update-vm-config
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        vmid: ${{ parameters.vmid }}
+        cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
+        memory: ${{ 1024 if parameters.size == 'small' else (4096 if parameters.size == 'medium' else 8192) }}
+
+  output:
+    links:
+      - title: Open the virtual machine on the Proxmox page
+        icon: dashboard
+        url: /proxmox/instances/${{ steps['resize'].output.instance }}/guests/${{ steps['resize'].output.vmid }}
+    text:
+      - title: Proxmox instance
+        content: ${{ steps['resize'].output.connectionTitle }}
+      - title: Virtual machine
+        content: "VMID ${{ steps['resize'].output.vmid }} on node ${{ steps['resize'].output.node }}"
+      - title: Size now
+        content: "${{ steps['resize'].output.config.cores }} cores, ${{ steps['resize'].output.config.memory }} MiB memory"

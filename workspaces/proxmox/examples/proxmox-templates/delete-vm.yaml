@@ -29,6 +29,10 @@ spec:
         vmid:
           title: VMID
           type: number
+        expectedName:
+          title: Name
+          type: string
+          description: When given, a VM with another name is not deleted
         stopIfRunning:
           title: Stop the VM first when it is running
           type: boolean
@@ -46,6 +50,7 @@ spec:
         connection: ${{ parameters.connection }}
         node: ${{ parameters.node }}
         vmid: ${{ parameters.vmid }}
+        expectedName: ${{ parameters.expectedName }}
         stopIfRunning: ${{ parameters.stopIfRunning }}
         purge: ${{ parameters.purge }}
 

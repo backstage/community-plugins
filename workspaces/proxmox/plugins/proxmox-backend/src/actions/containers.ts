@@ -23,6 +23,7 @@ import {
   definedOnly,
   instanceOutputField,
   ProxmoxActionDeps,
+  requireAtLeastOneField,
   taskFields,
   taskOutputFields,
 } from './helpers';
@@ -31,6 +32,7 @@ import {
   deleteInstance,
   deleteOptionFields,
   deleteOutputFields,
+  instancePath,
   powerOutputFields,
   readInstance,
   resolveVmid,
@@ -44,6 +46,7 @@ export function registerContainerActions(
 ): void {
   registerGetContainer(actionsRegistry, deps);
   registerCreateContainer(actionsRegistry, deps);
+  registerUpdateContainerConfig(actionsRegistry, deps);
   registerSetContainerPowerState(actionsRegistry, deps);
   registerDeleteContainer(actionsRegistry, deps);
 }
@@ -219,6 +222,81 @@ function registerCreateContainer(
           vmid,
           hostname: input.hostname,
           ...task,
+        },
+      };
+    },
+  });
+}
+
+function registerUpdateContainerConfig(
+  actionsRegistry: ActionsRegistryService,
+  deps: ProxmoxActionDeps,
+) {
+  actionsRegistry.register({
+    name: 'update-container-config',
+    title: 'Update Proxmox Container Configuration',
+    description:
+      'Changes the configuration of an existing Proxmox LXC container. Only the fields that are given are applied; everything else is left untouched. Cores and memory of a running container change at once.',
+    attributes: { readOnly: false, idempotent: true, destructive: false },
+    schema: {
+      input: z =>
+        z.object({
+          ...connectionField(z),
+          ...containerFields(z),
+          hostname: z
+            .string()
+            .optional()
+            .describe('New hostname of the container'),
+          cores: z.number().int().min(1).optional().describe('CPU cores'),
+          memory: z.number().int().min(16).optional().describe('Memory in MiB'),
+          swap: z.number().int().min(0).optional().describe('Swap in MiB'),
+          tags: z.string().optional().describe('Semicolon separated tags'),
+          description: z
+            .string()
+            .optional()
+            .describe('Description shown in Proxmox'),
+        }),
+      output: z =>
+        z.object({
+          ...connectionOutputField(z),
+          node: z.string(),
+          vmid: z.number(),
+          config: z
+            .record(z.any())
+            .describe('The container configuration after the update'),
+          ...instanceOutputField(z),
+        }),
+    },
+    action: async ({ input, logger }) => {
+      const changes = definedOnly({
+        // An empty string is what a template passes for a field left empty.
+        hostname: input.hostname || undefined,
+        cores: input.cores,
+        memory: input.memory,
+        swap: input.swap,
+        tags: input.tags,
+        description: input.description,
+      });
+      requireAtLeastOneField(changes, 'proxmox:update-container-config');
+
+      const client = await clientFor(deps, input.connection);
+      const base = instancePath(input.node, 'lxc', input.vmid);
+      logger.info(
+        `Updating configuration of Proxmox container ${input.vmid} on node ${input.node}`,
+      );
+      // Unlike a VM, a container is changed at once: there is no task.
+      await client.put(`${base}/config`, changes);
+      const config = await client.get<Record<string, unknown>>(
+        `${base}/config`,
+      );
+
+      return {
+        output: {
+          connectionTitle: client.connectionTitle,
+          instance: client.instance,
+          node: input.node,
+          vmid: input.vmid,
+          config: config ?? {},
         },
       };
     },

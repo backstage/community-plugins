@@ -186,6 +186,7 @@ export async function setPowerState(
 type DeleteInput = {
   node: string;
   vmid: number;
+  expectedName?: string;
   stopIfRunning: boolean;
   purge: boolean;
   waitForCompletion: boolean;
@@ -207,6 +208,14 @@ export async function deleteInstance(
   const base = instancePath(input.node, kind, input.vmid);
 
   const current = await client.get<CurrentStatus>(`${base}/status/current`);
+  // An empty string is what a template passes for a field left empty.
+  if (input.expectedName && current?.name !== input.expectedName) {
+    throw new ConflictError(
+      `Proxmox ${label} ${input.vmid} on node ${input.node} is named "${
+        current?.name ?? ''
+      }", not "${input.expectedName}"; it was not deleted`,
+    );
+  }
   if (current?.status === 'running') {
     if (!input.stopIfRunning) {
       throw new ConflictError(
@@ -253,6 +262,12 @@ export async function deleteInstance(
 /** The options both delete actions accept. */
 export function deleteOptionFields(z: Zod, label: string) {
   return {
+    expectedName: z
+      .string()
+      .optional()
+      .describe(
+        `The name the ${label} is expected to have. When given, a ${label} with another name is not deleted: a safeguard against a wrong or reused VMID`,
+      ),
     stopIfRunning: z
       .boolean()
       .optional()

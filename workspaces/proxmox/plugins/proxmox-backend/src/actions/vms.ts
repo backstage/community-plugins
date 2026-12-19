@@ -438,6 +438,7 @@ function registerUpdateVmConfig(
           config: z
             .record(z.any())
             .describe('The VM configuration after the update'),
+          ...instanceOutputField(z),
           ...taskOutputFields(z),
         }),
     },
@@ -496,6 +497,7 @@ function registerUpdateVmConfig(
       return {
         output: {
           connectionTitle: client.connectionTitle,
+          instance: client.instance,
           node: input.node,
           vmid: input.vmid,
           config: config ?? {},

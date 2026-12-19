@@ -26,11 +26,11 @@ describe('Proxmox action registration', () => {
     );
   });
 
-  it('registers twenty-four actions', async () => {
+  it('registers twenty-five actions', async () => {
     const { registry } = setupActions();
     const { actions } = await registry.list();
 
-    expect(actions).toHaveLength(24);
+    expect(actions).toHaveLength(25);
   });
 
   it('declares attributes that match what each action does', async () => {
@@ -62,6 +62,11 @@ describe('Proxmox action registration', () => {
     expect(attributes['drain-node'].destructive).toBe(true);
 
     expect(attributes['update-vm-config'].idempotent).toBe(true);
+    expect(attributes['update-container-config']).toEqual({
+      readOnly: false,
+      idempotent: true,
+      destructive: false,
+    });
     expect(attributes['update-pool'].idempotent).toBe(true);
   });
 

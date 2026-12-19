@@ -62,6 +62,9 @@ function load(dir: string): Array<[string, Template]> {
 const templates = load(TEMPLATE_DIR);
 const showcases = load(SHOWCASE_DIR);
 const selfService = load(SELF_SERVICE_DIR);
+// The first day of a guest, and what comes after.
+const requests = selfService.filter(([file]) => file.startsWith('request-'));
+const dayTwo = selfService.filter(([file]) => !file.startsWith('request-'));
 
 describe('Proxmox software templates', () => {
   it('ships exactly one template per action', () => {
@@ -257,10 +260,14 @@ describe('Proxmox software templates', () => {
       'utf8',
     );
 
-    it('request a virtual machine and a container, apart from the other templates', () => {
+    it('request, resize and retire a virtual machine and a container, apart from the other templates', () => {
       expect(selfService.map(([file]) => file).sort()).toEqual([
         'request-container.yaml',
         'request-vm.yaml',
+        'resize-container.yaml',
+        'resize-vm.yaml',
+        'retire-container.yaml',
+        'retire-vm.yaml',
       ]);
       for (const [file, template] of selfService) {
         expect([file, template.spec.owner, template.spec.type]).toEqual([
@@ -268,6 +275,8 @@ describe('Proxmox software templates', () => {
           'user:guest',
           'proxmox-self-service',
         ]);
+      }
+      for (const [file, template] of requests) {
         // They ask who and what it is for, and how big.
         const required = template.spec.parameters.flatMap(
           section => section.required ?? [],
@@ -323,7 +332,10 @@ describe('Proxmox software templates', () => {
       expect([...new Set(used)].sort()).toEqual([
         'proxmox:clone-vm',
         'proxmox:create-container',
+        'proxmox:delete-container',
+        'proxmox:delete-vm',
         'proxmox:set-vm-power-state',
+        'proxmox:update-container-config',
         'proxmox:update-vm-config',
         'proxmox:wait-for-guest-addresses',
       ]);
@@ -343,10 +355,15 @@ describe('Proxmox software templates', () => {
           ]).toEqual([file, parameter, true]);
         }
 
-        const sized = template.spec.steps.find(step => 'cores' in step.input)!;
-        for (const key of ['cores', 'memory']) {
+        const sized = template.spec.steps.find(step => 'cores' in step.input);
+        // Retiring a guest is the one thing that has no size.
+        expect([file, Boolean(sized)]).toEqual([
+          file,
+          !file.startsWith('retire-'),
+        ]);
+        for (const key of sized ? ['cores', 'memory'] : []) {
           // One expression and nothing else, so that the number stays one.
-          expect([file, key, sized.input[key]]).toEqual([
+          expect([file, key, sized!.input[key]]).toEqual([
             file,
             key,
             expect.stringMatching(
@@ -409,7 +426,7 @@ describe('Proxmox software templates', () => {
         expect(skeleton).toContain(`values.${value}`);
       }
 
-      for (const [file, template] of selfService) {
+      for (const [file, template] of requests) {
         const [creating] = template.spec.steps;
         expect([file, creating.action]).toEqual([
           file,
@@ -446,6 +463,66 @@ describe('Proxmox software templates', () => {
           `${PROXMOX_VMID_ANNOTATION}: '\${{ ${created}.vmid }}'`,
         );
         expect(shown).toContain('connectionTitle');
+      }
+    });
+
+    it('resize a guest to the sizes of the requests, and retire only the guest that was named and confirmed', () => {
+      expect(dayTwo).toHaveLength(4);
+      const of = (file: string) =>
+        selfService.find(([name]) => name === file)![1];
+      const sizes = (file: string) => {
+        const { input } = of(file).spec.steps.find(
+          step => 'cores' in step.input,
+        )!;
+        return [input.cores, input.memory];
+      };
+
+      for (const kind of ['vm', 'container']) {
+        // The numbers a request of that size would have used.
+        expect([kind, sizes(`resize-${kind}.yaml`)]).toEqual([
+          kind,
+          sizes(`request-${kind}.yaml`),
+        ]);
+        const resize = of(`resize-${kind}.yaml`);
+        expect(resize.spec.steps.map(step => step.action)).toEqual([
+          kind === 'vm'
+            ? 'proxmox:update-vm-config'
+            : 'proxmox:update-container-config',
+        ]);
+        expect(resize.spec.output?.links?.[0].url).toBe(
+          "/proxmox/instances/${{ steps['resize'].output.instance }}/guests/${{ steps['resize'].output.vmid }}",
+        );
+        expect(JSON.stringify(resize.spec.output?.text)).toContain(
+          'connectionTitle',
+        );
+
+        const retire = of(`retire-${kind}.yaml`);
+        expect(retire.metadata.description).toMatch(/cannot be undone/);
+        expect(retire.spec.steps).toHaveLength(1);
+        const [step] = retire.spec.steps;
+        expect([kind, step.action, step.if]).toEqual([
+          kind,
+          `proxmox:delete-${kind}`,
+          '${{ parameters.confirm }}',
+        ]);
+        // Tied to the name, and gone for good: stopped, deleted, purged.
+        expect(step.input).toMatchObject({
+          expectedName: '${{ parameters.name }}',
+          stopIfRunning: true,
+          purge: true,
+        });
+        expect(
+          retire.spec.parameters.flatMap(section => section.required ?? []),
+        ).toEqual(expect.arrayContaining(['node', 'vmid', 'name', 'confirm']));
+        // Only "yes" is an answer.
+        const properties = Object.assign(
+          {},
+          ...retire.spec.parameters.map(section => section.properties),
+        );
+        expect(properties.confirm).toMatchObject({
+          type: 'boolean',
+          enum: [true],
+        });
       }
     });
   });
