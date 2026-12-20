@@ -109,14 +109,19 @@ const getIntegrationRepository = (
     }
     case 'bitbucketServer': {
       const match = url.pathname.match(
-        /^(.*?\/(projects|users)\/([^/]+)\/repos\/([^/]+))(?:\/|$)/,
+        /^(.*?)\/(projects|users)\/([^/]+)\/repos\/([^/]+)(?:\/|$)/,
       );
       if (!match) {
         return undefined;
       }
-      const [, path, kind, key, name] = match;
+      const [, contextPath, kind, key, name] = match;
+      // Personal repositories are available both as /users/<user> and
+      // /projects/~<user>
       const owner = kind === 'users' ? `~${key}` : key;
-      return { path, ownerAndName: `${owner}/${name}` };
+      return {
+        path: `${contextPath}/projects/${owner}/repos/${name}`,
+        ownerAndName: `${owner}/${name}`,
+      };
     }
     case 'gitlab': {
       // Repository URLs either separate the project path with `/-/`, use the
