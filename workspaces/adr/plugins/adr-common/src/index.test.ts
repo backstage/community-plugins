@@ -25,6 +25,7 @@ import {
 const scmIntegrations = ScmIntegrations.fromConfig(
   new ConfigReader({
     integrations: {
+      azure: [{ host: 'dev.azure.com' }, { host: 'ado.example.com' }],
       gitea: [
         { host: 'gitea.example.com' },
         {
@@ -289,6 +290,27 @@ describe('isUrlInEntityRepository', () => {
           [
             'https://dev.azure.com/org/My%20Project/_git/other?path=/image.png',
             'https://dev.azure.com/org/Other%20Project/_git/my%20service?path=/image.png',
+          ],
+        ],
+        [
+          'https://ado.example.com/DefaultCollection/project/_git/service',
+          [
+            'https://ado.example.com/DefaultCollection/project/_git/service?path=/assets/image.png',
+          ],
+          [
+            'https://ado.example.com/DefaultCollection/project/_git/other?path=/image.png',
+            'https://ado.example.com/OtherCollection/project/_git/service?path=/image.png',
+            'https://ado.example.com/project/_git/service?path=/image.png',
+          ],
+        ],
+        [
+          'https://ado.example.com/tfs/collection/project/_git/service',
+          [
+            'https://ado.example.com/tfs/collection/project/_git/service?path=/assets/image.png',
+          ],
+          [
+            'https://ado.example.com/tfs/collection/project/_git/other?path=/image.png',
+            'https://ado.example.com/tfs/other/project/_git/service?path=/image.png',
           ],
         ],
         [
