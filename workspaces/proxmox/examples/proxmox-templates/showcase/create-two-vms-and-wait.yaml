@@ -2,7 +2,7 @@ apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: proxmox-create-two-vms-and-wait
-  title: Proxmox — Create Two VMs and Wait
+  title: Create Two VMs and Wait
   description: |
     Showcase: creates two Proxmox VMs without waiting for either, then waits
     for both Proxmox tasks in a single step. This is what

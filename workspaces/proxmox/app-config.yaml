@@ -16,6 +16,16 @@ app:
     - sub-page:scaffolder/templates:
         config:
           enableBackstageUi: true
+          # The templates of examples/proxmox-templates, by their spec.type:
+          # what a team would offer, and one form for every single action.
+          groups:
+            - title: Examples
+              filter:
+                spec.type:
+                  $in: [proxmox-self-service, proxmox-showcase]
+            - title: Action demos
+              filter:
+                spec.type: proxmox-action
 
 backend:
   baseUrl: http://localhost:7007
@@ -31,6 +41,11 @@ backend:
   actions:
     pluginSources:
       - proxmox
+  auditor:
+    # Audit events of low severity are logged at debug level by default,
+    # which the dev backend does not show.
+    severityLogLevelMappings:
+      low: info
 
 proxmox:
   connections:
