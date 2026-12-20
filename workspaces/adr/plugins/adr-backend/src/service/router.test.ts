@@ -222,6 +222,11 @@ describe('createRouter', () => {
         'Missing or invalid entityRef parameter',
       );
 
+      const malformed = await request(app).get(
+        `${endpoint}${query({ entityRef: 'component:default/' })}`,
+      );
+      expect(malformed.status).toBe(400);
+
       const unknown = await request(app).get(
         `${endpoint}${query({ entityRef: 'component:default/unknown' })}`,
       );

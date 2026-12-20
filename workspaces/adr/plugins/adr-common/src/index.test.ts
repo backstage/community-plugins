@@ -208,6 +208,9 @@ describe('getAdrLocationUrl', () => {
       'https://github.com/org/other/blob/main/README.md',
       '0001-adr.md?raw=true',
       '..\\README.md',
+      '..%20',
+      '%20../README.md',
+      'sub/.. /../README.md',
     ];
     for (const adrFilePath of invalid) {
       expect(() => resolve(source, adrFilePath)).toThrow(
@@ -244,6 +247,7 @@ describe('isUrlInEntityRepository', () => {
             'https://gitlab.com/org/service/-/blob/main/assets/image.png',
             'https://gitlab.com/org/service/blob/main/image.png',
             'https://gitlab.com/org/service/tree/main/docs',
+            'https://gitlab.com/org/%73ervice/-/tree/main/docs/adrs',
           ],
           [
             'https://gitlab.com/org/other/-/blob/main/projects/org/repos/service/image.png',
@@ -330,6 +334,17 @@ describe('isUrlInEntityRepository', () => {
           [
             'https://dev.azure.com/org/project/_git/other?path=/image.png',
             'https://dev.azure.com/org/other/_git/service?path=/image.png',
+          ],
+        ],
+        [
+          'https://dev.azure.com/org/_git/service',
+          [
+            'https://dev.azure.com/org/service/_git/service?path=/image.png',
+            'https://dev.azure.com/org/_git/service?path=/image.png',
+          ],
+          [
+            'https://dev.azure.com/org/project/_git/service?path=/image.png',
+            'https://dev.azure.com/org/_git/other?path=/image.png',
           ],
         ],
       ];

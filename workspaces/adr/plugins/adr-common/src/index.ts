@@ -150,16 +150,22 @@ const getIntegrationRepository = (
     }
     case 'azure': {
       // Azure DevOps URL readers only use the Azure URL format, which also
-      // supports Azure DevOps Server collections such as /tfs/collection
-      const parts = url.pathname
-        .split('/')
-        .map(part => decodeURIComponent(part));
-      const gitIndex = [2, 3, 4].find(index => parts[index] === '_git');
-      if (!gitIndex || !parts[gitIndex + 1]) {
-        return undefined;
+      // supports compact URLs and Azure DevOps Server collections such as
+      // /tfs/collection
+      // Path segments are decoded when building the repository key
+      const parts = url.pathname.split('/');
+      let repositoryParts: (string | undefined)[] = [];
+      if (url.host.endsWith('.visualstudio.com') && parts[2] === '_git') {
+        repositoryParts = [parts[1], parts[3]];
+      } else if (parts[2] === '_git') {
+        // Compact URLs use the repository name as the project name
+        repositoryParts = [parts[1], parts[3], parts[3]];
+      } else if (parts[3] === '_git') {
+        repositoryParts = [parts[1], parts[2], parts[4]];
+      } else if (parts[4] === '_git') {
+        repositoryParts = [parts[1], parts[2], parts[3], parts[5]];
       }
-      const repositoryParts = parts.slice(1, gitIndex + 2);
-      return repositoryParts.every(Boolean)
+      return repositoryParts.length && repositoryParts.every(Boolean)
         ? { path: repositoryParts.join('/') }
         : undefined;
     }
@@ -205,7 +211,7 @@ const getRepositoryKey = (
         return undefined;
       }
     }
-    return `${parsedUrl.host}|${repository.path}`.toLocaleLowerCase('en-US');
+    return `${parsedUrl.host}|${normalizeOwnerAndName(repository.path)}`;
   } catch {
     return undefined;
   }
@@ -253,6 +259,7 @@ const isSafeRelativePath = (filePath: string) => {
   }
   return decoded
     .split('/')
+    .map(segment => segment.trim())
     .every(segment => segment !== '..' && segment !== '.');
 };
 
