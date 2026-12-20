@@ -25,7 +25,13 @@ import {
 const scmIntegrations = ScmIntegrations.fromConfig(
   new ConfigReader({
     integrations: {
-      gitea: [{ host: 'gitea.example.com' }],
+      gitea: [
+        { host: 'gitea.example.com' },
+        {
+          host: 'gitea.subpath.example.com',
+          baseUrl: 'https://gitea.subpath.example.com/git',
+        },
+      ],
       bitbucketServer: [
         {
           host: 'bitbucket.example.com',
@@ -258,6 +264,31 @@ describe('isUrlInEntityRepository', () => {
           ['https://gitea.example.com/org/service/src/branch/main/image.png'],
           [
             'https://gitea.example.com/org/other/src/branch/main/projects/org/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://gitea.subpath.example.com/git/org/service/src/branch/main/',
+          [
+            'https://gitea.subpath.example.com/git/org/service/src/branch/main/image.png',
+          ],
+          [
+            'https://gitea.subpath.example.com/git/org/other/src/branch/main/image.png',
+            'https://gitea.subpath.example.com/org/service/src/branch/main/image.png',
+          ],
+        ],
+        [
+          'https://github.com/org/my%20service/tree/main/',
+          ['https://github.com/org/my%20service/blob/main/image.png'],
+          ['https://github.com/org/my%20other/blob/main/image.png'],
+        ],
+        [
+          'https://dev.azure.com/org/My%20Project/_git/my%20service',
+          [
+            'https://dev.azure.com/org/My%20Project/_git/my%20service?path=/assets/image.png',
+          ],
+          [
+            'https://dev.azure.com/org/My%20Project/_git/other?path=/image.png',
+            'https://dev.azure.com/org/Other%20Project/_git/my%20service?path=/image.png',
           ],
         ],
         [
