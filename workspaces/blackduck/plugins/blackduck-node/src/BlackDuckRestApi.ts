@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { LoggerService } from '@backstage/backend-plugin-api';
+import { NotFoundError } from '@backstage/errors';
 import {
   BD_REST_API_RESPONSE,
   BD_PROJECT_DETAIL,
@@ -163,6 +164,11 @@ export class BlackDuckRestApi {
       projectName,
       projectVersion,
     );
+    if (!versionDetail) {
+      throw new NotFoundError(
+        `No version ${projectVersion} found for project ${projectName}`,
+      );
+    }
     const vuln_url = `${versionDetail._meta.href}/vulnerable-bom-components?limit=${this._limit}`;
     const vulns: any = await fetch(vuln_url, {
       method: 'GET',
@@ -183,6 +189,11 @@ export class BlackDuckRestApi {
       projectName,
       projectVersion,
     );
+    if (!versionDetail) {
+      throw new NotFoundError(
+        `No version ${projectVersion} found for project ${projectName}`,
+      );
+    }
     const risk_profile_url = `${versionDetail._meta.href}/risk-profile`;
     const risk_profile: any = await fetch(risk_profile_url, {
       method: 'GET',

@@ -189,19 +189,7 @@ export async function createRouter(
     const blackDuck = new BlackDuckRestApi(logger, project.host, project.token);
     await blackDuck.auth();
 
-    let projectVersion = project.projectVersion;
-    if (requestedVersion !== undefined && requestedVersion !== projectVersion) {
-      const versionDetail = await blackDuck.getProjectVersionDetails(
-        project.projectName,
-        requestedVersion,
-      );
-      if (!versionDetail) {
-        throw new NotFoundError(
-          `Version '${requestedVersion}' not found for project ${project.projectName}`,
-        );
-      }
-      projectVersion = requestedVersion;
-    }
+    const projectVersion = requestedVersion ?? project.projectVersion;
 
     logger.debug(
       `getting vulnerabilities for project: ${project.projectName}, version: ${projectVersion}`,

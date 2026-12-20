@@ -17,6 +17,7 @@ import { mockServices } from '@backstage/backend-test-utils';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { Entity } from '@backstage/catalog-model';
+import { NotFoundError } from '@backstage/errors';
 import express from 'express';
 import request from 'supertest';
 import {
@@ -51,7 +52,6 @@ describe('createRouter', () => {
     getRiskProfile: jest.fn(),
     getVulnerableComponents: jest.fn(),
     getProjectVersions: jest.fn(),
-    getProjectVersionDetails: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -105,13 +105,16 @@ describe('createRouter', () => {
       () => blackDuck,
     );
     blackDuck.getRiskProfile.mockResolvedValue({ risk: true });
-    blackDuck.getVulnerableComponents.mockResolvedValue({ items: [] });
     blackDuck.getProjectVersions.mockResolvedValue({
       items: [{ versionName: '2.0' }, { versionName: '2.1' }],
     });
-    blackDuck.getProjectVersionDetails.mockImplementation(
-      async (_project: string, version: string) =>
-        version === '2.1' ? { versionName: '2.1' } : undefined,
+    blackDuck.getVulnerableComponents.mockImplementation(
+      async (_project: string, version: string) => {
+        if (version === '9.9') {
+          throw new NotFoundError('No version found');
+        }
+        return { items: [] };
+      },
     );
   });
 
@@ -179,16 +182,11 @@ describe('createRouter', () => {
       projectVersion: '2.1',
     });
     expect(known.status).toEqual(200);
-    expect(blackDuck.getProjectVersionDetails).toHaveBeenCalledWith(
-      'ProjectB',
-      '2.1',
-    );
     expect(blackDuck.getVulnerableComponents).toHaveBeenLastCalledWith(
       'ProjectB',
       '2.1',
     );
 
-    blackDuck.getVulnerableComponents.mockClear();
     const unknown = await request(app).post('/vulns').send({
       entityRef: 'component:default/three-part',
       projectVersion: '9.9',
@@ -199,7 +197,11 @@ describe('createRouter', () => {
       .post('/vulns')
       .send({ entityRef: 'component:default/three-part', projectVersion: 42 });
     expect(invalid.status).toEqual(400);
-    expect(blackDuck.getVulnerableComponents).not.toHaveBeenCalled();
+    expect(blackDuck.getVulnerableComponents).toHaveBeenCalledTimes(2);
+    expect(blackDuck.getVulnerableComponents).toHaveBeenLastCalledWith(
+      'ProjectB',
+      '9.9',
+    );
   });
 
   it('rejects invalid requests before contacting Black Duck', async () => {
