@@ -77,14 +77,81 @@ const getSourceLocationBase = (
   return url.toString();
 };
 
-const getRepositoryKey = (url: string) => {
+const getPathSegments = (pathname: string) =>
+  pathname.split('/').filter(Boolean);
+
+/**
+ * Extracts the repository path of a URL following the URL format of the
+ * integration that handles it.
+ */
+const getIntegrationRepositoryPath = (
+  url: URL,
+  scmIntegration: ScmIntegrationRegistry,
+): string | undefined => {
+  const integration = scmIntegration.byUrl(url.href);
+  switch (integration?.type) {
+    case 'github':
+    case 'bitbucketCloud': {
+      const [owner, name] = getPathSegments(url.pathname);
+      return owner && name ? `${owner}/${name}` : undefined;
+    }
+    case 'bitbucketServer': {
+      const match = url.pathname.match(
+        /^(.*?\/(?:projects|users)\/[^/]+\/repos\/[^/]+)(?:\/|$)/,
+      );
+      return match?.[1];
+    }
+    case 'gitlab': {
+      const index = url.pathname.indexOf('/-/');
+      return index > 0 ? url.pathname.slice(0, index) : undefined;
+    }
+    case 'gitea': {
+      const baseUrl = scmIntegration.gitea.byUrl(url.href)?.config.baseUrl;
+      const basePath = baseUrl
+        ? new URL(baseUrl).pathname.replace(/\/$/, '')
+        : '';
+      if (!url.pathname.startsWith(`${basePath}/`)) {
+        return undefined;
+      }
+      const [owner, name] = getPathSegments(
+        url.pathname.slice(basePath.length),
+      );
+      return owner && name ? `${owner}/${name}` : undefined;
+    }
+    case 'azure': {
+      const parts = url.pathname.split('/');
+      const gitIndex = [2, 3, 4].find(index => parts[index] === '_git');
+      return gitIndex && parts[gitIndex + 1]
+        ? parts.slice(0, gitIndex + 2).join('/')
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * Returns a key identifying the repository of a URL. Both the URL format of
+ * the integration and the generic Git URL parser used by URL readers must
+ * agree on the repository.
+ */
+const getRepositoryKey = (
+  url: string,
+  scmIntegration: ScmIntegrationRegistry,
+) => {
   try {
-    const { host, href } = new URL(url);
-    const { full_name: fullName } = parseGitUrl(href);
-    if (!host || !fullName) {
+    const parsedUrl = new URL(url);
+    const repositoryPath = getIntegrationRepositoryPath(
+      parsedUrl,
+      scmIntegration,
+    );
+    const { owner, name } = parseGitUrl(parsedUrl.href);
+    if (!repositoryPath || !owner || !name) {
       return undefined;
     }
-    return `${host}/${fullName}`.toLocaleLowerCase('en-US');
+    return [parsedUrl.host, repositoryPath, `${owner}/${name}`]
+      .join('|')
+      .toLocaleLowerCase('en-US');
   } catch {
     return undefined;
   }
@@ -102,9 +169,11 @@ export const isUrlInEntityRepository = (
 ) => {
   const entityRepository = getRepositoryKey(
     getSourceLocationBase(entity, scmIntegration),
+    scmIntegration,
   );
   return (
-    entityRepository !== undefined && entityRepository === getRepositoryKey(url)
+    entityRepository !== undefined &&
+    entityRepository === getRepositoryKey(url, scmIntegration)
   );
 };
 
@@ -120,7 +189,12 @@ const isSafeRelativePath = (filePath: string) => {
     }
   } while (decoded !== previous);
 
-  if (/^[a-z][a-z\d+.-]*:/i.test(decoded) || /[\\?#]/.test(decoded)) {
+  if (
+    /^[a-z][a-z\d+.-]*:/i.test(decoded) ||
+    /[\\?#]/.test(decoded) ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f]/.test(decoded)
+  ) {
     return false;
   }
   return decoded
