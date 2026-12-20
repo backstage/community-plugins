@@ -17,27 +17,15 @@ spec:
   parameters:
     - title: Which virtual machine?
       required:
-        - node
-        - vmid
-        - name
+        - vm
       properties:
-        connection:
-          title: Connection
-          type: string
-          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
-        node:
-          title: Node
-          type: string
-          default: pve
-        vmid:
-          title: VMID
-          type: number
-          description: The ID of the virtual machine, as the Proxmox page shows it
-        name:
-          title: Name
-          type: string
-          minLength: 1
-          description: The name of the virtual machine. One with another name is not deleted, whatever the VMID says.
+        # Offers what Proxmox has, and needs the Proxmox frontend plugin in
+        # the app. The pick carries the connection, the node, the VMID and
+        # the name of the virtual machine.
+        vm:
+          title: Virtual machine
+          type: object
+          ui:field: ProxmoxVmPicker
     - title: Are you sure?
       required:
         - confirm
@@ -56,10 +44,10 @@ spec:
       if: ${{ parameters.confirm }}
       action: proxmox:delete-vm
       input:
-        connection: ${{ parameters.connection }}
-        node: ${{ parameters.node }}
-        vmid: ${{ parameters.vmid }}
-        expectedName: ${{ parameters.name }}
+        connection: ${{ parameters.vm.connection }}
+        node: ${{ parameters.vm.node }}
+        vmid: ${{ parameters.vm.vmid }}
+        expectedName: ${{ parameters.vm.name }}
         stopIfRunning: true
         purge: true
 
@@ -68,7 +56,7 @@ spec:
       - title: Proxmox instance
         content: ${{ steps['retire'].output.connectionTitle }}
       - title: Deleted virtual machine
-        content: "${{ parameters.name }} (VMID ${{ steps['retire'].output.vmid }}) on node ${{ steps['retire'].output.node }}"
+        content: "${{ parameters.vm.name }} (VMID ${{ steps['retire'].output.vmid }}) on node ${{ steps['retire'].output.node }}"
       - title: What is left to do
         content: |
           A guest that was ingested into the catalog disappears from it with

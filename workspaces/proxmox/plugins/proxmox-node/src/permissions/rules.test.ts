@@ -123,6 +123,30 @@ describe('Proxmox permission rules', () => {
       'storage',
       'pooled',
     ]);
+
+    // A resource pool is a resource too: who may see the guests of a pool
+    // may see that pool.
+    const pool = (name: string): ProxmoxPermissionResource => ({
+      kind: 'pool',
+      instance: HOMELAB,
+      pool: name,
+      tags: [],
+    });
+    expect(
+      ['team-a', 'team-b'].filter(name =>
+        isInPool.apply(pool(name), { pools: ['team-a'] }),
+      ),
+    ).toEqual(['team-a']);
+    expect(isInstance.apply(pool('team-a'), { instances: [HOMELAB] })).toBe(
+      true,
+    );
+    expect(isInstance.apply(pool('team-a'), { instances: [OFFICE] })).toBe(
+      false,
+    );
+    expect(isKind.apply(pool('team-a'), { kinds: ['pool'] })).toBe(true);
+    expect(isKind.apply(pool('team-a'), { kinds: ['guest'] })).toBe(false);
+    expect(isKind.apply(resources.web, { kinds: ['pool'] })).toBe(false);
+    expect(hasTag.apply(pool('team-a'), { tags: ['web'] })).toBe(false);
   });
 
   it('describe themselves and refuse parameters that select nothing', () => {

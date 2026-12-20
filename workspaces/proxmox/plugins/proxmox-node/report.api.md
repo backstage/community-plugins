@@ -109,7 +109,7 @@ export const proxmoxConditions: Conditions<{
     ProxmoxResourceFilter,
     'proxmox-resource',
     {
-      kinds: ('storage' | 'node' | 'instance' | 'guest')[];
+      kinds: ('storage' | 'node' | 'instance' | 'guest' | 'pool')[];
     }
   >;
 }>;
@@ -232,7 +232,7 @@ export const proxmoxPermissionRules: {
     ProxmoxResourceFilter,
     'proxmox-resource',
     {
-      kinds: ('storage' | 'node' | 'instance' | 'guest')[];
+      kinds: ('storage' | 'node' | 'instance' | 'guest' | 'pool')[];
     }
   >;
 };

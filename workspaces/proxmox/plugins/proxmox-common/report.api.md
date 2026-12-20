@@ -355,6 +355,14 @@ export type ProxmoxInventoryNode = ProxmoxNodeSummary & {
 };
 
 // @public
+export type ProxmoxInventoryPool = {
+  connectionTitle: string;
+  instance: string;
+  pool: string;
+  comment?: string;
+};
+
+// @public
 export const proxmoxInventoryReadPermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
@@ -421,7 +429,32 @@ export type ProxmoxNodeSummary = {
 };
 
 // @public
+export type ProxmoxOsTemplate = {
+  connectionTitle: string;
+  instance: string;
+  storage: string;
+  nodes: string[];
+  volid: string;
+  name: string;
+  size?: number;
+};
+
+// @public
+export type ProxmoxOsTemplateList = {
+  templates: ProxmoxOsTemplate[];
+  unavailable: ProxmoxUnavailable[];
+  limited?: boolean;
+};
+
+// @public
 export const proxmoxPermissions: ResourcePermission<'proxmox-resource'>[];
+
+// @public
+export type ProxmoxPoolList = {
+  pools: ProxmoxInventoryPool[];
+  unavailable: ProxmoxUnavailable[];
+  limited?: boolean;
+};
 
 // @public
 export const proxmoxPoolManagePermission: ResourcePermission<'proxmox-resource'>;
@@ -482,7 +515,12 @@ export type ProxmoxReportFindingKind =
   | 'stale-backup';
 
 // @public
-export type ProxmoxResourceKind = 'instance' | 'node' | 'storage' | 'guest';
+export type ProxmoxResourceKind =
+  | 'instance'
+  | 'node'
+  | 'storage'
+  | 'guest'
+  | 'pool';
 
 // @public
 export type ProxmoxResourceRef =
@@ -537,6 +575,17 @@ export type ProxmoxTaskList = {
   node: string;
   errorsOnly: boolean;
   tasks: ProxmoxTask[];
+};
+
+// @public
+export type ProxmoxUnavailable = {
+  connectionTitle: string;
+  instance: string;
+  storage?: string;
+  error: {
+    name: string;
+    message: string;
+  };
 };
 
 // @public

@@ -288,6 +288,66 @@ describe('Proxmox software templates', () => {
       }
     });
 
+    it('pick what exists from Proxmox, each field following the ones before it', () => {
+      const fields = (file: string) => {
+        const properties: Record<
+          string,
+          { type?: string; 'ui:field'?: string; 'ui:options'?: object }
+        > = Object.assign(
+          {},
+          ...selfService
+            .find(([name]) => name === file)![1]
+            .spec.parameters.map(section => section.properties),
+        );
+        return Object.fromEntries(
+          Object.entries(properties)
+            .filter(([, property]) =>
+              property['ui:field']?.startsWith('Proxmox'),
+            )
+            .map(([name, property]) => [
+              name,
+              [property['ui:field'], property.type, property['ui:options']],
+            ]),
+        );
+      };
+      const connection = { connectionField: 'connection' };
+      const onNode = { ...connection, nodeField: 'node' };
+
+      expect(fields('request-vm.yaml')).toEqual({
+        connection: ['ProxmoxConnectionPicker', 'string', undefined],
+        node: ['ProxmoxNodePicker', 'string', connection],
+        // Only a virtual machine can be cloned into one.
+        template: [
+          'ProxmoxTemplatePicker',
+          'number',
+          { ...onNode, guestType: 'vm' },
+        ],
+        pool: ['ProxmoxPoolPicker', 'string', connection],
+      });
+      expect(fields('request-container.yaml')).toEqual({
+        connection: ['ProxmoxConnectionPicker', 'string', undefined],
+        node: ['ProxmoxNodePicker', 'string', connection],
+        ostemplate: ['ProxmoxOsTemplatePicker', 'string', onNode],
+        // Where the volume of a container can live.
+        storage: [
+          'ProxmoxStoragePicker',
+          'string',
+          { ...onNode, content: ['rootdir'] },
+        ],
+        pool: ['ProxmoxPoolPicker', 'string', connection],
+      });
+
+      // The per-action templates document the inputs of the actions, as
+      // text and numbers.
+      expect(
+        [...templates, ...showcases].filter(([, template]) =>
+          JSON.stringify(template.spec.parameters).includes(
+            'ui:field":"Proxmox',
+          ),
+        ),
+      ).toEqual([]);
+    });
+
     it('use registered actions with inputs they accept, and all they require', async () => {
       const { registry } = setupActions();
       const { actions } = await registry.list();
@@ -505,20 +565,44 @@ describe('Proxmox software templates', () => {
           `proxmox:delete-${kind}`,
           '${{ parameters.confirm }}',
         ]);
-        // Tied to the name, and gone for good: stopped, deleted, purged.
-        expect(step.input).toMatchObject({
-          expectedName: '${{ parameters.name }}',
+        // The guest is picked, and the pick is its whole address: tied to
+        // the name that came with it, and gone for good.
+        expect(step.input).toEqual({
+          connection: `\${{ parameters.${kind}.connection }}`,
+          node: `\${{ parameters.${kind}.node }}`,
+          vmid: `\${{ parameters.${kind}.vmid }}`,
+          expectedName: `\${{ parameters.${kind}.name }}`,
           stopIfRunning: true,
           purge: true,
         });
         expect(
           retire.spec.parameters.flatMap(section => section.required ?? []),
-        ).toEqual(expect.arrayContaining(['node', 'vmid', 'name', 'confirm']));
+        ).toEqual([kind, 'confirm']);
         // Only "yes" is an answer.
         const properties = Object.assign(
           {},
           ...retire.spec.parameters.map(section => section.properties),
         );
+        const picker =
+          kind === 'vm' ? 'ProxmoxVmPicker' : 'ProxmoxContainerPicker';
+        for (const template of [resize, retire]) {
+          const asked = Object.assign(
+            {},
+            ...template.spec.parameters.map(section => section.properties),
+          );
+          expect(asked[kind]).toMatchObject({
+            type: 'object',
+            'ui:field': picker,
+          });
+          expect(Object.keys(asked)).not.toEqual(
+            expect.arrayContaining(['connection', 'node', 'vmid', 'name']),
+          );
+        }
+        expect(resize.spec.steps[0].input).toMatchObject({
+          connection: `\${{ parameters.${kind}.connection }}`,
+          node: `\${{ parameters.${kind}.node }}`,
+          vmid: `\${{ parameters.${kind}.vmid }}`,
+        });
         expect(properties.confirm).toMatchObject({
           type: 'boolean',
           enum: [true],

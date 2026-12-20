@@ -23,7 +23,7 @@ import {
   proxmoxPermissionResourceRef,
 } from './resource';
 
-const KINDS = ['instance', 'node', 'storage', 'guest'] as const;
+const KINDS = ['instance', 'node', 'storage', 'guest', 'pool'] as const;
 
 const lower = (values: string[]) =>
   new Set(values.map(value => value.trim().toLowerCase()));
@@ -70,7 +70,8 @@ const isInPoolMatches = (
 export const isInPool = createPermissionRule({
   resourceRef: proxmoxPermissionResourceRef,
   name: 'IS_IN_POOL',
-  description: 'Allow the guests that are in one of the given resource pools',
+  description:
+    'Allow the guests that are in one of the given resource pools, and those pools',
   paramsSchema: z.object({
     pools: z
       .array(z.string().min(1))
@@ -123,7 +124,7 @@ export const isKind = createPermissionRule({
   resourceRef: proxmoxPermissionResourceRef,
   name: 'IS_KIND',
   description:
-    'Allow the resources of the given kinds: instance, node, storage or guest',
+    'Allow the resources of the given kinds: instance, node, storage, guest or pool',
   paramsSchema: z.object({
     kinds: z.array(z.enum(KINDS)).min(1).describe('The kinds of resources'),
   }),

@@ -30,6 +30,7 @@ import {
 import { clientFor } from './actions/helpers';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPermissionResources } from './service/ProxmoxPermissionResources';
+import { ProxmoxChoicesService } from './service/ProxmoxChoicesService';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './service/ProxmoxGuestInfoService';
@@ -127,15 +128,25 @@ export const proxmoxPlugin = createBackendPlugin({
           title: connection.title,
           host: connectionHost(connection),
         }));
+        // What Proxmox says is shared between callers for a moment.
+        const cacheTtlMs =
+          (config.getOptionalNumber('proxmox.inventory.cacheSeconds') ??
+            DEFAULT_INVENTORY_CACHE_SECONDS) * 1000;
         const inventory = new ProxmoxInventoryService({
           instances,
           details,
           catalog,
           logger,
-          // What Proxmox says is shared between callers for a moment.
-          cacheTtlMs:
-            (config.getOptionalNumber('proxmox.inventory.cacheSeconds') ??
-              DEFAULT_INVENTORY_CACHE_SECONDS) * 1000,
+          cacheTtlMs,
+        });
+
+        // What forms offer to choose from, kept as long as the inventory.
+        const choices = new ProxmoxChoicesService({
+          instances,
+          details,
+          inventory,
+          logger,
+          cacheTtlMs,
         });
 
         // Both permissions are decided per resource, so that a policy can
@@ -203,7 +214,10 @@ export const proxmoxPlugin = createBackendPlugin({
               (await clientFor(actionDeps, connection)).instance,
           }),
           // What an action did is to show in the lists at once.
-          afterAction: () => inventory.forget(),
+          afterAction: () => {
+            inventory.forget();
+            choices.forget();
+          },
           onDrain: notify?.getOptionalBoolean('drains')
             ? event => notifier.notifyDrain(event)
             : undefined,
@@ -247,6 +261,7 @@ export const proxmoxPlugin = createBackendPlugin({
             reports,
             capacity,
             maintenance,
+            choices,
           }),
         );
       },

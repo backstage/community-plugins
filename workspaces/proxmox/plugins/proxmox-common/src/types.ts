@@ -962,3 +962,89 @@ export type ProxmoxMaintenance = {
    */
   limited?: boolean;
 };
+
+/**
+ * A Proxmox instance, or one storage of it, that could not be read for a
+ * list, and why.
+ *
+ * @public
+ */
+export type ProxmoxUnavailable = {
+  connectionTitle: string;
+  /** Host and port of the instance. */
+  instance: string;
+  /** The storage that could not be read; left out when it is the instance. */
+  storage?: string;
+  error: { name: string; message: string };
+};
+
+/**
+ * A resource pool of a Proxmox instance.
+ *
+ * @public
+ */
+export type ProxmoxInventoryPool = {
+  connectionTitle: string;
+  /** Host and port of the instance the pool belongs to. */
+  instance: string;
+  /** The id of the pool. */
+  pool: string;
+  comment?: string;
+};
+
+/**
+ * The resource pools of all configured Proxmox connections.
+ *
+ * @public
+ */
+export type ProxmoxPoolList = {
+  pools: ProxmoxInventoryPool[];
+  /** The instances whose pools could not be read. */
+  unavailable: ProxmoxUnavailable[];
+  /**
+   * Set when the permission of the caller covers only some resources, and
+   * the list is limited to those.
+   */
+  limited?: boolean;
+};
+
+/**
+ * A container template on a storage, which a container can be created from.
+ *
+ * @public
+ */
+export type ProxmoxOsTemplate = {
+  connectionTitle: string;
+  /** Host and port of the instance the storage belongs to. */
+  instance: string;
+  /** Name of the storage that holds the template. */
+  storage: string;
+  /** The nodes that have the storage; several for a shared one. */
+  nodes: string[];
+  /**
+   * The volume id, for example
+   * `local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst`: what creating a
+   * container takes as its template.
+   */
+  volid: string;
+  /** The file name of the template. */
+  name: string;
+  /** Size in bytes, as far as Proxmox reports it. */
+  size?: number;
+};
+
+/**
+ * The container templates of all configured Proxmox connections.
+ *
+ * @public
+ */
+export type ProxmoxOsTemplateList = {
+  templates: ProxmoxOsTemplate[];
+  /** The instances and storages that could not be read. */
+  unavailable: ProxmoxUnavailable[];
+  /**
+   * Set when the permission of the caller covers only some resources, and
+   * the list is limited to those.
+   */
+  limited?: boolean;
+};

@@ -143,7 +143,12 @@ export const proxmoxPermissions = [
  *
  * @public
  */
-export type ProxmoxResourceKind = 'instance' | 'node' | 'storage' | 'guest';
+export type ProxmoxResourceKind =
+  | 'instance'
+  | 'node'
+  | 'storage'
+  | 'guest'
+  | 'pool';
 
 /**
  * Names an instance, a node or a guest, for a permission check.

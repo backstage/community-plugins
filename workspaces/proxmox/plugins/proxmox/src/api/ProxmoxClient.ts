@@ -27,6 +27,8 @@ import {
   ProxmoxInstanceHealth,
   ProxmoxInventory,
   ProxmoxMaintenance,
+  ProxmoxOsTemplateList,
+  ProxmoxPoolList,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
@@ -68,6 +70,14 @@ export class ProxmoxClient implements ProxmoxApi {
 
   getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory> {
     return this.get(options?.fresh ? 'inventory?fresh=true' : 'inventory');
+  }
+
+  getPools(): Promise<ProxmoxPoolList> {
+    return this.get('inventory/pools');
+  }
+
+  getOsTemplates(): Promise<ProxmoxOsTemplateList> {
+    return this.get('inventory/os-templates');
   }
 
   getReport(): Promise<ProxmoxReport> {

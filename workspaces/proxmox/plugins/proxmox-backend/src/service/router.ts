@@ -57,6 +57,11 @@ import {
   ProxmoxResourceAddress,
 } from './ProxmoxPermissionResources';
 import { ProxmoxTasksService } from './ProxmoxTasksService';
+import {
+  filterOsTemplates,
+  filterPools,
+  ProxmoxChoicesService,
+} from './ProxmoxChoicesService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
 import { resolveProxmoxTarget } from './resolveTarget';
@@ -93,6 +98,7 @@ export function createRouter(options: {
   reports: ProxmoxReportService;
   capacity: ProxmoxCapacityService;
   maintenance: ProxmoxMaintenanceService;
+  choices: ProxmoxChoicesService;
   auditor: AuditorService;
   resources: ProxmoxPermissionResources;
   /** The rules that conditions refer to; those of the plugin by default. */
@@ -113,6 +119,7 @@ export function createRouter(options: {
     reports,
     capacity,
     maintenance,
+    choices,
     auditor,
     resources,
   } = options;
@@ -357,6 +364,29 @@ export function createRouter(options: {
             }
           : undefined,
       ),
+    );
+  });
+
+  // What forms offer to choose from and the inventory does not list. Both
+  // show a part of what the inventory shows, and share its permission.
+  router.get('/inventory/pools', async (req, res) => {
+    const { decision } = await inventoryAccess(req);
+    const pools = await choices.getPools();
+    res.json(
+      decision.result === AuthorizeResult.CONDITIONAL
+        ? filterPools(pools, resource => matches(decision, resource))
+        : pools,
+    );
+  });
+
+  // A container template is decided as the storage that holds it.
+  router.get('/inventory/os-templates', async (req, res) => {
+    const { credentials, decision } = await inventoryAccess(req);
+    const templates = await choices.getOsTemplates(credentials);
+    res.json(
+      decision.result === AuthorizeResult.CONDITIONAL
+        ? filterOsTemplates(templates, resource => matches(decision, resource))
+        : templates,
     );
   });
 

@@ -23,6 +23,7 @@ import {
   EntityCardBlueprint,
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
+import { FormFieldBlueprint } from '@backstage/plugin-scaffolder-react/alpha';
 import { SearchResultListItemBlueprint } from '@backstage/plugin-search-react/alpha';
 import { screen } from '@testing-library/react';
 import {
@@ -54,6 +55,40 @@ describe('proxmoxPlugin', () => {
     expect(
       proxmoxPlugin.getExtension('entity-content:proxmox/details'),
     ).toBeDefined();
+  });
+
+  it('gives scaffolder templates form fields that offer what Proxmox has', async () => {
+    const fields = await Promise.all(
+      (
+        [
+          'scaffolder-form-field:proxmox/connection-picker',
+          'scaffolder-form-field:proxmox/node-picker',
+          'scaffolder-form-field:proxmox/vm-picker',
+          'scaffolder-form-field:proxmox/container-picker',
+          'scaffolder-form-field:proxmox/template-picker',
+          'scaffolder-form-field:proxmox/storage-picker',
+          'scaffolder-form-field:proxmox/pool-picker',
+          'scaffolder-form-field:proxmox/os-template-picker',
+        ] as const
+      ).map(id =>
+        createExtensionTester(proxmoxPlugin.getExtension(id)).get(
+          FormFieldBlueprint.dataRefs.formFieldLoader,
+        )(),
+      ),
+    );
+    // What a template names as `ui:field`.
+    expect(
+      fields.map(field => (field as unknown as { name: string }).name),
+    ).toEqual([
+      'ProxmoxConnectionPicker',
+      'ProxmoxNodePicker',
+      'ProxmoxVmPicker',
+      'ProxmoxContainerPicker',
+      'ProxmoxTemplatePicker',
+      'ProxmoxStoragePicker',
+      'ProxmoxPoolPicker',
+      'ProxmoxOsTemplatePicker',
+    ]);
   });
 
   it('shows the Proxmox documents of the search page, and only those', async () => {

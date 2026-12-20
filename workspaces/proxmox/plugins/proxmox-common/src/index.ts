@@ -92,6 +92,11 @@ export type {
   ProxmoxUsageHistory,
   ProxmoxUsagePoint,
   ProxmoxUsageTimeframe,
+  ProxmoxUnavailable,
+  ProxmoxInventoryPool,
+  ProxmoxPoolList,
+  ProxmoxOsTemplate,
+  ProxmoxOsTemplateList,
 } from './types';
 export { PROXMOX_SEARCH_DOCUMENT_TYPE } from './search';
 export type { ProxmoxSearchDocument } from './search';

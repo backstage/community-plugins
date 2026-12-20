@@ -21,8 +21,8 @@ import {
 import { createPermissionResourceRef } from '@backstage/plugin-permission-node';
 
 /**
- * A Proxmox instance, node, storage, virtual machine or container, as far as
- * the permission rules are concerned.
+ * A Proxmox instance, node, storage, resource pool, virtual machine or
+ * container, as far as the permission rules are concerned.
  *
  * @public
  */
@@ -36,7 +36,7 @@ export type ProxmoxPermissionResource = {
   vmid?: number;
   /** The name of a storage. */
   storage?: string;
-  /** The resource pool of a guest. */
+  /** The resource pool of a guest, or the id of a pool itself. */
   pool?: string;
   /** The tags of a guest; empty for everything else. */
   tags: string[];

@@ -25,6 +25,8 @@ import {
   ProxmoxInstanceHealth,
   ProxmoxInventory,
   ProxmoxMaintenance,
+  ProxmoxOsTemplateList,
+  ProxmoxPoolList,
   ProxmoxNodeDetails,
   ProxmoxPowerAction,
   ProxmoxPowerResult,
@@ -55,6 +57,20 @@ export interface ProxmoxApi {
    * it read from Proxmox a few seconds ago; `fresh` asks it to read now.
    */
   getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory>;
+
+  /**
+   * Reads the resource pools of all connections, for a form to choose from.
+   * Requires the `proxmox.inventory.read` permission, and lists what it
+   * covers.
+   */
+  getPools(): Promise<ProxmoxPoolList>;
+
+  /**
+   * Reads the container templates on the storages of all connections, for a
+   * form to choose from. Requires the `proxmox.inventory.read` permission,
+   * and lists what it covers.
+   */
+  getOsTemplates(): Promise<ProxmoxOsTemplateList>;
 
   /**
    * Reads the report: where Proxmox and the catalog have drifted apart, and

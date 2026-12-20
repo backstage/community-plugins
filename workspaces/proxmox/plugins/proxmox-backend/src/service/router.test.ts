@@ -118,6 +118,7 @@ function setup(options?: {
     reports,
     capacity,
     maintenance,
+    choices,
     resources,
     requests,
   } = createInventory({
@@ -177,6 +178,7 @@ function setup(options?: {
       reports,
       capacity,
       maintenance,
+      choices,
       auditor,
       resources,
     }),
@@ -309,6 +311,8 @@ describe('createRouter', () => {
 describe('createRouter inventory', () => {
   const INVENTORY_ROUTES = [
     '/inventory',
+    '/inventory/pools',
+    '/inventory/os-templates',
     '/inventory/instances/pve.example.com:8006',
     '/inventory/instances/pve.example.com:8006/nodes/pve1',
     '/inventory/instances/pve.example.com:8006/guests/100',
@@ -506,6 +510,183 @@ describe('createRouter inventory', () => {
       connectionTitle: 'Office',
       version: '9.0.3',
       entityRefs: [],
+    });
+  });
+
+  it('lists the pools and the container templates a form can offer, as far as the user may see them', async () => {
+    const INVENTORY = proxmoxInventoryReadPermission.name;
+    const DEBIAN = 'local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst';
+    const ALPINE = 'local:vztmpl/alpine-3.20-default_20240908_amd64.tar.xz';
+    const estate = () => ({
+      connections: [HOMELAB, OFFICE],
+      proxmoxByTitle: {
+        Homelab: homelabProxmox()
+          .on('GET', '/pools', {
+            data: [
+              { poolid: 'team-b' },
+              { poolid: 'team-a', comment: 'The A team' },
+            ],
+          })
+          .on('GET', '/nodes/pve1/storage/local/content', {
+            data: [
+              { volid: DEBIAN, size: 126 * 1024 ** 2, format: 'tzst' },
+              { volid: ALPINE },
+            ],
+          }),
+        Office: officeProxmox().on('GET', '/pools', {
+          status: 595,
+          raw: 'no route to host',
+        }),
+      },
+    });
+
+    const fakes = estate();
+    const { Homelab, Office } = fakes.proxmoxByTitle;
+    const allowed = setup({ ...fakes, cacheTtlMs: 10_000 });
+    const pools = await allowed.asUser('/inventory/pools');
+    expect(pools.status).toBe(200);
+    expect(pools.body).toEqual({
+      pools: [
+        {
+          connectionTitle: 'Homelab',
+          instance: 'pve.example.com:8006',
+          pool: 'team-a',
+          comment: 'The A team',
+        },
+        {
+          connectionTitle: 'Homelab',
+          instance: 'pve.example.com:8006',
+          pool: 'team-b',
+        },
+      ],
+      // The other connection is named, and does not hide the first.
+      unavailable: [
+        {
+          connectionTitle: 'Office',
+          instance: 'office.example.com:8006',
+          error: { name: expect.any(String), message: expect.any(String) },
+        },
+      ],
+    });
+    expect(JSON.stringify(pools.body)).not.toContain(SECRET);
+
+    const templates = await allowed.asUser('/inventory/os-templates');
+    expect(templates.status).toBe(200);
+    expect(templates.body).toEqual({
+      templates: [
+        {
+          connectionTitle: 'Homelab',
+          instance: 'pve.example.com:8006',
+          storage: 'local',
+          nodes: ['pve1'],
+          volid: ALPINE,
+          name: 'alpine-3.20-default_20240908_amd64.tar.xz',
+        },
+        {
+          connectionTitle: 'Homelab',
+          instance: 'pve.example.com:8006',
+          storage: 'local',
+          nodes: ['pve1'],
+          volid: DEBIAN,
+          name: 'debian-12-standard_12.7-1_amd64.tar.zst',
+          size: 126 * 1024 ** 2,
+        },
+      ],
+      unavailable: [],
+    });
+
+    // Only the storage that holds templates is asked, and only for those;
+    // nothing is written.
+    expect(
+      allowed
+        .requests()
+        .filter(({ path }) => path.endsWith('/content'))
+        .map(({ path, query }) => `${path}?${query}`),
+    ).toEqual(['/nodes/pve1/storage/local/content?content=vztmpl']);
+    expect(allowed.requests().every(({ method }) => method === 'GET')).toBe(
+      true,
+    );
+
+    // A second form field is answered from what was read; a failed read is
+    // not kept.
+    const before = allowed.requests().length;
+    await allowed.asUser('/inventory/pools');
+    await allowed.asUser('/inventory/os-templates');
+    expect(Homelab.requestsFor('GET', '/pools')).toHaveLength(1);
+    expect(Office.requestsFor('GET', '/pools')).toHaveLength(2);
+    expect(
+      allowed
+        .requests()
+        .slice(before)
+        .map(({ path }) => path),
+    ).toEqual(['/pools']);
+
+    // With conditions: the pool itself, and the storage of a template.
+    const team = setup({
+      ...estate(),
+      conditions: {
+        [INVENTORY]: proxmoxConditions.isInPool({ pools: ['team-a'] }),
+      },
+    });
+    const teamPools = await team.asUser('/inventory/pools');
+    expect(teamPools.body).toEqual({
+      limited: true,
+      pools: [expect.objectContaining({ pool: 'team-a' })],
+      unavailable: [],
+    });
+    expect((await team.asUser('/inventory/os-templates')).body).toEqual({
+      limited: true,
+      templates: [],
+      unavailable: [],
+    });
+
+    const homelab = setup({
+      ...estate(),
+      conditions: {
+        [INVENTORY]: proxmoxConditions.isInstance({
+          instances: ['pve.example.com:8006'],
+        }),
+      },
+    });
+    const homelabTemplates = await homelab.asUser('/inventory/os-templates');
+    expect(homelabTemplates.body.limited).toBe(true);
+    expect(
+      homelabTemplates.body.templates.map(
+        (template: { volid: string }) => template.volid,
+      ),
+    ).toEqual([ALPINE, DEBIAN]);
+    expect((await homelab.asUser('/inventory/pools')).body).toEqual({
+      limited: true,
+      pools: [
+        expect.objectContaining({ pool: 'team-a' }),
+        expect.objectContaining({ pool: 'team-b' }),
+      ],
+      unavailable: [],
+    });
+
+    // A storage that cannot be read is named; nothing is thrown.
+    const broken = setup({
+      connections: [HOMELAB],
+      proxmoxByTitle: {
+        Homelab: homelabProxmox().on(
+          'GET',
+          '/nodes/pve1/storage/local/content',
+          { status: 500, raw: 'storage is not online' },
+        ),
+      },
+    });
+    const brokenTemplates = await broken.asUser('/inventory/os-templates');
+    expect(brokenTemplates.status).toBe(200);
+    expect(brokenTemplates.body).toEqual({
+      templates: [],
+      unavailable: [
+        {
+          connectionTitle: 'Homelab',
+          instance: 'pve.example.com:8006',
+          storage: 'local',
+          error: { name: expect.any(String), message: expect.any(String) },
+        },
+      ],
     });
   });
 

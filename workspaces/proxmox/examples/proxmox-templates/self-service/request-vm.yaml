@@ -82,8 +82,9 @@ spec:
           title: Network
           type: string
           description: Empty leaves the network as the template has it. For example ip=dhcp or ip=10.0.0.5/24,gw=10.0.0.1
-    # What a platform team usually fixes instead of asking: remove the
-    # parameters below and write the values into the steps.
+    # The fields offer what Proxmox has, and need the Proxmox frontend plugin
+    # in the app. What a platform team usually fixes instead of asking:
+    # remove the parameters below and write the values into the steps.
     - title: Where?
       required:
         - node
@@ -92,19 +93,29 @@ spec:
         connection:
           title: Connection
           type: string
-          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+          description: Leave empty when only one is configured.
+          ui:field: ProxmoxConnectionPicker
         node:
           title: Node
           type: string
-          default: pve
+          ui:field: ProxmoxNodePicker
+          ui:options:
+            connectionField: connection
         template:
           title: Template
           type: number
-          description: VMID of the virtual machine or template to clone
-          default: 101
+          description: The template on that node to clone
+          ui:field: ProxmoxTemplatePicker
+          ui:options:
+            connectionField: connection
+            nodeField: node
+            guestType: vm
         pool:
           title: Resource pool
           type: string
+          ui:field: ProxmoxPoolPicker
+          ui:options:
+            connectionField: connection
         tags:
           title: Tags
           type: string

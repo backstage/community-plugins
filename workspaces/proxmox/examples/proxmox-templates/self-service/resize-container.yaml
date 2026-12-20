@@ -17,21 +17,15 @@ spec:
   parameters:
     - title: Which container?
       required:
-        - node
-        - vmid
+        - container
       properties:
-        connection:
-          title: Connection
-          type: string
-          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
-        node:
-          title: Node
-          type: string
-          default: pve
-        vmid:
-          title: VMID
-          type: number
-          description: The ID of the container, as the Proxmox page shows it
+        # Offers what Proxmox has, and needs the Proxmox frontend plugin in
+        # the app. The pick carries the connection, the node, the VMID and
+        # the name of the container.
+        container:
+          title: Container
+          type: object
+          ui:field: ProxmoxContainerPicker
     - title: How big?
       required:
         - size
@@ -56,9 +50,9 @@ spec:
       name: Resize the container
       action: proxmox:update-container-config
       input:
-        connection: ${{ parameters.connection }}
-        node: ${{ parameters.node }}
-        vmid: ${{ parameters.vmid }}
+        connection: ${{ parameters.container.connection }}
+        node: ${{ parameters.container.node }}
+        vmid: ${{ parameters.container.vmid }}
         cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
         memory: ${{ 512 if parameters.size == 'small' else (2048 if parameters.size == 'medium' else 4096) }}
 

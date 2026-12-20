@@ -428,6 +428,126 @@ The navigation item is shown to everyone, since the navigation cannot be
 decided per user by a plugin. To hide the page from all users, disable it as
 shown below.
 
+## Form fields for templates
+
+Scaffolder templates can let the user pick what Proxmox has instead of
+typing its name. The plugin provides eight form fields; with the scaffolder
+and this plugin installed there is nothing to set up.
+
+| `ui:field`                | Offers                                     | Value (`type: string` or `number`) |
+| ------------------------- | ------------------------------------------ | ---------------------------------- |
+| `ProxmoxConnectionPicker` | The configured connections                 | Title of the connection            |
+| `ProxmoxNodePicker`       | The nodes                                  | Name of the node                   |
+| `ProxmoxVmPicker`         | The virtual machines that are no templates | VMID                               |
+| `ProxmoxContainerPicker`  | The containers that are no templates       | VMID                               |
+| `ProxmoxTemplatePicker`   | The guests that are templates, to clone    | VMID                               |
+| `ProxmoxStoragePicker`    | The storages                               | Name of the storage                |
+| `ProxmoxPoolPicker`       | The resource pools                         | Id of the pool                     |
+| `ProxmoxOsTemplatePicker` | The container templates on the storages    | Volume id, as `ostemplate` takes   |
+
+```yaml
+parameters:
+  - title: Where?
+    required: [node, ostemplate]
+    properties:
+      connection:
+        title: Connection
+        type: string
+        ui:field: ProxmoxConnectionPicker
+      node:
+        title: Node
+        type: string
+        ui:field: ProxmoxNodePicker
+        ui:options:
+          connectionField: connection # the nodes of the connection chosen above
+      ostemplate:
+        title: OS template
+        type: string
+        ui:field: ProxmoxOsTemplatePicker
+        ui:options:
+          connectionField: connection
+          nodeField: node
+      storage:
+        title: Storage
+        type: string
+        ui:field: ProxmoxStoragePicker
+        ui:options:
+          connectionField: connection
+          nodeField: node
+          content: [rootdir] # where the volume of a container can live
+```
+
+**Narrowing.** Without options a field offers everything of all
+connections, each option with its connection. `ui:options` limit it, to a
+fixed value or to what another field of the form holds:
+
+| Option                    | For                            | Offers only                                                             |
+| ------------------------- | ------------------------------ | ----------------------------------------------------------------------- |
+| `connection`              | all but the connection picker  | What the connection with this title, host or URL has                    |
+| `connectionField`         | all but the connection picker  | What the connection chosen in the field of this name has                |
+| `node`, `nodeField`       | guests, storages, OS templates | What is on that node; for storages and OS templates, what the node has  |
+| `tags`                    | guests                         | The guests with at least one of these tags, without regard to case      |
+| `pool`, `poolField`       | guests                         | The guests of that resource pool                                        |
+| `guestType`               | `ProxmoxTemplatePicker`        | The templates of virtual machines (`vm`) or of containers (`container`) |
+| `content`                 | `ProxmoxStoragePicker`         | The storages that hold one of these: `images`, `rootdir`, `backup`, …   |
+| `storage`, `storageField` | `ProxmoxOsTemplatePicker`      | The templates on that storage                                           |
+
+A field that is followed and still empty limits nothing. When the field it
+follows changes and the pick is no longer offered, the pick is removed. So
+is a value that is not on the list, a `default` of the template included.
+
+**A pick with its address.** With `type: object` a field yields where the
+pick is, so that one field can feed several inputs of a step:
+
+```yaml
+parameters:
+  - title: Which virtual machine?
+    required: [vm]
+    properties:
+      vm:
+        title: Virtual machine
+        type: object
+        ui:field: ProxmoxVmPicker
+        ui:options:
+          tags: [dev] # optional
+steps:
+  - id: resize
+    action: proxmox:update-vm-config
+    input:
+      connection: ${{ parameters.vm.connection }}
+      node: ${{ parameters.vm.node }}
+      vmid: ${{ parameters.vm.vmid }}
+      cores: 4
+```
+
+| Field                                | Value with `type: object`            |
+| ------------------------------------ | ------------------------------------ |
+| Node                                 | `connection`, `node`                 |
+| Virtual machine, container, template | `connection`, `node`, `vmid`, `name` |
+| Storage                              | `connection`, `storage`              |
+| Pool                                 | `connection`, `pool`                 |
+| OS template                          | `connection`, `storage`, `volid`     |
+
+`connection` is the title of the connection. A field that follows another
+one of the type `object` takes the part it needs from it, and its
+connection.
+
+**What the user may see.** The fields read the
+[inventory API](../proxmox-backend/README.md#inventory-api) as the user, so
+they need the `proxmox.inventory.read` permission and offer what it covers.
+A user without it, or a backend that fails, gets the reason and a text field
+in place of the list (not for `type: object`, which cannot be typed). An
+instance or storage that cannot be read is named below the field, and the
+rest is offered. A field does not check anything at run time: whether the
+pick still exists is for the action to say.
+
+The fields are the extensions `scaffolder-form-field:proxmox/connection-picker`,
+`…/node-picker`, `…/vm-picker`, `…/container-picker`, `…/template-picker`,
+`…/storage-picker`, `…/pool-picker` and `…/os-template-picker`. They are for
+the new frontend system; the self-service templates in
+[`examples/proxmox-templates/self-service`](../../examples/proxmox-templates/self-service)
+use them.
+
 ## Search
 
 With the search plugin and

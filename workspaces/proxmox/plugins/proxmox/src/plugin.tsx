@@ -26,6 +26,7 @@ import {
   EntityCardBlueprint,
   EntityContentBlueprint,
 } from '@backstage/plugin-catalog-react/alpha';
+import { FormFieldBlueprint } from '@backstage/plugin-scaffolder-react/alpha';
 import { SearchResultListItemBlueprint } from '@backstage/plugin-search-react/alpha';
 import {
   PROXMOX_INSTANCE_ANNOTATION,
@@ -112,11 +113,72 @@ const proxmoxPage = PageBlueprint.make({
 });
 
 /**
+ * Form fields for scaffolder templates that offer what Proxmox has instead
+ * of asking for its name, as `ui:field: ProxmoxNodePicker` and so on.
+ */
+const proxmoxFormFields = [
+  FormFieldBlueprint.make({
+    name: 'connection-picker',
+    params: {
+      field: () =>
+        import('./scaffolder/fields').then(m => m.proxmoxConnectionPicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'node-picker',
+    params: {
+      field: () => import('./scaffolder/fields').then(m => m.proxmoxNodePicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'vm-picker',
+    params: {
+      field: () => import('./scaffolder/fields').then(m => m.proxmoxVmPicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'container-picker',
+    params: {
+      field: () =>
+        import('./scaffolder/fields').then(m => m.proxmoxContainerPicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'template-picker',
+    params: {
+      field: () =>
+        import('./scaffolder/fields').then(m => m.proxmoxTemplatePicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'storage-picker',
+    params: {
+      field: () =>
+        import('./scaffolder/fields').then(m => m.proxmoxStoragePicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'pool-picker',
+    params: {
+      field: () => import('./scaffolder/fields').then(m => m.proxmoxPoolPicker),
+    },
+  }),
+  FormFieldBlueprint.make({
+    name: 'os-template-picker',
+    params: {
+      field: () =>
+        import('./scaffolder/fields').then(m => m.proxmoxOsTemplatePicker),
+    },
+  }),
+];
+
+/**
  * The Proxmox plugin for the new frontend system. Adds a "Proxmox" page with
  * the inventory of all connected instances to the navigation, and a card and
  * a "Proxmox" tab to the entity page of every entity with a `proxmox.com/`
  * annotation. Proxmox resources among the results of the search page are
- * shown as what they are.
+ * shown as what they are, and scaffolder templates get form fields that
+ * offer what Proxmox has.
  *
  * @public
  */
@@ -130,5 +192,6 @@ export const proxmoxPlugin = createFrontendPlugin({
     proxmoxEntityCard,
     proxmoxEntityContent,
     proxmoxSearchResultListItem,
+    ...proxmoxFormFields,
   ],
 });

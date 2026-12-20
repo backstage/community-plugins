@@ -18,21 +18,15 @@ spec:
   parameters:
     - title: Which virtual machine?
       required:
-        - node
-        - vmid
+        - vm
       properties:
-        connection:
-          title: Connection
-          type: string
-          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
-        node:
-          title: Node
-          type: string
-          default: pve
-        vmid:
-          title: VMID
-          type: number
-          description: The ID of the virtual machine, as the Proxmox page shows it
+        # Offers what Proxmox has, and needs the Proxmox frontend plugin in
+        # the app. The pick carries the connection, the node, the VMID and
+        # the name of the virtual machine.
+        vm:
+          title: Virtual machine
+          type: object
+          ui:field: ProxmoxVmPicker
     - title: How big?
       required:
         - size
@@ -57,9 +51,9 @@ spec:
       name: Resize the virtual machine
       action: proxmox:update-vm-config
       input:
-        connection: ${{ parameters.connection }}
-        node: ${{ parameters.node }}
-        vmid: ${{ parameters.vmid }}
+        connection: ${{ parameters.vm.connection }}
+        node: ${{ parameters.vm.node }}
+        vmid: ${{ parameters.vm.vmid }}
         cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
         memory: ${{ 1024 if parameters.size == 'small' else (4096 if parameters.size == 'medium' else 8192) }}
 

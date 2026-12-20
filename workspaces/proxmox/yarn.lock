@@ -1124,6 +1124,7 @@ __metadata:
     "@backstage/plugin-permission-common": "npm:^0.9.14"
     "@backstage/plugin-permission-react": "npm:^0.5.8"
     "@backstage/plugin-scaffolder": "npm:^1.41.1"
+    "@backstage/plugin-scaffolder-react": "npm:^3.1.0"
     "@backstage/plugin-search": "npm:^1.8.1"
     "@backstage/plugin-search-common": "npm:^1.2.28"
     "@backstage/plugin-search-react": "npm:^1.13.0"

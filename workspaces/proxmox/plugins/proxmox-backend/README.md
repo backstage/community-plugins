@@ -246,8 +246,16 @@ registering it in the catalog depends on your source control system, so the
 templates carry these two steps (`publish:*`, `catalog:register`) as a
 commented block. Without them a run creates the guest and shows the rendered
 `catalog-info.yaml` in its log. The parameters of the last page (connection,
-node, template, pool) are what a platform team usually fixes in the steps
-instead of asking for.
+node, template, storage, pool) are what a platform team usually fixes in the
+steps instead of asking for.
+
+**The last page picks from Proxmox.** Connection, node, the template to
+clone, the container template, the storage and the pool are
+[form fields of the frontend plugin](../proxmox/README.md#form-fields-for-templates)
+that offer what there is: the node of the chosen connection, the templates
+and storages of the chosen node. They need the frontend plugin in the app,
+and `proxmox.inventory.read` of the user; a user without it gets a text
+field instead.
 
 A step that fails after the guest was created leaves the guest in Proxmox;
 the log of the run names its VMID.
@@ -263,22 +271,25 @@ The same directory has four templates for what comes after the request:
 | Retire a virtual machine | Stops and deletes a VM with its disks, backup jobs and HA configuration (`proxmox:delete-vm`)                                             |
 | Retire a container       | The same for a container (`proxmox:delete-container`)                                                                                     |
 
-They ask for the guest by node and VMID. The sizes are those of the request
+They let the user pick the guest from those of all connections
+(`ui:field: ProxmoxVmPicker` and `ProxmoxContainerPicker`, of the type
+`object`): the pick is the whole address, and the steps take its
+`connection`, `node` and `vmid`. The sizes are those of the request
 templates, and like them expressions in the template. Disks are not
 resized: Proxmox can only grow them, through another endpoint.
 
-Retiring asks for two more things. The **name** of the guest: the delete
+Retiring is tied to the **name** that came with the pick: the delete
 actions take it as `expectedName` and refuse a guest that is called
-something else, before anything is stopped — VMIDs are reused, and a
-mistyped one is somebody else's machine. And a **confirmation** that the
-form only accepts checked; a request through the API without it runs
-nothing. Backups that exist are kept. A guest that was ingested into the
+something else, before anything is stopped — VMIDs are reused, and between
+the pick and the run the VMID may have become somebody else's machine. And
+it asks for a **confirmation** that the form only accepts checked; a
+request through the API without it runs nothing. Backups that exist are kept. A guest that was ingested into the
 catalog disappears from it with the next run of the entity provider; a
 component that names the guest in its annotations has to be cleaned up by
 hand, and the [reports](#reports-api) list it until then.
 
 The forms can be opened filled in, for example from a link next to a guest:
-`/create/templates/default/proxmox-resize-vm?formData={"node":"pve","vmid":101}`.
+`/create/templates/default/proxmox-resize-vm?formData={"vm":{"connection":"Homelab","node":"pve","vmid":101,"name":"web-01"}}`.
 
 ### Access through cloud-init
 
@@ -557,6 +568,61 @@ that answers is reported as `online`, here, on its page and in the health
 of its instance; one that does not answer stays `unknown`. A node that
 reports figures and a status, or is offline, is not asked.
 
+### Pools and container templates
+
+Two lists that forms choose from, and that the inventory does not have.
+Both require `proxmox.inventory.read`, only read, and are kept and forgotten
+as the inventory is (`proxmox.inventory.cacheSeconds`).
+
+| Route                         | Lists                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| `GET /inventory/pools`        | The resource pools of all connections                                         |
+| `GET /inventory/os-templates` | The container templates on the storages of all connections that hold `vztmpl` |
+
+```json
+{
+  "pools": [
+    {
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "pool": "team-a",
+      "comment": "The A team"
+    }
+  ],
+  "unavailable": []
+}
+```
+
+```json
+{
+  "templates": [
+    {
+      "connectionTitle": "Homelab",
+      "instance": "pve.example.com:8006",
+      "storage": "local",
+      "nodes": ["pve1"],
+      "volid": "local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst",
+      "name": "debian-12-standard_12.7-1_amd64.tar.zst",
+      "size": 132120576
+    }
+  ],
+  "unavailable": []
+}
+```
+
+- `volid` is what `proxmox:create-container` takes as `ostemplate`. A
+  template can be used on the `nodes` that have its storage.
+- Every storage that holds templates is asked once, on a node that is
+  online; a shared storage once for all its nodes.
+- What cannot be read is named in `unavailable` — a connection, or a
+  connection and a `storage` — with the error, and the rest is listed.
+- The token of a connection needs `Pool.Audit` to see a pool and
+  `Datastore.Audit` to see the content of a storage; Proxmox leaves out
+  what it may not see.
+- With a [conditional decision](#permissions-for-some-resources-only) the
+  lists have `limited: true`. A pool is decided as a resource of the kind
+  `pool`, which `isInPool` matches by its id; a template as its storage.
+
 ### Usage history
 
 The graphs of the frontend plugin are filled from the usage Proxmox itself
@@ -633,12 +699,12 @@ that match.
 The rules come from
 [`@backstage-community/plugin-proxmox-node`](../proxmox-node):
 
-| Condition                                     | Rule          | Matches                                                                  |
-| --------------------------------------------- | ------------- | ------------------------------------------------------------------------ |
-| `proxmoxConditions.isInstance({ instances })` | `IS_INSTANCE` | Everything of the given instances, named by host and port                |
-| `proxmoxConditions.isInPool({ pools })`       | `IS_IN_POOL`  | The guests in one of the given resource pools                            |
-| `proxmoxConditions.hasTag({ tags })`          | `HAS_TAG`     | The guests with at least one of the given tags, without regard to case   |
-| `proxmoxConditions.isKind({ kinds })`         | `IS_KIND`     | The resources of the given kinds: `instance`, `node`, `storage`, `guest` |
+| Condition                                     | Rule          | Matches                                                                          |
+| --------------------------------------------- | ------------- | -------------------------------------------------------------------------------- |
+| `proxmoxConditions.isInstance({ instances })` | `IS_INSTANCE` | Everything of the given instances, named by host and port                        |
+| `proxmoxConditions.isInPool({ pools })`       | `IS_IN_POOL`  | The guests in one of the given resource pools, and those pools                   |
+| `proxmoxConditions.hasTag({ tags })`          | `HAS_TAG`     | The guests with at least one of the given tags, without regard to case           |
+| `proxmoxConditions.isKind({ kinds })`         | `IS_KIND`     | The resources of the given kinds: `instance`, `node`, `storage`, `guest`, `pool` |
 
 ```ts
 import { PROXMOX_RESOURCE_TYPE } from '@backstage-community/plugin-proxmox-common';
@@ -1250,6 +1316,17 @@ Also confirmed end to end:
   asked anything, and conditional decisions are matched against the guest,
   node or instance. The dev backend allows every permission, so there the
   read-only templates ran as before and nothing was denied.
+- **Form fields and their lists.** `GET /inventory/pools` and
+  `GET /inventory/os-templates` were read from the dev instance (two pools;
+  no container template is downloaded there, so that list was empty, without
+  an error). The forms of the request, resize and retire templates were
+  opened in the dev app and filled in up to the review page: the node
+  followed the connection, the storage picker offered `local` and not the
+  backup-only storage, the pools came from the new route, and retiring
+  showed connection, node, VMID and name of the picked machine. Nothing was
+  created or deleted. Narrowing by tag, by pool and by a second connection,
+  the text fallback and conditional decisions are covered by unit tests
+  only.
 - **Catalog.** All 32 templates register — 25 `proxmox-action`, one
   `proxmox-showcase`, six `proxmox-self-service` — and all 25 actions appear
   in the scaffolder.

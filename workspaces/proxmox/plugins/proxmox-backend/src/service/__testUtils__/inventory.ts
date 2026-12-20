@@ -24,6 +24,7 @@ import {
   resolveProxmoxConnections,
 } from '@backstage-community/plugin-proxmox-node';
 import { FakeProxmox } from '@backstage-community/plugin-proxmox-node/testUtils';
+import { ProxmoxChoicesService } from '../ProxmoxChoicesService';
 import { ProxmoxDetailsService } from '../ProxmoxDetailsService';
 import { ProxmoxInventoryService } from '../ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from '../ProxmoxGuestInfoService';
@@ -417,6 +418,14 @@ export function createInventory(options: {
     logger,
     now: () => new Date('2026-12-19T10:00:00Z'),
   });
+  const choices = new ProxmoxChoicesService({
+    instances,
+    details,
+    inventory,
+    logger,
+    cacheTtlMs: options.cacheTtlMs,
+    now: options.now,
+  });
   const usage = new ProxmoxUsageHistoryService({ details });
   // The clock moves with every wait, so no test waits for real.
   let clock = 0;
@@ -447,6 +456,7 @@ export function createInventory(options: {
     reports,
     capacity,
     maintenance,
+    choices,
     resources,
     logger,
     requests,

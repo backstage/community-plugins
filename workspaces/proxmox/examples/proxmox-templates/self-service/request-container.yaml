@@ -53,8 +53,9 @@ spec:
               title: 'Medium: 2 cores, 2 GiB memory, 8 GiB disk'
             - const: large
               title: 'Large: 4 cores, 4 GiB memory, 16 GiB disk'
-    # What a platform team usually fixes instead of asking: remove the
-    # parameters below and write the values into the steps.
+    # The fields offer what Proxmox has, and need the Proxmox frontend plugin
+    # in the app. What a platform team usually fixes instead of asking:
+    # remove the parameters below and write the values into the steps.
     - title: Where?
       required:
         - node
@@ -63,22 +64,38 @@ spec:
         connection:
           title: Connection
           type: string
-          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+          description: Leave empty when only one is configured.
+          ui:field: ProxmoxConnectionPicker
         node:
           title: Node
           type: string
-          default: pve
+          ui:field: ProxmoxNodePicker
+          ui:options:
+            connectionField: connection
         ostemplate:
           title: OS template
           type: string
-          default: local:vztmpl/debian-12-standard_12.7-1_amd64.tar.zst
+          description: A container template on a storage of that node
+          ui:field: ProxmoxOsTemplatePicker
+          ui:options:
+            connectionField: connection
+            nodeField: node
         storage:
           title: Root filesystem storage
           type: string
-          default: local
+          description: A storage of that node that holds container volumes. Empty takes the default of Proxmox.
+          ui:field: ProxmoxStoragePicker
+          ui:options:
+            connectionField: connection
+            nodeField: node
+            content:
+              - rootdir
         pool:
           title: Resource pool
           type: string
+          ui:field: ProxmoxPoolPicker
+          ui:options:
+            connectionField: connection
         tags:
           title: Tags
           type: string

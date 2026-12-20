@@ -13,6 +13,7 @@ import { ExtensionBlueprintParams } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { ExtensionInput } from '@backstage/frontend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
+import { FormField } from '@backstage/plugin-scaffolder-react/alpha';
 import { IconElement } from '@backstage/frontend-plugin-api';
 import { JSX as JSX_2 } from 'react';
 import { JSXElementConstructor } from 'react';
@@ -28,6 +29,8 @@ import { ProxmoxInstanceHealth } from '@backstage-community/plugin-proxmox-commo
 import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxMaintenance } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxNodeDetails } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxOsTemplateList } from '@backstage-community/plugin-proxmox-common';
+import { ProxmoxPoolList } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerAction } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPowerResult } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxReport } from '@backstage-community/plugin-proxmox-common';
@@ -116,6 +119,8 @@ export interface ProxmoxApi {
     node: string,
     timeframe?: ProxmoxUsageTimeframe,
   ): Promise<ProxmoxUsageHistory>;
+  getOsTemplates(): Promise<ProxmoxOsTemplateList>;
+  getPools(): Promise<ProxmoxPoolList>;
   getReport(): Promise<ProxmoxReport>;
   setEntityGuestPower(
     entityRef: string,
@@ -381,6 +386,126 @@ const proxmoxPlugin: OverridableFrontendPlugin<
         loader?: () => Promise<JSX_2.Element>;
         routeRef?: RouteRef;
         noHeader?: boolean;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/connection-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'connection-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/container-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'container-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/node-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'node-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/os-template-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'os-template-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/pool-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'pool-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/storage-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'storage-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/template-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'template-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
+      };
+    }>;
+    'scaffolder-form-field:proxmox/vm-picker': OverridableExtensionDefinition<{
+      kind: 'scaffolder-form-field';
+      name: 'vm-picker';
+      config: {};
+      configInput: {};
+      output: ExtensionDataRef<
+        () => Promise<FormField>,
+        'scaffolder.form-field-loader',
+        {}
+      >;
+      inputs: {};
+      params: {
+        field: () => Promise<FormField>;
       };
     }>;
     'search-result-list-item:proxmox': OverridableExtensionDefinition<{
