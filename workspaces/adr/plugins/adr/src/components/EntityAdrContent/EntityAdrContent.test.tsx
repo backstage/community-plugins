@@ -21,7 +21,10 @@ import {
   TestApiProvider,
 } from '@backstage/test-utils';
 import { discoveryApiRef } from '@backstage/core-plugin-api';
-import { scmIntegrationsApiRef } from '@backstage/integration-react';
+import {
+  ScmIntegrationsApi,
+  scmIntegrationsApiRef,
+} from '@backstage/integration-react';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { adrApiRef } from '../../api';
 import { rootRouteRef } from '../../routes';
@@ -56,10 +59,20 @@ describe('EntityAdrContent', () => {
             [discoveryApiRef, mockApis.discovery()],
             [
               scmIntegrationsApiRef,
-              {
-                byUrl: () => undefined,
-                resolveUrl: ({ url, base }) => new URL(url, base).href,
-              },
+              ScmIntegrationsApi.fromConfig(
+                mockApis.config({
+                  data: {
+                    integrations: {
+                      gitlab: [
+                        {
+                          host: 'gitlab.example.com',
+                          apiBaseUrl: 'https://gitlab.example.com/api/v4',
+                        },
+                      ],
+                    },
+                  },
+                }),
+              ),
             ],
           ]}
         >

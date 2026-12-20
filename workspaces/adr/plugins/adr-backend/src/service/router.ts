@@ -77,10 +77,15 @@ export async function createRouter(
    * Loads the entity given in the `entityRef` query parameter, using the
    * credentials of the caller.
    */
-  const getEntity = async (req: express.Request): Promise<Entity> => {
+  const getEntity = async (
+    req: express.Request,
+    lookupOptions?: { allowLimitedAccess?: boolean },
+  ): Promise<Entity> => {
     const entityRef = getStringParam(req, 'entityRef');
     const entity = await catalog.getEntityByRef(entityRef, {
-      credentials: await httpAuth.credentials(req),
+      credentials: await httpAuth.credentials(req, {
+        allowLimitedAccess: lookupOptions?.allowLimitedAccess ?? false,
+      }),
     });
     if (!entity) {
       throw new NotFoundError(`Entity ${entityRef} not found`);
@@ -196,7 +201,8 @@ export async function createRouter(
   });
 
   router.get('/image', async (req, res) => {
-    const entity = await getEntity(req);
+    // Images are loaded by the browser with the user cookie
+    const entity = await getEntity(req, { allowLimitedAccess: true });
     let urlToProcess: string;
     try {
       urlToProcess = new URL(getStringParam(req, 'url')).toString();

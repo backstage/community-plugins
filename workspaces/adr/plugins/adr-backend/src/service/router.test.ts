@@ -25,7 +25,11 @@ import {
   UrlReaderServiceReadTreeResponseFile,
   UrlReaderServiceReadUrlResponse,
 } from '@backstage/backend-plugin-api';
-import { mockErrorHandler, mockServices } from '@backstage/backend-test-utils';
+import {
+  mockCredentials,
+  mockErrorHandler,
+  mockServices,
+} from '@backstage/backend-test-utils';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import { Entity } from '@backstage/catalog-model';
 import { NotModifiedError } from '@backstage/errors';
@@ -171,13 +175,15 @@ const createApp = async (options: {
   reader: UrlReaderService;
   logger: LoggerService;
   parser?: AdrInfoParser;
+  catalog?: ReturnType<typeof catalogServiceMock>;
+  httpAuth?: ReturnType<typeof mockServices.httpAuth>;
 }) => {
   const router = await createRouter({
-    ...options,
     cacheClient: new MockCacheClient(),
     config: mockServices.rootConfig(),
     catalog: catalogServiceMock({ entities }),
     httpAuth: mockServices.httpAuth(),
+    ...options,
   });
   return express().use(router).use(mockErrorHandler());
 };
@@ -394,6 +400,40 @@ describe('createRouter', () => {
       expect(azureResponse.body.toString('base64')).toBe(
         Buffer.from(genericFileContent).toString('base64'),
       );
+    });
+
+    it('looks up the entity with the credentials of the image cookie', async () => {
+      const catalog = catalogServiceMock({ entities });
+      const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
+      const cookieApp = await createApp({
+        reader: mockUrlReader,
+        logger: mockServices.logger.mock(),
+        catalog,
+        httpAuth: mockServices.httpAuth({
+          defaultCredentials: mockCredentials.none(),
+        }),
+      });
+      const url = `${adrsUrl}/images/testImage.png`;
+
+      const imageResponse = await request(cookieApp)
+        .get(`${imageEndpointName}${query({ entityRef: serviceRef, url })}`)
+        .set('Cookie', mockCredentials.limitedUser.cookie());
+      expect(imageResponse.status).toBe(200);
+      expect(getEntityByRef).toHaveBeenLastCalledWith(serviceRef, {
+        credentials: mockCredentials.limitedUser(),
+      });
+
+      await request(cookieApp)
+        .get(
+          `${fileEndpointName}${query({
+            entityRef: serviceRef,
+            path: '0001-test.md',
+          })}`,
+        )
+        .set('Cookie', mockCredentials.limitedUser.cookie());
+      expect(getEntityByRef).toHaveBeenLastCalledWith(serviceRef, {
+        credentials: mockCredentials.none(),
+      });
     });
 
     it('returns the image from cache', async () => {

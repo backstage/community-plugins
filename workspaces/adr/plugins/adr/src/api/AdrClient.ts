@@ -57,7 +57,9 @@ export class AdrClient implements AdrApi {
     const data = await result.json();
 
     if (!result.ok) {
-      throw new Error(`${data.message}`);
+      throw new Error(
+        data?.error?.message ?? data?.message ?? result.statusText,
+      );
     }
     return data;
   }

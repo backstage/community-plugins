@@ -16,11 +16,16 @@
 import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import { ScmIntegrations } from '@backstage/integration';
-import { ANNOTATION_ADR_LOCATION, getAdrLocationUrl } from './index';
+import {
+  ANNOTATION_ADR_LOCATION,
+  getAdrLocationUrl,
+  isUrlInEntityRepository,
+} from './index';
 
 const scmIntegrations = ScmIntegrations.fromConfig(
   new ConfigReader({
     integrations: {
+      gitea: [{ host: 'gitea.example.com' }],
       bitbucketServer: [
         {
           host: 'bitbucket.example.com',
@@ -164,6 +169,9 @@ describe('getAdrLocationUrl', () => {
       'sub/../../README.md',
       '%2e%2e/README.md',
       '%252e%252e/README.md',
+      '.\t./README.md',
+      '.%09./README.md',
+      'sub/.\n./../README.md',
       './0001-adr.md',
       'https://github.com/org/other/blob/main/README.md',
       '0001-adr.md?raw=true',
@@ -183,5 +191,80 @@ describe('getAdrLocationUrl', () => {
     expect(() => getAdrLocationUrl(entity, scmIntegrations)).toThrow(
       `Missing ADR annotation: ${ANNOTATION_ADR_LOCATION}`,
     );
+  });
+});
+
+describe('isUrlInEntityRepository', () => {
+  it('compares repositories using the URL format of each integration', () => {
+    const cases: Array<[source: string, inside: string[], outside: string[]]> =
+      [
+        [
+          'https://github.com/org/service/tree/main/',
+          ['https://github.com/org/service/blob/other/assets/image.png'],
+          [
+            'https://github.com/org/other/blob/main/image.png',
+            'https://github.com/org/other/blob/main/projects/org/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/service/-/tree/main/',
+          ['https://gitlab.com/org/service/-/blob/main/assets/image.png'],
+          [
+            'https://gitlab.com/org/other/-/blob/main/projects/org/repos/service/image.png',
+            'https://gitlab.com/org/service/sub/-/blob/main/image.png',
+            'https://gitlab.com/org/service/blob/main/image.png',
+          ],
+        ],
+        [
+          'https://gitea.example.com/org/service/src/branch/main/',
+          ['https://gitea.example.com/org/service/src/branch/main/image.png'],
+          [
+            'https://gitea.example.com/org/other/src/branch/main/projects/org/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/projects/PROJ/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/service/browse/image.png?at=main',
+          ],
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/other/browse/projects/PROJ/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://dev.azure.com/org/project/_git/service',
+          [
+            'https://dev.azure.com/org/project/_git/service?path=/assets/image.png',
+          ],
+          [
+            'https://dev.azure.com/org/project/_git/other?path=/image.png',
+            'https://dev.azure.com/org/other/_git/service?path=/image.png',
+          ],
+        ],
+      ];
+
+    for (const [source, inside, outside] of cases) {
+      const entity = createEntity(source);
+      for (const url of inside) {
+        expect([
+          url,
+          isUrlInEntityRepository(entity, scmIntegrations, url),
+        ]).toEqual([url, true]);
+      }
+      for (const url of outside) {
+        expect([
+          url,
+          isUrlInEntityRepository(entity, scmIntegrations, url),
+        ]).toEqual([url, false]);
+      }
+    }
+
+    expect(
+      isUrlInEntityRepository(
+        createEntity('https://example.com/org/service/'),
+        scmIntegrations,
+        'https://example.com/org/service/image.png',
+      ),
+    ).toBe(false);
   });
 });
