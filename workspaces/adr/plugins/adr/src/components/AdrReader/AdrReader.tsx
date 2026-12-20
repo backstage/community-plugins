@@ -55,7 +55,7 @@ export const AdrReader = (props: {
       ...result,
       adrLocationUrl: getAdrLocationUrl(entity, scmIntegrations),
     };
-  }, [entityRef, adr]);
+  }, [entity, scmIntegrations, entityRef, adr]);
 
   const {
     value: backendUrl,

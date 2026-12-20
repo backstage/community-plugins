@@ -154,6 +154,31 @@ describe('getAdrLocationUrl', () => {
     ).toThrow(ANNOTATION_ADR_LOCATION);
   });
 
+  it('resolves absolute ADR locations for GitLab repository URLs', () => {
+    const adrLocation =
+      'https://gitlab.com/org/sub/service/-/tree/main/docs/adrs';
+    for (const source of [
+      'https://gitlab.com/org/sub/service/',
+      'https://gitlab.com/org/sub/service',
+      'https://gitlab.com/org/sub/service/blob/main/catalog-info.yaml',
+      'https://gitlab.com/org/sub/service/-/blob/main/catalog-info.yaml',
+    ]) {
+      expect(resolve(source, undefined, adrLocation)).toBe(adrLocation);
+    }
+    expect(() =>
+      resolve('https://gitlab.com/org/sub/', undefined, adrLocation),
+    ).toThrow(ANNOTATION_ADR_LOCATION);
+  });
+
+  it('rejects source locations that identify more than one repository', () => {
+    for (const source of [
+      'https://gitlab.com/org/service/-/tree/main/projects/private/repos/secret/browse/',
+      'https://github.com/org/service/tree/main/projects/private/repos/secret/browse/',
+    ]) {
+      expect(() => resolve(source)).toThrow(ANNOTATION_ADR_LOCATION);
+    }
+  });
+
   it('only resolves ADR file paths inside the ADR location', () => {
     const source = 'https://github.com/org/repo/tree/main/';
 
@@ -208,11 +233,24 @@ describe('isUrlInEntityRepository', () => {
         ],
         [
           'https://gitlab.com/org/service/-/tree/main/',
-          ['https://gitlab.com/org/service/-/blob/main/assets/image.png'],
+          [
+            'https://gitlab.com/org/service/-/blob/main/assets/image.png',
+            'https://gitlab.com/org/service/blob/main/image.png',
+            'https://gitlab.com/org/service/tree/main/docs',
+          ],
           [
             'https://gitlab.com/org/other/-/blob/main/projects/org/repos/service/image.png',
+            'https://gitlab.com/org/other/blob/main/projects/org/repos/service/image.png',
             'https://gitlab.com/org/service/sub/-/blob/main/image.png',
-            'https://gitlab.com/org/service/blob/main/image.png',
+            'https://gitlab.com/org/service/docs/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/sub/service',
+          ['https://gitlab.com/org/sub/service/-/blob/main/image.png'],
+          [
+            'https://gitlab.com/org/sub/-/blob/main/image.png',
+            'https://gitlab.com/org/service/-/blob/main/image.png',
           ],
         ],
         [

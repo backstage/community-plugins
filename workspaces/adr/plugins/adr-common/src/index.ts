@@ -80,30 +80,51 @@ const getSourceLocationBase = (
 const getPathSegments = (pathname: string) =>
   pathname.split('/').filter(Boolean);
 
+type IntegrationRepository = {
+  /** The repository path following the URL format of the integration. */
+  path: string;
+  /** The `owner/name` the generic Git URL parser must agree with. */
+  ownerAndName: string;
+};
+
 /**
- * Extracts the repository path of a URL following the URL format of the
+ * Extracts the repository of a URL following the URL format of the
  * integration that handles it.
  */
-const getIntegrationRepositoryPath = (
+const getIntegrationRepository = (
   url: URL,
   scmIntegration: ScmIntegrationRegistry,
-): string | undefined => {
+): IntegrationRepository | undefined => {
   const integration = scmIntegration.byUrl(url.href);
   switch (integration?.type) {
     case 'github':
     case 'bitbucketCloud': {
       const [owner, name] = getPathSegments(url.pathname);
-      return owner && name ? `${owner}/${name}` : undefined;
+      return owner && name
+        ? { path: `${owner}/${name}`, ownerAndName: `${owner}/${name}` }
+        : undefined;
     }
     case 'bitbucketServer': {
       const match = url.pathname.match(
-        /^(.*?\/(?:projects|users)\/[^/]+\/repos\/[^/]+)(?:\/|$)/,
+        /^(.*?\/(projects|users)\/([^/]+)\/repos\/([^/]+))(?:\/|$)/,
       );
-      return match?.[1];
+      if (!match) {
+        return undefined;
+      }
+      const [, path, kind, key, name] = match;
+      const owner = kind === 'users' ? `~${key}` : key;
+      return { path, ownerAndName: `${owner}/${name}` };
     }
     case 'gitlab': {
-      const index = url.pathname.indexOf('/-/');
-      return index > 0 ? url.pathname.slice(0, index) : undefined;
+      // Repository URLs either separate the project path with `/-/`, use the
+      // legacy `/blob/` or `/tree/` format, or point at the project itself
+      const separator = url.pathname.match(/\/(?:-|blob|tree)\//);
+      const path = (
+        separator?.index !== undefined
+          ? url.pathname.slice(0, separator.index)
+          : url.pathname
+      ).replace(/^\/+|\/+$/g, '');
+      return path ? { path, ownerAndName: path } : undefined;
     }
     case 'gitea': {
       const baseUrl = scmIntegration.gitea.byUrl(url.href)?.config.baseUrl;
@@ -116,13 +137,18 @@ const getIntegrationRepositoryPath = (
       const [owner, name] = getPathSegments(
         url.pathname.slice(basePath.length),
       );
-      return owner && name ? `${owner}/${name}` : undefined;
+      return owner && name
+        ? { path: `${owner}/${name}`, ownerAndName: `${owner}/${name}` }
+        : undefined;
     }
     case 'azure': {
       const parts = url.pathname.split('/');
       const gitIndex = [2, 3, 4].find(index => parts[index] === '_git');
       return gitIndex && parts[gitIndex + 1]
-        ? parts.slice(0, gitIndex + 2).join('/')
+        ? {
+            path: parts.slice(0, gitIndex + 2).join('/'),
+            ownerAndName: `${parts[gitIndex - 1]}/${parts[gitIndex + 1]}`,
+          }
         : undefined;
     }
     default:
@@ -131,9 +157,9 @@ const getIntegrationRepositoryPath = (
 };
 
 /**
- * Returns a key identifying the repository of a URL. Both the URL format of
- * the integration and the generic Git URL parser used by URL readers must
- * agree on the repository.
+ * Returns a key identifying the repository of a URL. The URL format of the
+ * integration and the generic Git URL parser used by URL readers must agree
+ * on the repository, otherwise no key is returned.
  */
 const getRepositoryKey = (
   url: string,
@@ -141,17 +167,18 @@ const getRepositoryKey = (
 ) => {
   try {
     const parsedUrl = new URL(url);
-    const repositoryPath = getIntegrationRepositoryPath(
-      parsedUrl,
-      scmIntegration,
-    );
+    const repository = getIntegrationRepository(parsedUrl, scmIntegration);
     const { owner, name } = parseGitUrl(parsedUrl.href);
-    if (!repositoryPath || !owner || !name) {
+    if (
+      !repository ||
+      !owner ||
+      !name ||
+      repository.ownerAndName.toLocaleLowerCase('en-US') !==
+        `${owner}/${name}`.toLocaleLowerCase('en-US')
+    ) {
       return undefined;
     }
-    return [parsedUrl.host, repositoryPath, `${owner}/${name}`]
-      .join('|')
-      .toLocaleLowerCase('en-US');
+    return `${parsedUrl.host}|${repository.path}`.toLocaleLowerCase('en-US');
   } catch {
     return undefined;
   }
