@@ -40,7 +40,11 @@ import {
   UrlReaderService,
 } from '@backstage/backend-plugin-api';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import { Entity } from '@backstage/catalog-model';
+import {
+  Entity,
+  parseEntityRef,
+  stringifyEntityRef,
+} from '@backstage/catalog-model';
 import { ScmIntegrations } from '@backstage/integration';
 
 /** @public */
@@ -81,7 +85,13 @@ export async function createRouter(
     req: express.Request,
     lookupOptions?: { allowLimitedAccess?: boolean },
   ): Promise<Entity> => {
-    const entityRef = getStringParam(req, 'entityRef');
+    const rawEntityRef = getStringParam(req, 'entityRef');
+    let entityRef: string;
+    try {
+      entityRef = stringifyEntityRef(parseEntityRef(rawEntityRef));
+    } catch (error) {
+      throw new InputError(`Invalid entityRef parameter: ${error}`);
+    }
     const entity = await catalog.getEntityByRef(entityRef, {
       credentials: await httpAuth.credentials(req, {
         allowLimitedAccess: lookupOptions?.allowLimitedAccess ?? false,
