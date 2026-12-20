@@ -235,6 +235,87 @@ is `denied` instead of asking for it: a card, a tab, or the whole view with
 a note that says which permission is missing. The answer names permissions
 and nothing of Proxmox, so it needs none itself.
 
+## Audit events
+
+The backend acts on Proxmox with the rights of its connection, so Proxmox
+itself only sees one API token. Who did what is written to the Backstage
+[auditor](https://backstage.io/docs/backend-system/core-services/auditor),
+with the plugin id `proxmox`. Where the events go is the configuration of the
+auditor, not of this plugin.
+
+Three things are recorded:
+
+- **Every change**, through an action or the [Power API](#power-api). The
+  event is created before the permission of the caller is checked and marked
+  as succeeded or failed when the change ends, so a refused or failed attempt
+  is recorded as well. If the event cannot be written, the change is not
+  made.
+- **Every refusal** by a permission, of reads too, on every route and action:
+  a failed event that names the permission. A refused change fails the event
+  of that change; a refused read writes `access-denied`.
+- **Sensitive reads**, only when asked for (see below).
+
+| Event              | Severity | Written by                                                                                                                                    |
+| ------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `guest-create`     | medium   | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`                                                                           |
+| `guest-update`     | medium   | `proxmox:update-vm-config`, `proxmox:update-container-config`                                                                                 |
+| `guest-power`      | medium   | `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`, the three power routes                                                     |
+| `guest-migrate`    | medium   | `proxmox:migrate-vm`, `proxmox:migrate-container`                                                                                             |
+| `guest-delete`     | high     | `proxmox:delete-vm`, `proxmox:delete-container`                                                                                               |
+| `node-drain`       | high     | `proxmox:drain-node`                                                                                                                          |
+| `pool-create`      | medium   | `proxmox:create-pool`                                                                                                                         |
+| `pool-update`      | medium   | `proxmox:update-pool`                                                                                                                         |
+| `pool-delete`      | high     | `proxmox:delete-pool`                                                                                                                         |
+| `access-denied`    | low      | Any route or reading action that refuses the caller                                                                                           |
+| `guest-fetch`      | low      | The details of a guest with its configuration: the three details routes of a guest, `proxmox:get-vm`, `proxmox:get-container`. Off by default |
+| `guest-info-fetch` | low      | What a guest reports about itself, with its addresses: the three `guest-info` routes, `proxmox:wait-for-guest-addresses`. Off by default      |
+| `inventory-fetch`  | low      | `GET /inventory`, `proxmox:list-guests`. Off by default                                                                                       |
+
+What an event carries in `meta`:
+
+| Field                            | Is                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `actionId`                       | The action that ran, for example `proxmox:delete-vm`                                                   |
+| `actor`                          | Who ran the action: the user entity reference, or `service:<subject>`. A route has the request instead |
+| `permission`                     | The permission that refused the caller                                                                 |
+| `route`                          | The route that refused the caller, for example `/inventory/instances/:instance/guests/:vmid/tasks`     |
+| `entityRef`                      | The catalog entity a route was asked through                                                           |
+| `connection`, `instance`         | The Proxmox instance, as far as the caller named it                                                    |
+| `node`, `vmid`, `pool`, `poolid` | What the operation is about                                                                            |
+| `sourceVmid`, `newVmid`, `name`  | Where a new guest comes from and what it is called                                                     |
+| `target`, `targetNode`, `state`  | Where a guest moves, and the power state that was asked for                                            |
+| `action`                         | The power action of a power route                                                                      |
+| `taskId`                         | The Proxmox task of a change that succeeded, to find it in the task log of Proxmox                     |
+
+An event never holds the input of an action as a whole, a configuration
+value, or anything read from Proxmox: a configuration update can carry a
+cloud-init user and SSH keys.
+
+### Recording reads
+
+Reads are not recorded unless the configuration asks for it. Then reading the
+configuration of a guest, what a guest reports about itself, and the
+inventory write an event of severity `low`:
+
+```yaml
+proxmox:
+  audit:
+    reads: true
+    readsRepeatSeconds: 300 # the default; 0 records every read
+```
+
+The views of the frontend plugin read every few seconds. So that they do not
+fill the log, the same read by the same caller is recorded once per
+`readsRepeatSeconds`: a user who keeps the page of a guest open for an hour
+leaves twelve events, not 720. What was recorded is remembered in memory by
+each backend instance, so with several instances a read can be recorded once
+by each. Refusals are always recorded.
+
+Not recorded, also with `reads: true`: the usage history, snapshots and
+backups, tasks, health, reports, capacity, maintenance, the lists of nodes,
+pools and container templates, and what the backend reads by itself (the
+catalog provider, notifications). A refusal of any of them still is.
+
 ## Actions
 
 Every action takes an optional `connection` (a connection title, host or URL),
@@ -1237,9 +1318,8 @@ entity that refers to several, the third for any guest of an instance.
   `finished`. The backend waits up to ten seconds for the task: a task that
   fails in that time fails the request with Proxmox's exit status; one that
   is still running is reported with `finished: false` and left to Proxmox.
-- **Every attempt is audited** through the Backstage
-  [auditor](https://backstage.io/docs/backend-system/core-services/auditor)
-  as the event `guest-power` with the user, the action, the entity or
+- **Every attempt is audited** as the [audit event](#audit-events)
+  `guest-power` with the user, the action, the entity or
   instance and the guest id, and whether it succeeded — including attempts
   that were denied.
 - **Proxmox privileges.** The connection needs `VM.PowerMgmt` on the guests.

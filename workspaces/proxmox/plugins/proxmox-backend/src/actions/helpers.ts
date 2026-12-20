@@ -19,6 +19,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import { z as zod3 } from 'zod/v3';
+import { ProxmoxAudit } from '../service/audit';
 import {
   ProxmoxClient,
   ProxmoxConnectionQuery,
@@ -54,6 +55,11 @@ export type ProxmoxActionDeps = {
    * gives one.
    */
   authorize?: ProxmoxActionAuthorizer;
+  /**
+   * Writes the audit events of the actions. Left out, none are written:
+   * the plugin always gives one.
+   */
+  audit?: ProxmoxAudit;
   /**
    * Called when an action ends, however it ends: what it did may show in
    * what others have read from Proxmox.

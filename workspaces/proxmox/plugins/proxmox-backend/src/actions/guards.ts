@@ -15,7 +15,6 @@
  */
 
 import { PermissionsService } from '@backstage/backend-plugin-api';
-import { NotAllowedError } from '@backstage/errors';
 import {
   AuthorizeResult,
   ResourcePermission,
@@ -42,6 +41,7 @@ import {
   ProxmoxPermissionResources,
   ProxmoxResourceAddress,
 } from '../service/ProxmoxPermissionResources';
+import { notAllowed } from '../service/audit';
 import { ProxmoxActionAuthorizer } from './helpers';
 
 /** What guards an action, and what the action is about. */
@@ -129,8 +129,9 @@ export function createActionAuthorizer(options: {
       return;
     }
     if (decision.result === AuthorizeResult.DENY) {
-      throw new NotAllowedError(
+      throw notAllowed(
         `You are not allowed to run proxmox:${action}; it requires the "${permission.name}" permission`,
+        permission.name,
       );
     }
 
@@ -150,8 +151,9 @@ export function createActionAuthorizer(options: {
     const resource = await options.resources.find(address);
     // What is not there is nobody's to change.
     if (!resource || !matches(decision, resource)) {
-      throw new NotAllowedError(
+      throw notAllowed(
         `You are not allowed to run proxmox:${action} for ${what}; your "${permission.name}" permission does not cover it`,
+        permission.name,
       );
     }
   };

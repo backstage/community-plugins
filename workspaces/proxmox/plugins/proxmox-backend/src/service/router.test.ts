@@ -43,6 +43,7 @@ import {
   SECRET,
   shopProxmox,
 } from './__testUtils__/inventory';
+import { ProxmoxAudit } from './audit';
 import { createRouter } from './router';
 
 const entity = (
@@ -100,6 +101,8 @@ function setup(options?: {
   conditions?: Record<string, PermissionCriteria<PermissionCondition>>;
   /** How long the inventory keeps what it read; nothing when left out. */
   cacheTtlMs?: number;
+  /** Whether reads are recorded in the audit log, and how often. */
+  audit?: { reads?: boolean; readsRepeatMs?: number; now?: () => number };
 }) {
   const proxmox = options?.proxmox ?? proxmoxWithVm();
   const connections = options?.connections ?? [
@@ -177,6 +180,9 @@ function setup(options?: {
       maintenance,
       choices,
       auditor,
+      audit: options?.audit
+        ? new ProxmoxAudit({ auditor, ...options.audit })
+        : undefined,
       resources,
     }),
   );
@@ -2053,5 +2059,155 @@ describe('createRouter permissions', () => {
     });
     expect((await request(app).get('/access')).status).toBe(401);
     expect(requests()).toHaveLength(0);
+  });
+});
+
+describe('createRouter audit events', () => {
+  const GUEST = '/entities/resource/default/pve.example.com-8006-100';
+  const HOME = '/inventory/instances/pve.example.com:8006';
+  const created = (auditor: { createEvent: unknown }) =>
+    (auditor.createEvent as jest.Mock).mock.calls.map(([event]) => ({
+      eventId: event.eventId,
+      severityLevel: event.severityLevel,
+      meta: event.meta,
+      withRequest: Boolean(event.request),
+    }));
+
+  it('leaves a trace of every refusal, and of a refused change in its own event', async () => {
+    const denied = setup({
+      denied: ['proxmox.task.read', 'proxmox.guest.power'],
+      conditions: {
+        'proxmox.inventory.read': proxmoxConditions.hasTag({ tags: ['none'] }),
+      },
+    });
+
+    // What is allowed leaves none: reads are not recorded by default.
+    expect((await denied.asUser(`${GUEST}/details`)).status).toBe(200);
+    expect(created(denied.auditor)).toEqual([]);
+
+    expect((await denied.asUser(`${GUEST}/tasks`)).status).toBe(403);
+    expect((await denied.asUser(`${HOME}/guests/100`)).status).toBe(403);
+    expect(created(denied.auditor)).toEqual([
+      {
+        eventId: 'access-denied',
+        severityLevel: 'low',
+        meta: {
+          permission: 'proxmox.task.read',
+          route: '/entities/:kind/:namespace/:name/tasks',
+          entityRef: 'resource:default/pve.example.com-8006-100',
+        },
+        withRequest: true,
+      },
+      {
+        eventId: 'access-denied',
+        severityLevel: 'low',
+        meta: {
+          // Not covered by the conditions of the permission.
+          permission: 'proxmox.inventory.read',
+          route: '/inventory/instances/:instance/guests/:vmid',
+          instance: 'pve.example.com:8006',
+          vmid: '100',
+        },
+        withRequest: true,
+      },
+    ]);
+    expect(denied.auditEvent.fail).toHaveBeenCalledTimes(2);
+    expect(denied.auditEvent.fail).toHaveBeenLastCalledWith({
+      error: expect.objectContaining({
+        name: 'NotAllowedError',
+        message: expect.stringContaining('does not cover it'),
+      }),
+    });
+    expect(denied.auditEvent.success).not.toHaveBeenCalled();
+
+    // A refused power request fails its own event, and writes no second.
+    const power = await denied.post(`${GUEST}/power`, { action: 'stop' });
+    expect(power.status).toBe(403);
+    expect(created(denied.auditor).slice(2)).toEqual([
+      expect.objectContaining({
+        eventId: 'guest-power',
+        severityLevel: 'medium',
+      }),
+    ]);
+    expect(denied.auditEvent.fail).toHaveBeenCalledTimes(3);
+
+    // Who is not signed in was not refused by a permission.
+    expect((await request(denied.app).get(`${GUEST}/tasks`)).status).toBe(401);
+    expect(created(denied.auditor)).toHaveLength(3);
+  });
+
+  it('records sensitive reads when asked to, the same read once per interval and user', async () => {
+    let now = 1_000_000;
+    const { app, asUser, auditor, auditEvent } = setup({
+      audit: { reads: true, readsRepeatMs: 300_000, now: () => now },
+    });
+    const ok = async (path: string) =>
+      expect([path, (await asUser(path)).status]).toEqual([path, 200]);
+
+    // A view that reads every few seconds.
+    for (let i = 0; i < 12; i++) {
+      await ok(`${GUEST}/details`);
+      now += 5_000;
+    }
+    expect(created(auditor)).toEqual([
+      {
+        eventId: 'guest-fetch',
+        severityLevel: 'low',
+        meta: { entityRef: 'resource:default/pve.example.com-8006-100' },
+        withRequest: true,
+      },
+    ]);
+    expect(auditEvent.success).toHaveBeenCalledTimes(1);
+
+    // Another user, and the same user after the interval.
+    const other = await request(app)
+      .get(`${GUEST}/details`)
+      .set('Authorization', mockCredentials.user.header('user:default/other'));
+    expect(other.status).toBe(200);
+    now += 300_000;
+    await ok(`${GUEST}/details`);
+    expect(created(auditor).map(event => event.eventId)).toEqual([
+      'guest-fetch',
+      'guest-fetch',
+      'guest-fetch',
+    ]);
+
+    await ok(`${HOME}/guests/100`);
+    await ok(`${GUEST}/guest-info`);
+    await ok(`${HOME}/guests/100/guest-info`);
+    await ok('/inventory');
+    await ok('/inventory');
+    // What is not sensitive is not recorded.
+    await ok(`${GUEST}/protection`);
+    await ok('/inventory/pools');
+    expect(created(auditor).slice(3)).toEqual([
+      {
+        eventId: 'guest-fetch',
+        severityLevel: 'low',
+        meta: { instance: 'pve.example.com:8006', vmid: '100' },
+        withRequest: true,
+      },
+      expect.objectContaining({
+        eventId: 'guest-info-fetch',
+        meta: { entityRef: 'resource:default/pve.example.com-8006-100' },
+      }),
+      expect.objectContaining({
+        eventId: 'guest-info-fetch',
+        meta: { instance: 'pve.example.com:8006', vmid: '100' },
+      }),
+      {
+        eventId: 'inventory-fetch',
+        severityLevel: 'low',
+        meta: {},
+        withRequest: true,
+      },
+    ]);
+    expect(auditEvent.fail).not.toHaveBeenCalled();
+
+    // With no interval, every read is recorded.
+    const every = setup({ audit: { reads: true, readsRepeatMs: 0 } });
+    await every.asUser(`${GUEST}/details`);
+    await every.asUser(`${GUEST}/details`);
+    expect(created(every.auditor)).toHaveLength(2);
   });
 });

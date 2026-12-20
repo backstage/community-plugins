@@ -19,6 +19,7 @@ import {
   PermissionsService,
 } from '@backstage/backend-plugin-api';
 import { NotAllowedError } from '@backstage/errors';
+import { notAllowed } from './audit';
 import {
   AuthorizeResult,
   PolicyDecision,
@@ -88,10 +89,11 @@ export async function decideAccess(
   return asked.map((permission, index) => {
     const decision = decisions[index];
     if (decision.result === AuthorizeResult.DENY) {
-      throw new NotAllowedError(
+      throw notAllowed(
         `You are not allowed to ${
           WHAT[permission.name] ?? 'do this'
         }; it requires the "${permission.name}" permission`,
+        permission.name,
       );
     }
     return { permission, decision };
@@ -100,12 +102,13 @@ export async function decideAccess(
 
 /** The refusal for something a conditional decision does not cover. */
 export function notCovered(permission: ProxmoxPermission): NotAllowedError {
-  return new NotAllowedError(
+  return notAllowed(
     permission.name === proxmoxInventoryReadPermission.name
       ? `You are not allowed to view this part of the Proxmox inventory; your "${permission.name}" permission does not cover it`
       : `You are not allowed to ${
           WHAT[permission.name] ?? 'do this'
         } here; your "${permission.name}" permission does not cover it`,
+    permission.name,
   );
 }
 

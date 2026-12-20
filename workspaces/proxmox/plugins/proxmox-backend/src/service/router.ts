@@ -24,6 +24,7 @@ import {
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
+import { JsonObject } from '@backstage/types';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   createConditionAuthorizer,
@@ -55,6 +56,7 @@ import {
   ProxmoxPermission,
   summarizeAccess,
 } from './access';
+import { permissionOf, ProxmoxAudit } from './audit';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
@@ -113,6 +115,11 @@ export function createRouter(options: {
   maintenance: ProxmoxMaintenanceService;
   choices: ProxmoxChoicesService;
   auditor: AuditorService;
+  /**
+   * Writes the audit events of refusals and of reads. Left out, refusals
+   * are recorded and reads are not.
+   */
+  audit?: ProxmoxAudit;
   resources: ProxmoxPermissionResources;
   /** The rules that conditions refer to; those of the plugin by default. */
   permissionRules?: PermissionRuleset<ProxmoxPermissionResource>;
@@ -139,6 +146,7 @@ export function createRouter(options: {
   const matches = createConditionAuthorizer(
     options.permissionRules ?? defaultPermissionRuleset,
   );
+  const audit = options.audit ?? new ProxmoxAudit({ auditor });
   const router = Router();
   router.use(express.json());
 
@@ -194,6 +202,37 @@ export function createRouter(options: {
     }
   };
 
+  /** What a request is about, as far as the parameters of its path say. */
+  const aboutOf = (params: Record<string, string | undefined>): JsonObject => {
+    const { kind, namespace, name, instance, node, vmid } = params;
+    return {
+      ...(kind && name
+        ? { entityRef: stringifyEntityRef({ kind, namespace, name }) }
+        : {}),
+      ...(instance ? { instance } : {}),
+      ...(node ? { node } : {}),
+      ...(vmid ? { vmid } : {}),
+    };
+  };
+  // Kept for the record of a refusal: the parameters of a route are gone by
+  // the time its error is handled.
+  for (const param of [
+    'kind',
+    'namespace',
+    'name',
+    'instance',
+    'node',
+    'vmid',
+  ]) {
+    router.param(param, (_req, res, next, value) => {
+      res.locals.proxmoxParams = {
+        ...res.locals.proxmoxParams,
+        [param]: value,
+      };
+      next();
+    });
+  }
+
   /**
    * Every route below /entities starts here: the caller needs the permission
    * to see the Proxmox resource of an entity, whatever else the route asks
@@ -236,9 +275,16 @@ export function createRouter(options: {
   });
 
   router.get('/entities/:kind/:namespace/:name/details', async (req, res) => {
-    const { target, asked } = await entityAccess(req);
+    const { target, asked, credentials } = await entityAccess(req);
     await ensureCovered(asked, target, FROM_ENTITY);
     res.json(await details.getDetailsOf(target, FROM_ENTITY));
+    if (target.kind === 'guest') {
+      await audit.read('guest-fetch', {
+        credentials,
+        request: req,
+        meta: aboutOf(req.params),
+      });
+    }
   });
 
   /** The timeframe a usage history is asked for; the last hour by default. */
@@ -317,11 +363,19 @@ export function createRouter(options: {
   router.get(
     '/entities/:kind/:namespace/:name/guests/:vmid/details',
     async (req, res) => {
+      const credentials = await httpAuth.credentials(req, {
+        allow: ['user'],
+      });
       res.json(
-        await details.getDetailsOf(await memberTarget(req), {
+        await details.getDetailsOf(await memberTarget(req, [], credentials), {
           fromAnnotations: true,
         }),
       );
+      await audit.read('guest-fetch', {
+        credentials,
+        request: req,
+        meta: aboutOf(req.params),
+      });
     },
   );
 
@@ -398,6 +452,7 @@ export function createRouter(options: {
       fresh: req.query.fresh === 'true',
     });
     res.json(allows ? filterInventory(everything, allows) : everything);
+    await audit.read('inventory-fetch', { credentials, request: req });
   });
 
   /** Cuts the inventory a list is made from down to what the caller may see. */
@@ -474,6 +529,11 @@ export function createRouter(options: {
           credentials,
         ),
       );
+      await audit.read('guest-fetch', {
+        credentials,
+        request: req,
+        meta: aboutOf(req.params),
+      });
     },
   );
 
@@ -489,20 +549,43 @@ export function createRouter(options: {
       target: { instance?: string; vmid: number },
       readOptions?: { fromAnnotations?: boolean },
     ) => Promise<unknown>,
+    /** The audit event of the read, if it is one that can be recorded. */
+    eventId?: 'guest-info-fetch',
   ) => {
+    const recordRead = async (
+      req: express.Request,
+      credentials: BackstageCredentials,
+    ) => {
+      if (eventId) {
+        await audit.read(eventId, {
+          credentials,
+          request: req,
+          meta: aboutOf(req.params),
+        });
+      }
+    };
+
     router.get(
       `/entities/:kind/:namespace/:name/guests/:vmid/${name}`,
       async (req, res) => {
+        const credentials = await httpAuth.credentials(req, {
+          allow: ['user'],
+        });
         res.json(
-          await read(await memberTarget(req, [permission]), FROM_ENTITY),
+          await read(
+            await memberTarget(req, [permission], credentials),
+            FROM_ENTITY,
+          ),
         );
+        await recordRead(req, credentials);
       },
     );
 
     router.get(`/entities/:kind/:namespace/:name/${name}`, async (req, res) => {
-      const { entityRef, asked, target } = await entityAccess(req, [
-        permission,
-      ]);
+      const { entityRef, asked, target, credentials } = await entityAccess(
+        req,
+        [permission],
+      );
       if (target.kind !== 'guest') {
         throw new InputError(
           `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is no guest to ask`,
@@ -510,14 +593,18 @@ export function createRouter(options: {
       }
       await ensureCovered(asked, target, FROM_ENTITY);
       res.json(await read(target, FROM_ENTITY));
+      await recordRead(req, credentials);
     });
 
     router.get(
       `/inventory/instances/:instance/guests/:vmid/${name}`,
       async (req, res) => {
-        await authorizeInventory(req, 'guest', [permission]);
+        const credentials = await authorizeInventory(req, 'guest', [
+          permission,
+        ]);
         const { instance, vmid } = req.params;
         res.json(await read({ instance, vmid: guestId(vmid) }));
+        await recordRead(req, credentials);
       },
     );
   };
@@ -526,6 +613,7 @@ export function createRouter(options: {
     'guest-info',
     proxmoxGuestInfoReadPermission,
     (target, readOptions) => guestInfo.getGuestInfo(target, readOptions),
+    'guest-info-fetch',
   );
   guestRoutes(
     'protection',
@@ -689,6 +777,8 @@ export function createRouter(options: {
         ...(vmid ? { vmid } : {}),
       },
     });
+    // Its own event says how the request ended, also when it is refused.
+    res.locals.proxmoxAudited = true;
 
     try {
       const [decision] = await permissions.authorizeConditional(
@@ -779,6 +869,29 @@ export function createRouter(options: {
       };
     });
   });
+
+  // A refusal leaves a trace, whatever was asked for. The error goes on to
+  // whoever answers the request.
+  router.use(
+    async (
+      error: Error,
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction,
+    ) => {
+      if (permissionOf(error) && !res.locals.proxmoxAudited) {
+        await audit.refused({
+          error,
+          request: req,
+          meta: {
+            ...(req.route?.path ? { route: String(req.route.path) } : {}),
+            ...aboutOf(res.locals.proxmoxParams ?? {}),
+          },
+        });
+      }
+      next(error);
+    },
+  );
 
   return router;
 }

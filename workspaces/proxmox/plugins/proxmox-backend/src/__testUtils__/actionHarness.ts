@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
+import { BackstageCredentials } from '@backstage/backend-plugin-api';
 import { mockServices } from '@backstage/backend-test-utils';
 import {
   AuthorizeResult,
@@ -28,6 +29,7 @@ import {
   registerProxmoxInventoryActions,
 } from '../actions';
 import { clientFor } from '../actions/helpers';
+import { ProxmoxAudit } from '../service/audit';
 import { ProxmoxPermissionResources } from '../service/ProxmoxPermissionResources';
 import { ProxmoxDetailsService } from '../service/ProxmoxDetailsService';
 import { ProxmoxCapacityService } from '../service/ProxmoxCapacityService';
@@ -75,6 +77,8 @@ export function setupActions(options?: {
    * allowed when left out, and what it does not answer.
    */
   decide?: (permission: string) => PolicyDecision | undefined;
+  /** Whether reads are recorded in the audit log, and how often. */
+  audit?: { reads?: boolean; readsRepeatMs?: number; now?: () => number };
 }) {
   const proxmox = options?.proxmox ?? FakeProxmox.create();
   const registry = actionsRegistryServiceMock();
@@ -102,6 +106,37 @@ export function setupActions(options?: {
     ]),
   });
 
+  // Every audit event that was written, with how it ended.
+  const events: Array<{
+    eventId: string;
+    severityLevel?: string;
+    meta?: JsonObject;
+    outcome?: 'success' | 'fail';
+    result?: JsonObject;
+    error?: Error;
+  }> = [];
+  const auditor = mockServices.auditor.mock({
+    createEvent: jest.fn(async created => {
+      const event: (typeof events)[number] = {
+        eventId: created.eventId,
+        severityLevel: created.severityLevel,
+        meta: created.meta,
+      };
+      events.push(event);
+      return {
+        success: async (done?: { meta?: JsonObject }) => {
+          event.outcome = 'success';
+          event.result = done?.meta;
+        },
+        fail: async (failed: { error: Error }) => {
+          event.outcome = 'fail';
+          event.error = failed.error;
+        },
+      };
+    }),
+  });
+  const audit = new ProxmoxAudit({ auditor, logger, ...options?.audit });
+
   const actionDeps = {
     connections,
     logger: mockServices.logger.mock(),
@@ -114,6 +149,7 @@ export function setupActions(options?: {
   registerProxmoxActions(registry, {
     ...actionDeps,
     sleep: async () => {},
+    audit,
     onDrain: options?.onDrain,
     afterAction: options?.afterAction,
     // As the plugin wires it.
@@ -137,6 +173,7 @@ export function setupActions(options?: {
     logger,
   });
   registerProxmoxInventoryActions(registry, {
+    audit,
     permissions,
     inventory,
     reports: new ProxmoxReportService({
@@ -151,10 +188,13 @@ export function setupActions(options?: {
     instances,
   });
 
-  const invoke = (name: string, input: JsonObject = {}) =>
-    registry.invoke({ id: `test:${name}`, input });
+  const invoke = (
+    name: string,
+    input: JsonObject = {},
+    credentials?: BackstageCredentials,
+  ) => registry.invoke({ id: `test:${name}`, input, credentials });
 
-  return { registry, proxmox, invoke, permissions };
+  return { registry, proxmox, invoke, permissions, auditor, events };
 }
 
 /** A task that Proxmox reports as finished successfully. */

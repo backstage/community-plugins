@@ -27,6 +27,23 @@ export interface Config {
       cacheSeconds?: number;
     };
     /**
+     * What is written to the audit log next to every change of Proxmox and
+     * every refusal, which are always recorded.
+     */
+    audit?: {
+      /**
+       * Records reads of the configuration of a guest, of what a guest
+       * reports about itself, and of the inventory. Defaults to `false`.
+       */
+      reads?: boolean;
+      /**
+       * How long the same read by the same caller is not recorded again,
+       * in seconds, so that a view that reads every few seconds does not
+       * fill the log. Defaults to 300; `0` records every read.
+       */
+      readsRepeatSeconds?: number;
+    };
+    /**
      * Tells the owners of Proxmox guests about their guests, through
      * Backstage notifications. Nothing is sent unless it is asked for here.
      * Who owns a guest is what the catalog says about the entities that

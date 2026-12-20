@@ -30,6 +30,7 @@ import {
 import { clientFor } from './actions/helpers';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPermissionResources } from './service/ProxmoxPermissionResources';
+import { ProxmoxAudit } from './service/audit';
 import { ProxmoxChoicesService } from './service/ProxmoxChoicesService';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './service/ProxmoxInventoryService';
@@ -202,8 +203,17 @@ export const proxmoxPlugin = createBackendPlugin({
           proxmoxPermissionResourceRef,
         );
         const actionDeps = { connections: connectionsService, logger };
+        const audit = new ProxmoxAudit({
+          auditor,
+          logger,
+          reads: config.getOptionalBoolean('proxmox.audit.reads'),
+          readsRepeatMs:
+            (config.getOptionalNumber('proxmox.audit.readsRepeatSeconds') ??
+              300) * 1000,
+        });
         registerProxmoxActions(actionsRegistry, {
           ...actionDeps,
+          audit,
           // Whoever invokes an action that changes Proxmox needs its
           // permission; the connection's own rights are not theirs.
           authorize: createActionAuthorizer({
@@ -233,6 +243,8 @@ export const proxmoxPlugin = createBackendPlugin({
           logger,
         });
         registerProxmoxInventoryActions(actionsRegistry, {
+          audit,
+          logger,
           permissions,
           inventory,
           reports,
@@ -255,6 +267,7 @@ export const proxmoxPlugin = createBackendPlugin({
             tasks: new ProxmoxTasksService({ details }),
             health,
             auditor,
+            audit,
             resources,
             permissionRules,
             inventory,

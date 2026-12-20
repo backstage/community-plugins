@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
+import { auditedRegistry } from './audits';
 import { registerContainerActions } from './containers';
 import { registerWaitForGuestAddresses } from './guestAddresses';
 import { ProxmoxActionDeps } from './helpers';
@@ -41,28 +42,14 @@ export function registerProxmoxActions(
   registry: ActionsRegistryService,
   deps: ProxmoxActionDeps,
 ): void {
-  const { authorize, afterAction } = deps;
-  // One place to ask whether the caller may, and to hear that an action
-  // ended, instead of one in every action.
-  const actionsRegistry: ActionsRegistryService = {
-    register(options) {
-      registry.register({
-        ...options,
-        action: async context => {
-          await authorize?.({
-            action: options.name,
-            input: context.input as Record<string, unknown>,
-            credentials: context.credentials,
-          });
-          try {
-            return await options.action(context);
-          } finally {
-            afterAction?.();
-          }
-        },
-      });
-    },
-  };
+  // One place to ask whether the caller may, to record what was done, and
+  // to hear that an action ended, instead of one in every action.
+  const actionsRegistry = auditedRegistry(registry, {
+    audit: deps.audit,
+    logger: deps.logger,
+    before: deps.authorize,
+    after: deps.afterAction,
+  });
 
   registerListNodes(actionsRegistry, deps);
 
@@ -81,6 +68,7 @@ export function registerProxmoxActions(
 
 /** The names of the actions this plugin registers, without the plugin prefix. */
 export { createActionAuthorizer, PROXMOX_ACTION_GUARDS } from './guards';
+export { PROXMOX_ACTION_AUDITS } from './audits';
 
 export const PROXMOX_ACTION_NAMES = [
   'list-nodes',

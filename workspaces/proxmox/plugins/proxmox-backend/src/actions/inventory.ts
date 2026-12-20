@@ -16,6 +16,7 @@
 
 import {
   BackstageCredentials,
+  LoggerService,
   PermissionsService,
 } from '@backstage/backend-plugin-api';
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
@@ -47,10 +48,15 @@ import {
   filterInventory,
 } from '../service/ProxmoxPermissionResources';
 import { ProxmoxReportService } from '../service/ProxmoxReportService';
+import { auditedRegistry } from './audits';
 import { Zod } from './helpers';
+import { ProxmoxAudit } from '../service/audit';
 
 /** What the actions that read the inventory need from the plugin. */
 export type ProxmoxInventoryActionDeps = {
+  /** Writes the audit events of the actions. Left out, none are written. */
+  audit?: ProxmoxAudit;
+  logger?: LoggerService;
   permissions: PermissionsService;
   inventory: ProxmoxInventoryService;
   reports: ProxmoxReportService;
@@ -119,9 +125,15 @@ function selectInstances(
 }
 
 export function registerProxmoxInventoryActions(
-  actionsRegistry: ActionsRegistryService,
+  registry: ActionsRegistryService,
   deps: ProxmoxInventoryActionDeps,
 ) {
+  // A refusal leaves a trace, and so does listing the guests when reads
+  // are recorded.
+  const actionsRegistry = auditedRegistry(registry, {
+    audit: deps.audit,
+    logger: deps.logger,
+  });
   const matches = createConditionAuthorizer(
     deps.permissionRules ?? defaultPermissionRuleset,
   );
