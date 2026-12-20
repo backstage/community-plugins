@@ -118,7 +118,14 @@ export async function createRouter(
       );
     }
 
-    const parts = annotation.split('/');
+    let parts: string[];
+    try {
+      parts = annotation.split('/').map(part => decodeURIComponent(part));
+    } catch (error) {
+      throw new InputError(
+        `Invalid ${BLACKDUCK_PROJECT_ANNOTATION} annotation on ${entityRef}, contains a malformed escape sequence`,
+      );
+    }
     if (
       (parts.length !== 2 && parts.length !== 3) ||
       parts.some(part => part.trim() === '')
@@ -184,11 +191,11 @@ export async function createRouter(
 
     let projectVersion = project.projectVersion;
     if (requestedVersion !== undefined && requestedVersion !== projectVersion) {
-      const versions = await blackDuck.getProjectVersions(project.projectName);
-      const known = (versions?.items ?? []).some(
-        item => item.versionName === requestedVersion,
+      const versionDetail = await blackDuck.getProjectVersionDetails(
+        project.projectName,
+        requestedVersion,
       );
-      if (!known) {
+      if (!versionDetail) {
         throw new NotFoundError(
           `Version '${requestedVersion}' not found for project ${project.projectName}`,
         );

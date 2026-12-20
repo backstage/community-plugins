@@ -51,6 +51,7 @@ describe('createRouter', () => {
     getRiskProfile: jest.fn(),
     getVulnerableComponents: jest.fn(),
     getProjectVersions: jest.fn(),
+    getProjectVersionDetails: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -83,6 +84,8 @@ describe('createRouter', () => {
         entities: [
           component('two-part', 'ProjectA/1.0'),
           component('three-part', 'blackduck2/ProjectB/2.0'),
+          component('encoded', 'default/My%20Project/feature%2Fmain'),
+          component('bad-escape', 'ProjectE/%E0%A4%A'),
           component('no-annotation'),
           component('malformed', 'ProjectC'),
           component('empty-part', 'blackduck2//2.0'),
@@ -106,6 +109,10 @@ describe('createRouter', () => {
     blackDuck.getProjectVersions.mockResolvedValue({
       items: [{ versionName: '2.0' }, { versionName: '2.1' }],
     });
+    blackDuck.getProjectVersionDetails.mockImplementation(
+      async (_project: string, version: string) =>
+        version === '2.1' ? { versionName: '2.1' } : undefined,
+    );
   });
 
   it('returns ok on health', async () => {
@@ -150,6 +157,15 @@ describe('createRouter', () => {
       '2.0',
     );
 
+    const encoded = await request(app)
+      .post('/risk-profile')
+      .send({ entityRef: 'component:default/encoded' });
+    expect(encoded.status).toEqual(200);
+    expect(blackDuck.getRiskProfile).toHaveBeenLastCalledWith(
+      'My Project',
+      'feature/main',
+    );
+
     const versions = await request(app)
       .post('/project-versions')
       .send({ entityRef: 'component:default/three-part' });
@@ -163,7 +179,10 @@ describe('createRouter', () => {
       projectVersion: '2.1',
     });
     expect(known.status).toEqual(200);
-    expect(blackDuck.getProjectVersions).toHaveBeenCalledWith('ProjectB');
+    expect(blackDuck.getProjectVersionDetails).toHaveBeenCalledWith(
+      'ProjectB',
+      '2.1',
+    );
     expect(blackDuck.getVulnerableComponents).toHaveBeenLastCalledWith(
       'ProjectB',
       '2.1',
@@ -192,6 +211,7 @@ describe('createRouter', () => {
       [{ entityRef: 'component:default/malformed' }, 400],
       [{ entityRef: 'component:default/empty-part' }, 400],
       [{ entityRef: 'component:default/unknown-host' }, 400],
+      [{ entityRef: 'component:default/bad-escape' }, 400],
     ];
     for (const path of ['/risk-profile', '/vulns', '/project-versions']) {
       for (const [body, status] of cases) {
