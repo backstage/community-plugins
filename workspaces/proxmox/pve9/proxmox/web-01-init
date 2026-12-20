@@ -1,0 +1,10 @@
+#!/bin/busybox sh
+# The init process of the VM web-01: a web server on port 80.
+busybox mount -t devtmpfs dev /dev
+for module in $(busybox cat /modules); do busybox insmod "/$module"; done
+# The addresses that the user mode network of QEMU expects of its guest.
+busybox ip link set eth0 up
+busybox ip addr add 10.0.2.15/24 dev eth0
+busybox ip route add default via 10.0.2.2
+echo "web-01 serves http on port 80"
+exec busybox httpd -f -h /www
