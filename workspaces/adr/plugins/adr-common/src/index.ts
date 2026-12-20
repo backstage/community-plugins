@@ -83,8 +83,11 @@ const getPathSegments = (pathname: string) =>
 type IntegrationRepository = {
   /** The repository path following the URL format of the integration. */
   path: string;
-  /** The `owner/name` the generic Git URL parser must agree with. */
-  ownerAndName: string;
+  /**
+   * The `owner/name` the generic Git URL parser must agree with, for
+   * integrations whose URL readers rely on that parser.
+   */
+  ownerAndName?: string;
 };
 
 /**
@@ -146,13 +149,18 @@ const getIntegrationRepository = (
         : undefined;
     }
     case 'azure': {
-      const parts = url.pathname.split('/');
+      // Azure DevOps URL readers only use the Azure URL format, which also
+      // supports Azure DevOps Server collections such as /tfs/collection
+      const parts = url.pathname
+        .split('/')
+        .map(part => decodeURIComponent(part));
       const gitIndex = [2, 3, 4].find(index => parts[index] === '_git');
-      return gitIndex && parts[gitIndex + 1]
-        ? {
-            path: parts.slice(0, gitIndex + 2).join('/'),
-            ownerAndName: `${parts[gitIndex - 1]}/${parts[gitIndex + 1]}`,
-          }
+      if (!gitIndex || !parts[gitIndex + 1]) {
+        return undefined;
+      }
+      const repositoryParts = parts.slice(1, gitIndex + 2);
+      return repositoryParts.every(Boolean)
+        ? { path: repositoryParts.join('/') }
         : undefined;
     }
     default:
@@ -183,15 +191,19 @@ const getRepositoryKey = (
   try {
     const parsedUrl = new URL(url);
     const repository = getIntegrationRepository(parsedUrl, scmIntegration);
-    const { owner, name } = parseGitUrl(parsedUrl.href);
-    if (
-      !repository ||
-      !owner ||
-      !name ||
-      normalizeOwnerAndName(repository.ownerAndName) !==
-        `${owner}/${name}`.toLocaleLowerCase('en-US')
-    ) {
+    if (!repository) {
       return undefined;
+    }
+    if (repository.ownerAndName !== undefined) {
+      const { owner, name } = parseGitUrl(parsedUrl.href);
+      if (
+        !owner ||
+        !name ||
+        normalizeOwnerAndName(repository.ownerAndName) !==
+          `${owner}/${name}`.toLocaleLowerCase('en-US')
+      ) {
+        return undefined;
+      }
     }
     return `${parsedUrl.host}|${repository.path}`.toLocaleLowerCase('en-US');
   } catch {
