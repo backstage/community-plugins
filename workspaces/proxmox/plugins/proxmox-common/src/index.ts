@@ -30,9 +30,14 @@ export {
 export {
   parseProxmoxResourceRef,
   PROXMOX_RESOURCE_TYPE,
+  proxmoxGuestCreatePermission,
+  proxmoxGuestDeletePermission,
+  proxmoxGuestMigratePermission,
   proxmoxGuestPowerPermission,
+  proxmoxGuestUpdatePermission,
   proxmoxInventoryReadPermission,
   proxmoxPermissions,
+  proxmoxPoolManagePermission,
   stringifyProxmoxResourceRef,
 } from './permissions';
 export type { ProxmoxResourceKind, ProxmoxResourceRef } from './permissions';

@@ -131,6 +131,12 @@ export type ProxmoxGuestBackup = {
 };
 
 // @public
+export const proxmoxGuestCreatePermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
+export const proxmoxGuestDeletePermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export type ProxmoxGuestDetails = ProxmoxDetailsBase &
   ProxmoxGuestSummary & {
     cpu?: number;
@@ -195,6 +201,9 @@ export type ProxmoxGuestInterface = {
 };
 
 // @public
+export const proxmoxGuestMigratePermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export const proxmoxGuestPowerPermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
@@ -239,6 +248,9 @@ export type ProxmoxGuestSummary = {
   disk?: ProxmoxUsage;
   pool?: string;
 };
+
+// @public
+export const proxmoxGuestUpdatePermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
 export type ProxmoxHaService = {
@@ -410,6 +422,9 @@ export type ProxmoxNodeSummary = {
 
 // @public
 export const proxmoxPermissions: ResourcePermission<'proxmox-resource'>[];
+
+// @public
+export const proxmoxPoolManagePermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
 export type ProxmoxPowerAction = (typeof PROXMOX_POWER_ACTIONS)[number];

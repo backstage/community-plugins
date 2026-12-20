@@ -13,7 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { LoggerService } from '@backstage/backend-plugin-api';
+import {
+  BackstageCredentials,
+  LoggerService,
+} from '@backstage/backend-plugin-api';
 import { InputError } from '@backstage/errors';
 import { z as zod3 } from 'zod/v3';
 import {
@@ -27,6 +30,14 @@ import {
 export type Zod = typeof zod3;
 
 /** Everything the action implementations need from the plugin. */
+/** Decides whether the caller of an action may run it with that input. */
+export type ProxmoxActionAuthorizer = (request: {
+  /** The name of the action, without the plugin prefix. */
+  action: string;
+  input: Record<string, unknown>;
+  credentials: BackstageCredentials;
+}) => Promise<void>;
+
 export type ProxmoxActionDeps = {
   connections: ProxmoxConnectionsService;
   logger: LoggerService;
@@ -37,6 +48,12 @@ export type ProxmoxActionDeps = {
   }) => ProxmoxClient;
   /** Overridable so tests do not have to wait for real poll intervals. */
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Runs before an action that changes Proxmox, and throws when whoever
+   * invokes it may not. Left out, nothing is checked: the plugin always
+   * gives one.
+   */
+  authorize?: ProxmoxActionAuthorizer;
   /**
    * Called when an action ends, however it ends: what it did may show in
    * what others have read from Proxmox.

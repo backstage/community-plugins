@@ -41,24 +41,28 @@ export function registerProxmoxActions(
   registry: ActionsRegistryService,
   deps: ProxmoxActionDeps,
 ): void {
-  const { afterAction } = deps;
-  // One place to hear that an action ended, instead of one in every action.
-  const actionsRegistry: ActionsRegistryService = afterAction
-    ? {
-        register(options) {
-          registry.register({
-            ...options,
-            action: async context => {
-              try {
-                return await options.action(context);
-              } finally {
-                afterAction();
-              }
-            },
+  const { authorize, afterAction } = deps;
+  // One place to ask whether the caller may, and to hear that an action
+  // ended, instead of one in every action.
+  const actionsRegistry: ActionsRegistryService = {
+    register(options) {
+      registry.register({
+        ...options,
+        action: async context => {
+          await authorize?.({
+            action: options.name,
+            input: context.input as Record<string, unknown>,
+            credentials: context.credentials,
           });
+          try {
+            return await options.action(context);
+          } finally {
+            afterAction?.();
+          }
         },
-      }
-    : registry;
+      });
+    },
+  };
 
   registerListNodes(actionsRegistry, deps);
 
@@ -76,6 +80,8 @@ export function registerProxmoxActions(
 }
 
 /** The names of the actions this plugin registers, without the plugin prefix. */
+export { createActionAuthorizer, PROXMOX_ACTION_GUARDS } from './guards';
+
 export const PROXMOX_ACTION_NAMES = [
   'list-nodes',
   'get-vm',

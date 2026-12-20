@@ -15,14 +15,20 @@
  */
 import { actionsRegistryServiceMock } from '@backstage/backend-test-utils/alpha';
 import { mockServices } from '@backstage/backend-test-utils';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import {
+  AuthorizeResult,
+  PolicyDecision,
+} from '@backstage/plugin-permission-common';
 import { JsonObject } from '@backstage/types';
 import { ConfigReader } from '@backstage/config';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 import {
+  createActionAuthorizer,
   registerProxmoxActions,
   registerProxmoxInventoryActions,
 } from '../actions';
+import { clientFor } from '../actions/helpers';
+import { ProxmoxPermissionResources } from '../service/ProxmoxPermissionResources';
 import { ProxmoxDetailsService } from '../service/ProxmoxDetailsService';
 import { ProxmoxCapacityService } from '../service/ProxmoxCapacityService';
 import { ProxmoxHealthService } from '../service/ProxmoxHealthService';
@@ -64,6 +70,11 @@ export function setupActions(options?: {
   onDrain?: (event: any) => Promise<unknown>;
   /** Called when an action ends. */
   afterAction?: () => void;
+  /**
+   * What the policy says about a permission, by its name; everything is
+   * allowed when left out, and what it does not answer.
+   */
+  decide?: (permission: string) => PolicyDecision | undefined;
 }) {
   const proxmox = options?.proxmox ?? FakeProxmox.create();
   const registry = actionsRegistryServiceMock();
@@ -76,17 +87,6 @@ export function setupActions(options?: {
   });
   const connections = DefaultProxmoxConnectionsService.create(resolved);
 
-  registerProxmoxActions(registry, {
-    connections,
-    logger: mockServices.logger.mock(),
-    createClient: ({ connection }) =>
-      ProxmoxClient.create({ connection, fetchApi: proxmox.fetch }),
-    sleep: async () => {},
-    onDrain: options?.onDrain,
-    afterAction: options?.afterAction,
-  });
-
-  // The actions that read the inventory, for a caller who may see all of it.
   const logger = mockServices.logger.mock();
   const details = new ProxmoxDetailsService({
     connections,
@@ -94,6 +94,38 @@ export function setupActions(options?: {
     createClient: clientOptions =>
       ProxmoxClient.create({ ...clientOptions, fetchApi: proxmox.fetch }),
   });
+  // A caller who may do everything, unless the test decides otherwise.
+  const allow: PolicyDecision = { result: AuthorizeResult.ALLOW };
+  const permissions = mockServices.permissions.mock({
+    authorizeConditional: jest.fn(async requests => [
+      options?.decide?.(requests[0].permission.name) ?? allow,
+    ]),
+  });
+
+  const actionDeps = {
+    connections,
+    logger: mockServices.logger.mock(),
+    createClient: ({
+      connection,
+    }: {
+      connection: Parameters<typeof ProxmoxClient.create>[0]['connection'];
+    }) => ProxmoxClient.create({ connection, fetchApi: proxmox.fetch }),
+  };
+  registerProxmoxActions(registry, {
+    ...actionDeps,
+    sleep: async () => {},
+    onDrain: options?.onDrain,
+    afterAction: options?.afterAction,
+    // As the plugin wires it.
+    authorize: createActionAuthorizer({
+      permissions,
+      resources: new ProxmoxPermissionResources({ details, logger }),
+      instanceOf: async connection =>
+        (await clientFor(actionDeps, connection)).instance,
+    }),
+  });
+
+  // The actions that read the inventory.
   const instances = resolved.map(connection => ({
     title: connection.title,
     host: connectionHost(connection),
@@ -105,9 +137,7 @@ export function setupActions(options?: {
     logger,
   });
   registerProxmoxInventoryActions(registry, {
-    permissions: mockServices.permissions.mock({
-      authorizeConditional: async () => [{ result: AuthorizeResult.ALLOW }],
-    }),
+    permissions,
     inventory,
     reports: new ProxmoxReportService({
       inventory,
@@ -124,7 +154,7 @@ export function setupActions(options?: {
   const invoke = (name: string, input: JsonObject = {}) =>
     registry.invoke({ id: `test:${name}`, input });
 
-  return { registry, proxmox, invoke };
+  return { registry, proxmox, invoke, permissions };
 }
 
 /** A task that Proxmox reports as finished successfully. */

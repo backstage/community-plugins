@@ -23,9 +23,11 @@ import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { notificationService } from '@backstage/plugin-notifications-node';
 import {
+  createActionAuthorizer,
   registerProxmoxActions,
   registerProxmoxInventoryActions,
 } from './actions';
+import { clientFor } from './actions/helpers';
 import { proxmoxPermissions } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPermissionResources } from './service/ProxmoxPermissionResources';
 import { ProxmoxDetailsService } from './service/ProxmoxDetailsService';
@@ -167,15 +169,6 @@ export const proxmoxPlugin = createBackendPlugin({
             ? stringifyEntityRef(parseEntityRef(fallbackOwner))
             : undefined,
         });
-        registerProxmoxActions(actionsRegistry, {
-          connections: connectionsService,
-          logger,
-          // What an action did is to show in the lists at once.
-          afterAction: () => inventory.forget(),
-          onDrain: notify?.getOptionalBoolean('drains')
-            ? event => notifier.notifyDrain(event)
-            : undefined,
-        });
         const staleBackups = notify?.getOptionalConfig('staleBackups');
         if (staleBackups) {
           await scheduler.scheduleTask({
@@ -197,6 +190,24 @@ export const proxmoxPlugin = createBackendPlugin({
         const permissionRules = permissionsRegistry.getPermissionRuleset(
           proxmoxPermissionResourceRef,
         );
+        const actionDeps = { connections: connectionsService, logger };
+        registerProxmoxActions(actionsRegistry, {
+          ...actionDeps,
+          // Whoever invokes an action that changes Proxmox needs its
+          // permission; the connection's own rights are not theirs.
+          authorize: createActionAuthorizer({
+            permissions,
+            resources,
+            permissionRules,
+            instanceOf: async connection =>
+              (await clientFor(actionDeps, connection)).instance,
+          }),
+          // What an action did is to show in the lists at once.
+          afterAction: () => inventory.forget(),
+          onDrain: notify?.getOptionalBoolean('drains')
+            ? event => notifier.notifyDrain(event)
+            : undefined,
+        });
         const capacity = new ProxmoxCapacityService({
           inventory,
           details,

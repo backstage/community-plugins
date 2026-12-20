@@ -28,6 +28,11 @@ describe('Proxmox permissions', () => {
     expect(proxmoxPermissions.map(permission => permission.name)).toEqual([
       'proxmox.inventory.read',
       'proxmox.guest.power',
+      'proxmox.guest.create',
+      'proxmox.guest.update',
+      'proxmox.guest.delete',
+      'proxmox.guest.migrate',
+      'proxmox.pool.manage',
     ]);
     for (const permission of proxmoxPermissions) {
       expect(isResourcePermission(permission, PROXMOX_RESOURCE_TYPE)).toBe(

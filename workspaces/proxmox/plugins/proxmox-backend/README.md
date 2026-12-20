@@ -389,6 +389,46 @@ template step, not a step that reports success. On timeout the action fails but
 still reports the task id so the job can be followed in Proxmox. Set
 `waitForCompletion: false` to return as soon as Proxmox accepts the request.
 
+### Permissions of the actions
+
+An action acts with the rights of the Proxmox connection, which are not the
+rights of whoever invokes it. So every action that changes Proxmox requires
+a Backstage permission of the caller — the user who started the template,
+or the caller of an agent — and asks for it before Proxmox is asked to do
+anything:
+
+| Permission              | Actions                                                                 | A decision with conditions is decided for |
+| ----------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
+| `proxmox.guest.create`  | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`     | the node the guest is made on             |
+| `proxmox.guest.update`  | `proxmox:update-vm-config`, `proxmox:update-container-config`           | the guest                                 |
+| `proxmox.guest.power`   | `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`       | the guest                                 |
+| `proxmox.guest.delete`  | `proxmox:delete-vm`, `proxmox:delete-container`                         | the guest                                 |
+| `proxmox.guest.migrate` | `proxmox:migrate-vm`, `proxmox:migrate-container`; `proxmox:drain-node` | the guest; the node                       |
+| `proxmox.pool.manage`   | `proxmox:create-pool`, `proxmox:update-pool`, `proxmox:delete-pool`     | the instance                              |
+
+- A caller without the permission gets a not-allowed error that names it.
+- All are permissions of the `proxmox-resource` type, so a policy can answer
+  with the [conditions](#permissions-for-some-resources-only) of the
+  inventory: "may delete the guests tagged `dev`", "may create on the
+  instance `lab.example.com:8006`". A node and an instance have no tags and
+  no pool, so a condition on those never covers creating, draining or
+  pools; a guest that does not exist is covered by nothing.
+- `proxmox.guest.power` is the permission of the [Power API](#power-api):
+  who may start and stop a guest on the Proxmox page may do so through the
+  actions, and nobody else.
+- Backstage allows every permission as long as no permission policy is
+  installed. A policy that denies what it does not know has to allow these
+  for whoever runs the templates, for example the platform team for
+  everything and the owners of a pool for power and configuration.
+- The five actions that read the inventory require
+  [`proxmox.inventory.read`](#reading-the-inventory-for-agents-and-templates).
+  `proxmox:get-vm`, `proxmox:get-container`, `proxmox:list-nodes` and the
+  two waiting actions read a single thing with the rights of the connection
+  and require no permission.
+- Whether a template may use an action at all is a separate question, for
+  the scaffolder's own
+  [action permission](https://backstage.io/docs/features/software-templates/authorizing-scaffolder-template-details).
+
 ### No secrets in action inputs
 
 No action declares a `secrets` schema: the scaffolder invokes registry actions
@@ -560,6 +600,9 @@ permission of its own:
 | `proxmox.inventory.read` | resource (`proxmox-resource`) | All `/inventory` routes                          |
 | `proxmox.guest.power`    | resource (`proxmox-resource`) | All `/power` routes; see [Power API](#power-api) |
 
+Five more permissions of the same type guard the actions that change
+Proxmox; see [Permissions of the actions](#permissions-of-the-actions).
+
 The entity details API is **not** guarded by the inventory permission; it
 follows catalog access.
 
@@ -584,8 +627,9 @@ if (isPermission(request.permission, proxmoxInventoryReadPermission)) {
 
 ### Permissions for some resources only
 
-Both permissions are decided per resource, so a policy can also answer with
-conditions: this user may see, or start and stop, the resources that match.
+All permissions are decided per resource, so a policy can also answer with
+conditions: this user may see, or start and stop, or delete, the resources
+that match.
 The rules come from
 [`@backstage-community/plugin-proxmox-node`](../proxmox-node):
 
@@ -1201,6 +1245,11 @@ Also confirmed end to end:
   without members, so no notification was seen in an inbox; what is sent,
   to whom, is covered by unit tests, and so is the announcement of a drain,
   which is not run against the dev instance.
+- **Permissions of the actions.** Covered by unit tests: every action that
+  is not read-only is refused without its permission before Proxmox is
+  asked anything, and conditional decisions are matched against the guest,
+  node or instance. The dev backend allows every permission, so there the
+  read-only templates ran as before and nothing was denied.
 - **Catalog.** All 32 templates register — 25 `proxmox-action`, one
   `proxmox-showcase`, six `proxmox-self-service` — and all 25 actions appear
   in the scaffolder.

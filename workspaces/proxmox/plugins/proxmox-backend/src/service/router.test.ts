@@ -988,6 +988,12 @@ describe('proxmoxPlugin', () => {
     ).toEqual([
       ['proxmox.inventory.read', 'proxmox-resource'],
       ['proxmox.guest.power', 'proxmox-resource'],
+      // What the actions that change Proxmox require.
+      ['proxmox.guest.create', 'proxmox-resource'],
+      ['proxmox.guest.update', 'proxmox-resource'],
+      ['proxmox.guest.delete', 'proxmox-resource'],
+      ['proxmox.guest.migrate', 'proxmox-resource'],
+      ['proxmox.pool.manage', 'proxmox-resource'],
     ]);
     expect(
       metadata.body.rules.map(

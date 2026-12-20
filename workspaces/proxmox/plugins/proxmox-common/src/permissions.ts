@@ -58,6 +58,72 @@ export const proxmoxGuestPowerPermission = createPermission({
 });
 
 /**
+ * Allows whoever invokes them to run the actions that create or clone a
+ * virtual machine or container. A conditional decision is decided for the
+ * node the guest is created on.
+ *
+ * @public
+ */
+export const proxmoxGuestCreatePermission = createPermission({
+  name: 'proxmox.guest.create',
+  attributes: { action: 'create' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows whoever invokes them to run the actions that change the
+ * configuration of a virtual machine or container. A conditional decision
+ * limits it to the guests that match.
+ *
+ * @public
+ */
+export const proxmoxGuestUpdatePermission = createPermission({
+  name: 'proxmox.guest.update',
+  attributes: { action: 'update' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows whoever invokes them to run the actions that delete a virtual
+ * machine or container. A conditional decision limits it to the guests that
+ * match.
+ *
+ * @public
+ */
+export const proxmoxGuestDeletePermission = createPermission({
+  name: 'proxmox.guest.delete',
+  attributes: { action: 'delete' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows whoever invokes them to run the actions that migrate a virtual
+ * machine or container to another node, and the action that empties a node.
+ * A conditional decision is decided for the guest, and for emptying a node
+ * for that node.
+ *
+ * @public
+ */
+export const proxmoxGuestMigratePermission = createPermission({
+  name: 'proxmox.guest.migrate',
+  attributes: { action: 'update' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows whoever invokes them to run the actions that create, change and
+ * delete resource pools. A conditional decision is decided for the
+ * instance.
+ *
+ * @public
+ */
+export const proxmoxPoolManagePermission = createPermission({
+  name: 'proxmox.pool.manage',
+  attributes: { action: 'update' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
  * All permissions of the Proxmox plugins.
  *
  * @public
@@ -65,6 +131,11 @@ export const proxmoxGuestPowerPermission = createPermission({
 export const proxmoxPermissions = [
   proxmoxInventoryReadPermission,
   proxmoxGuestPowerPermission,
+  proxmoxGuestCreatePermission,
+  proxmoxGuestUpdatePermission,
+  proxmoxGuestDeletePermission,
+  proxmoxGuestMigratePermission,
+  proxmoxPoolManagePermission,
 ];
 
 /**
