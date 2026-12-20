@@ -137,8 +137,12 @@ const getIntegrationRepository = (
       const [owner, name] = getPathSegments(
         url.pathname.slice(basePath.length),
       );
+      // The generic Git URL parser keeps the base path of the Gitea instance
       return owner && name
-        ? { path: `${owner}/${name}`, ownerAndName: `${owner}/${name}` }
+        ? {
+            path: `${owner}/${name}`,
+            ownerAndName: [...getPathSegments(basePath), owner, name].join('/'),
+          }
         : undefined;
     }
     case 'azure': {
@@ -157,6 +161,17 @@ const getIntegrationRepository = (
 };
 
 /**
+ * Normalizes a repository identity for comparison, decoding each path segment
+ * the same way the generic Git URL parser does.
+ */
+const normalizeOwnerAndName = (ownerAndName: string) =>
+  ownerAndName
+    .split('/')
+    .map(segment => decodeURIComponent(segment))
+    .join('/')
+    .toLocaleLowerCase('en-US');
+
+/**
  * Returns a key identifying the repository of a URL. The URL format of the
  * integration and the generic Git URL parser used by URL readers must agree
  * on the repository, otherwise no key is returned.
@@ -173,7 +188,7 @@ const getRepositoryKey = (
       !repository ||
       !owner ||
       !name ||
-      repository.ownerAndName.toLocaleLowerCase('en-US') !==
+      normalizeOwnerAndName(repository.ownerAndName) !==
         `${owner}/${name}`.toLocaleLowerCase('en-US')
     ) {
       return undefined;
