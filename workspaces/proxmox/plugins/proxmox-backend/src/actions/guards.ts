@@ -28,10 +28,13 @@ import {
   PROXMOX_RESOURCE_TYPE,
   proxmoxGuestCreatePermission,
   proxmoxGuestDeletePermission,
+  proxmoxGuestInfoReadPermission,
   proxmoxGuestMigratePermission,
   proxmoxGuestPowerPermission,
   proxmoxGuestUpdatePermission,
+  proxmoxInventoryReadPermission,
   proxmoxPoolManagePermission,
+  proxmoxTaskReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPermissionResource } from '@backstage-community/plugin-proxmox-node';
 import {
@@ -62,6 +65,15 @@ const guard = (
  * and not listed here does not pass the tests.
  */
 export const PROXMOX_ACTION_GUARDS: Record<string, ProxmoxActionGuard> = {
+  // What only reads is what the inventory shows, addressed without a
+  // catalog entity.
+  'list-nodes': guard(proxmoxInventoryReadPermission, 'instance'),
+  'get-vm': guard(proxmoxInventoryReadPermission, 'guest'),
+  'get-container': guard(proxmoxInventoryReadPermission, 'guest'),
+  // The tasks of one action may have run on several nodes.
+  'wait-for-tasks': guard(proxmoxTaskReadPermission, 'instance'),
+  'wait-for-guest-addresses': guard(proxmoxGuestInfoReadPermission, 'guest'),
+
   // A guest that is about to be made is nothing yet: decided for its node.
   'create-vm': guard(proxmoxGuestCreatePermission, 'node'),
   'clone-vm': guard(proxmoxGuestCreatePermission, 'node'),

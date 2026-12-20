@@ -246,11 +246,15 @@ export function GuestProtection(props: {
   details: ProxmoxGuestDetails;
   fetchProtection: GuestProtectionFetcher;
 }) {
-  const { value, error } = useGuestProtection(
+  const { value, error, denied } = useGuestProtection(
     props.details,
     props.fetchProtection,
   );
   const now = Date.now() / 1000;
+  // What the user may not read is left out, instead of cards that say so.
+  if (denied) {
+    return null;
+  }
 
   let pending: ReactNode;
   if (!value) {

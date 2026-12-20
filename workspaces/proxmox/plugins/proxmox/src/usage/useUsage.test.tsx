@@ -52,7 +52,7 @@ function Usage(props: { details?: ProxmoxEntityDetails }) {
       <button onClick={() => setDetails({ ...runningVm, cpu: 0.99 })}>
         Read again
       </button>
-      {useUsageSection('vm/100', details, fetchHistory)}
+      {useUsageSection('vm/100', details, fetchHistory, 'proxmox.entity.read')}
     </>
   );
 }

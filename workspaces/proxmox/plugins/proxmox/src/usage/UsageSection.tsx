@@ -124,7 +124,7 @@ export function UsageSection(props: {
   const { details, points, history, onTimeframeChange } = props;
   const timeframe = props.timeframe ?? 'hour';
   const failed = !history.value && history.error;
-  const loading = !history.value && !history.error;
+  const loading = !history.value && !history.error && !history.denied;
   const missingNodes = history.value?.missingNodes ?? [];
   const missingGuests = history.value?.missingGuests ?? [];
 

@@ -15,7 +15,10 @@
  */
 
 import { useApi } from '@backstage/frontend-plugin-api';
-import { ProxmoxInventory } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxInventory,
+  proxmoxInventoryReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import { useCallback, useRef } from 'react';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { PolledValue, usePolledValue } from './usePolledValue';
@@ -26,6 +29,8 @@ import { PolledValue, usePolledValue } from './usePolledValue';
  * may answer from what it read a few seconds ago; a read on request asks it
  * for what Proxmox says now.
  */
+const NEEDS = [proxmoxInventoryReadPermission.name];
+
 export function useProxmoxInventory(): PolledValue<ProxmoxInventory> {
   const proxmoxApi = useApi(proxmoxApiRef);
   const requested = useRef(false);
@@ -35,6 +40,7 @@ export function useProxmoxInventory(): PolledValue<ProxmoxInventory> {
       requested.current = false;
       return proxmoxApi.getInventory(fresh ? { fresh: true } : undefined);
     }, [proxmoxApi]),
+    { needs: NEEDS },
   );
   const { refresh: read } = polled;
   const refresh = useCallback(() => {

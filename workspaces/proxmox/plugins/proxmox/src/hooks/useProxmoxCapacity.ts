@@ -14,11 +14,19 @@
  * limitations under the License.
  */
 
-import { ProxmoxCapacity } from '@backstage-community/plugin-proxmox-common';
+import {
+  proxmoxInventoryReadPermission,
+  ProxmoxCapacity,
+  proxmoxCapacityReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from '../api/ProxmoxApi';
 import { useReadOnRequest } from './useReadOnRequest';
 
 const readCapacity = (api: ProxmoxApi) => api.getCapacity();
+const NEEDS = [
+  proxmoxInventoryReadPermission.name,
+  proxmoxCapacityReadPermission.name,
+];
 
 /**
  * Reads the capacity when it is shown and again on request. It reads a
@@ -28,7 +36,8 @@ export function useProxmoxCapacity(): {
   value?: ProxmoxCapacity;
   error?: Error;
   loading: boolean;
+  denied?: boolean;
   refresh: () => void;
 } {
-  return useReadOnRequest(readCapacity);
+  return useReadOnRequest(readCapacity, NEEDS);
 }

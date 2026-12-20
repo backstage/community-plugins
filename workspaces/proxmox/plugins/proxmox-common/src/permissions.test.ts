@@ -27,6 +27,15 @@ describe('Proxmox permissions', () => {
   it('are resource permissions of one type', () => {
     expect(proxmoxPermissions.map(permission => permission.name)).toEqual([
       'proxmox.inventory.read',
+      'proxmox.entity.read',
+      'proxmox.usage.read',
+      'proxmox.guest.info.read',
+      'proxmox.guest.protection.read',
+      'proxmox.health.read',
+      'proxmox.task.read',
+      'proxmox.report.read',
+      'proxmox.capacity.read',
+      'proxmox.maintenance.read',
       'proxmox.guest.power',
       'proxmox.guest.create',
       'proxmox.guest.update',

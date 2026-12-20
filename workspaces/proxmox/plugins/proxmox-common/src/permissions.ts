@@ -27,18 +27,140 @@ import { createPermission } from '@backstage/plugin-permission-common';
 export const PROXMOX_RESOURCE_TYPE = 'proxmox-resource';
 
 /**
- * Allows a user to view the Proxmox inventory: every instance, node, virtual
- * machine and container of all configured Proxmox connections, with their
- * complete configuration, whether or not the catalog knows them. A
- * conditional decision limits the inventory to the resources that match.
+ * Allows a user to view the Proxmox inventory: every instance, node, storage,
+ * pool, virtual machine and container of all configured Proxmox connections,
+ * with their complete configuration, whether or not the catalog knows them,
+ * and to address any of them without a catalog entity. A conditional
+ * decision limits the inventory to the resources that match.
  *
- * It does not apply to the Proxmox details of a catalog entity, which are
- * available to everyone who may read the entity.
+ * It does not apply to the Proxmox resource of a catalog entity, which
+ * {@link proxmoxEntityReadPermission} is for.
  *
  * @public
  */
 export const proxmoxInventoryReadPermission = createPermission({
   name: 'proxmox.inventory.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to see the Proxmox resource that a catalog entity refers to:
+ * its status and configuration, on the card and the tab of the entity. The
+ * user additionally has to be able to read the entity. A conditional decision
+ * limits it to the entities whose resource matches; a group of guests has to
+ * match with every member.
+ *
+ * @public
+ */
+export const proxmoxEntityReadPermission = createPermission({
+  name: 'proxmox.entity.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read the usage history of an instance, node, virtual
+ * machine or container: the figures of the graphs. On top of what reaching
+ * the resource needs.
+ *
+ * @public
+ */
+export const proxmoxUsageReadPermission = createPermission({
+  name: 'proxmox.usage.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read what the guest itself reports: its IP addresses,
+ * host name and operating system, and whoever invokes it to run the action
+ * that waits for the addresses of a guest. On top of what reaching the guest
+ * needs.
+ *
+ * @public
+ */
+export const proxmoxGuestInfoReadPermission = createPermission({
+  name: 'proxmox.guest.info.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read the snapshots and backups of a virtual machine or
+ * container. On top of what reaching the guest needs.
+ *
+ * @public
+ */
+export const proxmoxGuestProtectionReadPermission = createPermission({
+  name: 'proxmox.guest.protection.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read the health of a Proxmox instance: quorum, storage,
+ * replication, Ceph and certificates, and whoever invokes it to run the
+ * action that reads it. On top of what reaching the instance needs.
+ *
+ * @public
+ */
+export const proxmoxHealthReadPermission = createPermission({
+  name: 'proxmox.health.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read the task history of a node, virtual machine or
+ * container, and whoever invokes it to run the action that waits for tasks.
+ * On top of what reaching the resource needs.
+ *
+ * @public
+ */
+export const proxmoxTaskReadPermission = createPermission({
+  name: 'proxmox.task.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read the reports: where Proxmox and the catalog have
+ * drifted apart, and which guests waste resources or lack backups. On top of
+ * {@link proxmoxInventoryReadPermission}; a conditional decision limits the
+ * reports to the resources that match.
+ *
+ * @public
+ */
+export const proxmoxReportReadPermission = createPermission({
+  name: 'proxmox.report.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read the capacity: what is promised to guests on each
+ * node, and when the storages run full. On top of
+ * {@link proxmoxInventoryReadPermission}; a conditional decision limits it
+ * to the resources that match.
+ *
+ * @public
+ */
+export const proxmoxCapacityReadPermission = createPermission({
+  name: 'proxmox.capacity.read',
+  attributes: { action: 'read' },
+  resourceType: PROXMOX_RESOURCE_TYPE,
+});
+
+/**
+ * Allows a user to read what is pending on the nodes: updates, reboots and
+ * subscriptions. On top of {@link proxmoxInventoryReadPermission}; a
+ * conditional decision limits it to the nodes that match.
+ *
+ * @public
+ */
+export const proxmoxMaintenanceReadPermission = createPermission({
+  name: 'proxmox.maintenance.read',
   attributes: { action: 'read' },
   resourceType: PROXMOX_RESOURCE_TYPE,
 });
@@ -130,6 +252,15 @@ export const proxmoxPoolManagePermission = createPermission({
  */
 export const proxmoxPermissions = [
   proxmoxInventoryReadPermission,
+  proxmoxEntityReadPermission,
+  proxmoxUsageReadPermission,
+  proxmoxGuestInfoReadPermission,
+  proxmoxGuestProtectionReadPermission,
+  proxmoxHealthReadPermission,
+  proxmoxTaskReadPermission,
+  proxmoxReportReadPermission,
+  proxmoxCapacityReadPermission,
+  proxmoxMaintenanceReadPermission,
   proxmoxGuestPowerPermission,
   proxmoxGuestCreatePermission,
   proxmoxGuestUpdatePermission,
@@ -214,3 +345,23 @@ export function parseProxmoxResourceRef(
   }
   return undefined;
 }
+
+/**
+ * What the policy says about one Proxmox permission for the caller, before
+ * any resource is named: `limited` when the decision depends on the
+ * resource.
+ *
+ * @public
+ */
+export type ProxmoxAccessLevel = 'allowed' | 'limited' | 'denied';
+
+/**
+ * What the caller may do with the Proxmox plugins: every permission of
+ * {@link proxmoxPermissions} by name. A view asks for it once, to leave out
+ * what would be refused.
+ *
+ * @public
+ */
+export type ProxmoxAccess = {
+  permissions: Record<string, ProxmoxAccessLevel>;
+};

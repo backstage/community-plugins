@@ -16,6 +16,7 @@
 
 import { createApiRef } from '@backstage/frontend-plugin-api';
 import {
+  ProxmoxAccess,
   ProxmoxCapacity,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
@@ -57,6 +58,14 @@ export interface ProxmoxApi {
    * it read from Proxmox a few seconds ago; `fresh` asks it to read now.
    */
   getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory>;
+
+  /**
+   * Says what the user may do with the Proxmox plugins, before any resource
+   * is named, so that a view can leave out what would be refused. Optional:
+   * with an implementation that lacks it, the views leave nothing out and
+   * the backend decides.
+   */
+  getAccess?(): Promise<ProxmoxAccess>;
 
   /**
    * Reads the resource pools of all connections, for a form to choose from.

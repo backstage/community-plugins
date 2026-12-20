@@ -21,6 +21,8 @@ import {
   ProxmoxGuestProtection,
   ProxmoxPowerAction,
   ProxmoxUsagePoint,
+  proxmoxEntityReadPermission,
+  proxmoxUsageReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
@@ -73,6 +75,11 @@ function Summary(props: {
   }
 }
 
+const HISTORY_NEEDS = [
+  proxmoxEntityReadPermission.name,
+  proxmoxUsageReadPermission.name,
+];
+
 /**
  * The overview card: what the entity is in Proxmox, its status and key facts.
  */
@@ -91,7 +98,7 @@ export function ProxmoxCard() {
         hasSparklines ? proxmoxApi.getEntityUsageHistory(entityRef) : undefined,
       [proxmoxApi, entityRef, hasSparklines],
     ),
-    { intervalMs: HISTORY_INTERVAL_MS },
+    { intervalMs: HISTORY_INTERVAL_MS, needs: HISTORY_NEEDS },
   );
   // The addresses of a running guest; without them the card is as before.
   const guestInfo = useGuestInfo(

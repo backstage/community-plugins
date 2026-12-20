@@ -52,7 +52,18 @@ const getEntityGuestProtection = jest.fn();
 const getEntityTasks = jest.fn();
 const getEntityHealth = jest.fn();
 
-function renderContent(route?: string) {
+const getAccess = jest.fn();
+
+/**
+ * @param denied - the permissions the user does not have; the backend is
+ * not asked what the user may do when left out
+ */
+function renderContent(route?: string, denied?: string[]) {
+  getAccess.mockReset().mockResolvedValue({
+    permissions: Object.fromEntries(
+      (denied ?? []).map(name => [name, 'denied']),
+    ),
+  });
   return renderInTestApp(
     <EntityProvider entity={annotatedEntity}>
       <ProxmoxContent />
@@ -71,6 +82,7 @@ function renderContent(route?: string) {
             getEntityGuestProtection,
             getEntityTasks,
             getEntityHealth,
+            ...(denied ? { getAccess } : {}),
           },
         ],
       ],
@@ -895,5 +907,73 @@ describe('ProxmoxContent', () => {
       view.unmount();
     }
     expect(getEntityHealth).not.toHaveBeenCalled();
+  });
+
+  it('leaves out what the user may not read, without asking the backend for it', async () => {
+    // With every permission: one question for all parts of the view.
+    getEntityDetails.mockResolvedValue(runningVm);
+    const everything = renderContent(undefined, []);
+    expect(
+      await screen.findByRole('heading', { name: 'Tasks' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Guest system' }),
+    ).toBeInTheDocument();
+    expect(getAccess).toHaveBeenCalledTimes(1);
+    expect(getEntityUsageHistory).toHaveBeenCalled();
+    everything.unmount();
+
+    // Without the permissions for what is shown next to the details.
+    jest.clearAllMocks();
+    const guest = renderContent(undefined, [
+      'proxmox.usage.read',
+      'proxmox.guest.info.read',
+      'proxmox.guest.protection.read',
+      'proxmox.task.read',
+    ]);
+    expect(await screen.findByText('Connection')).toBeInTheDocument();
+    // The graphs show what the details say, from now on.
+    expect(screen.getByRole('heading', { name: 'CPU' })).toBeInTheDocument();
+    for (const name of ['Guest system', 'Snapshots', 'Backups', 'Tasks']) {
+      expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument();
+    }
+    expect(screen.queryByText(/could not be/)).not.toBeInTheDocument();
+    expect(getEntityDetails).toHaveBeenCalled();
+    for (const read of [
+      getEntityUsageHistory,
+      getEntityGuestInfo,
+      getEntityGuestProtection,
+      getEntityTasks,
+    ]) {
+      expect(read).not.toHaveBeenCalled();
+    }
+    guest.unmount();
+
+    // Without the health of an instance.
+    jest.clearAllMocks();
+    getEntityDetails.mockResolvedValue(cluster);
+    const instance = renderContent(undefined, ['proxmox.health.read']);
+    expect(await screen.findByText('Connection')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Health' }),
+    ).not.toBeInTheDocument();
+    expect(getEntityHealth).not.toHaveBeenCalled();
+    instance.unmount();
+
+    // Without the permission for the resource of an entity: nothing is
+    // asked for, and there is nothing to retry.
+    jest.clearAllMocks();
+    renderContent(undefined, ['proxmox.entity.read']);
+    expect(
+      await screen.findByText('You are not allowed to view this in Proxmox'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'It requires the "proxmox.entity.read" permission. Ask an administrator of this portal for access.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(getEntityDetails).not.toHaveBeenCalled();
+    expect(getEntityUsageHistory).not.toHaveBeenCalled();
   });
 });

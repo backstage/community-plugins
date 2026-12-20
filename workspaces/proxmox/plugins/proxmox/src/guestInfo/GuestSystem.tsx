@@ -86,8 +86,12 @@ export function GuestSystem(props: {
   fetchInfo: GuestInfoFetcher;
 }) {
   const { details } = props;
-  const { value: info, error } = useGuestInfo(details, props.fetchInfo);
+  const { value: info, error, denied } = useGuestInfo(details, props.fetchInfo);
   const name = `${details.name ?? details.vmid} (${details.vmid})`;
+  // What the user may not read is left out, instead of a card that says so.
+  if (denied) {
+    return null;
+  }
 
   let body;
   if (!isRunningGuest(details)) {

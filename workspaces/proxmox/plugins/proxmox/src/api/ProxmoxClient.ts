@@ -18,6 +18,7 @@ import { parseEntityRef } from '@backstage/catalog-model';
 import { ResponseError } from '@backstage/errors';
 import { DiscoveryApi, FetchApi } from '@backstage/frontend-plugin-api';
 import {
+  ProxmoxAccess,
   ProxmoxCapacity,
   ProxmoxEntityDetails,
   ProxmoxGuestDetails,
@@ -70,6 +71,10 @@ export class ProxmoxClient implements ProxmoxApi {
 
   getInventory(options?: { fresh?: boolean }): Promise<ProxmoxInventory> {
     return this.get(options?.fresh ? 'inventory?fresh=true' : 'inventory');
+  }
+
+  getAccess(): Promise<ProxmoxAccess> {
+    return this.get('access');
   }
 
   getPools(): Promise<ProxmoxPoolList> {

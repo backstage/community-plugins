@@ -65,22 +65,39 @@ const changes = (proxmox: FakeProxmox) =>
   proxmox.requests.filter(request => request.method !== 'GET');
 
 describe('the permissions of the Proxmox actions', () => {
-  it('guard every action that changes Proxmox, and no other', async () => {
+  it('guard every action, each with the permission for what it does', async () => {
     const { registry } = setupActions();
     const { actions } = await registry.list();
 
-    expect(
-      actions
-        .filter(action => !action.attributes.readOnly)
-        .map(action => action.name)
-        .sort(),
-    ).toEqual(Object.keys(PROXMOX_ACTION_GUARDS).sort());
+    // The actions that read the whole inventory ask for their permissions
+    // themselves, to answer about what those cover.
+    const OF_THE_INVENTORY = [
+      'list-guests',
+      'get-report',
+      'get-health',
+      'get-capacity',
+      'get-maintenance',
+    ];
+    expect(actions.map(action => action.name).sort()).toEqual(
+      [...Object.keys(PROXMOX_ACTION_GUARDS), ...OF_THE_INVENTORY].sort(),
+    );
+    // What only reads asks for a permission to read, and nothing else does.
+    for (const action of actions) {
+      const guarded = PROXMOX_ACTION_GUARDS[action.name];
+      expect([
+        action.name,
+        guarded ? guarded.permission.attributes.action === 'read' : true,
+      ]).toEqual([action.name, action.attributes.readOnly]);
+    }
 
     const by = (permission: string) =>
       Object.entries(PROXMOX_ACTION_GUARDS)
         .filter(([, guarded]) => guarded.permission.name === permission)
         .map(([name, guarded]) => `${name}: ${guarded.about}`);
     expect({
+      inventory: by('proxmox.inventory.read'),
+      tasks: by('proxmox.task.read'),
+      guestInfo: by('proxmox.guest.info.read'),
       create: by('proxmox.guest.create'),
       update: by('proxmox.guest.update'),
       power: by('proxmox.guest.power'),
@@ -88,6 +105,13 @@ describe('the permissions of the Proxmox actions', () => {
       migrate: by('proxmox.guest.migrate'),
       pools: by('proxmox.pool.manage'),
     }).toEqual({
+      inventory: [
+        'list-nodes: instance',
+        'get-vm: guest',
+        'get-container: guest',
+      ],
+      tasks: ['wait-for-tasks: instance'],
+      guestInfo: ['wait-for-guest-addresses: guest'],
       create: ['create-vm: node', 'clone-vm: node', 'create-container: node'],
       update: ['update-vm-config: guest', 'update-container-config: guest'],
       power: ['set-vm-power-state: guest', 'set-container-power-state: guest'],

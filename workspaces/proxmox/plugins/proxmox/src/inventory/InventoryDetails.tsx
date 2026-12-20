@@ -29,6 +29,7 @@ import {
   ProxmoxPowerAction,
   ProxmoxUsageHistory,
   ProxmoxUsageTimeframe,
+  proxmoxInventoryReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
 import { useParams } from 'react-router-dom';
@@ -125,6 +126,8 @@ function headerTags(
   }));
 }
 
+const INVENTORY_READ = [proxmoxInventoryReadPermission.name];
+
 /**
  * The page of a single instance, node, virtual machine or container, whether
  * or not a catalog entity refers to it.
@@ -153,7 +156,7 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
         : proxmoxApi.getInstanceDetails(instance);
     }, [proxmoxApi, kind, instance, node, vmid]),
     // The graphs move with every reading, so the page reads often.
-    { intervalMs: LIVE_INTERVAL_MS },
+    { intervalMs: LIVE_INTERVAL_MS, needs: INVENTORY_READ },
   );
   // What was read before is not shown to someone who may no longer see it.
   const refused = isNotAllowed(error);
@@ -172,6 +175,7 @@ export function InventoryDetails(props: { kind: InventoryDetailsKind }) {
       },
       [proxmoxApi, kind, instance, node, vmid],
     ),
+    proxmoxInventoryReadPermission.name,
   );
 
   const fetchGuestInfo = useCallback(

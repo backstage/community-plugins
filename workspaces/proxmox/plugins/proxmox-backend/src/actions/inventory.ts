@@ -14,25 +14,30 @@
  * limitations under the License.
  */
 
-import { PermissionsService } from '@backstage/backend-plugin-api';
+import {
+  BackstageCredentials,
+  PermissionsService,
+} from '@backstage/backend-plugin-api';
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
 import { InputError } from '@backstage/errors';
-import {
-  AuthorizeResult,
-  PolicyDecision,
-} from '@backstage/plugin-permission-common';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   createConditionAuthorizer,
   PermissionRuleset,
 } from '@backstage/plugin-permission-node';
 import {
   PROXMOX_REPORT_FINDING_KINDS,
+  proxmoxCapacityReadPermission,
+  proxmoxHealthReadPermission,
   ProxmoxInventory,
+  proxmoxInventoryReadPermission,
+  proxmoxMaintenanceReadPermission,
+  proxmoxReportReadPermission,
   ProxmoxReportFindingKind,
 } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxPermissionResource } from '@backstage-community/plugin-proxmox-node';
 import { ProxmoxInstanceIdentity } from '../service/entityLinks';
-import { decideInventoryAccess } from '../service/inventoryAccess';
+import { decideAccess, ProxmoxPermission } from '../service/access';
 import { ProxmoxCapacityService } from '../service/ProxmoxCapacityService';
 import { ProxmoxHealthService } from '../service/ProxmoxHealthService';
 import { ProxmoxInventoryService } from '../service/ProxmoxInventoryService';
@@ -59,8 +64,11 @@ export type ProxmoxInventoryActionDeps = {
 };
 
 const ATTRIBUTES = { readOnly: true, idempotent: true, destructive: false };
-const PERMISSION_NOTE =
-  'Requires the proxmox.inventory.read permission of whoever invokes it, and answers about what that permission covers.';
+/** Says which permissions an action needs, on top of that for the inventory. */
+const permissionNote = (extra?: ProxmoxPermission) =>
+  extra
+    ? `Requires the ${proxmoxInventoryReadPermission.name} and ${extra.name} permissions of whoever invokes it, and answers about what both cover.`
+    : `Requires the ${proxmoxInventoryReadPermission.name} permission of whoever invokes it, and answers about what that permission covers.`;
 
 function instanceField(z: Zod) {
   return {
@@ -117,14 +125,34 @@ export function registerProxmoxInventoryActions(
   const matches = createConditionAuthorizer(
     deps.permissionRules ?? defaultPermissionRuleset,
   );
-  const isConditional = (decision: PolicyDecision) =>
-    decision.result === AuthorizeResult.CONDITIONAL;
-  /** Cuts an inventory down to what a conditional decision covers. */
-  const filterFor = (decision: PolicyDecision) =>
-    isConditional(decision)
-      ? (everything: ProxmoxInventory) =>
-          filterInventory(everything, resource => matches(decision, resource))
-      : undefined;
+  /**
+   * What the caller may see: the inventory, and whatever else the action
+   * asks for on top. Throws when one of the permissions is denied.
+   */
+  const accessOf = async (
+    credentials: BackstageCredentials,
+    extra: ProxmoxPermission[] = [],
+  ) => {
+    const asked = await decideAccess(deps.permissions, credentials, [
+      proxmoxInventoryReadPermission,
+      ...extra,
+    ]);
+    const conditional = asked.filter(
+      ({ decision }) => decision.result === AuthorizeResult.CONDITIONAL,
+    );
+    if (conditional.length === 0) {
+      return { limited: false, allows: () => true, filter: undefined };
+    }
+    const allows = (resource: ProxmoxPermissionResource) =>
+      conditional.every(({ decision }) => matches(decision, resource));
+    return {
+      limited: true,
+      allows,
+      /** Cuts an inventory down to what the decisions cover. */
+      filter: (everything: ProxmoxInventory) =>
+        filterInventory(everything, allows),
+    };
+  };
   const titles = (instances: ProxmoxInstanceIdentity[]) =>
     instances.map(instance => instance.title).join(', ');
 
@@ -134,7 +162,7 @@ export function registerProxmoxInventoryActions(
     description: [
       'Lists the virtual machines and containers of the configured Proxmox instances, with where they run, their status, their size and the catalog entities that refer to them.',
       'The filters narrow the list together.',
-      PERMISSION_NOTE,
+      permissionNote(),
     ].join(' '),
     attributes: ATTRIBUTES,
     schema: {
@@ -207,12 +235,9 @@ export function registerProxmoxInventoryActions(
     },
     action: async ({ input, credentials }) => {
       const selected = selectInstances(deps.instances, input.connection);
-      const decision = await decideInventoryAccess(
-        deps.permissions,
-        credentials,
-      );
+      const access = await accessOf(credentials);
       const everything = await deps.inventory.getInventory(credentials);
-      const inventory = filterFor(decision)?.(everything) ?? everything;
+      const inventory = access.filter?.(everything) ?? everything;
       const hosts = selected.map(instance => instance.host);
       const name = input.name?.trim().toLocaleLowerCase('en-US');
       const tag = input.tag?.trim().toLocaleLowerCase('en-US');
@@ -241,7 +266,7 @@ export function registerProxmoxInventoryActions(
       return {
         output: {
           connectionTitle: titles(selected),
-          limited: isConditional(decision),
+          limited: access.limited,
           total: guests.length,
           guests: guests.slice(0, input.limit).map(guest => ({
             connectionTitle: guest.connectionTitle,
@@ -278,7 +303,7 @@ export function registerProxmoxInventoryActions(
     title: 'Get Proxmox Report',
     description: [
       'Reports where Proxmox and the catalog have drifted apart and which guests deserve a look: guests without a catalog entity, entities that point at nothing, stopped guests that hold disk, oversized guests, guests without a backup job and guests without a recent backup.',
-      PERMISSION_NOTE,
+      permissionNote(proxmoxReportReadPermission),
     ].join(' '),
     attributes: ATTRIBUTES,
     schema: {
@@ -334,12 +359,9 @@ export function registerProxmoxInventoryActions(
     },
     action: async ({ input, credentials }) => {
       const selected = selectInstances(deps.instances, input.connection);
-      const decision = await decideInventoryAccess(
-        deps.permissions,
-        credentials,
-      );
+      const access = await accessOf(credentials, [proxmoxReportReadPermission]);
       const report = await deps.reports.getReport(credentials, {
-        filter: filterFor(decision),
+        filter: access.filter,
       });
       const hosts = selected.map(instance => instance.host);
       // An entity that names an instance that is not configured belongs to
@@ -356,7 +378,7 @@ export function registerProxmoxInventoryActions(
       return {
         output: {
           connectionTitle: titles(selected),
-          limited: isConditional(decision),
+          limited: access.limited,
           generatedAt: report.generatedAt,
           counts,
           findings: findings.filter(
@@ -373,7 +395,7 @@ export function registerProxmoxInventoryActions(
     title: 'Get Proxmox Health',
     description: [
       'Says how the Proxmox instances are doing: the overall level (ok, warning or critical), whether the cluster has quorum, the nodes with their status and pending updates, the HA services and the health of Ceph.',
-      PERMISSION_NOTE,
+      permissionNote(proxmoxHealthReadPermission),
     ].join(' '),
     attributes: ATTRIBUTES,
     schema: {
@@ -403,19 +425,14 @@ export function registerProxmoxInventoryActions(
     },
     action: async ({ input, credentials }) => {
       const selected = selectInstances(deps.instances, input.connection);
-      const decision = await decideInventoryAccess(
-        deps.permissions,
-        credentials,
-      );
+      const access = await accessOf(credentials, [proxmoxHealthReadPermission]);
       // Health is about an instance as a whole, as on the Proxmox page.
-      const visible = selected.filter(
-        instance =>
-          !isConditional(decision) ||
-          matches(decision, {
-            kind: 'instance',
-            instance: instance.host,
-            tags: [],
-          }),
+      const visible = selected.filter(instance =>
+        access.allows({
+          kind: 'instance',
+          instance: instance.host,
+          tags: [],
+        }),
       );
       const instances = await Promise.all(
         visible.map(async instance => {
@@ -439,7 +456,7 @@ export function registerProxmoxInventoryActions(
       return {
         output: {
           connectionTitle: titles(selected),
-          limited: isConditional(decision),
+          limited: access.limited,
           instances,
         },
       };
@@ -452,7 +469,7 @@ export function registerProxmoxInventoryActions(
     description: [
       'Says how much room the Proxmox instances have: per instance and node the CPUs and memory that are there, assigned to running guests and configured for all guests, and per storage its usage, its growth per day and when it is full at that rate.',
       'Reads a month of history per storage, so it is not meant to be called in a loop.',
-      PERMISSION_NOTE,
+      permissionNote(proxmoxCapacityReadPermission),
     ].join(' '),
     attributes: ATTRIBUTES,
     schema: {
@@ -516,12 +533,11 @@ export function registerProxmoxInventoryActions(
     },
     action: async ({ input, credentials }) => {
       const selected = selectInstances(deps.instances, input.connection);
-      const decision = await decideInventoryAccess(
-        deps.permissions,
-        credentials,
-      );
+      const access = await accessOf(credentials, [
+        proxmoxCapacityReadPermission,
+      ]);
       const capacity = await deps.capacity.getCapacity(credentials, {
-        filter: filterFor(decision),
+        filter: access.filter,
       });
       const hosts = selected.map(instance => instance.host);
       const ofSelected = <T extends { instance: string }>(entries: T[]) =>
@@ -529,7 +545,7 @@ export function registerProxmoxInventoryActions(
       return {
         output: {
           connectionTitle: titles(selected),
-          limited: isConditional(decision),
+          limited: access.limited,
           generatedAt: capacity.generatedAt,
           instances: ofSelected(capacity.instances),
           nodes: ofSelected(capacity.nodes),
@@ -545,7 +561,7 @@ export function registerProxmoxInventoryActions(
     title: 'Get Proxmox Maintenance',
     description: [
       'Says what is pending on the Proxmox nodes: the Proxmox VE version, the kernel a node runs, a newer installed kernel that waits for a reboot, the number of pending package updates, and how many guests are on the node and run, which would have to move before a reboot.',
-      PERMISSION_NOTE,
+      permissionNote(proxmoxMaintenanceReadPermission),
     ].join(' '),
     attributes: ATTRIBUTES,
     schema: {
@@ -588,18 +604,17 @@ export function registerProxmoxInventoryActions(
     },
     action: async ({ input, credentials }) => {
       const selected = selectInstances(deps.instances, input.connection);
-      const decision = await decideInventoryAccess(
-        deps.permissions,
-        credentials,
-      );
+      const access = await accessOf(credentials, [
+        proxmoxMaintenanceReadPermission,
+      ]);
       const maintenance = await deps.maintenance.getMaintenance(credentials, {
-        filter: filterFor(decision),
+        filter: access.filter,
       });
       const hosts = selected.map(instance => instance.host);
       return {
         output: {
           connectionTitle: titles(selected),
-          limited: isConditional(decision),
+          limited: access.limited,
           generatedAt: maintenance.generatedAt,
           nodes: maintenance.nodes.filter(node =>
             hosts.includes(node.instance),

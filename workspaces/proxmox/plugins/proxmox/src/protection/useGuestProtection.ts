@@ -17,6 +17,7 @@
 import {
   ProxmoxEntityDetails,
   ProxmoxGuestProtection,
+  proxmoxGuestProtectionReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
 import { PolledValue, usePolledValue } from '../hooks/usePolledValue';
@@ -24,12 +25,15 @@ import { PolledValue, usePolledValue } from '../hooks/usePolledValue';
 /** How often the snapshots and backups of a guest are read again. */
 export const PROTECTION_INTERVAL_MS = 60_000;
 
+const NEEDS = [proxmoxGuestProtectionReadPermission.name];
+
 /** Reads the snapshots and backups of a guest. */
 export type GuestProtectionFetcher = () => Promise<ProxmoxGuestProtection>;
 
 /**
  * The snapshots and backups of a guest, whether it runs or not. Nothing is
- * read while the details are those of something else.
+ * read while the details are those of something else. `denied` says that
+ * they were not read because the user may not read them.
  *
  * @param fetchProtection - must be stable (memoized)
  */
@@ -43,6 +47,6 @@ export function useGuestProtection(
       async () => (isGuest ? fetchProtection() : undefined),
       [isGuest, fetchProtection],
     ),
-    { intervalMs: PROTECTION_INTERVAL_MS },
+    { intervalMs: PROTECTION_INTERVAL_MS, needs: NEEDS },
   );
 }

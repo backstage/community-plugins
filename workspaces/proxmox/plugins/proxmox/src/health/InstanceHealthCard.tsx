@@ -17,6 +17,7 @@
 import {
   ProxmoxHealthLevel,
   ProxmoxInstanceHealth,
+  proxmoxHealthReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import {
@@ -241,6 +242,8 @@ function Health(props: { health: ProxmoxInstanceHealth }) {
   );
 }
 
+const NEEDS = [proxmoxHealthReadPermission.name];
+
 /**
  * The "Health" card of an instance: quorum and nodes, high availability,
  * Ceph and pending updates. It reads on its own, so that it holds nothing
@@ -252,10 +255,14 @@ export function InstanceHealthCard(props: {
   fetchHealth: InstanceHealthFetcher;
 }) {
   const { fetchHealth } = props;
-  const { value, error } = usePolledValue(
+  const { value, error, denied } = usePolledValue(
     useCallback(async () => fetchHealth(), [fetchHealth]),
-    { intervalMs: HISTORY_INTERVAL_MS },
+    { intervalMs: HISTORY_INTERVAL_MS, needs: NEEDS },
   );
+  // What the user may not read is left out, instead of a card that says so.
+  if (denied) {
+    return null;
+  }
 
   return (
     <EntityInfoCard title="Health">

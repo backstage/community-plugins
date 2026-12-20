@@ -14,11 +14,19 @@
  * limitations under the License.
  */
 
-import { ProxmoxReport } from '@backstage-community/plugin-proxmox-common';
+import {
+  proxmoxInventoryReadPermission,
+  ProxmoxReport,
+  proxmoxReportReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from '../api/ProxmoxApi';
 import { useReadOnRequest } from './useReadOnRequest';
 
 const readReport = (api: ProxmoxApi) => api.getReport();
+const NEEDS = [
+  proxmoxInventoryReadPermission.name,
+  proxmoxReportReadPermission.name,
+];
 
 /**
  * Reads the report when it is shown and again on request. A report costs
@@ -28,7 +36,8 @@ export function useProxmoxReport(): {
   value?: ProxmoxReport;
   error?: Error;
   loading: boolean;
+  denied?: boolean;
   refresh: () => void;
 } {
-  return useReadOnRequest(readReport);
+  return useReadOnRequest(readReport, NEEDS);
 }

@@ -18,6 +18,7 @@ import { Combobox, Flex, Text, TextField } from '@backstage/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ProxmoxApi } from '../api/ProxmoxApi';
 import { useReadOnRequest } from '../hooks/useReadOnRequest';
+import { proxmoxInventoryReadPermission } from '@backstage-community/plugin-proxmox-common';
 import {
   isValue,
   narrowingOf,
@@ -46,6 +47,8 @@ export type ProxmoxPickerProps = {
   /** The values of the whole form, for the fields a picker follows. */
   formContext?: { formData?: Record<string, unknown> };
 };
+
+const INVENTORY_READ = [proxmoxInventoryReadPermission.name];
 
 // The same functions on every render, as reading on request needs them.
 const READS: Record<
@@ -88,7 +91,7 @@ export function ProxmoxPicker(
     value: sources,
     error,
     loading,
-  } = useReadOnRequest(READS[sourceOf(kind)]);
+  } = useReadOnRequest(READS[sourceOf(kind)], INVENTORY_READ);
 
   // By value, so that typing in another field does not make new options.
   const narrowed = JSON.stringify(

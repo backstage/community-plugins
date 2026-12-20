@@ -131,27 +131,24 @@ function setup(options?: {
   });
   const getEntityByRef = jest.spyOn(catalog, 'getEntityByRef');
   const permissions = mockServices.permissions.mock({
-    authorizeConditional: jest.fn(async requests_ => {
-      const { name } = requests_[0].permission;
-      const conditions = options?.conditions?.[name];
-      if (conditions) {
-        return [
-          {
+    authorizeConditional: jest.fn(async requests_ =>
+      requests_.map(({ permission: { name } }) => {
+        const conditions = options?.conditions?.[name];
+        if (conditions) {
+          return {
             result: AuthorizeResult.CONDITIONAL,
             pluginId: 'proxmox',
             resourceType: 'proxmox-resource',
             conditions,
-          } as const,
-        ];
-      }
-      return [
-        {
+          } as const;
+        }
+        return {
           result: options?.denied?.includes(name)
             ? AuthorizeResult.DENY
             : options?.permission ?? AuthorizeResult.ALLOW,
-        } as const,
-      ];
-    }),
+        } as const;
+      }),
+    ),
   });
   const auditEvent = { success: jest.fn(), fail: jest.fn() };
   const auditor = mockServices.auditor.mock({
@@ -690,10 +687,10 @@ describe('createRouter inventory', () => {
     });
   });
 
-  it('rejects a denied user on every inventory route, but not on entity details', async () => {
+  it('rejects a user without the inventory permission on every inventory route, but not on entity details', async () => {
     const { asUser, get, requests } = setup({
       ...twoInstances(),
-      permission: AuthorizeResult.DENY,
+      denied: [proxmoxInventoryReadPermission.name],
     });
 
     for (const route of INVENTORY_ROUTES) {
@@ -703,7 +700,7 @@ describe('createRouter inventory', () => {
     }
     expect(requests()).toHaveLength(0);
 
-    // Entity details follow catalog access, not this permission.
+    // Entity details have a permission of their own.
     const entityDetails = await get(
       'resource/default/pve.example.com-8006-100',
     );
@@ -906,11 +903,10 @@ describe('createRouter guest groups', () => {
   const PAIR = '/entities/component/default/shop-pair';
   const TAGGED = '/entities/component/default/shop-tagged';
 
-  it('serves a group and its members to anyone who may read the entity', async () => {
-    // Without the inventory permission: entity views follow catalog access.
+  it('serves a group and its members through the entity, without the inventory permission', async () => {
     const { asUser, requests } = setup({
       proxmox: shopProxmox(),
-      permission: AuthorizeResult.DENY,
+      denied: [proxmoxInventoryReadPermission.name],
     });
 
     const group = await asUser(`${PAIR}/details`);
@@ -1014,11 +1010,10 @@ describe('createRouter usage history', () => {
   ];
   const homelab = () => ({ connections: [HOMELAB], proxmox: homelabProxmox() });
 
-  it('serves the history by entity to anyone who may read the entity', async () => {
-    // Without the inventory permission: entity views follow catalog access.
+  it('serves the history by entity, without the inventory permission', async () => {
     const { get, asUser, app, requests } = setup({
       ...homelab(),
-      permission: AuthorizeResult.DENY,
+      denied: [proxmoxInventoryReadPermission.name],
     });
 
     const response = await asUser(
@@ -1158,7 +1153,7 @@ describe('proxmoxPlugin', () => {
       expect.objectContaining({ name: 'proxmox.inventory.read' }),
     );
 
-    // Both are resource permissions, and the rules are listed for policies.
+    // All are resource permissions, and the rules are listed for policies.
     expect(
       metadata.body.permissions.map(
         (permission: { name: string; resourceType?: string }) => [
@@ -1168,6 +1163,17 @@ describe('proxmoxPlugin', () => {
       ),
     ).toEqual([
       ['proxmox.inventory.read', 'proxmox-resource'],
+      // What is read through a catalog entity.
+      ['proxmox.entity.read', 'proxmox-resource'],
+      // What is read on top of reaching a resource either way.
+      ['proxmox.usage.read', 'proxmox-resource'],
+      ['proxmox.guest.info.read', 'proxmox-resource'],
+      ['proxmox.guest.protection.read', 'proxmox-resource'],
+      ['proxmox.health.read', 'proxmox-resource'],
+      ['proxmox.task.read', 'proxmox-resource'],
+      ['proxmox.report.read', 'proxmox-resource'],
+      ['proxmox.capacity.read', 'proxmox-resource'],
+      ['proxmox.maintenance.read', 'proxmox-resource'],
       ['proxmox.guest.power', 'proxmox-resource'],
       // What the actions that change Proxmox require.
       ['proxmox.guest.create', 'proxmox-resource'],
@@ -1267,7 +1273,7 @@ describe('createRouter power', () => {
       taskId: TASK,
       finished: true,
     });
-    expect(permissions.authorizeConditional).toHaveBeenLastCalledWith(
+    expect(permissions.authorizeConditional).toHaveBeenCalledWith(
       [{ permission: expect.objectContaining({ name: POWER }) }],
       { credentials: mockCredentials.user() },
     );
@@ -1884,5 +1890,168 @@ describe('createRouter health', () => {
     expect(refused.body.error.name).toBe('NotAllowedError');
     expect(denied.requests()).toEqual([]);
     expect((await denied.asUser(INSTANCE_ENTITY)).status).toBe(200);
+  });
+});
+
+describe('createRouter permissions', () => {
+  const INVENTORY = 'proxmox.inventory.read';
+  const ENTITY = 'proxmox.entity.read';
+  const USAGE = 'proxmox.usage.read';
+  const INFO = 'proxmox.guest.info.read';
+  const PROTECTION = 'proxmox.guest.protection.read';
+  const HEALTH = 'proxmox.health.read';
+  const TASKS = 'proxmox.task.read';
+  const GUEST = '/entities/resource/default/pve.example.com-8006-100';
+  const MEMBER = '/entities/component/default/shop-pair/guests/101';
+  const HOME = '/inventory/instances/pve.example.com:8006';
+
+  /** Every route that reads, and the permissions it asks for, in order. */
+  const ROUTES: Array<[string, string[]]> = [
+    [`${GUEST}/details`, [ENTITY]],
+    [`${GUEST}/usage`, [ENTITY, USAGE]],
+    [`${GUEST}/guest-info`, [ENTITY, INFO]],
+    [`${GUEST}/protection`, [ENTITY, PROTECTION]],
+    [`${GUEST}/tasks`, [ENTITY, TASKS]],
+    ['/entities/resource/default/shop-instance/health', [ENTITY, HEALTH]],
+    [`${MEMBER}/details`, [ENTITY]],
+    [`${MEMBER}/usage`, [ENTITY, USAGE]],
+    [`${MEMBER}/guest-info`, [ENTITY, INFO]],
+    [`${MEMBER}/protection`, [ENTITY, PROTECTION]],
+    [`${MEMBER}/tasks`, [ENTITY, TASKS]],
+    ['/inventory', [INVENTORY]],
+    ['/inventory/pools', [INVENTORY]],
+    ['/inventory/os-templates', [INVENTORY]],
+    [HOME, [INVENTORY]],
+    [`${HOME}/nodes/pve1`, [INVENTORY]],
+    [`${HOME}/guests/100`, [INVENTORY]],
+    [`${HOME}/usage`, [INVENTORY, USAGE]],
+    [`${HOME}/nodes/pve1/usage`, [INVENTORY, USAGE]],
+    [`${HOME}/guests/100/usage`, [INVENTORY, USAGE]],
+    [`${HOME}/guests/100/guest-info`, [INVENTORY, INFO]],
+    [`${HOME}/guests/100/protection`, [INVENTORY, PROTECTION]],
+    [`${HOME}/health`, [INVENTORY, HEALTH]],
+    [`${HOME}/guests/100/tasks`, [INVENTORY, TASKS]],
+    [`${HOME}/nodes/pve1/tasks`, [INVENTORY, TASKS]],
+    ['/reports', [INVENTORY, 'proxmox.report.read']],
+    ['/capacity', [INVENTORY, 'proxmox.capacity.read']],
+    ['/maintenance', [INVENTORY, 'proxmox.maintenance.read']],
+  ];
+
+  it('asks every route for the permissions of what it serves, and reads nothing without them', async () => {
+    const all = [...new Set(ROUTES.flatMap(([, needed]) => needed))];
+    expect(all).toHaveLength(10);
+
+    for (const permission of all) {
+      const { asUser, permissions, requests } = setup({
+        denied: [permission],
+      });
+      for (const [route, needed] of ROUTES) {
+        if (!needed.includes(permission)) {
+          continue;
+        }
+        const response = await asUser(route);
+        expect([route, response.status]).toEqual([route, 403]);
+        expect(response.body.error.message).toContain(
+          `it requires the "${permission}" permission`,
+        );
+        // One question to the policy, about all the route needs.
+        expect(permissions.authorizeConditional).toHaveBeenLastCalledWith(
+          needed.map(name => ({
+            permission: expect.objectContaining({ name }),
+          })),
+          { credentials: mockCredentials.user() },
+        );
+      }
+      expect(requests()).toHaveLength(0);
+    }
+
+    // Who may not see the guest of an entity may not start it either.
+    const { post, requests } = setup({ denied: [ENTITY] });
+    for (const path of [`${GUEST}/power`, `${MEMBER}/power`]) {
+      const response = await post(path, { action: 'start' });
+      expect([path, response.status]).toEqual([path, 403]);
+      expect(response.body.error.message).toContain(ENTITY);
+    }
+    expect(requests()).toHaveLength(0);
+  });
+
+  it('limits what is read through an entity to what a conditional decision covers', async () => {
+    const PAIR = '/entities/component/default/shop-pair';
+    const TAGGED = '/entities/component/default/shop-tagged';
+    const { asUser, post } = setup({
+      proxmox: shopProxmox(),
+      conditions: {
+        // The guests 101 and 102 are in the pool, 201 is not.
+        [ENTITY]: proxmoxConditions.isInPool({ pools: ['pool-prod'] }),
+        [USAGE]: proxmoxConditions.hasTag({ tags: ['web'] }),
+      },
+    });
+    const statusOf = async (path: string) => (await asUser(path)).status;
+
+    expect(await statusOf(`${PAIR}/details`)).toBe(200);
+    expect(await statusOf(`${PAIR}/guests/102/details`)).toBe(200);
+
+    // A group is covered with every member, or not at all; a member that
+    // is covered can still be read by itself.
+    const group = await asUser(`${TAGGED}/details`);
+    expect(group.status).toBe(403);
+    expect(group.body.error.message).toBe(
+      `You are not allowed to view the Proxmox resources of catalog entities here; your "${ENTITY}" permission does not cover it`,
+    );
+    expect(await statusOf(`${TAGGED}/guests/102/details`)).toBe(200);
+    expect(await statusOf(`${TAGGED}/guests/201/details`)).toBe(403);
+    // A node is in no pool.
+    expect(await statusOf('/entities/resource/default/shop-node/details')).toBe(
+      403,
+    );
+    const refusedPower = await post(`${TAGGED}/guests/201/power`, {
+      action: 'start',
+    });
+    expect(refusedPower.status).toBe(403);
+    expect(refusedPower.body.error.message).toContain(ENTITY);
+
+    // Each permission is decided by itself: the history of the guest that
+    // is tagged, and not of the other one of the same entity.
+    expect(await statusOf(`${PAIR}/guests/101/usage`)).toBe(200);
+    const history = await asUser(`${PAIR}/guests/102/usage`);
+    expect(history.status).toBe(403);
+    expect(history.body.error.message).toContain(
+      `your "${USAGE}" permission does not cover it`,
+    );
+    expect(await statusOf(`${PAIR}/usage`)).toBe(403);
+  });
+
+  it('says what the user may do, for a view to leave out the rest', async () => {
+    const { app, asUser, requests } = setup({
+      denied: ['proxmox.report.read', 'proxmox.guest.power'],
+      conditions: {
+        [INVENTORY]: proxmoxConditions.hasTag({ tags: ['prod'] }),
+      },
+    });
+
+    const response = await asUser('/access');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      permissions: {
+        'proxmox.inventory.read': 'limited',
+        'proxmox.entity.read': 'allowed',
+        'proxmox.usage.read': 'allowed',
+        'proxmox.guest.info.read': 'allowed',
+        'proxmox.guest.protection.read': 'allowed',
+        'proxmox.health.read': 'allowed',
+        'proxmox.task.read': 'allowed',
+        'proxmox.report.read': 'denied',
+        'proxmox.capacity.read': 'allowed',
+        'proxmox.maintenance.read': 'allowed',
+        'proxmox.guest.power': 'denied',
+        'proxmox.guest.create': 'allowed',
+        'proxmox.guest.update': 'allowed',
+        'proxmox.guest.delete': 'allowed',
+        'proxmox.guest.migrate': 'allowed',
+        'proxmox.pool.manage': 'allowed',
+      },
+    });
+    expect((await request(app).get('/access')).status).toBe(401);
+    expect(requests()).toHaveLength(0);
   });
 });

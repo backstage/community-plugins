@@ -421,8 +421,24 @@ part of the inventory is listed, and the page of anything else says that the
 user is not allowed to view it. See
 [Permissions for some resources only](../proxmox-backend/README.md#permissions-for-some-resources-only).
 
-The entity card and tab do **not** need this permission; they follow catalog
-access.
+The entity card and tab do **not** need this permission. They need
+`proxmox.entity.read`, on top of read access to the entity in the catalog.
+
+What a view shows next to the details has permissions of its own: the usage
+history, what a guest reports about itself, its snapshots and backups, the
+tasks, the health of an instance, and the reports, capacity and maintenance
+of the Proxmox page. The plugin asks the backend once per page what the user
+may do, and leaves out what would be refused instead of asking for it:
+
+- a card or a tab that needs a permission the user lacks is not shown;
+- the graphs show the live readings alone, without a timeframe to choose,
+  when the history may not be read;
+- a view that cannot show anything says which permission is missing.
+
+A permission that a policy allows for some resources only is tried, and a
+refusal of the backend is shown in place of the data. All permissions are
+listed in the
+[backend README](../proxmox-backend/README.md#all-permission-keys).
 
 The navigation item is shown to everyone, since the navigation cannot be
 decided per user by a plugin. To hide the page from all users, disable it as

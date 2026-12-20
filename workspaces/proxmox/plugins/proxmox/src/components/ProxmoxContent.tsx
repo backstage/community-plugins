@@ -29,6 +29,7 @@ import {
   ProxmoxGuestSummary,
   ProxmoxPowerAction,
   ProxmoxUsageTimeframe,
+  proxmoxEntityReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { useProxmoxDetails } from '../hooks/useProxmoxDetails';
 import {
@@ -165,6 +166,8 @@ function ContentLayout(props: {
   );
 }
 
+const ENTITY_READ = [proxmoxEntityReadPermission.name];
+
 /** What the entity refers to: one object, or a group of guests. */
 function EntityContent() {
   const { entity } = useEntity();
@@ -181,6 +184,7 @@ function EntityContent() {
         proxmoxApi.getEntityUsageHistory(entityRef, timeframe),
       [proxmoxApi, entityRef],
     ),
+    proxmoxEntityReadPermission.name,
   );
   const guestHref = useCallback(
     (guest: ProxmoxGuestSummary) => `${pathname}?${MEMBER_PARAM}=${guest.vmid}`,
@@ -239,7 +243,7 @@ function MemberContent(props: { vmid: number }) {
       () => proxmoxApi.getEntityGuestDetails(entityRef, vmid),
       [proxmoxApi, entityRef, vmid],
     ),
-    { intervalMs: LIVE_INTERVAL_MS },
+    { intervalMs: LIVE_INTERVAL_MS, needs: ENTITY_READ },
   );
   const usage = useUsageSection(
     `${entityRef}#${vmid}`,
@@ -249,6 +253,7 @@ function MemberContent(props: { vmid: number }) {
         proxmoxApi.getEntityGuestUsageHistory(entityRef, vmid, timeframe),
       [proxmoxApi, entityRef, vmid],
     ),
+    proxmoxEntityReadPermission.name,
   );
   const notFound =
     (details.error as { response?: { status?: number } } | undefined)?.response

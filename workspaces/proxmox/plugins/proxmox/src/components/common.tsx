@@ -285,6 +285,20 @@ export function DetailsError(props: {
   /** What could not be loaded; the Proxmox details by default. */
   title?: string;
 }) {
+  // A refusal is no failure, and asking again does not change it.
+  if (isNotAllowed(props.error)) {
+    return (
+      <Alert
+        status="warning"
+        icon
+        title="You are not allowed to view this in Proxmox"
+        description={`${errorMessage(props.error).replace(
+          /\.$/,
+          '',
+        )}. Ask an administrator of this portal for access.`}
+      />
+    );
+  }
   return (
     <Alert
       status="danger"

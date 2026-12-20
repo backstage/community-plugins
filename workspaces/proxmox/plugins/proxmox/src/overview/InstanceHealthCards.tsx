@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { ProxmoxInventoryInstance } from '@backstage-community/plugin-proxmox-common';
+import {
+  proxmoxHealthReadPermission,
+  ProxmoxInventoryInstance,
+  proxmoxInventoryReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import {
   Card,
   CardBody,
@@ -38,16 +42,30 @@ const GRID = {
   gap: 'var(--bui-space-4)',
 } as const;
 
+const HEALTH_NEEDS = [
+  proxmoxInventoryReadPermission.name,
+  proxmoxHealthReadPermission.name,
+];
+
 /** Reads the health of the instance by itself, and shows it. */
 function ReadHealth(props: { instance: string; refreshToken: number }) {
   const { instance } = props;
-  const { value, error, loading, refresh } = useReadOnRequest(
+  const { value, error, loading, denied, refresh } = useReadOnRequest(
     useCallback(
       (api: ProxmoxApi) => api.getInstanceHealth(instance),
       [instance],
     ),
+    HEALTH_NEEDS,
   );
   useRefreshOn(props.refreshToken, refresh);
+
+  if (denied) {
+    return (
+      <Text variant="body-medium" color="secondary">
+        You are not allowed to see its health.
+      </Text>
+    );
+  }
 
   if (value) {
     return <InstanceHealthFacts health={value} updates={false} />;

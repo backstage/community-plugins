@@ -35,6 +35,12 @@ import {
 } from '../components/common';
 import { useOwnership } from '../hooks/useOwnership';
 import { useProxmoxInventory } from '../hooks/useProxmoxInventory';
+import { useProxmoxAccess } from '../hooks/useProxmoxAccess';
+import {
+  proxmoxCapacityReadPermission,
+  proxmoxMaintenanceReadPermission,
+  proxmoxReportReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import { INVENTORY_VIEWS, InventoryView } from '../routes';
 import {
   filterGuests,
@@ -67,6 +73,22 @@ const VIEW_LABELS: Record<InventoryView, string> = {
   reports: 'Reports',
 };
 
+const CAPACITY_NEEDS = [proxmoxCapacityReadPermission.name];
+const MAINTENANCE_NEEDS = [proxmoxMaintenanceReadPermission.name];
+const REPORT_NEEDS = [proxmoxReportReadPermission.name];
+
+/** The views that read what needs a permission of its own. */
+function useDeniedViews(): InventoryView[] {
+  const capacity = useProxmoxAccess(CAPACITY_NEEDS).denied !== undefined;
+  const maintenance = useProxmoxAccess(MAINTENANCE_NEEDS).denied !== undefined;
+  const reports = useProxmoxAccess(REPORT_NEEDS).denied !== undefined;
+  return [
+    ...(capacity ? ['capacity' as const] : []),
+    ...(maintenance ? ['maintenance' as const] : []),
+    ...(reports ? ['reports' as const] : []),
+  ];
+}
+
 /**
  * The views of the inventory: the overview, and the lists of guests, nodes,
  * storages and instances.
@@ -76,6 +98,7 @@ export function InventoryLists(props: { view: InventoryView }) {
   const navigate = useNavigate();
   const paths = useInventoryPaths();
   const { value, error, loading, refresh } = useProxmoxInventory();
+  const deniedViews = useDeniedViews();
   const { filters, setFilter, clearFilters, search } = useInventoryFilters();
   // What the overview reads for itself is read again with the inventory.
   const [refreshToken, setRefreshToken] = useState(0);
@@ -128,7 +151,10 @@ export function InventoryLists(props: { view: InventoryView }) {
       >
         <Flex justify="between" align="center" gap="4">
           <TabList aria-label="Proxmox inventory">
-            {INVENTORY_VIEWS.map(id => (
+            {INVENTORY_VIEWS.filter(
+              // The open view stays, to say why it shows nothing.
+              id => id === view || !deniedViews.includes(id),
+            ).map(id => (
               <Tab key={id} id={id}>
                 {VIEW_LABELS[id]}
               </Tab>

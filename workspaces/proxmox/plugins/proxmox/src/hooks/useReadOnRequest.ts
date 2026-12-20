@@ -15,21 +15,31 @@
  */
 
 import { useApi } from '@backstage/frontend-plugin-api';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ProxmoxApi, proxmoxApiRef } from '../api/ProxmoxApi';
+import { ProxmoxNotAllowedError, useProxmoxAccess } from './useProxmoxAccess';
 
 /**
  * Reads something when it is shown and again on request, without polling.
  * What was read before stays when reading again fails. `read` has to be
  * the same function on every render.
+ *
+ * @param needs - the permissions the backend asks for; nothing is read when
+ * the user is known to lack one, and `denied` says so
  */
-export function useReadOnRequest<T>(read: (api: ProxmoxApi) => Promise<T>): {
+export function useReadOnRequest<T>(
+  read: (api: ProxmoxApi) => Promise<T>,
+  needs?: string[],
+): {
   value?: T;
   error?: Error;
   loading: boolean;
+  denied?: boolean;
   refresh: () => void;
 } {
   const proxmoxApi = useApi(proxmoxApiRef);
+  const access = useProxmoxAccess(needs);
+  const blocked = access.pending || access.denied !== undefined;
   const [state, setState] = useState<{
     value?: T;
     error?: Error;
@@ -38,6 +48,9 @@ export function useReadOnRequest<T>(read: (api: ProxmoxApi) => Promise<T>): {
   const latest = useRef(0);
 
   const refresh = useCallback(() => {
+    if (blocked) {
+      return;
+    }
     const request = ++latest.current;
     setState(previous => ({ ...previous, loading: true }));
     read(proxmoxApi).then(
@@ -53,7 +66,7 @@ export function useReadOnRequest<T>(read: (api: ProxmoxApi) => Promise<T>): {
         }
       },
     );
-  }, [proxmoxApi, read]);
+  }, [proxmoxApi, read, blocked]);
 
   useEffect(() => {
     refresh();
@@ -62,5 +75,15 @@ export function useReadOnRequest<T>(read: (api: ProxmoxApi) => Promise<T>): {
     };
   }, [refresh]);
 
+  const refused = useMemo(
+    () =>
+      access.denied === undefined
+        ? undefined
+        : new ProxmoxNotAllowedError(access.denied),
+    [access.denied],
+  );
+  if (refused) {
+    return { error: refused, loading: false, denied: true, refresh };
+  }
   return { ...state, refresh };
 }

@@ -17,6 +17,7 @@
 import {
   ProxmoxTask,
   ProxmoxTaskList,
+  proxmoxTaskReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import {
@@ -208,6 +209,8 @@ function Tasks(props: { list: ProxmoxTaskList; now: number }) {
   );
 }
 
+const NEEDS = [proxmoxTaskReadPermission.name];
+
 /**
  * The "Tasks" card of a guest or node: what Proxmox did to it lately and how
  * that ended. It reads on its own, so that it holds nothing else up and its
@@ -218,12 +221,16 @@ function Tasks(props: { list: ProxmoxTaskList; now: number }) {
 export function TasksCard(props: { fetchTasks: TasksFetcher }) {
   const { fetchTasks } = props;
   const [errorsOnly, setErrorsOnly] = useState(false);
-  const { value, error } = usePolledValue(
+  const { value, error, denied } = usePolledValue(
     useCallback(async () => fetchTasks(errorsOnly), [fetchTasks, errorsOnly]),
-    { intervalMs: REFRESH_INTERVAL_MS },
+    { intervalMs: REFRESH_INTERVAL_MS, needs: NEEDS },
   );
   // After the switch, the list that was asked for before is not the answer.
   const list = value?.errorsOnly === errorsOnly ? value : undefined;
+  // What the user may not read is left out, instead of a card that says so.
+  if (denied) {
+    return null;
+  }
 
   return (
     <EntityInfoCard

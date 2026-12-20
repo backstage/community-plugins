@@ -33,6 +33,7 @@ import {
   ProxmoxDetailsService,
   ProxmoxResource,
 } from './ProxmoxDetailsService';
+import { ProxmoxGuestGroupTarget } from './resolveTarget';
 
 /** An instance, node or guest, as a route or a resource reference names it. */
 export type ProxmoxResourceAddress =
@@ -120,6 +121,33 @@ export class ProxmoxPermissionResources {
       throw error;
     }
     return this.resourceOf(connected, address, new Map());
+  }
+
+  /**
+   * The guests that belong to a group of guests right now, for a permission
+   * that is decided for every member.
+   */
+  async findGroup(
+    target: { instance?: string } & ProxmoxGuestGroupTarget,
+    options?: { fromAnnotations?: boolean },
+  ): Promise<ProxmoxPermissionResource[]> {
+    const connected = await this.options.details.connect(
+      target.instance,
+      options,
+    );
+    const instance = connectionHost(connected.connection);
+    const { guests } = await this.options.details.groupMembers(
+      connected,
+      target,
+    );
+    return guests.map(({ node, vmid, pool, tags }) => ({
+      kind: 'guest' as const,
+      instance,
+      node,
+      vmid,
+      tags,
+      ...(pool ? { pool } : {}),
+    }));
   }
 
   /**

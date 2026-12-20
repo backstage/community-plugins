@@ -24,10 +24,7 @@ import {
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
 import { CatalogService } from '@backstage/plugin-catalog-node';
-import {
-  AuthorizeResult,
-  PolicyDecision,
-} from '@backstage/plugin-permission-common';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
   createConditionAuthorizer,
   PermissionRuleset,
@@ -35,13 +32,29 @@ import {
 import { ProxmoxPermissionResource } from '@backstage-community/plugin-proxmox-node';
 import {
   PROXMOX_USAGE_TIMEFRAMES,
+  ProxmoxInventory,
+  proxmoxCapacityReadPermission,
+  proxmoxEntityReadPermission,
+  proxmoxGuestInfoReadPermission,
   proxmoxGuestPowerPermission,
+  proxmoxGuestProtectionReadPermission,
+  proxmoxHealthReadPermission,
   proxmoxInventoryReadPermission,
+  proxmoxMaintenanceReadPermission,
+  proxmoxReportReadPermission,
+  proxmoxTaskReadPermission,
+  proxmoxUsageReadPermission,
   ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
 import express from 'express';
 import Router from 'express-promise-router';
-import { decideInventoryAccess } from './inventoryAccess';
+import {
+  decideAccess,
+  notCovered,
+  ProxmoxDecision,
+  ProxmoxPermission,
+  summarizeAccess,
+} from './access';
 import { ProxmoxDetailsService } from './ProxmoxDetailsService';
 import { ProxmoxInventoryService } from './ProxmoxInventoryService';
 import { ProxmoxGuestInfoService } from './ProxmoxGuestInfoService';
@@ -64,7 +77,7 @@ import {
 } from './ProxmoxChoicesService';
 import { parsePowerAction, ProxmoxPowerService } from './ProxmoxPowerService';
 import { ProxmoxUsageHistoryService } from './ProxmoxUsageHistoryService';
-import { resolveProxmoxTarget } from './resolveTarget';
+import { ProxmoxTarget, resolveProxmoxTarget } from './resolveTarget';
 
 /**
  * The HTTP API of the plugin. It reads, except for the power routes.
@@ -129,8 +142,77 @@ export function createRouter(options: {
   const router = Router();
   router.use(express.json());
 
-  router.get('/entities/:kind/:namespace/:name/details', async (req, res) => {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+  /** What is read through an entity is named by its annotations. */
+  const FROM_ENTITY = { fromAnnotations: true };
+
+  /** The decisions among these that depend on the resource. */
+  const conditionsOf = (asked: ProxmoxDecision[]) =>
+    asked.filter(
+      ({ decision }) => decision.result === AuthorizeResult.CONDITIONAL,
+    );
+
+  /**
+   * What the decisions leave of a list: nothing to filter unless one of them
+   * depends on the resource, and then what all of those cover.
+   */
+  const allowsOf = (asked: ProxmoxDecision[]) => {
+    const conditional = conditionsOf(asked);
+    return conditional.length > 0
+      ? (resource: ProxmoxPermissionResource) =>
+          conditional.every(({ decision }) => matches(decision, resource))
+      : undefined;
+  };
+
+  /**
+   * Refuses unless every decision covers what is asked about. A group of
+   * guests has to be covered with every member. A guest that does not exist
+   * is refused like one that is not covered, so that the answer does not say
+   * which ids exist; whoever reached it through an entity may know.
+   */
+  const ensureCovered = async (
+    asked: ProxmoxDecision[],
+    target: ProxmoxTarget,
+    findOptions?: { fromAnnotations?: boolean },
+  ) => {
+    const conditional = conditionsOf(asked);
+    if (conditional.length === 0) {
+      return;
+    }
+    const found =
+      target.kind === 'guests'
+        ? await resources.findGroup(target, findOptions)
+        : [await resources.find(target, findOptions)];
+    if (findOptions?.fromAnnotations && target.kind === 'guest' && !found[0]) {
+      throw new NotFoundError(
+        `Proxmox has no virtual machine or container with the id ${target.vmid}`,
+      );
+    }
+    for (const { permission, decision } of conditional) {
+      if (found.some(resource => !resource || !matches(decision, resource))) {
+        throw notCovered(permission);
+      }
+    }
+  };
+
+  /**
+   * Every route below /entities starts here: the caller needs the permission
+   * to see the Proxmox resource of an entity, whatever else the route asks
+   * for, and has to be able to read the entity. Whether the decisions cover
+   * what the entity refers to is for the route to check, once it knows what
+   * it reads.
+   */
+  const entityAccess = async (
+    req: express.Request,
+    extra: ProxmoxPermission[] = [],
+    knownCredentials?: BackstageCredentials<BackstageUserPrincipal>,
+  ) => {
+    const credentials =
+      knownCredentials ??
+      (await httpAuth.credentials(req, { allow: ['user'] }));
+    const asked = await decideAccess(permissions, credentials, [
+      proxmoxEntityReadPermission,
+      ...extra,
+    ]);
     const { kind, namespace, name } = req.params;
     const entityRef = stringifyEntityRef({ kind, namespace, name });
 
@@ -138,8 +220,25 @@ export function createRouter(options: {
     if (!entity) {
       throw new NotFoundError(`No entity "${entityRef}" was found`);
     }
+    return {
+      credentials,
+      entityRef,
+      asked,
+      target: resolveProxmoxTarget(entity.metadata.annotations),
+    };
+  };
 
-    res.json(await details.getDetails(entity.metadata.annotations));
+  // What the caller may do at all, for a view to leave out what would be
+  // refused. It names permissions, and nothing of Proxmox.
+  router.get('/access', async (req, res) => {
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    res.json(await summarizeAccess(permissions, credentials));
+  });
+
+  router.get('/entities/:kind/:namespace/:name/details', async (req, res) => {
+    const { target, asked } = await entityAccess(req);
+    await ensureCovered(asked, target, FROM_ENTITY);
+    res.json(await details.getDetailsOf(target, FROM_ENTITY));
   });
 
   /** The timeframe a usage history is asked for; the last hour by default. */
@@ -170,62 +269,49 @@ export function createRouter(options: {
   };
 
   router.get('/entities/:kind/:namespace/:name/usage', async (req, res) => {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const { target, asked } = await entityAccess(req, [
+      proxmoxUsageReadPermission,
+    ]);
     const timeframe = timeframeOf(req);
-    const { kind, namespace, name } = req.params;
-    const entityRef = stringifyEntityRef({ kind, namespace, name });
-
-    const entity = await catalog.getEntityByRef(entityRef, { credentials });
-    if (!entity) {
-      throw new NotFoundError(`No entity "${entityRef}" was found`);
-    }
-
+    await ensureCovered(asked, target, FROM_ENTITY);
     res.json(
-      await usage.getHistory(
-        resolveProxmoxTarget(entity.metadata.annotations),
-        {
-          fromAnnotations: true,
-          timeframe,
-        },
-      ),
+      await usage.getHistory(target, { fromAnnotations: true, timeframe }),
     );
   });
 
   /**
    * A member of the guest group of an entity. Answers only for a guest that
    * belongs to the group right now, so that an entity gives access to its own
-   * guests and to no others.
+   * guests and to no others, and only when the permissions cover that guest.
    */
   const memberTarget = async (
     req: express.Request,
+    extra: ProxmoxPermission[] = [],
     knownCredentials?: BackstageCredentials<BackstageUserPrincipal>,
   ) => {
     const credentials =
       knownCredentials ??
       (await httpAuth.credentials(req, { allow: ['user'] }));
-    const { kind, namespace, name } = req.params;
     const vmid = guestId(req.params.vmid);
-    const entityRef = stringifyEntityRef({ kind, namespace, name });
-
-    const entity = await catalog.getEntityByRef(entityRef, { credentials });
-    if (!entity) {
-      throw new NotFoundError(`No entity "${entityRef}" was found`);
-    }
-    const target = resolveProxmoxTarget(entity.metadata.annotations);
+    const { entityRef, asked, target } = await entityAccess(
+      req,
+      extra,
+      credentials,
+    );
     const notMember = new NotFoundError(
       `The entity "${entityRef}" does not refer to a group of guests that includes the id ${vmid}`,
     );
     if (target.kind !== 'guests') {
       throw notMember;
     }
-    const connected = await details.connect(target.instance, {
-      fromAnnotations: true,
-    });
+    const connected = await details.connect(target.instance, FROM_ENTITY);
     const { guests } = await details.groupMembers(connected, target);
     if (!guests.some(guest => guest.vmid === vmid)) {
       throw notMember;
     }
-    return { instance: target.instance, kind: 'guest' as const, vmid };
+    const member = { instance: target.instance, kind: 'guest' as const, vmid };
+    await ensureCovered(asked, member, FROM_ENTITY);
+    return member;
   };
 
   router.get(
@@ -244,10 +330,10 @@ export function createRouter(options: {
     async (req, res) => {
       const timeframe = timeframeOf(req);
       res.json(
-        await usage.getHistory(await memberTarget(req), {
-          fromAnnotations: true,
-          timeframe,
-        }),
+        await usage.getHistory(
+          await memberTarget(req, [proxmoxUsageReadPermission]),
+          { fromAnnotations: true, timeframe },
+        ),
       );
     },
   );
@@ -268,126 +354,97 @@ export function createRouter(options: {
     }
   };
 
-  /** Who asks, and what the policy says about their view of the inventory. */
-  const inventoryAccess = async (
+  /**
+   * Who asks for a list of the inventory, and what the policy leaves of it.
+   * The caller needs the permission to view the inventory, whatever else the
+   * route asks for.
+   */
+  const listAccess = async (
     req: express.Request,
-  ): Promise<{
-    credentials: BackstageCredentials<BackstageUserPrincipal>;
-    decision: PolicyDecision;
-  }> => {
+    extra: ProxmoxPermission[] = [],
+  ) => {
     const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const decision = await decideInventoryAccess(permissions, credentials);
-    return { credentials, decision };
+    const asked = await decideAccess(permissions, credentials, [
+      proxmoxInventoryReadPermission,
+      ...extra,
+    ]);
+    return { credentials, allows: allowsOf(asked) };
   };
 
   /**
    * Every inventory route about a single instance, node or guest starts
-   * here, before anything else is read. With a conditional decision the
-   * resource has to match; a guest that does not exist is refused like one
-   * that does not match, so that the answer does not say which ids exist.
+   * here, before anything else is read. The caller needs the permission to
+   * view the inventory, whatever else the route asks for, and with a
+   * conditional decision the resource has to match.
    */
   const authorizeInventory = async (
     req: express.Request,
     kind: ProxmoxResourceAddress['kind'],
+    extra: ProxmoxPermission[] = [],
   ): Promise<BackstageCredentials<BackstageUserPrincipal>> => {
-    const { credentials, decision } = await inventoryAccess(req);
-    if (decision.result === AuthorizeResult.CONDITIONAL) {
-      const resource = await resources.find(addressOf(req, kind));
-      if (!resource || !matches(decision, resource)) {
-        throw new NotAllowedError(
-          `You are not allowed to view this part of the Proxmox inventory; your "${proxmoxInventoryReadPermission.name}" permission does not cover it`,
-        );
-      }
-    }
+    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const asked = await decideAccess(permissions, credentials, [
+      proxmoxInventoryReadPermission,
+      ...extra,
+    ]);
+    await ensureCovered(asked, addressOf(req, kind));
     return credentials;
   };
 
   router.get('/inventory', async (req, res) => {
-    const { credentials, decision } = await inventoryAccess(req);
+    const { credentials, allows } = await listAccess(req);
     // The refresh button of the page asks for what Proxmox says right now.
     const everything = await inventory.getInventory(credentials, {
       fresh: req.query.fresh === 'true',
     });
-    res.json(
-      decision.result === AuthorizeResult.CONDITIONAL
-        ? filterInventory(everything, resource => matches(decision, resource))
-        : everything,
-    );
+    res.json(allows ? filterInventory(everything, allows) : everything);
   });
+
+  /** Cuts the inventory a list is made from down to what the caller may see. */
+  const filterOf = (
+    allows: ReturnType<typeof allowsOf>,
+  ):
+    | { filter: (everything: ProxmoxInventory) => ProxmoxInventory }
+    | undefined =>
+    allows
+      ? { filter: everything => filterInventory(everything, allows) }
+      : undefined;
 
   // The report is about what the caller may see of the inventory.
   router.get('/reports', async (req, res) => {
-    const { credentials, decision } = await inventoryAccess(req);
-    res.json(
-      await reports.getReport(
-        credentials,
-        decision.result === AuthorizeResult.CONDITIONAL
-          ? {
-              filter: everything =>
-                filterInventory(everything, resource =>
-                  matches(decision, resource),
-                ),
-            }
-          : undefined,
-      ),
-    );
+    const { credentials, allows } = await listAccess(req, [
+      proxmoxReportReadPermission,
+    ]);
+    res.json(await reports.getReport(credentials, filterOf(allows)));
   });
 
   router.get('/maintenance', async (req, res) => {
-    const { credentials, decision } = await inventoryAccess(req);
-    res.json(
-      await maintenance.getMaintenance(
-        credentials,
-        decision.result === AuthorizeResult.CONDITIONAL
-          ? {
-              filter: everything =>
-                filterInventory(everything, resource =>
-                  matches(decision, resource),
-                ),
-            }
-          : undefined,
-      ),
-    );
+    const { credentials, allows } = await listAccess(req, [
+      proxmoxMaintenanceReadPermission,
+    ]);
+    res.json(await maintenance.getMaintenance(credentials, filterOf(allows)));
   });
 
   router.get('/capacity', async (req, res) => {
-    const { credentials, decision } = await inventoryAccess(req);
-    res.json(
-      await capacity.getCapacity(
-        credentials,
-        decision.result === AuthorizeResult.CONDITIONAL
-          ? {
-              filter: everything =>
-                filterInventory(everything, resource =>
-                  matches(decision, resource),
-                ),
-            }
-          : undefined,
-      ),
-    );
+    const { credentials, allows } = await listAccess(req, [
+      proxmoxCapacityReadPermission,
+    ]);
+    res.json(await capacity.getCapacity(credentials, filterOf(allows)));
   });
 
   // What forms offer to choose from and the inventory does not list. Both
   // show a part of what the inventory shows, and share its permission.
   router.get('/inventory/pools', async (req, res) => {
-    const { decision } = await inventoryAccess(req);
+    const { allows } = await listAccess(req);
     const pools = await choices.getPools();
-    res.json(
-      decision.result === AuthorizeResult.CONDITIONAL
-        ? filterPools(pools, resource => matches(decision, resource))
-        : pools,
-    );
+    res.json(allows ? filterPools(pools, allows) : pools);
   });
 
   // A container template is decided as the storage that holds it.
   router.get('/inventory/os-templates', async (req, res) => {
-    const { credentials, decision } = await inventoryAccess(req);
+    const { credentials, allows } = await listAccess(req);
     const templates = await choices.getOsTemplates(credentials);
-    res.json(
-      decision.result === AuthorizeResult.CONDITIONAL
-        ? filterOsTemplates(templates, resource => matches(decision, resource))
-        : templates,
-    );
+    res.json(allows ? filterOsTemplates(templates, allows) : templates);
   });
 
   router.get('/inventory/instances/:instance', async (req, res) => {
@@ -427,6 +484,7 @@ export function createRouter(options: {
    */
   const guestRoutes = (
     name: string,
+    permission: ProxmoxPermission,
     read: (
       target: { instance?: string; vmid: number },
       readOptions?: { fromAnnotations?: boolean },
@@ -436,70 +494,60 @@ export function createRouter(options: {
       `/entities/:kind/:namespace/:name/guests/:vmid/${name}`,
       async (req, res) => {
         res.json(
-          await read(await memberTarget(req), { fromAnnotations: true }),
+          await read(await memberTarget(req, [permission]), FROM_ENTITY),
         );
       },
     );
 
     router.get(`/entities/:kind/:namespace/:name/${name}`, async (req, res) => {
-      const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-      const { kind, namespace } = req.params;
-      const entityRef = stringifyEntityRef({
-        kind,
-        namespace,
-        name: req.params.name,
-      });
-      const entity = await catalog.getEntityByRef(entityRef, { credentials });
-      if (!entity) {
-        throw new NotFoundError(`No entity "${entityRef}" was found`);
-      }
-      const target = resolveProxmoxTarget(entity.metadata.annotations);
+      const { entityRef, asked, target } = await entityAccess(req, [
+        permission,
+      ]);
       if (target.kind !== 'guest') {
         throw new InputError(
           `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is no guest to ask`,
         );
       }
-      res.json(await read(target, { fromAnnotations: true }));
+      await ensureCovered(asked, target, FROM_ENTITY);
+      res.json(await read(target, FROM_ENTITY));
     });
 
     router.get(
       `/inventory/instances/:instance/guests/:vmid/${name}`,
       async (req, res) => {
-        await authorizeInventory(req, 'guest');
+        await authorizeInventory(req, 'guest', [permission]);
         const { instance, vmid } = req.params;
         res.json(await read({ instance, vmid: guestId(vmid) }));
       },
     );
   };
 
-  guestRoutes('guest-info', (target, readOptions) =>
-    guestInfo.getGuestInfo(target, readOptions),
+  guestRoutes(
+    'guest-info',
+    proxmoxGuestInfoReadPermission,
+    (target, readOptions) => guestInfo.getGuestInfo(target, readOptions),
   );
-  guestRoutes('protection', (target, readOptions) =>
-    protection.getProtection(target, readOptions),
+  guestRoutes(
+    'protection',
+    proxmoxGuestProtectionReadPermission,
+    (target, readOptions) => protection.getProtection(target, readOptions),
   );
 
   router.get('/entities/:kind/:namespace/:name/health', async (req, res) => {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
-    const { kind, namespace, name } = req.params;
-    const entityRef = stringifyEntityRef({ kind, namespace, name });
-    const entity = await catalog.getEntityByRef(entityRef, { credentials });
-    if (!entity) {
-      throw new NotFoundError(`No entity "${entityRef}" was found`);
-    }
-    const target = resolveProxmoxTarget(entity.metadata.annotations);
+    const { entityRef, asked, target } = await entityAccess(req, [
+      proxmoxHealthReadPermission,
+    ]);
     if (target.kind !== 'instance') {
       throw new InputError(
         `The entity "${entityRef}" does not refer to a Proxmox instance as a whole, so there is no health to report`,
       );
     }
-    res.json(
-      await health.getHealth(target.instance, { fromAnnotations: true }),
-    );
+    await ensureCovered(asked, target, FROM_ENTITY);
+    res.json(await health.getHealth(target.instance, FROM_ENTITY));
   });
 
   router.get('/inventory/instances/:instance/health', async (req, res) => {
-    await authorizeInventory(req, 'instance');
+    await authorizeInventory(req, 'instance', [proxmoxHealthReadPermission]);
     res.json(await health.getHealth(req.params.instance));
   });
 
@@ -515,20 +563,16 @@ export function createRouter(options: {
   };
 
   router.get('/entities/:kind/:namespace/:name/tasks', async (req, res) => {
-    const credentials = await httpAuth.credentials(req, { allow: ['user'] });
+    const { entityRef, asked, target } = await entityAccess(req, [
+      proxmoxTaskReadPermission,
+    ]);
     const failures = errorsOnly(req);
-    const { kind, namespace, name } = req.params;
-    const entityRef = stringifyEntityRef({ kind, namespace, name });
-    const entity = await catalog.getEntityByRef(entityRef, { credentials });
-    if (!entity) {
-      throw new NotFoundError(`No entity "${entityRef}" was found`);
-    }
-    const target = resolveProxmoxTarget(entity.metadata.annotations);
     if (target.kind !== 'guest' && target.kind !== 'node') {
       throw new InputError(
         `The entity "${entityRef}" refers neither to a single virtual machine or container nor to a node, so there are no tasks to list`,
       );
     }
+    await ensureCovered(asked, target, FROM_ENTITY);
     res.json(
       await tasks.getTasks(target, {
         errorsOnly: failures,
@@ -542,10 +586,10 @@ export function createRouter(options: {
     async (req, res) => {
       const failures = errorsOnly(req);
       res.json(
-        await tasks.getTasks(await memberTarget(req), {
-          errorsOnly: failures,
-          fromAnnotations: true,
-        }),
+        await tasks.getTasks(
+          await memberTarget(req, [proxmoxTaskReadPermission]),
+          { errorsOnly: failures, fromAnnotations: true },
+        ),
       );
     },
   );
@@ -553,7 +597,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/guests/:vmid/tasks',
     async (req, res) => {
-      await authorizeInventory(req, 'guest');
+      await authorizeInventory(req, 'guest', [proxmoxTaskReadPermission]);
       const { instance, vmid } = req.params;
       res.json(
         await tasks.getTasks(
@@ -567,7 +611,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/nodes/:node/tasks',
     async (req, res) => {
-      await authorizeInventory(req, 'node');
+      await authorizeInventory(req, 'node', [proxmoxTaskReadPermission]);
       const { instance, node } = req.params;
       res.json(
         await tasks.getTasks(
@@ -579,7 +623,7 @@ export function createRouter(options: {
   );
 
   router.get('/inventory/instances/:instance/usage', async (req, res) => {
-    await authorizeInventory(req, 'instance');
+    await authorizeInventory(req, 'instance', [proxmoxUsageReadPermission]);
     const timeframe = timeframeOf(req);
     const { instance } = req.params;
     res.json(
@@ -590,7 +634,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/nodes/:node/usage',
     async (req, res) => {
-      await authorizeInventory(req, 'node');
+      await authorizeInventory(req, 'node', [proxmoxUsageReadPermission]);
       const timeframe = timeframeOf(req);
       const { instance, node } = req.params;
       res.json(
@@ -602,7 +646,7 @@ export function createRouter(options: {
   router.get(
     '/inventory/instances/:instance/guests/:vmid/usage',
     async (req, res) => {
-      await authorizeInventory(req, 'guest');
+      await authorizeInventory(req, 'guest', [proxmoxUsageReadPermission]);
       const timeframe = timeframeOf(req);
       const { instance, vmid } = req.params;
       res.json(
@@ -694,18 +738,17 @@ export function createRouter(options: {
       req,
       res,
       async credentials => {
-        const { kind, namespace, name } = req.params;
-        const entityRef = stringifyEntityRef({ kind, namespace, name });
-        const entity = await catalog.getEntityByRef(entityRef, { credentials });
-        if (!entity) {
-          throw new NotFoundError(`No entity "${entityRef}" was found`);
-        }
-        const target = resolveProxmoxTarget(entity.metadata.annotations);
+        const { entityRef, asked, target } = await entityAccess(
+          req,
+          [],
+          credentials,
+        );
         if (target.kind !== 'guest') {
           throw new InputError(
             `The entity "${entityRef}" does not refer to a single virtual machine or container, so there is nothing to start or stop`,
           );
         }
+        await ensureCovered(asked, target, FROM_ENTITY);
         return target;
       },
       { fromAnnotations: true },
@@ -718,7 +761,7 @@ export function createRouter(options: {
       await handlePower(
         req,
         res,
-        credentials => memberTarget(req, credentials),
+        credentials => memberTarget(req, [], credentials),
         {
           fromAnnotations: true,
         },

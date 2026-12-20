@@ -33,7 +33,8 @@ import {
 import { registerProxmoxInventoryActions } from './inventory';
 
 function setup(options?: {
-  denied?: boolean;
+  /** Whether everything is denied, or the permissions that are. */
+  denied?: boolean | string[];
   conditions?: PermissionCriteria<PermissionCondition>;
   office?: ReturnType<typeof officeProxmox>;
 }) {
@@ -48,25 +49,23 @@ function setup(options?: {
   const registry = actionsRegistryServiceMock();
   registerProxmoxInventoryActions(registry, {
     permissions: mockServices.permissions.mock({
-      authorizeConditional: async () => {
-        if (options?.conditions) {
-          return [
-            {
+      authorizeConditional: async asked =>
+        asked.map(({ permission: { name } }) => {
+          if (options?.conditions) {
+            return {
               result: AuthorizeResult.CONDITIONAL,
               pluginId: 'proxmox',
               resourceType: 'proxmox-resource',
               conditions: options.conditions,
-            } as const,
-          ];
-        }
-        return [
-          {
-            result: options?.denied
-              ? AuthorizeResult.DENY
-              : AuthorizeResult.ALLOW,
-          } as const,
-        ];
-      },
+            } as const;
+          }
+          const denied = Array.isArray(options?.denied)
+            ? options.denied.includes(name)
+            : options?.denied;
+          return {
+            result: denied ? AuthorizeResult.DENY : AuthorizeResult.ALLOW,
+          } as const;
+        }),
     }),
     inventory: services.inventory,
     reports: services.reports,
@@ -159,6 +158,23 @@ describe('the actions that read the inventory', () => {
       );
     }
     expect(denied.requests()).toEqual([]);
+
+    // Each of the others needs a permission of its own on top, and the
+    // guests are still listed without any of those.
+    const OWN = {
+      'get-report': 'proxmox.report.read',
+      'get-health': 'proxmox.health.read',
+      'get-capacity': 'proxmox.capacity.read',
+      'get-maintenance': 'proxmox.maintenance.read',
+    };
+    const inventoryOnly = setup({ denied: Object.values(OWN) });
+    for (const [action, permission] of Object.entries(OWN)) {
+      await expect(inventoryOnly.invoke(action)).rejects.toThrow(
+        `requires the "${permission}" permission`,
+      );
+    }
+    expect(inventoryOnly.requests()).toEqual([]);
+    expect(ids(await inventoryOnly.invoke('list-guests'))).toContain('pve/100');
 
     const prod = setup({
       conditions: proxmoxConditions.hasTag({ tags: ['prod'] }),

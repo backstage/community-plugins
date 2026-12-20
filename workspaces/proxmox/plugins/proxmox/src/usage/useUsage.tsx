@@ -17,9 +17,10 @@
 import {
   ProxmoxEntityDetails,
   ProxmoxUsageHistory,
+  proxmoxUsageReadPermission,
   ProxmoxUsageTimeframe,
 } from '@backstage-community/plugin-proxmox-common';
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { HISTORY_INTERVAL_MS, usePolledValue } from '../hooks/usePolledValue';
 import { UsageSection } from './UsageSection';
 import { useUsageSeries } from './useUsageSeries';
@@ -35,22 +36,36 @@ export type UsageHistoryFetcher = (
  * The last hour, with which it opens, is continued with every new reading of
  * the live details; longer timeframes show what Proxmox recorded.
  *
+ * A user who may not read the history gets the graphs of the live details,
+ * from when the view was opened, and no timeframe to choose.
+ *
  * @param key - identifies the object the details belong to
  * @param fetchHistory - must be stable (memoized)
+ * @param reachedWith - the permission the details were read with, which
+ * the history needs as well
  */
 export function useUsageSection(
   key: string,
   details: ProxmoxEntityDetails | undefined,
   fetchHistory: UsageHistoryFetcher,
+  reachedWith: string,
 ): ReactNode {
   const [timeframe, setTimeframe] = useState<ProxmoxUsageTimeframe>('hour');
   const polled = usePolledValue(
     useCallback(() => fetchHistory(timeframe), [fetchHistory, timeframe]),
-    { intervalMs: HISTORY_INTERVAL_MS },
+    {
+      intervalMs: HISTORY_INTERVAL_MS,
+      needs: useMemo(
+        () => [reachedWith, proxmoxUsageReadPermission.name],
+        [reachedWith],
+      ),
+    },
   );
   // After another timeframe was chosen, the history read before is not it.
   const history = {
     ...polled,
+    // Not being allowed is no failure of the graphs.
+    error: polled.denied ? undefined : polled.error,
     value: polled.value?.timeframe === timeframe ? polled.value : undefined,
   };
   // The live readings are kept while a longer timeframe is shown, so that
@@ -68,7 +83,7 @@ export function useUsageSection(
       points={points}
       history={history}
       timeframe={timeframe}
-      onTimeframeChange={setTimeframe}
+      onTimeframeChange={polled.denied ? undefined : setTimeframe}
     />
   ) : null;
 }

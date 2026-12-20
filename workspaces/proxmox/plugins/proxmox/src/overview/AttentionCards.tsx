@@ -96,7 +96,8 @@ function AttentionCard<T>(props: {
 /**
  * What needs a person, from the reports, the maintenance and the capacity.
  * Each is read when the cards are shown and when `refreshToken` changes,
- * on its own: one that fails says so and leaves the others alone.
+ * on its own: one that fails says so and leaves the others alone, and one
+ * that the user may not read is left out.
  */
 export function AttentionCards(props: {
   paths: InventoryPaths;
@@ -117,67 +118,73 @@ export function AttentionCards(props: {
 
   return (
     <div style={GRID}>
-      <AttentionCard
-        title="Report findings"
-        href={paths.view('reports')}
-        nothing="No findings"
-        state={report}
-        describe={value => {
-          const { total, kinds } = countFindings(value);
-          return {
-            count: total,
-            lines: kinds
-              .slice(0, 2)
-              .map(({ kind, count }) => `${count} × ${KINDS[kind].title}`),
-          };
-        }}
-      />
-      <AttentionCard
-        title="Nodes to maintain"
-        href={paths.view('maintenance')}
-        nothing="Nothing pending"
-        state={maintenance}
-        describe={value => {
-          const { total, reboot, updates } = countMaintenance(value);
-          return {
-            count: total,
-            lines: [
-              ...(reboot > 0
-                ? [
-                    `${formatCount(reboot, 'node')} ${
-                      reboot === 1 ? 'waits' : 'wait'
-                    } for a reboot`,
-                  ]
-                : []),
-              ...(updates > 0
-                ? [
-                    `${formatCount(updates, 'node')} ${
-                      updates === 1 ? 'has' : 'have'
-                    } updates pending`,
-                  ]
-                : []),
-            ],
-          };
-        }}
-      />
-      <AttentionCard
-        title="Storages running full"
-        href={paths.view('capacity')}
-        nothing="All have room"
-        state={capacity}
-        describe={value => {
-          const { full, soon } = countFullStorages(value, Date.now());
-          return {
-            count: full + soon,
-            lines: [
-              ...(full > 0 ? [`${full} at 90 % or more`] : []),
-              ...(soon > 0
-                ? [`${soon} full within ${FULL_WITHIN_DAYS} days`]
-                : []),
-            ],
-          };
-        }}
-      />
+      {!report.denied && (
+        <AttentionCard
+          title="Report findings"
+          href={paths.view('reports')}
+          nothing="No findings"
+          state={report}
+          describe={value => {
+            const { total, kinds } = countFindings(value);
+            return {
+              count: total,
+              lines: kinds
+                .slice(0, 2)
+                .map(({ kind, count }) => `${count} × ${KINDS[kind].title}`),
+            };
+          }}
+        />
+      )}
+      {!maintenance.denied && (
+        <AttentionCard
+          title="Nodes to maintain"
+          href={paths.view('maintenance')}
+          nothing="Nothing pending"
+          state={maintenance}
+          describe={value => {
+            const { total, reboot, updates } = countMaintenance(value);
+            return {
+              count: total,
+              lines: [
+                ...(reboot > 0
+                  ? [
+                      `${formatCount(reboot, 'node')} ${
+                        reboot === 1 ? 'waits' : 'wait'
+                      } for a reboot`,
+                    ]
+                  : []),
+                ...(updates > 0
+                  ? [
+                      `${formatCount(updates, 'node')} ${
+                        updates === 1 ? 'has' : 'have'
+                      } updates pending`,
+                    ]
+                  : []),
+              ],
+            };
+          }}
+        />
+      )}
+      {!capacity.denied && (
+        <AttentionCard
+          title="Storages running full"
+          href={paths.view('capacity')}
+          nothing="All have room"
+          state={capacity}
+          describe={value => {
+            const { full, soon } = countFullStorages(value, Date.now());
+            return {
+              count: full + soon,
+              lines: [
+                ...(full > 0 ? [`${full} at 90 % or more`] : []),
+                ...(soon > 0
+                  ? [`${soon} full within ${FULL_WITHIN_DAYS} days`]
+                  : []),
+              ],
+            };
+          }}
+        />
+      )}
     </div>
   );
 }

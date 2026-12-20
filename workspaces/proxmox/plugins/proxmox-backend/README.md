@@ -125,6 +125,116 @@ private CA.
 
 Secrets never appear in action outputs, logs or error messages.
 
+## Permissions
+
+Everything the plugin reads from or changes in Proxmox happens with the
+rights of the Proxmox connection, which are not the rights of whoever asks.
+So every route and every action asks for Backstage permissions of the
+caller first, and reads nothing from Proxmox before they are given.
+
+All permissions are resource permissions of the type `proxmox-resource`, and
+are exported by
+[`@backstage-community/plugin-proxmox-common`](../proxmox-common). A policy
+can allow or deny each, or allow it
+[for some resources only](#permissions-for-some-resources-only).
+
+### All permission keys
+
+| Permission                      | Allows                                                                                                                      | Guards                                                                                                                                                                                                     | A decision with conditions                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `proxmox.inventory.read`        | Viewing the inventory: every instance, node, storage, pool and guest of all connections, addressed without a catalog entity | All `/inventory` routes, `/reports`, `/capacity`, `/maintenance`, the power route by address; `proxmox:list-nodes`, `proxmox:get-vm`, `proxmox:get-container` and the five actions that read the inventory | Filters every list to what matches; a single instance, node or guest has to match |
+| `proxmox.entity.read`           | Seeing the Proxmox resource a catalog entity refers to: its status and complete configuration                               | All `/entities` routes, on top of read access to the entity in the catalog                                                                                                                                 | The resource of the entity has to match; a group of guests with every member      |
+| `proxmox.usage.read`            | Reading the usage history: the figures behind the graphs                                                                    | All `…/usage` routes                                                                                                                                                                                       | Decided for the instance, node or guest; for a group, for every member            |
+| `proxmox.guest.info.read`       | Reading what a guest reports about itself: IP addresses, host name, operating system                                        | All `…/guest-info` routes; `proxmox:wait-for-guest-addresses`                                                                                                                                              | Decided for the guest                                                             |
+| `proxmox.guest.protection.read` | Reading the snapshots and backups of a guest                                                                                | All `…/protection` routes                                                                                                                                                                                  | Decided for the guest                                                             |
+| `proxmox.health.read`           | Reading the health of an instance: quorum, high availability, Ceph, pending updates                                         | All `…/health` routes; `proxmox:get-health`                                                                                                                                                                | Decided for the instance                                                          |
+| `proxmox.task.read`             | Reading the task history of a guest or node, and following tasks                                                            | All `…/tasks` routes; `proxmox:wait-for-tasks`                                                                                                                                                             | Decided for the guest or node; for `proxmox:wait-for-tasks` for the instance      |
+| `proxmox.report.read`           | Reading the report: drift between Proxmox and the catalog, idle and unprotected guests                                      | `/reports`; `proxmox:get-report`                                                                                                                                                                           | The report is about what matches                                                  |
+| `proxmox.capacity.read`         | Reading the capacity: what is promised to guests, and when storages run full                                                | `/capacity`; `proxmox:get-capacity`                                                                                                                                                                        | The capacity is about what matches                                                |
+| `proxmox.maintenance.read`      | Reading what is pending on the nodes: updates, reboots, versions                                                            | `/maintenance`; `proxmox:get-maintenance`                                                                                                                                                                  | Lists the nodes that match                                                        |
+| `proxmox.guest.power`           | Starting, shutting down, rebooting and stopping a guest                                                                     | All `…/power` routes; `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`                                                                                                                    | Decided for the guest                                                             |
+| `proxmox.guest.create`          | Creating and cloning guests                                                                                                 | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`                                                                                                                                        | Decided for the node the guest is made on                                         |
+| `proxmox.guest.update`          | Changing the configuration of a guest                                                                                       | `proxmox:update-vm-config`, `proxmox:update-container-config`                                                                                                                                              | Decided for the guest                                                             |
+| `proxmox.guest.delete`          | Deleting a guest                                                                                                            | `proxmox:delete-vm`, `proxmox:delete-container`                                                                                                                                                            | Decided for the guest                                                             |
+| `proxmox.guest.migrate`         | Moving guests to another node, and emptying a node                                                                          | `proxmox:migrate-vm`, `proxmox:migrate-container`, `proxmox:drain-node`                                                                                                                                    | Decided for the guest; for `proxmox:drain-node` for the node                      |
+| `proxmox.pool.manage`           | Creating, changing and deleting resource pools                                                                              | `proxmox:create-pool`, `proxmox:update-pool`, `proxmox:delete-pool`                                                                                                                                        | Decided for the instance                                                          |
+
+### What each route asks for
+
+A route asks for everything it needs in one question to the permission
+backend. The first permission says how the resource is reached, by catalog
+entity or by address; the others say what is read about it.
+
+| Routes                                                                                    | Permissions of the caller                                 |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `GET /entities/…/details`, `GET /entities/…/guests/:vmid/details`                         | `proxmox.entity.read`                                     |
+| `GET /entities/…/usage`, `GET /entities/…/guests/:vmid/usage`                             | `proxmox.entity.read`, `proxmox.usage.read`               |
+| `GET /entities/…/guest-info`, `GET /entities/…/guests/:vmid/guest-info`                   | `proxmox.entity.read`, `proxmox.guest.info.read`          |
+| `GET /entities/…/protection`, `GET /entities/…/guests/:vmid/protection`                   | `proxmox.entity.read`, `proxmox.guest.protection.read`    |
+| `GET /entities/…/tasks`, `GET /entities/…/guests/:vmid/tasks`                             | `proxmox.entity.read`, `proxmox.task.read`                |
+| `GET /entities/…/health`                                                                  | `proxmox.entity.read`, `proxmox.health.read`              |
+| `POST /entities/…/power`, `POST /entities/…/guests/:vmid/power`                           | `proxmox.guest.power`, `proxmox.entity.read`              |
+| `GET /inventory`, `GET /inventory/pools`, `GET /inventory/os-templates`                   | `proxmox.inventory.read`                                  |
+| `GET /inventory/instances/:instance`, `…/nodes/:node`, `…/guests/:vmid`                   | `proxmox.inventory.read`                                  |
+| `GET /inventory/instances/:instance/usage`, `…/nodes/:node/usage`, `…/guests/:vmid/usage` | `proxmox.inventory.read`, `proxmox.usage.read`            |
+| `GET /inventory/instances/:instance/guests/:vmid/guest-info`                              | `proxmox.inventory.read`, `proxmox.guest.info.read`       |
+| `GET /inventory/instances/:instance/guests/:vmid/protection`                              | `proxmox.inventory.read`, `proxmox.guest.protection.read` |
+| `GET /inventory/instances/:instance/guests/:vmid/tasks`, `…/nodes/:node/tasks`            | `proxmox.inventory.read`, `proxmox.task.read`             |
+| `GET /inventory/instances/:instance/health`                                               | `proxmox.inventory.read`, `proxmox.health.read`           |
+| `GET /reports`                                                                            | `proxmox.inventory.read`, `proxmox.report.read`           |
+| `GET /capacity`                                                                           | `proxmox.inventory.read`, `proxmox.capacity.read`         |
+| `GET /maintenance`                                                                        | `proxmox.inventory.read`, `proxmox.maintenance.read`      |
+| `POST /instances/:instance/guests/:vmid/power`                                            | `proxmox.guest.power`, `proxmox.inventory.read`           |
+| `GET /access`                                                                             | none; a signed-in user                                    |
+
+Things to know:
+
+- **A refusal names the permission** that is missing, as a not-allowed
+  error (HTTP 403), before anything is asked of Proxmox.
+- **Every route needs a signed-in user.** The routes below `/entities`
+  also load the entity with the credentials of that user, so the catalog
+  decides who may read the entity at all.
+- **Several permissions are decided each by itself.** Someone may see the
+  guests of an entity and the history of only those tagged `web`.
+- **No policy, no limits.** Backstage allows every permission as long as no
+  [permission policy](https://backstage.io/docs/permissions/overview) is
+  installed. A policy that denies what it does not know has to allow these
+  for the users who should see the Proxmox views: `proxmox.entity.read` and
+  the read permissions next to it for whoever looks at catalog entities,
+  `proxmox.inventory.read` and the ones for reports, capacity and
+  maintenance for the platform team.
+- **What runs without a caller** needs no permission: the health checks,
+  the notifications to owners and the catalog entity provider act for the
+  backend itself.
+- **Whether a template may use an action at all** is a separate question,
+  for the scaffolder's own
+  [action permission](https://backstage.io/docs/features/software-templates/authorizing-scaffolder-template-details).
+
+### What the user may do
+
+```
+GET /api/proxmox/access
+```
+
+says what the policy answers for every permission above, before any resource
+is named:
+
+```json
+{
+  "permissions": {
+    "proxmox.inventory.read": "limited",
+    "proxmox.entity.read": "allowed",
+    "proxmox.report.read": "denied"
+  }
+}
+```
+
+`limited` means that the decision depends on the resource. The
+[frontend plugin](../proxmox) reads this once per page and leaves out what
+is `denied` instead of asking for it: a card, a tab, or the whole view with
+a note that says which permission is missing. The answer names permissions
+and nothing of Proxmox, so it needs none itself.
+
 ## Actions
 
 Every action takes an optional `connection` (a connection title, host or URL),
@@ -377,10 +487,13 @@ They follow other rules than the actions above:
 - **They ask all instances.** `connection` is a filter here; left out,
   every configured instance is asked, and `connectionTitle` names them all.
 - **They require `proxmox.inventory.read` of whoever invokes them**, like
-  the endpoints they correspond to, while the other actions act with the
-  rights of the Proxmox connection and check no Backstage permission. With
+  the endpoints they correspond to, and all but `list-guests` the
+  permission of what they read on top: `proxmox.report.read`,
+  `proxmox.health.read`, `proxmox.capacity.read` or
+  `proxmox.maintenance.read`. With
   a [conditional decision](#permissions-for-some-resources-only) they
-  answer about what it covers and say so with `limited: true`. Health is
+  answer about what all of their permissions cover and say so with
+  `limited: true`. Health is
   about an instance as a whole, so it is given for the instances the
   decision covers as such. A scaffolder task runs with the credentials of
   the user who started it. A backend that invokes the actions with its own
@@ -403,42 +516,43 @@ still reports the task id so the job can be followed in Proxmox. Set
 ### Permissions of the actions
 
 An action acts with the rights of the Proxmox connection, which are not the
-rights of whoever invokes it. So every action that changes Proxmox requires
-a Backstage permission of the caller — the user who started the template,
-or the caller of an agent — and asks for it before Proxmox is asked to do
-anything:
+rights of whoever invokes it. So every action requires a Backstage
+permission of the caller — the user who started the template, or the caller
+of an agent — and asks for it before Proxmox is asked anything:
 
-| Permission              | Actions                                                                 | A decision with conditions is decided for |
-| ----------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
-| `proxmox.guest.create`  | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`     | the node the guest is made on             |
-| `proxmox.guest.update`  | `proxmox:update-vm-config`, `proxmox:update-container-config`           | the guest                                 |
-| `proxmox.guest.power`   | `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`       | the guest                                 |
-| `proxmox.guest.delete`  | `proxmox:delete-vm`, `proxmox:delete-container`                         | the guest                                 |
-| `proxmox.guest.migrate` | `proxmox:migrate-vm`, `proxmox:migrate-container`; `proxmox:drain-node` | the guest; the node                       |
-| `proxmox.pool.manage`   | `proxmox:create-pool`, `proxmox:update-pool`, `proxmox:delete-pool`     | the instance                              |
+| Permission                | Actions                                                                 | A decision with conditions is decided for |
+| ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
+| `proxmox.inventory.read`  | `proxmox:list-nodes`; `proxmox:get-vm`, `proxmox:get-container`         | the instance; the guest                   |
+| `proxmox.task.read`       | `proxmox:wait-for-tasks`                                                | the instance                              |
+| `proxmox.guest.info.read` | `proxmox:wait-for-guest-addresses`                                      | the guest                                 |
+| `proxmox.guest.create`    | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`     | the node the guest is made on             |
+| `proxmox.guest.update`    | `proxmox:update-vm-config`, `proxmox:update-container-config`           | the guest                                 |
+| `proxmox.guest.power`     | `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`       | the guest                                 |
+| `proxmox.guest.delete`    | `proxmox:delete-vm`, `proxmox:delete-container`                         | the guest                                 |
+| `proxmox.guest.migrate`   | `proxmox:migrate-vm`, `proxmox:migrate-container`; `proxmox:drain-node` | the guest; the node                       |
+| `proxmox.pool.manage`     | `proxmox:create-pool`, `proxmox:update-pool`, `proxmox:delete-pool`     | the instance                              |
 
 - A caller without the permission gets a not-allowed error that names it.
-- All are permissions of the `proxmox-resource` type, so a policy can answer
-  with the [conditions](#permissions-for-some-resources-only) of the
-  inventory: "may delete the guests tagged `dev`", "may create on the
-  instance `lab.example.com:8006`". A node and an instance have no tags and
-  no pool, so a condition on those never covers creating, draining or
-  pools; a guest that does not exist is covered by nothing.
+- The five actions that
+  [read the inventory](#reading-the-inventory-for-agents-and-templates)
+  require `proxmox.inventory.read`, and all but `proxmox:list-guests` a
+  permission of their own on top: `proxmox.report.read`,
+  `proxmox.health.read`, `proxmox.capacity.read` and
+  `proxmox.maintenance.read`.
+- A template that creates a guest and waits for it needs
+  `proxmox.guest.create`, `proxmox.task.read` when it waits for tasks
+  itself, and `proxmox.guest.info.read` when it waits for the addresses.
+- A policy can answer with the
+  [conditions](#permissions-for-some-resources-only) of the inventory: "may
+  delete the guests tagged `dev`", "may create on the instance
+  `lab.example.com:8006`". A node and an instance have no tags and no pool,
+  so a condition on those never covers creating, draining or pools; a guest
+  that does not exist is covered by nothing.
 - `proxmox.guest.power` is the permission of the [Power API](#power-api):
   who may start and stop a guest on the Proxmox page may do so through the
   actions, and nobody else.
-- Backstage allows every permission as long as no permission policy is
-  installed. A policy that denies what it does not know has to allow these
-  for whoever runs the templates, for example the platform team for
-  everything and the owners of a pool for power and configuration.
-- The five actions that read the inventory require
-  [`proxmox.inventory.read`](#reading-the-inventory-for-agents-and-templates).
-  `proxmox:get-vm`, `proxmox:get-container`, `proxmox:list-nodes` and the
-  two waiting actions read a single thing with the rights of the connection
-  and require no permission.
-- Whether a template may use an action at all is a separate question, for
-  the scaffolder's own
-  [action permission](https://backstage.io/docs/features/software-templates/authorizing-scaffolder-template-details).
+- All permissions, and what else they guard, are listed under
+  [Permissions](#permissions).
 
 ### No secrets in action inputs
 
@@ -490,11 +604,14 @@ and ids named in a list that do not exist are returned as `missing`.
 
 Things to know:
 
-- **Access follows the catalog.** The route needs a signed-in user and loads
-  the entity with that user's credentials. Whoever may read the entity may
-  read the details of its Proxmox object, including the complete guest
-  configuration; nobody else can. There is no way to ask for a Proxmox object
-  directly.
+- **Access needs the catalog and a permission.** The route needs a
+  signed-in user with the `proxmox.entity.read` permission and loads the
+  entity with that user's credentials. Whoever has the permission and may
+  read the entity may read the details of its Proxmox object, including the
+  complete guest configuration; nobody else can. Under a
+  [conditional decision](#permissions-for-some-resources-only) the object
+  has to match, and a group of guests with every member. There is no way to
+  ask for a Proxmox object directly through this route.
 - **It only reads.** It uses the connection offered to the `proxmox` plugin,
   the same one as the actions, but sends nothing but `GET` requests. For this
   API alone the Proxmox privileges `VM.Audit` and `Sys.Audit` are enough.
@@ -646,8 +763,9 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
 - The history of a group of guests adds up its members the same way. It
   costs one request per member, at most eight at a time; members without a
   history are listed in `missingGuests`.
-- Access is the same as for the details next to it: the entity route follows
-  catalog access, the inventory routes need `proxmox.inventory.read`.
+- Access is that of the details next to it, and `proxmox.usage.read` on
+  top: with `proxmox.entity.read` for the entity routes, with
+  `proxmox.inventory.read` for the inventory routes.
 - `?timeframe=` chooses `hour` (the default), `day`, `week`, `month` or
   `year`; anything else is rejected. Proxmox keeps about 70 averaged points
   for each: one a minute for the hour, every 30 minutes for the day, every
@@ -659,18 +777,9 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/usage
 ### Permission
 
 Because the inventory gives a deep look into Proxmox, it is guarded by a
-permission of its own:
-
-| Permission               | Type                          | Guards                                           |
-| ------------------------ | ----------------------------- | ------------------------------------------------ |
-| `proxmox.inventory.read` | resource (`proxmox-resource`) | All `/inventory` routes                          |
-| `proxmox.guest.power`    | resource (`proxmox-resource`) | All `/power` routes; see [Power API](#power-api) |
-
-Five more permissions of the same type guard the actions that change
-Proxmox; see [Permissions of the actions](#permissions-of-the-actions).
-
-The entity details API is **not** guarded by the inventory permission; it
-follows catalog access.
+permission of its own, `proxmox.inventory.read`. It guards every route that
+addresses Proxmox without a catalog entity; what else a route asks for, and
+all other permissions, are listed under [Permissions](#permissions).
 
 Backstage allows every permission as long as no
 [permission policy](https://backstage.io/docs/permissions/overview) is
@@ -747,8 +856,15 @@ What a conditional decision means:
 - **An instance that is visible shows its totals**: the number of guests and
   the usage of the whole instance, also to someone who sees only some of its
   guests. Leave instances out if that is too much.
-- **Entity details stay with the catalog.** Whoever may read an entity sees
-  its Proxmox tab, whatever these permissions say.
+- **What is read through an entity** is decided by `proxmox.entity.read`,
+  not by the permission for the inventory: the Proxmox resource of the
+  entity has to match, and a group of guests has to match with every
+  member. A guest of a group that matches can still be opened by itself.
+- **What is read on top** — usage history, guest information, snapshots
+  and backups, tasks, health — has a permission of its own, which is
+  decided by itself for the same resource. Reports, capacity and
+  maintenance are about what both their permission and
+  `proxmox.inventory.read` cover.
 - **Cost.** A plain allow or deny costs nothing extra. With conditions, each
   request about a single guest reads the resource list of its instance once
   more, for the pool and tags of the guest.
@@ -761,9 +877,10 @@ What a conditional decision means:
 
 `GET /api/proxmox/reports` points out where Proxmox and the catalog have
 drifted apart, and which guests hold resources they do not use. It only
-reads, and needs the `proxmox.inventory.read` permission; under a
+reads, and needs the `proxmox.inventory.read` and `proxmox.report.read`
+permissions; under a
 [conditional decision](#permissions-for-some-resources-only) the report is
-about the part of the inventory the decision covers, and says so with
+about the part of the inventory that both cover, and says so with
 `limited: true`.
 
 ```json
@@ -869,7 +986,8 @@ offline is not asked. What a node would not say is left out and named in
 `PVEAuditor` has. **The pending updates need `Sys.Modify` in Proxmox VE 8**,
 which a read-only token does not have: they are then left out with one
 warning, and the rest is still shown. The endpoint requires
-`proxmox.inventory.read` and lists the nodes a conditional decision covers.
+`proxmox.inventory.read` and `proxmox.maintenance.read`, and lists the
+nodes that conditional decisions for both cover.
 
 ## Capacity API
 
@@ -939,8 +1057,9 @@ GET /api/proxmox/capacity
   several storages on one pool, make it optimistic; a one-off copy job
   makes it pessimistic.
 
-The endpoint requires `proxmox.inventory.read`. With a conditional decision
-it lists the instances, nodes and storages the decision covers and is marked
+The endpoint requires `proxmox.inventory.read` and `proxmox.capacity.read`.
+With a conditional decision for either
+it lists the instances, nodes and storages both cover and is marked
 `limited`; the figures of a node are always about all its guests, as sums
 over a part of them would be wrong, and sums reveal no guest. It costs what
 the inventory costs plus a month of history per storage, six at a time, a
@@ -959,9 +1078,10 @@ GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/guest-info
 GET /api/proxmox/inventory/instances/:instance/guests/:vmid/guest-info
 ```
 
-Each route has the access rules of the details route next to it: catalog access
-for an entity, membership for a guest of a group, and the
-`proxmox.inventory.read` permission for an address. All of them only read.
+Each route has the access rules of the details route next to it —
+`proxmox.entity.read` and catalog access for an entity, membership for a
+guest of a group, `proxmox.inventory.read` for an address — and needs
+`proxmox.guest.info.read` on top. All of them only read.
 
 - **Containers** are answered by Proxmox itself
   (`/nodes/{node}/lxc/{vmid}/interfaces`).
@@ -975,8 +1095,9 @@ for an entity, membership for a guest of a group, and the
   interfaces and an `unavailable` object with a `message` and one of the
   reasons `stopped`, `agent-disabled`, `agent-unreachable` or `not-permitted`.
   A guest that is not running, or whose agent is not enabled, is not asked.
-- The addresses show the network layout of the guest to everyone who may read
-  the entity, as the configuration in the details already does.
+- The addresses show the network layout of the guest, as the configuration
+  in the details already does. Deny `proxmox.guest.info.read` to keep them
+  from someone who may see the rest.
 
 ## Protection API
 
@@ -988,8 +1109,9 @@ GET /api/proxmox/entities/:kind/:namespace/:name/guests/:vmid/protection
 GET /api/proxmox/inventory/instances/:instance/guests/:vmid/protection
 ```
 
-Each route has the access rules of the details route next to it, and all of
-them only read. The response has:
+Each route has the access rules of the details route next to it and needs
+`proxmox.guest.protection.read` on top; all of them only read. The response
+has:
 
 - `snapshots`, newest first, without the entry Proxmox adds for the current
   state;
@@ -1023,8 +1145,9 @@ GET /api/proxmox/entities/:kind/:namespace/:name/health
 GET /api/proxmox/inventory/instances/:instance/health
 ```
 
-Each route has the access rules of the details route next to it, and both
-only read. The first one answers for an entity that refers to an instance as a
+Each route has the access rules of the details route next to it and needs
+`proxmox.health.read` on top; both only read. The first one answers for an
+entity that refers to an instance as a
 whole, and with an input error for a guest, a group or a node.
 
 - `level`: `critical` when the cluster is not quorate, Ceph reports
@@ -1066,8 +1189,9 @@ GET /api/proxmox/inventory/instances/:instance/guests/:vmid/tasks
 GET /api/proxmox/inventory/instances/:instance/nodes/:node/tasks
 ```
 
-Each route has the access rules of the details route next to it, and all of
-them only read. The first one answers for an entity that refers to a single
+Each route has the access rules of the details route next to it and needs
+`proxmox.task.read` on top; all of them only read. The first one answers
+for an entity that refers to a single
 guest or to a node, and with an input error for an instance or a group.
 
 - The response lists up to 25 `tasks`, newest first: for a guest those about
@@ -1103,10 +1227,11 @@ first is for an entity that refers to one guest, the second for a guest of an
 entity that refers to several, the third for any guest of an instance.
 
 - **Who may call them.** A signed-in user with the permission
-  `proxmox.guest.power`, who can also see the guest: the catalog returns the
-  entity to them (and the guest belongs to its group), or they have
-  `proxmox.inventory.read` for the third route. Both permissions may be
-  limited to some guests. The permission alone opens
+  `proxmox.guest.power`, who can also see the guest: they have
+  `proxmox.entity.read` and the catalog returns the entity to them (and
+  the guest belongs to its group), or they have `proxmox.inventory.read`
+  for the third route. All of these permissions may be limited to some
+  guests. The permission alone opens
   nothing, and seeing a guest alone does not allow to stop it.
 - **What comes back.** The guest, the action, the Proxmox task id and
   `finished`. The backend waits up to ten seconds for the task: a task that
@@ -1311,10 +1436,10 @@ Also confirmed end to end:
   without members, so no notification was seen in an inbox; what is sent,
   to whom, is covered by unit tests, and so is the announcement of a drain,
   which is not run against the dev instance.
-- **Permissions of the actions.** Covered by unit tests: every action that
-  is not read-only is refused without its permission before Proxmox is
-  asked anything, and conditional decisions are matched against the guest,
-  node or instance. The dev backend allows every permission, so there the
+- **Permissions.** Covered by unit tests: every route and every action is
+  refused without each of its permissions before Proxmox is asked
+  anything, and conditional decisions are matched against the guest, node
+  or instance. The dev backend allows every permission, so there the
   read-only templates ran as before and nothing was denied.
 - **Form fields and their lists.** `GET /inventory/pools` and
   `GET /inventory/os-templates` were read from the dev instance (two pools;

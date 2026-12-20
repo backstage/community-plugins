@@ -17,6 +17,7 @@
 import {
   ProxmoxEntityDetails,
   ProxmoxGuestInfo,
+  proxmoxGuestInfoReadPermission,
 } from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
 import { PolledValue, usePolledValue } from '../hooks/usePolledValue';
@@ -26,6 +27,8 @@ import { PolledValue, usePolledValue } from '../hooks/usePolledValue';
  * asking the QEMU guest agent is slow compared to everything else.
  */
 export const GUEST_INFO_INTERVAL_MS = 60_000;
+
+const NEEDS = [proxmoxGuestInfoReadPermission.name];
 
 /** Reads the information of a guest. */
 export type GuestInfoFetcher = () => Promise<ProxmoxGuestInfo>;
@@ -41,7 +44,8 @@ export function isRunningGuest(details: ProxmoxEntityDetails | undefined) {
 
 /**
  * What a guest reports from the inside. Only a running guest is asked; it is
- * asked again once a minute and whenever it starts.
+ * asked again once a minute and whenever it starts. `denied` says that it
+ * was not asked because the user may not read it.
  *
  * @param fetchInfo - must be stable (memoized)
  */
@@ -55,7 +59,7 @@ export function useGuestInfo(
       async () => (running ? fetchInfo() : undefined),
       [running, fetchInfo],
     ),
-    { intervalMs: GUEST_INFO_INTERVAL_MS },
+    { intervalMs: GUEST_INFO_INTERVAL_MS, needs: NEEDS },
   );
 }
 

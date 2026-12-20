@@ -46,6 +46,14 @@ export const PROXMOX_USAGE_TIMEFRAMES: readonly ProxmoxUsageTimeframe[];
 export const PROXMOX_VMID_ANNOTATION = 'proxmox.com/vmid';
 
 // @public
+export type ProxmoxAccess = {
+  permissions: Record<string, ProxmoxAccessLevel>;
+};
+
+// @public
+export type ProxmoxAccessLevel = 'allowed' | 'limited' | 'denied';
+
+// @public
 export type ProxmoxCapacity = {
   generatedAt: string;
   instances: ProxmoxCapacityInstance[];
@@ -84,6 +92,9 @@ export type ProxmoxCapacityNode = ProxmoxCapacityFigures & {
 };
 
 // @public
+export const proxmoxCapacityReadPermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export type ProxmoxCapacityStorage = {
   connectionTitle: string;
   instance: string;
@@ -117,6 +128,9 @@ export type ProxmoxEntityDetails =
   | ProxmoxGuestGroupDetails
   | ProxmoxNodeDetails
   | ProxmoxInstanceDetails;
+
+// @public
+export const proxmoxEntityReadPermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
 export type ProxmoxGuestBackup = {
@@ -188,6 +202,9 @@ export type ProxmoxGuestInfo = {
 };
 
 // @public
+export const proxmoxGuestInfoReadPermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export type ProxmoxGuestInfoUnavailable = {
   reason: 'stopped' | 'agent-disabled' | 'agent-unreachable' | 'not-permitted';
   message: string;
@@ -217,6 +234,9 @@ export type ProxmoxGuestProtection = {
   backupJob?: boolean;
   warnings: ProxmoxGuestProtectionWarning[];
 };
+
+// @public
+export const proxmoxGuestProtectionReadPermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
 export type ProxmoxGuestProtectionWarning = {
@@ -261,6 +281,9 @@ export type ProxmoxHaService = {
 
 // @public
 export type ProxmoxHealthLevel = 'ok' | 'warning' | 'critical';
+
+// @public
+export const proxmoxHealthReadPermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
 export type ProxmoxInstanceDetails = ProxmoxDetailsBase & {
@@ -403,6 +426,9 @@ export type ProxmoxMaintenanceNode = {
 };
 
 // @public
+export const proxmoxMaintenanceReadPermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export type ProxmoxNodeDetails = ProxmoxDetailsBase &
   ProxmoxNodeSummary & {
     consoleUrl?: string;
@@ -515,6 +541,9 @@ export type ProxmoxReportFindingKind =
   | 'stale-backup';
 
 // @public
+export const proxmoxReportReadPermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export type ProxmoxResourceKind =
   | 'instance'
   | 'node'
@@ -578,6 +607,9 @@ export type ProxmoxTaskList = {
 };
 
 // @public
+export const proxmoxTaskReadPermission: ResourcePermission<'proxmox-resource'>;
+
+// @public
 export type ProxmoxUnavailable = {
   connectionTitle: string;
   instance: string;
@@ -621,6 +653,9 @@ export type ProxmoxUsagePoint = {
   diskRead?: number;
   diskWrite?: number;
 };
+
+// @public
+export const proxmoxUsageReadPermission: ResourcePermission<'proxmox-resource'>;
 
 // @public
 export type ProxmoxUsageTimeframe = 'hour' | 'day' | 'week' | 'month' | 'year';

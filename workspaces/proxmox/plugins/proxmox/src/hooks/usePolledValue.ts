@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ProxmoxNotAllowedError, useProxmoxAccess } from './useProxmoxAccess';
 
 /** How often a view that shows live graphs reads its values again. */
 export const LIVE_INTERVAL_MS = 5_000;
@@ -33,6 +34,11 @@ export type PolledValue<T> = {
   error?: Error;
   /** Whether the value is being read right now. */
   loading: boolean;
+  /**
+   * Whether the value was not asked for because the user lacks a permission
+   * for it. The error then says which.
+   */
+  denied?: boolean;
   /** Reads the value again. */
   refresh: () => void;
 };
@@ -49,13 +55,17 @@ function isPermanent(error: Error | undefined): boolean {
  * while the page is visible. The last value stays while it is read again.
  *
  * @param fetcher - must be stable (memoized); a new function starts over
- * @param options - `intervalMs`: how often to read again, 30 seconds by default
+ * @param options - `intervalMs`: how often to read again, 30 seconds by
+ * default. `needs`: the permissions the backend asks for; the value is not
+ * read when the user is known to lack one.
  */
 export function usePolledValue<T>(
   fetcher: () => Promise<T>,
-  options?: { intervalMs?: number },
+  options?: { intervalMs?: number; needs?: string[] },
 ): PolledValue<T> {
   const intervalMs = options?.intervalMs ?? REFRESH_INTERVAL_MS;
+  const access = useProxmoxAccess(options?.needs);
+  const blocked = access.pending || access.denied !== undefined;
   const [state, setState] = useState<{
     value?: T;
     error?: Error;
@@ -65,6 +75,9 @@ export function usePolledValue<T>(
   const lastError = useRef<Error>();
 
   const refresh = useCallback(() => {
+    if (blocked) {
+      return;
+    }
     latestRequest.current += 1;
     const request = latestRequest.current;
     setState(previous => ({ ...previous, loading: true }));
@@ -82,11 +95,14 @@ export function usePolledValue<T>(
         }
       },
     );
-  }, [fetcher]);
+  }, [fetcher, blocked]);
 
   useEffect(() => {
     setState({ loading: true });
     lastError.current = undefined;
+    if (blocked) {
+      return undefined;
+    }
     refresh();
 
     const interval = setInterval(() => {
@@ -103,7 +119,17 @@ export function usePolledValue<T>(
       // Results that arrive after the view is gone are dropped.
       latestRequest.current += 1;
     };
-  }, [refresh, intervalMs]);
+  }, [refresh, intervalMs, blocked]);
 
+  const refused = useMemo(
+    () =>
+      access.denied === undefined
+        ? undefined
+        : new ProxmoxNotAllowedError(access.denied),
+    [access.denied],
+  );
+  if (refused) {
+    return { error: refused, loading: false, denied: true, refresh };
+  }
   return { ...state, refresh };
 }

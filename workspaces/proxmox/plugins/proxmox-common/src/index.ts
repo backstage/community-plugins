@@ -30,17 +30,31 @@ export {
 export {
   parseProxmoxResourceRef,
   PROXMOX_RESOURCE_TYPE,
+  proxmoxCapacityReadPermission,
+  proxmoxEntityReadPermission,
   proxmoxGuestCreatePermission,
   proxmoxGuestDeletePermission,
+  proxmoxGuestInfoReadPermission,
   proxmoxGuestMigratePermission,
   proxmoxGuestPowerPermission,
+  proxmoxGuestProtectionReadPermission,
   proxmoxGuestUpdatePermission,
+  proxmoxHealthReadPermission,
   proxmoxInventoryReadPermission,
+  proxmoxMaintenanceReadPermission,
   proxmoxPermissions,
   proxmoxPoolManagePermission,
+  proxmoxReportReadPermission,
+  proxmoxTaskReadPermission,
+  proxmoxUsageReadPermission,
   stringifyProxmoxResourceRef,
 } from './permissions';
-export type { ProxmoxResourceKind, ProxmoxResourceRef } from './permissions';
+export type {
+  ProxmoxAccess,
+  ProxmoxAccessLevel,
+  ProxmoxResourceKind,
+  ProxmoxResourceRef,
+} from './permissions';
 export {
   PROXMOX_POWER_ACTIONS,
   PROXMOX_REPORT_FINDING_KINDS,

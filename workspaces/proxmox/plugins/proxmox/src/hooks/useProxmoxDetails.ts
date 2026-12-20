@@ -16,12 +16,17 @@
 
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/frontend-plugin-api';
-import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
+import {
+  ProxmoxEntityDetails,
+  proxmoxEntityReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import { useCallback } from 'react';
 import { proxmoxApiRef } from '../api/ProxmoxApi';
 import { PolledValue, usePolledValue } from './usePolledValue';
 
 export { REFRESH_INTERVAL_MS } from './usePolledValue';
+
+const NEEDS = [proxmoxEntityReadPermission.name];
 
 /** The state of the Proxmox details of an entity. */
 export type ProxmoxDetailsState = PolledValue<ProxmoxEntityDetails>;
@@ -41,6 +46,6 @@ export function useProxmoxDetails(
       () => proxmoxApi.getEntityDetails(entityRef),
       [proxmoxApi, entityRef],
     ),
-    options,
+    { ...options, needs: NEEDS },
   );
 }

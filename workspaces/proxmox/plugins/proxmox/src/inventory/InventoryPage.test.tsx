@@ -95,7 +95,16 @@ function notAllowed(message: string) {
   );
 }
 
-function renderPage(path: string) {
+/**
+ * @param denied - the permissions the user does not have; the backend is
+ * not asked what the user may do when left out
+ */
+function renderPage(path: string, denied?: string[]) {
+  const getAccess = async () => ({
+    permissions: Object.fromEntries(
+      (denied ?? []).map(name => [name, 'denied' as const]),
+    ),
+  });
   return renderInTestApp(
     <Routes>
       <Route path="/proxmox/*" element={<InventoryPage />} />
@@ -103,7 +112,7 @@ function renderPage(path: string) {
     {
       initialRouteEntries: [path],
       apis: [
-        [proxmoxApiRef, api],
+        [proxmoxApiRef, denied ? { ...api, getAccess } : api],
         [
           identityApiRef,
           {
@@ -235,6 +244,84 @@ describe('InventoryPage', () => {
       await screen.findByText('You are not allowed to view this Proxmox node'),
     ).toBeInTheDocument();
     expect(screen.getByText(/does not cover it\. Ask an/)).toBeInTheDocument();
+  });
+
+  it('leaves out what the user may not read, without asking the backend for it', async () => {
+    const overview = await renderPage('/proxmox/overview', [
+      'proxmox.report.read',
+      'proxmox.capacity.read',
+      'proxmox.maintenance.read',
+      'proxmox.health.read',
+    ]);
+    expect(
+      await screen.findAllByText('You are not allowed to see its health.'),
+    ).not.toHaveLength(0);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+      'Overview',
+      'Virtual machines and containers',
+      'Nodes',
+      'Storages',
+      'Instances',
+    ]);
+    for (const title of [
+      'Report findings',
+      'Nodes to maintain',
+      'Storages running full',
+    ]) {
+      expect(screen.queryByText(title)).not.toBeInTheDocument();
+    }
+    expect(api.getInventory).toHaveBeenCalledTimes(1);
+    for (const read of [
+      api.getReport,
+      api.getCapacity,
+      api.getMaintenance,
+      api.getInstanceHealth,
+    ]) {
+      expect(read).not.toHaveBeenCalled();
+    }
+    overview.unmount();
+
+    // A view that is opened by its address says why it shows nothing.
+    const reports = await renderPage('/proxmox/reports', [
+      'proxmox.report.read',
+    ]);
+    expect(
+      await screen.findByText(
+        'It requires the "proxmox.report.read" permission. Ask an administrator of this portal for access.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Reports' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Capacity' })).toBeInTheDocument();
+    expect(api.getReport).not.toHaveBeenCalled();
+    reports.unmount();
+
+    // Without the inventory there is nothing to ask for at all.
+    jest.clearAllMocks();
+    const lists = await renderPage('/proxmox', ['proxmox.inventory.read']);
+    expect(
+      await screen.findByText(
+        'You are not allowed to view the Proxmox inventory',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(api.getInventory).not.toHaveBeenCalled();
+    lists.unmount();
+
+    await renderPage(`${HOMELAB_PATH}/guests/100`, ['proxmox.inventory.read']);
+    expect(
+      await screen.findByText(
+        'You are not allowed to view this Proxmox virtual machine or container',
+      ),
+    ).toBeInTheDocument();
+    for (const read of [
+      api.getGuestDetails,
+      api.getGuestUsageHistory,
+      api.getGuestInfo,
+      api.getGuestProtection,
+      api.getGuestTasks,
+    ]) {
+      expect(read).not.toHaveBeenCalled();
+    }
   });
 
   it('opens on the overview: the inventory in figures, and a card per node', async () => {

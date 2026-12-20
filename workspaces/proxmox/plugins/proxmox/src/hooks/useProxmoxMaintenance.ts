@@ -14,11 +14,19 @@
  * limitations under the License.
  */
 
-import { ProxmoxMaintenance } from '@backstage-community/plugin-proxmox-common';
+import {
+  proxmoxInventoryReadPermission,
+  ProxmoxMaintenance,
+  proxmoxMaintenanceReadPermission,
+} from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxApi } from '../api/ProxmoxApi';
 import { useReadOnRequest } from './useReadOnRequest';
 
 const readMaintenance = (api: ProxmoxApi) => api.getMaintenance();
+const NEEDS = [
+  proxmoxInventoryReadPermission.name,
+  proxmoxMaintenanceReadPermission.name,
+];
 
 /**
  * Reads what is pending on the nodes when it is shown and again on
@@ -28,7 +36,8 @@ export function useProxmoxMaintenance(): {
   value?: ProxmoxMaintenance;
   error?: Error;
   loading: boolean;
+  denied?: boolean;
   refresh: () => void;
 } {
-  return useReadOnRequest(readMaintenance);
+  return useReadOnRequest(readMaintenance, NEEDS);
 }

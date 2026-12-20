@@ -19,6 +19,7 @@ import { JSX as JSX_2 } from 'react';
 import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
+import { ProxmoxAccess } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxCapacity } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxEntityDetails } from '@backstage-community/plugin-proxmox-common';
 import { ProxmoxGuestDetails } from '@backstage-community/plugin-proxmox-common';
@@ -49,6 +50,7 @@ export function isProxmoxAvailable(entity: Entity): boolean;
 
 // @public
 export interface ProxmoxApi {
+  getAccess?(): Promise<ProxmoxAccess>;
   getCapacity(): Promise<ProxmoxCapacity>;
   getEntityDetails(entityRef: string): Promise<ProxmoxEntityDetails>;
   getEntityGuestDetails(

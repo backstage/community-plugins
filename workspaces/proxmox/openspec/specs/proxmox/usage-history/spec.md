@@ -8,7 +8,7 @@ Defines the backend API that returns the recent usage history of a Proxmox VE in
 
 ### Requirement: Usage history is read by entity reference
 
-The backend SHALL offer a read operation that takes a catalog entity reference and returns the usage history of the Proxmox object the entity's `proxmox.com/` annotations refer to, resolved with the same rules as the entity details. Access SHALL follow catalog access: only authenticated users, and only for entities the caller may read. This operation SHALL NOT require the inventory permission.
+The backend SHALL offer a read operation that takes a catalog entity reference and returns the usage history of the Proxmox object the entity's `proxmox.com/` annotations refer to, resolved with the same rules as the entity details. Access SHALL be that of the entity details with `proxmox.usage.read` on top, for authenticated users and entities the caller may read. This operation SHALL NOT require the inventory permission.
 
 #### Scenario: Entity of a virtual machine
 
@@ -24,6 +24,11 @@ The backend SHALL offer a read operation that takes a catalog entity reference a
 
 - **WHEN** a request arrives without user credentials
 - **THEN** it is rejected before the catalog or Proxmox is asked
+
+#### Scenario: Without the usage permission
+
+- **WHEN** a user with `proxmox.entity.read` and without `proxmox.usage.read` requests the usage history of an entity
+- **THEN** the request fails with a not-allowed error that names `proxmox.usage.read`, and no request is sent to Proxmox
 
 ### Requirement: Usage history is read by inventory address
 
