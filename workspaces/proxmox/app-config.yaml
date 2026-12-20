@@ -2,8 +2,8 @@
 # plugins/proxmox/dev (frontend, port 3000) and
 # plugins/proxmox-backend/dev (backend, port 7007).
 #
-# The connection below points at the Proxmox VE dev instance from pve8/ (or
-# pve9/), started with podman. Put other connections, or overrides, into an
+# The connections below point at the Proxmox VE demo instances from pve8/ and
+# pve9/, started with podman. Put other connections, or overrides, into an
 # untracked app-config.local.yaml.
 app:
   title: Proxmox Plugin Dev App
@@ -49,11 +49,30 @@ backend:
 
 proxmox:
   connections:
-    # The dev instance from pve8/README.md. The token secrets are the pinned,
-    # well-known values that instance is seeded with; they are not real secrets.
-    - title: Local dev Proxmox
-      baseUrl: https://localhost:8006
-      # The dev instance has a self-signed certificate.
+    # The demo instances from pve8/README.md and pve9/README.md. The token
+    # secrets are the well-known values these instances are seeded with; they
+    # are not real secrets. An instance that is not running only logs errors.
+    - title: Local Proxmox VE 8
+      baseUrl: https://localhost:8008
+      # The demo instance has a self-signed certificate.
+      skipTlsVerify: true
+      auth:
+        # Read-only token (role BackstageAuditor) for the catalog ingestion
+        # and the search index.
+        - method: token
+          tokenId: svc-backstage@pve!readonly
+          secret: 00000000-0000-4000-8000-000000000002
+          match:
+            plugins: [catalog, search]
+        # Full admin token for the actions.
+        - method: token
+          tokenId: root@pam!full-access
+          secret: 00000000-0000-4000-8000-000000000001
+          match:
+            plugins: [proxmox]
+    - title: Local Proxmox VE 9
+      baseUrl: https://localhost:8009
+      # The demo instance has a self-signed certificate.
       skipTlsVerify: true
       auth:
         # Read-only token (role BackstageAuditor) for the catalog ingestion

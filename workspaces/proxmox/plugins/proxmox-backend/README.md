@@ -1401,20 +1401,23 @@ pool itself can be removed.
 
 ## Trying it out
 
-Start one of the dev instances in `pve8/` or `pve9/` (see their READMEs), put
-its token in your configuration, and run the templates from the scaffolder.
+Start the demo instances in `pve8/` and `pve9/`, or one of them (see their
+READMEs), and run the templates from the scaffolder of the dev app: `yarn
+start` in the workspace root. Its `app-config.yaml` has both instances as
+connections, at `https://localhost:8008` and `https://localhost:8009`, with
+their seeded tokens.
 
 ```bash
-sudo podman compose -f pve9/compose.yaml up -d --build
-source pve9/seed-output/tokens.env   # exports the seeded token values
+(cd pve8 && podman compose up -d --build)
+(cd pve9 && podman compose up -d --build)
 ```
 
 The seeded fixtures the templates default to: node `pve`, storages `local` and
 `backup`, pools `pool-dev` and `pool-prod`, VMs 101 (`web-01`) and 102
-(`db-01`), containers 201 (`cache-01`) and 202 (`proxy-01`). The seeded VMs and
-containers are config-only and cannot actually be started inside the container,
-so `proxmox:set-vm-power-state` will report the Proxmox task failure rather
-than a running VM there.
+(`db-01`), containers 201 (`cache-01`) and 202 (`proxy-01`). VM 101 is running
+and can be stopped and started with `proxmox:set-vm-power-state`. The other
+guests are config-only and cannot be started inside the container, so the
+action reports the Proxmox task failure for them.
 
 ## Verification status
 
@@ -1424,7 +1427,7 @@ UPID polling — against a **scripted Proxmox stand-in** that serves the same
 fixtures the `pve8`/`pve9` seed script creates. What is _not_ covered is the
 real Proxmox API's exact responses; running the templates against a live
 instance is still worth doing before trusting this against production
-hardware, and needs a host with rootful podman.
+hardware.
 
 | Template                                 | Action                                                                                                                             | Result against the stand-in                                                                                                        |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

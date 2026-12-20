@@ -26,22 +26,29 @@ This workspace contains:
 
 `yarn start` runs the frontend and the backend dev apps.
 
-[`app-config.yaml`](app-config.yaml) is set up for the Proxmox VE dev instance
-that [`pve8`](pve8) and [`pve9`](pve9) start in a container at
-`https://localhost:8006`. Start one of them first:
+[`app-config.yaml`](app-config.yaml) is set up for the two Proxmox VE demo
+instances of this workspace, which start in a container each. Start one of
+them, or both, first:
+
+| Instance       | Proxmox VE | Web UI and API           | Connection in the dev app |
+| -------------- | ---------- | ------------------------ | ------------------------- |
+| [`pve8`](pve8) | 8          | <https://localhost:8008> | Local Proxmox VE 8        |
+| [`pve9`](pve9) | 9          | <https://localhost:8009> | Local Proxmox VE 9        |
 
 ```bash
-cd pve8 && sudo podman compose up -d --build
+(cd pve8 && podman compose up -d --build)
+(cd pve9 && podman compose up -d --build)
 ```
 
-The dev backend then offers the actions for that instance, with its full
-access token, and ingests it into the catalog with its read-only token. Which
-entity types are ingested is set under `catalog.providers.proxmox`. Put other
-connections into an untracked `app-config.local.yaml`.
+The dev backend then offers the actions for both instances, with their full
+access token, and ingests them into the catalog with their read-only token.
+Which entity types are ingested is set under `catalog.providers.proxmox`. With
+both connections configured, the scaffolder templates ask which one to use.
+Put other connections into an untracked `app-config.local.yaml`.
 
 To see the frontend plugin, open the catalog at <http://localhost:3000>,
 filter by the kind `Resource` and open one of the ingested entities. The
 entities in [`examples/proxmox-entities`](examples/proxmox-entities) are
-annotated by hand instead: a component that runs on a virtual machine, a
-server that is a Proxmox node, and a component whose virtual machine does not
-exist, which shows how a failure looks.
+annotated by hand instead, for the instance of `pve8`: a component that runs
+on a virtual machine, a server that is a Proxmox node, and a component whose
+virtual machine does not exist, which shows how a failure looks.
