@@ -327,6 +327,25 @@ describe('isUrlInEntityRepository', () => {
           ],
         ],
         [
+          'https://bitbucket.example.com/users/jdoe/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/users/jdoe/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/~JDOE/repos/service/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/JDOE/repos/service/browse/image.png',
+            'https://bitbucket.example.com/users/other/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/~jdoe/repos/other/browse/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/projects/~jdoe/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/users/jdoe/repos/service/browse/image.png',
+          ],
+          [],
+        ],
+        [
           'https://dev.azure.com/org/project/_git/service',
           [
             'https://dev.azure.com/org/project/_git/service?path=/assets/image.png',
