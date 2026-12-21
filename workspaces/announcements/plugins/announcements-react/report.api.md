@@ -28,7 +28,7 @@ export interface AnnouncementsApi {
     category?: string;
     tags?: string[];
     active?: boolean;
-    sortBy?: 'created_at' | 'start_at' | 'updated_at';
+    sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'published_at';
     order?: 'asc' | 'desc';
     current?: boolean;
   }): Promise<AnnouncementsList>;
@@ -76,7 +76,7 @@ export class AnnouncementsClient implements AnnouncementsApi {
     category?: string;
     tags?: string[];
     active?: boolean;
-    sortBy?: 'created_at' | 'start_at' | 'updated_at';
+    sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'published_at';
     order?: 'asc' | 'desc';
     current?: boolean;
   }): Promise<AnnouncementsList>;
@@ -298,7 +298,7 @@ export const announcementsTranslationRef: TranslationRef<
 // @public
 export type CreateAnnouncementRequest = Omit<
   Announcement,
-  'id' | 'category' | 'tags' | 'created_at'
+  'id' | 'category' | 'tags' | 'created_at' | 'published_at'
 > & {
   category?: string;
   tags?: string[];

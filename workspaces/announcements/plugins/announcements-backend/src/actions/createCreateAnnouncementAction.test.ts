@@ -35,6 +35,7 @@ const mockInsertedAnnouncement = {
   start_at: now,
   until_date: undefined,
   updated_at: now,
+  published_at: now,
   category: undefined,
   on_behalf_of: undefined,
   sendNotification: false,
@@ -113,11 +114,13 @@ describe('createCreateAnnouncementAction', () => {
       expect.objectContaining({
         title: 'My New Announcement',
         publisher: 'user:default/alice',
+        published_at: expect.any(DateTime),
       }),
     );
     expect(result.output.id).toBe('ann-new');
     expect(result.output.title).toBe('My New Announcement');
     expect(result.output.created_at).toBe(nowIso);
+    expect(result.output.published_at).toBe(nowIso);
   });
 
   it('throws NotAllowedError when permission is denied', async () => {

@@ -72,6 +72,11 @@ export type Announcement = {
   sendNotification?: boolean;
   /** Timestamp when the announcement was last updated */
   updated_at: string;
+  /**
+   * Timestamp when the announcement first became, or will become, visible to end users.
+   * Null if it hasn't been published, and missing from backends that don't support it.
+   */
+  published_at?: string | null;
 };
 
 /**
@@ -104,8 +109,11 @@ export type AnnouncementsFilters = {
   page?: number;
   /** Filter by active status */
   active?: boolean;
-  /** Field to sort by (e.g., "created_at", "start_at", "updated_at") */
-  sortBy?: 'created_at' | 'start_at' | 'updated_at';
+  /**
+   * Field to sort by (e.g., "created_at", "start_at", "updated_at", "published_at").
+   * With "published_at", announcements that aren't visible yet are sorted by "created_at".
+   */
+  sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'published_at';
   /** Sorting order: "asc" for ascending or "desc" for descending */
   order?: 'asc' | 'desc';
   /** Filter by current status (current date falls between start and until) */

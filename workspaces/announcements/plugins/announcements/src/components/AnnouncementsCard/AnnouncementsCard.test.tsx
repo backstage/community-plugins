@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { AnnouncementsCard } from './AnnouncementsCard';
 import {
   mockApis,
@@ -39,13 +39,14 @@ type AnalyticsMock = ReturnType<typeof mockApis.analytics.mock>;
 const renderAnnouncementsCard = async (
   announcements: AnnouncementsList,
   analyticsApi?: AnalyticsMock,
+  announcementsApi = mockAnnouncementsApi(announcements),
 ) => {
   const analytics = analyticsApi ?? mockApis.analytics.mock();
 
   await renderInTestApp(
     <TestApiProvider
       apis={[
-        [announcementsApiRef, mockAnnouncementsApi(announcements)],
+        [announcementsApiRef, announcementsApi],
         [permissionApiRef, mockApis.permission()],
         [analyticsApiRef, analytics],
       ]}
@@ -170,6 +171,49 @@ describe('AnnouncementsCard', () => {
     expect(screen.getByText('Fresh Announcement')).toBeInTheDocument();
     expect(screen.getByText('Old Announcement')).toBeInTheDocument();
     expect(screen.getAllByTitle('New')).toHaveLength(1);
+  });
+
+  it('marks a draft as new once it is published after the last seen announcement', async () => {
+    const lastSeen = DateTime.now().minus({ days: 1 });
+    const draft = {
+      id: 'draft',
+      title: 'Activated draft',
+      excerpt: 'Excerpt',
+      body: 'Body',
+      publisher: 'Publisher',
+      active: true,
+      created_at: lastSeen.minus({ days: 20 }).toISO(),
+      start_at: lastSeen.minus({ days: 20 }).toISO(),
+      updated_at: lastSeen.minus({ days: 20 }).toISO(),
+    };
+    const published_at = DateTime.now().minus({ hours: 2 }).toISO();
+
+    const announcements = {
+      count: 3,
+      results: [
+        { ...draft, published_at },
+        { ...draft, id: 'seen', title: 'Seen', published_at: lastSeen.toISO() },
+        {
+          ...draft,
+          id: 'unpublished',
+          title: 'Unpublished draft',
+          active: false,
+          created_at: published_at,
+          published_at: null,
+        },
+      ],
+    };
+    const api = mockAnnouncementsApi(announcements);
+
+    await renderAnnouncementsCard(announcements, undefined, api);
+
+    const row = screen.getByRole('row', { name: 'Activated draft' });
+    expect(within(row).getByTitle('New')).toBeInTheDocument();
+    expect(within(row).getByText('2 hours ago')).toBeInTheDocument();
+    expect(screen.getAllByTitle('New')).toHaveLength(1);
+    expect(api.announcements).toHaveBeenCalledWith(
+      expect.objectContaining({ sortBy: 'published_at' }),
+    );
   });
 
   it('captures analytics click event for announcements', async () => {
