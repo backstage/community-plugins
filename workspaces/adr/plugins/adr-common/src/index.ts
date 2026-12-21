@@ -183,10 +183,19 @@ const getIntegrationRepository = (
  * Normalizes a repository identity for comparison, decoding each path segment
  * the same way the generic Git URL parser does.
  */
+const decodeSegment = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    // Keep segments with a literal `%` as they are
+    return segment;
+  }
+};
+
 const normalizeOwnerAndName = (ownerAndName: string) =>
   ownerAndName
     .split('/')
-    .map(segment => decodeURIComponent(segment))
+    .map(decodeSegment)
     .join('/')
     .toLocaleLowerCase('en-US');
 
@@ -206,7 +215,11 @@ const getRepositoryKey = (
       return undefined;
     }
     if (repository.ownerAndName !== undefined) {
-      const { owner, name } = parseGitUrl(parsedUrl.href);
+      // The parser cannot decode a literal `%` that does not start an escape
+      // sequence, as in file names such as `0001-50%-done.md`
+      const { owner, name } = parseGitUrl(
+        parsedUrl.href.replace(/%(?![\da-f]{2})/gi, '%25'),
+      );
       if (
         !owner ||
         !name ||
@@ -243,15 +256,15 @@ export const isUrlInEntityRepository = (
 };
 
 const isSafeRelativePath = (filePath: string) => {
+  // Decode every percent-encoded byte, leaving a literal `%` that does not
+  // start an escape sequence untouched, until nothing is left to decode
   let decoded = filePath;
   let previous;
   do {
     previous = decoded;
-    try {
-      decoded = decodeURIComponent(decoded);
-    } catch {
-      return false;
-    }
+    decoded = decoded.replace(/%([\da-f]{2})/gi, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16)),
+    );
   } while (decoded !== previous);
 
   if (

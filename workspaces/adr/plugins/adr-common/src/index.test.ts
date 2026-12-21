@@ -195,6 +195,9 @@ describe('getAdrLocationUrl', () => {
     expect(resolve(source, '/0001-adr.md')).toBe(
       'https://github.com/org/repo/tree/main/docs/adrs/0001-adr.md',
     );
+    expect(resolve(source, '0001-50%-done.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/0001-50%-done.md',
+    );
 
     const invalid = [
       '../README.md',
@@ -211,6 +214,8 @@ describe('getAdrLocationUrl', () => {
       '..%20',
       '%20../README.md',
       'sub/.. /../README.md',
+      '%2e%2e%zz/../../README.md',
+      '%2e%zz/%2e%2e/README.md',
     ];
     for (const adrFilePath of invalid) {
       expect(() => resolve(source, adrFilePath)).toThrow(
@@ -354,6 +359,13 @@ describe('isUrlInEntityRepository', () => {
             'https://dev.azure.com/org/project/_git/other?path=/image.png',
             'https://dev.azure.com/org/other/_git/service?path=/image.png',
           ],
+        ],
+        [
+          'https://dev.azure.com/org/project/_git/50%-service',
+          [
+            'https://dev.azure.com/org/project/_git/50%-service?path=/image.png',
+          ],
+          ['https://dev.azure.com/org/project/_git/50%25?path=/image.png'],
         ],
         [
           'https://dev.azure.com/org/_git/service',
