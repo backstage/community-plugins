@@ -356,10 +356,31 @@ describe('isUrlInEntityRepository', () => {
           ],
         ],
         [
+          'https://bitbucket.example.com/projects/PROJ/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/%50ROJ/repos/%73ervice/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/%50ROJ/repos/other/browse/image.png',
+          ],
+        ],
+        [
+          'https://github.com/org/service.git',
+          ['https://github.com/org/service/blob/main/image.png'],
+          ['https://github.com/org/other/blob/main/image.png'],
+        ],
+        [
+          'https://gitlab.com/org/sub/service.git',
+          ['https://gitlab.com/org/sub/service/-/blob/main/image.png'],
+          ['https://gitlab.com/org/sub/-/blob/main/image.png'],
+        ],
+        [
           'https://bitbucket.example.com/users/jdoe/repos/service/browse/',
           [
             'https://bitbucket.example.com/users/jdoe/repos/service/browse/image.png',
             'https://bitbucket.example.com/projects/~JDOE/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/%7Ejdoe/repos/service/browse/image.png',
           ],
           [
             'https://bitbucket.example.com/projects/JDOE/repos/service/browse/image.png',
