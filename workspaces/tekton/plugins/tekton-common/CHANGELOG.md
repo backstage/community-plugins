@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tekton-common
 
+## 1.27.0
+
+### Minor Changes
+
+- 747bf1a: Backstage version bump to v1.58.0
+
 ## 1.26.0
 
 ### Minor Changes
