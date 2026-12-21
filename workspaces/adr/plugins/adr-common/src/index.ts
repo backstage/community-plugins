@@ -89,6 +89,9 @@ const decodeSegment = (segment: string) => {
   }
 };
 
+/** Clone URLs end the repository name with `.git` */
+const stripGitSuffix = (name: string) => name.replace(/\.git$/i, '');
+
 type IntegrationRepository = {
   /** The repository path following the URL format of the integration. */
   path: string;
@@ -111,7 +114,8 @@ const getIntegrationRepository = (
   switch (integration?.type) {
     case 'github':
     case 'bitbucketCloud': {
-      const [owner, name] = getPathSegments(url.pathname);
+      const [owner, segment] = getPathSegments(url.pathname);
+      const name = segment && stripGitSuffix(segment);
       return owner && name
         ? { path: `${owner}/${name}`, ownerAndName: `${owner}/${name}` }
         : undefined;
@@ -138,11 +142,12 @@ const getIntegrationRepository = (
       // Groups and projects may be named `blob` or `tree`, so `/-/` wins.
       const separator =
         url.pathname.match(/\/-\//) ?? url.pathname.match(/\/(?:blob|tree)\//);
-      const path = (
-        separator?.index !== undefined
+      const path = stripGitSuffix(
+        (separator?.index !== undefined
           ? url.pathname.slice(0, separator.index)
           : url.pathname
-      ).replace(/^\/+|\/+$/g, '');
+        ).replace(/^\/+|\/+$/g, ''),
+      );
       return path ? { path, ownerAndName: path } : undefined;
     }
     case 'gitea': {
@@ -225,7 +230,7 @@ const getRepositoryKey = (
         !owner ||
         !name ||
         normalizeOwnerAndName(repository.ownerAndName) !==
-          `${owner}/${name}`.toLocaleLowerCase('en-US')
+          normalizeOwnerAndName(`${owner}/${name}`)
       ) {
         return undefined;
       }
