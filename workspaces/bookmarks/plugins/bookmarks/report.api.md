@@ -119,6 +119,7 @@ export default bookmarksPlugin;
 export const bookmarksTranslationRef: TranslationRef<
   'bookmarks',
   {
+    readonly 'tab.title': 'Bookmarks';
     readonly 'bookmarkViewer.tableOfContents': 'Table of Contents';
     readonly 'bookmarkViewer.newTab': 'Open in new tab';
     readonly 'bookmarkViewer.navButton.next': 'Next';
