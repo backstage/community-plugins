@@ -11,6 +11,7 @@ import { TranslationResource } from '@backstage/frontend-plugin-api';
 export const tektonTranslationRef: TranslationRef<
   'tekton',
   {
+    readonly 'tab.title': 'Tekton';
     readonly 'errorPanel.title': 'There was a problem retrieving Kubernetes objects';
     readonly 'errorPanel.description': 'There was a problem retrieving some Kubernetes resources for the entity: {{entityName}}. This could mean that the Error Reporting card is not completely accurate.';
     readonly 'permissionAlert.title': 'Permission required';

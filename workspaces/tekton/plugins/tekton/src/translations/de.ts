@@ -24,6 +24,7 @@ import { tektonTranslationRef } from './ref';
 const tektonTranslationDe = createTranslationMessages({
   ref: tektonTranslationRef,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title': 'Problem beim Abrufen von Kubernetes-Objekten',
     'errorPanel.description':
       'Es gab ein Problem beim Abrufen einiger Kubernetes-Ressourcen für das Element: {{entityName}}. Dies könnte bedeuten, dass die Karte mit den Fehlerberichten nicht ganz korrekt ist.',

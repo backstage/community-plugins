@@ -24,6 +24,7 @@ import { tektonTranslationRef } from './ref';
 const tektonTranslationEs = createTranslationMessages({
   ref: tektonTranslationRef,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title':
       'Ocurrió un problema al recuperar objetos de Kubernetes',
     'errorPanel.description':
