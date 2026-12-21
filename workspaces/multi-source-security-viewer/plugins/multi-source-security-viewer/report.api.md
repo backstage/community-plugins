@@ -4,6 +4,15 @@
 
 ```ts
 import { FrontendPlugin } from '@backstage/frontend-plugin-api';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
+
+// @public
+export const multiSourceSecurityViewerTranslationRef: TranslationRef<
+  'plugin.multi-source-security-viewer',
+  {
+    readonly 'tab.title': 'CI/CD Security';
+  }
+>;
 
 // @public
 const plugin: FrontendPlugin;
