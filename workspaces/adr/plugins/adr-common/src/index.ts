@@ -125,8 +125,10 @@ const getIntegrationRepository = (
     }
     case 'gitlab': {
       // Repository URLs either separate the project path with `/-/`, use the
-      // legacy `/blob/` or `/tree/` format, or point at the project itself
-      const separator = url.pathname.match(/\/(?:-|blob|tree)\//);
+      // legacy `/blob/` or `/tree/` format, or point at the project itself.
+      // Groups and projects may be named `blob` or `tree`, so `/-/` wins.
+      const separator =
+        url.pathname.match(/\/-\//) ?? url.pathname.match(/\/(?:blob|tree)\//);
       const path = (
         separator?.index !== undefined
           ? url.pathname.slice(0, separator.index)
