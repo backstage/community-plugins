@@ -172,6 +172,9 @@ jobs:
       - name: Run dedupe
         working-directory: ./workspaces/${{ matrix.workspace }}
         run: yarn dedupe
+      - name: Run fix
+        working-directory: ./workspaces/${{ matrix.workspace }}
+        run: yarn fix
 
       # Update report-api as well
       - name: Update api reports
