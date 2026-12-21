@@ -16,6 +16,9 @@
 import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
 export const acrMessages = {
+  tab: {
+    title: 'ACR images',
+  },
   page: {
     title: 'Azure Container Registry Repository: {{image}}',
   },
@@ -29,7 +32,7 @@ export const acrMessages = {
       manifest: 'Manifest',
     },
   },
-};
+} as const;
 
 /**
  * Translation reference for the ACR plugin.
