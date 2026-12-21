@@ -288,7 +288,13 @@ describe('isUrlInEntityRepository', () => {
         ],
         [
           'https://gitea.example.com/org/service/src/branch/main/',
-          ['https://gitea.example.com/org/service/src/branch/main/image.png'],
+          [
+            'https://gitea.example.com/org/service/src/branch/main/image.png',
+            'https://gitea.example.com/org/service/src/branch/main/docs/tree/adrs',
+            'https://gitea.example.com/org/service/src/branch/main/docs/blob/adrs',
+            'https://gitea.example.com/org/service/src/branch/main/docs/-/adrs',
+            'https://gitea.example.com/org/service/src/commit/abc123/docs/adrs',
+          ],
           [
             'https://gitea.example.com/org/other/src/branch/main/projects/org/repos/service/image.png',
           ],
@@ -297,6 +303,7 @@ describe('isUrlInEntityRepository', () => {
           'https://gitea.subpath.example.com/git/org/service/src/branch/main/',
           [
             'https://gitea.subpath.example.com/git/org/service/src/branch/main/image.png',
+            'https://gitea.subpath.example.com/git/org/service/src/branch/main/a/tree/b',
           ],
           [
             'https://gitea.subpath.example.com/git/org/other/src/branch/main/image.png',

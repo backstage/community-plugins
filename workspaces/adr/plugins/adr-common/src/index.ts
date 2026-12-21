@@ -147,13 +147,9 @@ const getIntegrationRepository = (
       const [owner, name] = getPathSegments(
         url.pathname.slice(basePath.length),
       );
-      // The generic Git URL parser keeps the base path of the Gitea instance
-      return owner && name
-        ? {
-            path: `${owner}/${name}`,
-            ownerAndName: [...getPathSegments(basePath), owner, name].join('/'),
-          }
-        : undefined;
+      // Gitea URL readers only use the Gitea URL format, which takes the
+      // owner and name right after the base path of the Gitea instance
+      return owner && name ? { path: `${owner}/${name}` } : undefined;
     }
     case 'azure': {
       // Azure DevOps URL readers only use the Azure URL format, which also
