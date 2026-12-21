@@ -35,19 +35,19 @@ export const nexusRepositoryManagerPlugin: BackstagePlugin<
 export const nexusRepositoryManagerTranslationRef: TranslationRef<
   'plugin.nexus-repository-manager',
   {
-    readonly 'table.title': string;
-    readonly 'table.searchPlaceholder': string;
-    readonly 'table.labelRowsSelect': string;
-    readonly 'table.columns.version': string;
-    readonly 'table.columns.checksum': string;
-    readonly 'table.columns.artifact': string;
-    readonly 'table.columns.repositoryType': string;
-    readonly 'table.columns.modified': string;
-    readonly 'table.columns.size': string;
-    readonly 'table.emptyValue': string;
-    readonly 'table.emptyContent.message': string;
-    readonly 'table.emptyContent.linkText': string;
-    readonly 'entityContent.title': string;
+    readonly 'table.title': 'Nexus Repository Manager: {{title}}';
+    readonly 'table.searchPlaceholder': 'Filter';
+    readonly 'table.labelRowsSelect': 'Rows';
+    readonly 'table.columns.version': 'Version';
+    readonly 'table.columns.checksum': 'Checksum';
+    readonly 'table.columns.artifact': 'Artifact';
+    readonly 'table.columns.repositoryType': 'Repository Type';
+    readonly 'table.columns.modified': 'Modified';
+    readonly 'table.columns.size': 'Size';
+    readonly 'table.emptyValue': 'N/A';
+    readonly 'table.emptyContent.message': 'No data was added yet,';
+    readonly 'table.emptyContent.linkText': 'learn how to add data';
+    readonly 'tab.title': 'Build Artifacts';
   }
 >;
 

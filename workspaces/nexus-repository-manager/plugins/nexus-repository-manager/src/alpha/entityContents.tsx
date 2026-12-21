@@ -20,6 +20,7 @@ import {
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { isNexusRepositoryManagerExperimentalAvailable } from '../plugin';
 import { rootRouteRef } from '../routes';
+import { nexusRepositoryManagerTranslationRef } from '../translations/ref';
 
 /**
  * @alpha
@@ -27,7 +28,7 @@ import { rootRouteRef } from '../routes';
 export const nexusRepositoryManagerEntityContent = EntityContentBlueprint.make({
   params: {
     path: '/build-artifacts',
-    title: 'Build Artifacts',
+    title: nexusRepositoryManagerTranslationRef('tab.title'),
     group: 'development',
     routeRef: convertLegacyRouteRef(rootRouteRef),
     filter: isNexusRepositoryManagerExperimentalAvailable,
