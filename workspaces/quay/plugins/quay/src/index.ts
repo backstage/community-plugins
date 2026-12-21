@@ -24,3 +24,4 @@
 export * from './legacy';
 
 export { default } from './plugin';
+export { quayTranslationRef } from './translations/ref';
