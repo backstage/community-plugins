@@ -13,7 +13,13 @@
   },
   "backstage": {
     "role": "common-library",
-    "pluginId": "proxmox"
+    "pluginId": "proxmox",
+    "pluginPackages": [
+      "@backstage-community/plugin-proxmox",
+      "@backstage-community/plugin-proxmox-backend",
+      "@backstage-community/plugin-proxmox-common",
+      "@backstage-community/plugin-proxmox-node"
+    ]
   },
   "sideEffects": false,
   "repository": {

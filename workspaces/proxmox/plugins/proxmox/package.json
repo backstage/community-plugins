@@ -19,9 +19,20 @@
   "publishConfig": {
     "access": "public"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/proxmox/plugins/proxmox"
+  },
   "backstage": {
     "role": "frontend-plugin",
-    "pluginId": "proxmox"
+    "pluginId": "proxmox",
+    "pluginPackages": [
+      "@backstage-community/plugin-proxmox",
+      "@backstage-community/plugin-proxmox-backend",
+      "@backstage-community/plugin-proxmox-common",
+      "@backstage-community/plugin-proxmox-node"
+    ]
   },
   "sideEffects": false,
   "scripts": {

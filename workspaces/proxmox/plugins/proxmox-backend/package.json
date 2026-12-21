@@ -10,9 +10,20 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/proxmox/plugins/proxmox-backend"
+  },
   "backstage": {
     "role": "backend-plugin",
-    "pluginId": "proxmox"
+    "pluginId": "proxmox",
+    "pluginPackages": [
+      "@backstage-community/plugin-proxmox",
+      "@backstage-community/plugin-proxmox-backend",
+      "@backstage-community/plugin-proxmox-common",
+      "@backstage-community/plugin-proxmox-node"
+    ]
   },
   "scripts": {
     "start": "backstage-cli package start",

@@ -25,7 +25,13 @@
   },
   "backstage": {
     "role": "node-library",
-    "pluginId": "proxmox"
+    "pluginId": "proxmox",
+    "pluginPackages": [
+      "@backstage-community/plugin-proxmox",
+      "@backstage-community/plugin-proxmox-backend",
+      "@backstage-community/plugin-proxmox-common",
+      "@backstage-community/plugin-proxmox-node"
+    ]
   },
   "repository": {
     "type": "git",
