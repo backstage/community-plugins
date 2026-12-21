@@ -51,10 +51,10 @@
     "dist"
   ],
   "peerDependencies": {
-    "@backstage/plugin-permission-common": "^0.9.13"
+    "@backstage/plugin-permission-common": "^0.9.14"
   },
   "devDependencies": {
-    "@backstage/cli": "^0.36.8",
-    "@backstage/plugin-permission-common": "^0.9.13"
+    "@backstage/cli": "^0.37.0",
+    "@backstage/plugin-permission-common": "^0.9.14"
   }
 }
