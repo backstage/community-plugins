@@ -138,13 +138,14 @@ export const acrImagesEntityContent: OverridableExtensionDefinition<{
 export const acrTranslationRef: TranslationRef<
   'plugin.acr',
   {
-    readonly 'table.searchPlaceholder': string;
-    readonly 'table.labelRowsSelect': string;
-    readonly 'table.columns.tag': string;
-    readonly 'table.columns.created': string;
-    readonly 'table.columns.lastModified': string;
-    readonly 'table.columns.manifest': string;
-    readonly 'page.title': string;
+    readonly 'table.searchPlaceholder': 'Filter';
+    readonly 'table.labelRowsSelect': 'Rows';
+    readonly 'table.columns.tag': 'Tag';
+    readonly 'table.columns.created': 'Created';
+    readonly 'table.columns.lastModified': 'Last Modified';
+    readonly 'table.columns.manifest': 'Manifest';
+    readonly 'tab.title': 'ACR images';
+    readonly 'page.title': 'Azure Container Registry Repository: {{image}}';
   }
 >;
 

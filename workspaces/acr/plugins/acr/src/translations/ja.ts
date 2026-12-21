@@ -24,6 +24,7 @@ import { acrTranslationRef } from './ref';
 const acrTranslationJa = createTranslationMessages({
   ref: acrTranslationRef,
   messages: {
+    'tab.title': 'ACR イメージ',
     'page.title': 'Azure Container Registry リポジトリー: {{image}}',
     'table.searchPlaceholder': 'フィルター',
     'table.labelRowsSelect': '行',
