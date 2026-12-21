@@ -20,6 +20,7 @@ import {
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
 import { isTopologyAvailable } from './isTopologyAvailable';
+import { topologyTranslationRef } from './translations/ref';
 
 const topologyReadPermissionsIfPredicate = {
   $all: [
@@ -33,7 +34,7 @@ export const topologyEntityContent = EntityContentBlueprint.make({
   if: topologyReadPermissionsIfPredicate,
   params: {
     path: '/topology',
-    title: 'Topology',
+    title: topologyTranslationRef('page.title'),
     group: 'deployment',
     filter: isTopologyAvailable,
     loader: async () => {
