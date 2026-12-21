@@ -262,6 +262,22 @@ describe('isUrlInEntityRepository', () => {
           ],
         ],
         [
+          'https://gitlab.com/org/tree/service/-/tree/main/',
+          [
+            'https://gitlab.com/org/tree/service/-/blob/main/image.png',
+            'https://gitlab.com/org/tree/service/-/tree/main/docs/tree/adrs',
+          ],
+          [
+            'https://gitlab.com/org/tree/-/blob/main/image.png',
+            'https://gitlab.com/org/tree/service/sub/-/blob/main/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/blob/service/-/tree/main/',
+          ['https://gitlab.com/org/blob/service/-/blob/main/image.png'],
+          ['https://gitlab.com/org/blob/other/-/blob/main/image.png'],
+        ],
+        [
           'https://gitlab.com/org/sub/service',
           ['https://gitlab.com/org/sub/service/-/blob/main/image.png'],
           [
