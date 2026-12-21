@@ -175,6 +175,28 @@ describe('getAdrLocationUrl', () => {
     expect(() =>
       resolve('https://gitlab.com/org/sub/', undefined, adrLocation),
     ).toThrow(ANNOTATION_ADR_LOCATION);
+
+    for (const source of [
+      'https://gitlab.com/org/sub/service/',
+      'https://gitlab.com/org/sub/service',
+    ]) {
+      for (const relativeLocation of [
+        'docs/adrs',
+        './docs/adrs',
+        '/docs/adrs',
+      ]) {
+        expect(() => resolve(source, undefined, relativeLocation)).toThrow(
+          'The entity source location must include a branch, such as /-/tree/main/',
+        );
+      }
+    }
+    expect(
+      resolve(
+        'https://gitlab.com/org/sub/service/-/tree/main/',
+        undefined,
+        'docs/adrs',
+      ),
+    ).toBe('https://gitlab.com/org/sub/service/-/tree/main/docs/adrs');
   });
 
   it('rejects source locations that identify more than one repository', () => {
