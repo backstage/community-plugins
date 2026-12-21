@@ -1,6 +1,8 @@
 # @backstage-community/plugin-proxmox
 
-Shows what a catalog entity is in [Proxmox VE](https://www.proxmox.com/en/proxmox-virtual-environment):
+## [Proxmox Virtual Environment](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) (Proxmox VE)
+
+Shows what a catalog entity is in Proxmox VE:
 the live status, resource usage and configuration of the instance, node,
 virtual machine or container it refers to.
 
@@ -41,7 +43,43 @@ import proxmoxPlugin from '@backstage-community/plugin-proxmox';
 const app = createApp({ features: [proxmoxPlugin] });
 ```
 
-## Which entities get the views
+## Configuration
+
+The extensions can be switched off or adjusted in the `app-config.yaml`:
+
+```yaml
+app:
+  extensions:
+    # Remove the card from the Overview
+    - entity-card:proxmox/details: false
+    # Remove the Proxmox page and its navigation item
+    - page:proxmox: false
+    # Or move and rename the page
+    - page:proxmox:
+        config:
+          path: /infrastructure/proxmox
+          title: Virtualization
+    # Move the tab to another group, or rename it
+    - entity-content:proxmox/details:
+        config:
+          group: documentation
+          title: Virtual machine
+```
+
+| Extension                        | What it is                               |
+| -------------------------------- | ---------------------------------------- |
+| `entity-card:proxmox/details`    | The card on the Overview                 |
+| `entity-content:proxmox/details` | The "Proxmox" tab, at the path `proxmox` |
+| `page:proxmox`                   | The "Proxmox" page, at `/proxmox`        |
+| `api:proxmox`                    | The client of the backend plugin         |
+
+## Catalog integration
+
+![The Proxmox card on the entity page of a virtual machine](../../docs/screenshots/catalog-entity-vm-overview.png)
+
+![The card of an entity whose virtual machine does not exist](../../docs/screenshots/catalog-entity-missing-guest.png)
+
+### Which entities get the views
 
 Every entity that carries at least one of these annotations, whatever its kind:
 
@@ -82,6 +120,10 @@ A `vmid` is enough: the plugin finds out whether it is a virtual machine or a
 container and which node it runs on right now, so the views keep working after
 a migration.
 
+![The Proxmox card on a component that is annotated with the id of a virtual machine](../../docs/screenshots/catalog-entity-component-overview.png)
+
+![The "Proxmox" tab of that component](../../docs/screenshots/catalog-entity-component-proxmox-tab.png)
+
 ### Several guests on one entity
 
 A service rarely runs on one machine. Name all of them, or let Proxmox say
@@ -119,6 +161,203 @@ metadata:
 - The connection's token decides what can be selected at all: guests it may
   not audit are not in the group.
 
+## The Proxmox page
+
+The page at `/proxmox` looks into all configured Proxmox instances at once.
+
+### Overview
+
+`/proxmox/overview`, where the page opens, answers "is everything up, and how
+full are we?":
+
+- **Summary cards** count the nodes that are online, the running virtual
+  machines and containers (without templates) and the instances that could be
+  read, and add up the CPU and memory in use on the nodes and the space used
+  on the storages. Each card leads to the list behind it.
+- **Needs attention** counts the findings of the reports, the nodes that wait
+  for a reboot or have updates pending, and the storages that are 90 % full
+  or will be within 30 days, each with a link to its tab.
+- **Node cards** show the status, the CPU, memory and root filesystem usage,
+  the uptime and how many guests run. Nodes that are not online come first.
+- **Instance cards** say how each cluster is doing, as the
+  [Health card](#health-of-an-instance) of the instance does.
+- **Top consumers** names the five running guests that use the most CPU and
+  the five that use the most memory, ranked by cores and bytes in use and not
+  by percentage.
+- **Owned by my teams** counts the guests you or your groups own and opens
+  the list of them. It is left out when you own none.
+
+Things to know:
+
+- A figure that nothing reports says "unavailable" and is not shown as zero.
+- The storage total adds up what Proxmox reports per storage, so two storages
+  that are directories on one disk count that disk twice.
+- "Needs attention" and the instance cards are read when the overview is
+  opened and on refresh, not every 30 seconds. Each part is read on its own:
+  one that cannot be read says so.
+- With a permission that does not cover an instance as a whole, its card says
+  that the health could not be read.
+
+![The overview of the Proxmox page](../../docs/screenshots/proxmox-page-overview.png)
+
+### Reports
+
+`/proxmox/reports` says where Proxmox and the catalog have drifted apart, and
+which guests hold resources they do not use:
+
+- guests that no catalog entity refers to;
+- entities whose annotations name a guest, node or instance that does not
+  exist;
+- stopped guests that still have disk space allocated;
+- guests that ran all week on less than 10 % of their CPUs or 30 % of their
+  memory;
+- guests without a backup job;
+- guests whose last good backup is more than eight days old, or that were
+  never backed up.
+
+Every row links to the guest or the entity. The report is made when the tab
+is opened and on request, and covers what your permissions cover.
+
+![The reports of the Proxmox page](../../docs/screenshots/proxmox-page-reports.png)
+
+### Capacity
+
+`/proxmox/capacity` answers "is there room?" before the next request is
+granted:
+
+- **Per node**, and per instance with several nodes: the CPUs assigned to
+  running guests as a ratio of the CPUs there are (`1.5 : 1`), the memory
+  assigned to them as a share of the memory there is, the memory that is
+  still free to assign, and what both would be if every stopped guest ran
+  too. Memory above 100 % is marked "overcommitted".
+- **Per storage**: how much it grew per day over the last month and when it
+  is full at that rate, soonest first. A storage that is full within 30 days
+  is marked.
+
+The figures are read when the tab is opened and on request.
+
+![The capacity view of the Proxmox page](../../docs/screenshots/proxmox-page-capacity.png)
+
+### Maintenance
+
+`/proxmox/maintenance` lists every node with its Proxmox VE version, the
+kernel it runs, its pending package updates, its uptime and how many guests
+run on it. A node that has a newer kernel installed than it runs says "reboot
+pending" and names that kernel; those nodes come first.
+
+To empty a node before a reboot, run the `proxmox:drain-node` action of the
+backend plugin.
+
+![The maintenance view of the Proxmox page](../../docs/screenshots/proxmox-page-maintenance.png)
+
+### Lists
+
+Four lists, each with an address of its own:
+
+| List                            | Address              |
+| ------------------------------- | -------------------- |
+| Virtual machines and containers | `/proxmox/guests`    |
+| Nodes                           | `/proxmox/nodes`     |
+| Storages                        | `/proxmox/storages`  |
+| Instances                       | `/proxmox/instances` |
+
+The lists can be sorted and are shown in pages of 20 rows. They show the
+usage of every guest, node and instance as bars, and for instances the
+storage of all nodes together. An instance that cannot be read is named with
+the reason, and the other instances are shown all the same.
+
+![The list of virtual machines and containers](../../docs/screenshots/proxmox-page-guests.png)
+
+![The list of nodes](../../docs/screenshots/proxmox-page-nodes.png)
+
+![The list of instances](../../docs/screenshots/proxmox-page-instances.png)
+
+### Storages
+
+The storages list shows every storage with its type, what it holds, its
+status, its nodes and how full it is; sort by "Usage" to see which one runs
+full. A shared storage, which every node reports, is one row. Storages the
+Proxmox connection may not audit (`Datastore.Audit`) are not reported by
+Proxmox and therefore missing.
+
+![The list of storages](../../docs/screenshots/proxmox-page-storages.png)
+
+### Filters
+
+A filter bar narrows a list by instance, node, type, status and tags, and a
+text search by name or id. Different filters narrow the list, several values
+of one filter widen it. Nodes are filtered by instance and status, storages
+by instance, node and status.
+
+The filters are part of the address, so a filtered list can be bookmarked and
+shared: `/proxmox/guests?status=stopped&tag=prod`.
+
+### Owner filter
+
+Guests can also be filtered by owner: the owners of the catalog entities that
+refer to a guest. "My teams and me" selects what you or one of your groups
+own, so `/proxmox/guests?owner=mine` is "my team's machines" for whoever
+opens it.
+
+A guest without a catalog entity has no owner;
+[ingesting guests](../catalog-backend-module-proxmox/README.md) gives them
+one. The filter is a view, not a restriction: what somebody may see is
+decided by the `proxmox.inventory.read` permission.
+
+### Detail pages
+
+Every row opens a page of its own with the same details as the entity tab,
+also for resources without a catalog entity. Resources with catalog entities
+link to them; the others are marked "Not in catalog".
+
+![The page of a virtual machine](../../docs/screenshots/proxmox-page-guest-details.png)
+
+![The page of an instance](../../docs/screenshots/proxmox-page-instance-details.png)
+
+### Refresh
+
+The lists are read when the page is opened, on "refresh", and every
+30 seconds while the page is visible; a detail page every 5 seconds. The
+backend shares what it read from Proxmox between everybody for a few seconds,
+so a list can be that much behind; "refresh" asks for what Proxmox says now.
+
+### Permission
+
+The page shows everything the connection of the backend plugin can see, so it
+is guarded by the permission `proxmox.inventory.read`. Users without it see
+a note instead of the inventory, and the backend rejects their requests. See
+the [backend README](../proxmox-backend/README.md#permission) for a policy
+example; without a permission policy every signed-in user may see the page.
+
+A policy can also limit the permission to some resources: an instance, a
+resource pool, a tag. The lists then show those resources and say that only a
+part of the inventory is listed, and the page of anything else says that the
+user is not allowed to view it. See
+[Permissions for some resources only](../proxmox-backend/README.md#permissions-for-some-resources-only).
+
+The entity card and tab do **not** need this permission. They need
+`proxmox.entity.read`, on top of read access to the entity in the catalog.
+
+What a view shows next to the details has permissions of its own: the usage
+history, what a guest reports about itself, its snapshots and backups, the
+tasks, the health of an instance, and the reports, capacity and maintenance
+of the Proxmox page. The plugin asks the backend once per page what the user
+may do, and leaves out what would be refused instead of asking for it:
+
+- a card or a tab that needs a permission the user lacks is not shown;
+- the graphs show the live readings alone, without a timeframe to choose,
+  when the history may not be read;
+- a view that cannot show anything says which permission is missing.
+
+A permission that a policy allows for some resources only is tried, and a
+refusal of the backend is shown in place of the data. All permissions are
+listed in the
+[backend README](../proxmox-backend/README.md#all-permission-keys).
+
+The navigation item is shown to everyone, since the navigation cannot be
+decided per user by a plugin. To hide the page from all users, disable it as
+shown under [Configuration](#configuration).
+
 ## What is shown
 
 |                               | Card                                                                                    | "Proxmox" tab                                                                                                                                |
@@ -154,6 +393,10 @@ Things to know:
   [backend README](../proxmox-backend/README.md#entity-details-api).
 - The views read, with one exception: the [power menu](#power-menu). To
   create or change guests, use the actions of the backend plugin.
+
+![The "Proxmox" tab of a virtual machine](../../docs/screenshots/catalog-entity-vm-proxmox-tab.png)
+
+![The "Proxmox" tab of a container](../../docs/screenshots/catalog-entity-container-proxmox-tab.png)
 
 ## Usage graphs and bars
 
@@ -193,6 +436,8 @@ changes its colour from 75 % and again from 90 %; the figure is always there
 as text, and a stopped guest shows what it may use instead of an empty bar.
 On the card, CPU and memory of a guest or node also get a small graph of the
 last hour.
+
+![The usage graphs on the page of a node](../../docs/screenshots/proxmox-page-node-details.png)
 
 ## IP addresses and guest system
 
@@ -265,6 +510,8 @@ other parts are shown all the same. The card reads once a minute. What the
 connection needs to see each part is described in the
 [backend README](../proxmox-backend/README.md#health-api).
 
+![The "Proxmox" tab of an instance with its health card](../../docs/screenshots/catalog-entity-instance-proxmox-tab.png)
+
 ## Tasks
 
 The "Proxmox" tab of a virtual machine, container or node, the view of an
@@ -287,6 +534,8 @@ node, newest first.
 The log of a task, and stopping one, stay in Proxmox. What the connection may
 see is described in the
 [backend README](../proxmox-backend/README.md#tasks-api).
+
+![The "Proxmox" tab of a node with its tasks card](../../docs/screenshots/catalog-entity-node-proxmox-tab.png)
 
 ## Power menu
 
@@ -316,135 +565,9 @@ page — a **Power** menu offers:
 - Templates, nodes, instances and groups as a whole have no power menu.
 - The Proxmox connection needs the `VM.PowerMgmt` privilege on the guests.
 
-## The Proxmox page
+## Scaffolder integration
 
-The page at `/proxmox` looks into all configured Proxmox instances at once.
-
-- **Overview** (`/proxmox/overview`, where the page opens) answers "is
-  everything up, and how full are we?" at a glance. Summary cards count the
-  nodes that are online, the virtual machines and containers that run
-  (templates are not counted) and the instances that could be read, and add
-  up the CPU and memory in use on the nodes and the space used on the
-  storages. A figure that nothing reports says "unavailable" and is not
-  shown as zero. The cards lead to the lists behind them. Below, every node
-  has a card with its status, its CPU, memory and root filesystem usage, its
-  uptime and how many of its guests run; nodes that are not online come
-  first. The storage total adds up what Proxmox reports per storage, so two
-  storages that are directories on one disk count that disk twice.
-  Between the two, a row "Needs attention" counts the findings of the
-  report, the nodes that wait for a reboot or have updates pending, and the
-  storages that are 90 % full or will be within 30 days at their rate of
-  growth, each with a link to its tab. These three are read when the
-  overview is opened and with the refresh control, not every 30 seconds,
-  and each on its own: one that cannot be read says so.
-  A card per instance then says how its cluster is doing — the overall
-  level, quorum, nodes online, high availability and Ceph, as on the page
-  of the instance. The health is read per instance, also once and on
-  refresh; with a permission that does not cover an instance as a whole
-  its card says that the health could not be read.
-  "Top consumers" names the five running guests that use the most CPU and
-  the five that use the most memory right now, ranked by cores and bytes
-  in use and not by percentage, so that it answers who loads the nodes.
-  A card "Owned by my teams" counts the guests you or your groups own and
-  opens the list of them; it is left out when you own none.
-- **Reports** (`/proxmox/reports`) say where Proxmox and the catalog have
-  drifted apart and which guests hold resources they do not use: guests that
-  no catalog entity refers to, entities whose annotations name a guest, node
-  or instance that does not exist, stopped guests that still have disk space
-  allocated, guests that ran all week on less than 10 % of their CPUs or
-  30 % of their memory, guests without a backup job, and guests whose last
-  good backup is more than eight days old or that were never backed up,
-  with the time of that backup. Every row links to
-  the guest or the entity. The report is made when the tab is opened and on
-  request, and is about what your permissions cover.
-- **Capacity** (`/proxmox/capacity`) answers "is there room?" before the
-  next request is granted. Per node, and per instance with several nodes:
-  the CPUs assigned to running guests as a ratio of the CPUs there are
-  (`1.5 : 1`), the memory assigned to them as a share of the memory there
-  is — marked "overcommitted" above 100 % — the memory that is still
-  free to assign, and what both would be if every stopped guest ran too. Per storage: how much it grew per day over the last
-  month and when it is full at that rate, soonest first, marked when that
-  is within 30 days. The figures are read when the tab is opened and on
-  request.
-- **Maintenance** (`/proxmox/maintenance`) lists every node with its
-  Proxmox VE version, the kernel it runs, its pending package updates, its
-  uptime and how many guests run on it. A node that has a newer kernel
-  installed than it runs says "reboot pending" and names that kernel; those
-  nodes come first. To empty a node before a reboot, run the
-  `proxmox:drain-node` action of the backend plugin.
-- Four lists, each with an address of its own: **virtual machines and
-  containers** (`/proxmox/guests`), **nodes** (`/proxmox/nodes`), **storages**
-  (`/proxmox/storages`) and **instances** (`/proxmox/instances`). The lists can
-  be sorted and are shown in pages of 20 rows.
-- The **storages** list shows every storage with its type, what it holds, its
-  status, its nodes and how full it is; sort by "Usage" to see which one runs
-  full. A shared storage, which every node reports, is one row. Storages the
-  Proxmox connection may not audit (`Datastore.Audit`) are not reported by
-  Proxmox and therefore missing.
-- A **filter bar** for the instance, node, type, status and tags, and a text
-  search on the name or id. Different filters narrow the list, several values
-  of one filter widen it. The filters are part of the address, so a filtered
-  list can be bookmarked and shared:
-  `/proxmox/guests?status=stopped&tag=prod`. Nodes are filtered by instance
-  and status, storages by instance, node and status.
-- Guests can also be filtered by **owner**: the owners of the catalog
-  entities that refer to a guest. "My teams and me" selects what you or one
-  of your groups own, so `/proxmox/guests?owner=mine` is "my team's
-  machines" for whoever opens it. A guest without a catalog entity has no
-  owner; [ingesting guests](../catalog-backend-module-proxmox/README.md)
-  gives them one. The filter is a view, not a restriction: what somebody may
-  see is decided by the `proxmox.inventory.read` permission.
-- Every row opens a **page of its own** with the same details as the entity
-  tab, for every resource, also for those without a catalog entity. Resources
-  with catalog entities link to them; the others are marked "Not in catalog".
-- An instance that cannot be read is named with the reason, and the other
-  instances are shown all the same.
-- The lists show the usage of every guest, node and instance as bars, and
-  for instances the storage of all nodes together.
-- The lists are read when the page is opened, on "refresh", and every
-  30 seconds while the page is visible; a detail page every 5 seconds. The
-  backend shares what it read from Proxmox between everybody for a few
-  seconds, so a list can be that much behind; "refresh" asks for what
-  Proxmox says now.
-
-### Permission
-
-The page shows everything the connection of the backend plugin can see, so it
-is guarded by the permission `proxmox.inventory.read`. Users without it see
-a note instead of the inventory, and the backend rejects their requests. See
-the [backend README](../proxmox-backend/README.md#permission) for a policy
-example; without a permission policy every signed-in user may see the page.
-
-A policy can also limit the permission to some resources: an instance, a
-resource pool, a tag. The lists then show those resources and say that only a
-part of the inventory is listed, and the page of anything else says that the
-user is not allowed to view it. See
-[Permissions for some resources only](../proxmox-backend/README.md#permissions-for-some-resources-only).
-
-The entity card and tab do **not** need this permission. They need
-`proxmox.entity.read`, on top of read access to the entity in the catalog.
-
-What a view shows next to the details has permissions of its own: the usage
-history, what a guest reports about itself, its snapshots and backups, the
-tasks, the health of an instance, and the reports, capacity and maintenance
-of the Proxmox page. The plugin asks the backend once per page what the user
-may do, and leaves out what would be refused instead of asking for it:
-
-- a card or a tab that needs a permission the user lacks is not shown;
-- the graphs show the live readings alone, without a timeframe to choose,
-  when the history may not be read;
-- a view that cannot show anything says which permission is missing.
-
-A permission that a policy allows for some resources only is tried, and a
-refusal of the backend is shown in place of the data. All permissions are
-listed in the
-[backend README](../proxmox-backend/README.md#all-permission-keys).
-
-The navigation item is shown to everyone, since the navigation cannot be
-decided per user by a plugin. To hide the page from all users, disable it as
-shown below.
-
-## Form fields for templates
+### Form fields for templates
 
 Scaffolder templates can let the user pick what Proxmox has instead of
 typing its name. The plugin provides eight form fields; with the scaffolder
@@ -564,7 +687,7 @@ the new frontend system; the self-service templates in
 [`examples/proxmox-templates/self-service`](../../examples/proxmox-templates/self-service)
 use them.
 
-## Search
+## Search integration
 
 With the search plugin and
 [`@backstage-community/plugin-search-backend-module-proxmox`](../search-backend-module-proxmox/README.md)
@@ -573,36 +696,6 @@ found on the search page. This plugin shows them there as what they are —
 name, kind and id, node and instance, status and tags — with a link to their
 page on the Proxmox page. The item is the extension
 `search-result-list-item:proxmox`; nothing has to be configured.
-
-## Configuration
-
-The extensions can be switched off or adjusted in the `app-config.yaml`:
-
-```yaml
-app:
-  extensions:
-    # Remove the card from the Overview
-    - entity-card:proxmox/details: false
-    # Remove the Proxmox page and its navigation item
-    - page:proxmox: false
-    # Or move and rename the page
-    - page:proxmox:
-        config:
-          path: /infrastructure/proxmox
-          title: Virtualization
-    # Move the tab to another group, or rename it
-    - entity-content:proxmox/details:
-        config:
-          group: documentation
-          title: Virtual machine
-```
-
-| Extension                        | What it is                               |
-| -------------------------------- | ---------------------------------------- |
-| `entity-card:proxmox/details`    | The card on the Overview                 |
-| `entity-content:proxmox/details` | The "Proxmox" tab, at the path `proxmox` |
-| `page:proxmox`                   | The "Proxmox" page, at `/proxmox`        |
-| `api:proxmox`                    | The client of the backend plugin         |
 
 ## Development
 

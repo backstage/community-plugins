@@ -1,10 +1,11 @@
 # @backstage-community/plugin-search-backend-module-proxmox
 
-A module for the Backstage search backend that makes the resources of your
-[Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview)
-instances findable: instances, nodes, virtual machines and containers, by
-name, id, tag, node, pool or status. A result leads to the page of the
-resource on the Proxmox page of
+## [Proxmox Virtual Environment](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) (Proxmox VE)
+
+A module for the Backstage search backend that makes the resources of
+your Proxmox VE instances findable: instances, nodes, virtual machines
+and containers, by name, id, tag, node, pool or status. A result leads
+to the page of the resource on the Proxmox page of
 [`@backstage-community/plugin-proxmox`](../proxmox/README.md), which also
 shows the results as what they are.
 

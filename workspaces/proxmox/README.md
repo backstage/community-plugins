@@ -1,4 +1,12 @@
-# [Proxmox VE](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) Plugin for [Backstage](https://backstage.io)
+# [Proxmox](https://www.proxmox.com/) Plugin for [Backstage](https://backstage.io)
+
+This is a community project. It is not affiliated with, endorsed by or
+sponsored by the Proxmox project or Proxmox Server Solutions GmbH.
+Proxmox® is a registered trademark of Proxmox Server Solutions GmbH.
+
+And it covers one Proxmox product at the moment:
+
+## [Proxmox Virtual Environment](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) (Proxmox VE)
 
 This workspace contains:
 
@@ -21,6 +29,47 @@ This workspace contains:
   configuration and API client shared by the backend packages.
 - [`plugins/proxmox-common`](plugins/proxmox-common) — the annotation names,
   permissions and API types shared by frontend and backend.
+
+The card on the entity page of a virtual machine:
+
+![The Proxmox card on the entity page of a virtual machine](docs/screenshots/catalog-entity-vm-overview.png)
+
+The ingested entities in the catalog:
+
+![The ingested Proxmox entities in the catalog](docs/screenshots/catalog-resources.png)
+
+The overview of the Proxmox page:
+
+![The overview of the Proxmox page](docs/screenshots/proxmox-page-overview.png)
+
+More screenshots are in [`docs/screenshots`](docs/screenshots) and in the
+README of the [frontend plugin](plugins/proxmox); `yarn screenshots:update`
+takes them again.
+
+## Security and permissions
+
+> [!WARNING]
+> A newly scaffolded Backstage app installs the allow-all permission policy,
+> and the dev app of this workspace has no policy at all: in both, every
+> signed-in user may do everything.
+
+These plugins let users read from Proxmox, including guest configurations
+that may contain secrets, and change it: create, reconfigure, migrate, stop
+and even delete virtual machines and containers.
+
+Who may do what is decided by the
+[Backstage permission framework](https://backstage.io/docs/permissions/concepts).
+Your app therefore needs its own
+[`PermissionPolicy`](https://backstage.io/docs/permissions/writing-a-policy),
+or an existing implementation such as the
+[RBAC plugin](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac).
+The permissions of these plugins are listed in the
+[backend README](plugins/proxmox-backend/README.md#all-permission-keys).
+
+As with any software that gives users access to your infrastructure, we
+recommend Proxmox API tokens with the fewest privileges that work, and
+testing the plugins, the scaffolder actions in particular, with users of
+different access levels.
 
 ## Development
 

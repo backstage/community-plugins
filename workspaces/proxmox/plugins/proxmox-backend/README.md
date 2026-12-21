@@ -1,5 +1,7 @@
 # Proxmox actions backend plugin
 
+## [Proxmox Virtual Environment](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) (Proxmox VE)
+
 Registers Proxmox VE operations in the Backstage **actions registry**, under
 the plugin id `proxmox`. Everything registered there is available from three
 places at once:
@@ -11,6 +13,46 @@ places at once:
 - the **actions HTTP API**, at `/api/proxmox/.backstage/actions/v1/actions`.
 
 One example template per action lives in `examples/proxmox-templates/`.
+
+## Security and permissions
+
+> [!WARNING]
+> A newly scaffolded Backstage app installs the allow-all permission policy,
+> and the dev app of this workspace has no policy at all: in both, every
+> signed-in user may do everything.
+
+These plugins let users read from Proxmox, including guest configurations
+that may contain secrets, and change it: create, reconfigure, migrate, stop
+and even delete virtual machines and containers.
+
+Who may do what is decided by the
+[Backstage permission framework](https://backstage.io/docs/permissions/concepts).
+Your app therefore needs its own
+[`PermissionPolicy`](https://backstage.io/docs/permissions/writing-a-policy),
+or an existing implementation such as the
+[RBAC plugin](https://github.com/backstage/community-plugins/tree/main/workspaces/rbac).
+The permissions of these plugins are listed in the
+[backend README](plugins/proxmox-backend/README.md#all-permission-keys).
+
+As with any software that gives users access to your infrastructure, we
+recommend Proxmox API tokens with the fewest privileges that work, and
+testing the plugins, the scaffolder actions in particular, with users of
+different access levels.
+
+## Installation
+
+```bash
+yarn --cwd packages/backend add @backstage-community/plugin-proxmox-backend
+```
+
+```ts
+// packages/backend/src/index.ts
+backend.add(import('@backstage-community/plugin-proxmox-backend'));
+```
+
+Installing the plugin does not connect it to anything yet: declare at least
+one Proxmox instance, and add the plugin to the action sources of the
+scaffolder, as described under [Configuration](#configuration).
 
 ## Configuration
 
@@ -363,6 +405,65 @@ Only the read-only actions support scaffolder dry runs; a template containing a
 destructive step logs `Skipping because … does not support dry-run` instead of
 executing it.
 
+### Proxmox tasks
+
+Proxmox answers write requests with a task id (UPID) rather than a result, so
+these actions poll `/nodes/{node}/tasks/{upid}/status` until the task stops and
+fail unless its exit status is `OK`. A failed Proxmox job is therefore a failed
+template step, not a step that reports success. On timeout the action fails but
+still reports the task id so the job can be followed in Proxmox. Set
+`waitForCompletion: false` to return as soon as Proxmox accepts the request.
+
+### Permissions of the actions
+
+An action acts with the rights of the Proxmox connection, which are not the
+rights of whoever invokes it. So every action requires a Backstage
+permission of the caller — the user who started the template, or the caller
+of an agent — and asks for it before Proxmox is asked anything:
+
+| Permission                | Actions                                                                 | A decision with conditions is decided for |
+| ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
+| `proxmox.inventory.read`  | `proxmox:list-nodes`; `proxmox:get-vm`, `proxmox:get-container`         | the instance; the guest                   |
+| `proxmox.task.read`       | `proxmox:wait-for-tasks`                                                | the instance                              |
+| `proxmox.guest.info.read` | `proxmox:wait-for-guest-addresses`                                      | the guest                                 |
+| `proxmox.guest.create`    | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`     | the node the guest is made on             |
+| `proxmox.guest.update`    | `proxmox:update-vm-config`, `proxmox:update-container-config`           | the guest                                 |
+| `proxmox.guest.power`     | `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`       | the guest                                 |
+| `proxmox.guest.delete`    | `proxmox:delete-vm`, `proxmox:delete-container`                         | the guest                                 |
+| `proxmox.guest.migrate`   | `proxmox:migrate-vm`, `proxmox:migrate-container`; `proxmox:drain-node` | the guest; the node                       |
+| `proxmox.pool.manage`     | `proxmox:create-pool`, `proxmox:update-pool`, `proxmox:delete-pool`     | the instance                              |
+
+- A caller without the permission gets a not-allowed error that names it.
+- The five actions that
+  [read the inventory](#reading-the-inventory-for-agents-and-templates)
+  require `proxmox.inventory.read`, and all but `proxmox:list-guests` a
+  permission of their own on top: `proxmox.report.read`,
+  `proxmox.health.read`, `proxmox.capacity.read` and
+  `proxmox.maintenance.read`.
+- A template that creates a guest and waits for it needs
+  `proxmox.guest.create`, `proxmox.task.read` when it waits for tasks
+  itself, and `proxmox.guest.info.read` when it waits for the addresses.
+- A policy can answer with the
+  [conditions](#permissions-for-some-resources-only) of the inventory: "may
+  delete the guests tagged `dev`", "may create on the instance
+  `lab.example.com:8006`". A node and an instance have no tags and no pool,
+  so a condition on those never covers creating, draining or pools; a guest
+  that does not exist is covered by nothing.
+- `proxmox.guest.power` is the permission of the [Power API](#power-api):
+  who may start and stop a guest on the Proxmox page may do so through the
+  actions, and nobody else.
+- All permissions, and what else they guard, are listed under
+  [Permissions](#permissions).
+
+### No secrets in action inputs
+
+No action declares a `secrets` schema: the scaffolder invokes registry actions
+with `{ id, input, credentials }` only, so an action requiring secrets cannot
+be driven from a template. Credentials come from configuration instead, which
+also keeps them out of task inputs and logs.
+
+## Scaffolder Examples
+
 ### Creating several resources at once
 
 Every write action waits for its Proxmox task by default, so a template that
@@ -585,63 +686,6 @@ They follow other rules than the actions above:
   match. It has no usage figures: ask `proxmox:get-vm` or
   `proxmox:get-container` for one guest.
 
-### Proxmox tasks
-
-Proxmox answers write requests with a task id (UPID) rather than a result, so
-these actions poll `/nodes/{node}/tasks/{upid}/status` until the task stops and
-fail unless its exit status is `OK`. A failed Proxmox job is therefore a failed
-template step, not a step that reports success. On timeout the action fails but
-still reports the task id so the job can be followed in Proxmox. Set
-`waitForCompletion: false` to return as soon as Proxmox accepts the request.
-
-### Permissions of the actions
-
-An action acts with the rights of the Proxmox connection, which are not the
-rights of whoever invokes it. So every action requires a Backstage
-permission of the caller — the user who started the template, or the caller
-of an agent — and asks for it before Proxmox is asked anything:
-
-| Permission                | Actions                                                                 | A decision with conditions is decided for |
-| ------------------------- | ----------------------------------------------------------------------- | ----------------------------------------- |
-| `proxmox.inventory.read`  | `proxmox:list-nodes`; `proxmox:get-vm`, `proxmox:get-container`         | the instance; the guest                   |
-| `proxmox.task.read`       | `proxmox:wait-for-tasks`                                                | the instance                              |
-| `proxmox.guest.info.read` | `proxmox:wait-for-guest-addresses`                                      | the guest                                 |
-| `proxmox.guest.create`    | `proxmox:create-vm`, `proxmox:clone-vm`, `proxmox:create-container`     | the node the guest is made on             |
-| `proxmox.guest.update`    | `proxmox:update-vm-config`, `proxmox:update-container-config`           | the guest                                 |
-| `proxmox.guest.power`     | `proxmox:set-vm-power-state`, `proxmox:set-container-power-state`       | the guest                                 |
-| `proxmox.guest.delete`    | `proxmox:delete-vm`, `proxmox:delete-container`                         | the guest                                 |
-| `proxmox.guest.migrate`   | `proxmox:migrate-vm`, `proxmox:migrate-container`; `proxmox:drain-node` | the guest; the node                       |
-| `proxmox.pool.manage`     | `proxmox:create-pool`, `proxmox:update-pool`, `proxmox:delete-pool`     | the instance                              |
-
-- A caller without the permission gets a not-allowed error that names it.
-- The five actions that
-  [read the inventory](#reading-the-inventory-for-agents-and-templates)
-  require `proxmox.inventory.read`, and all but `proxmox:list-guests` a
-  permission of their own on top: `proxmox.report.read`,
-  `proxmox.health.read`, `proxmox.capacity.read` and
-  `proxmox.maintenance.read`.
-- A template that creates a guest and waits for it needs
-  `proxmox.guest.create`, `proxmox.task.read` when it waits for tasks
-  itself, and `proxmox.guest.info.read` when it waits for the addresses.
-- A policy can answer with the
-  [conditions](#permissions-for-some-resources-only) of the inventory: "may
-  delete the guests tagged `dev`", "may create on the instance
-  `lab.example.com:8006`". A node and an instance have no tags and no pool,
-  so a condition on those never covers creating, draining or pools; a guest
-  that does not exist is covered by nothing.
-- `proxmox.guest.power` is the permission of the [Power API](#power-api):
-  who may start and stop a guest on the Proxmox page may do so through the
-  actions, and nobody else.
-- All permissions, and what else they guard, are listed under
-  [Permissions](#permissions).
-
-### No secrets in action inputs
-
-No action declares a `secrets` schema: the scaffolder invokes registry actions
-with `{ id, input, credentials }` only, so an action requiring secrets cannot
-be driven from a template. Credentials come from configuration instead, which
-also keeps them out of task inputs and logs.
-
 ## Entity details API
 
 The plugin also serves the data behind the entity views of the
@@ -650,6 +694,10 @@ The plugin also serves the data behind the entity views of the
 ```
 GET /api/proxmox/entities/:kind/:namespace/:name/details
 ```
+
+The frontend plugin shows this on the entity page:
+
+![The Proxmox card on the entity page of a virtual machine](../../docs/screenshots/catalog-entity-vm-overview.png)
 
 It returns the current status, resource usage and complete configuration of
 the Proxmox object a catalog entity refers to. Which object that is follows
@@ -715,6 +763,10 @@ GET /api/proxmox/inventory/instances/:instance
 GET /api/proxmox/inventory/instances/:instance/nodes/:node
 GET /api/proxmox/inventory/instances/:instance/guests/:vmid
 ```
+
+The frontend plugin shows this on the Proxmox page:
+
+![The list of virtual machines and containers on the Proxmox page](../../docs/screenshots/proxmox-page-guests.png)
 
 `:instance` is the host and port of a connection, for example
 `pve.example.com:8006`.
@@ -991,6 +1043,10 @@ about the part of the inventory that both cover, and says so with
 }
 ```
 
+The frontend plugin shows this on the "Reports" tab of the Proxmox page:
+
+![The reports of the Proxmox page](../../docs/screenshots/proxmox-page-reports.png)
+
 | Kind                | What is reported                                                                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `no-entity`         | A guest that no catalog entity refers to, neither by its id nor through a tag or pool.                                                                                                      |
@@ -1029,6 +1085,10 @@ What is pending on the nodes:
 ```
 GET /api/proxmox/maintenance
 ```
+
+The frontend plugin shows this on the "Maintenance" tab of the Proxmox page:
+
+![The maintenance view of the Proxmox page](../../docs/screenshots/proxmox-page-maintenance.png)
 
 ```json
 {
@@ -1078,6 +1138,10 @@ full:
 ```
 GET /api/proxmox/capacity
 ```
+
+The frontend plugin shows this on the "Capacity" tab of the Proxmox page:
+
+![The capacity view of the Proxmox page](../../docs/screenshots/proxmox-page-capacity.png)
 
 ```json
 {
@@ -1225,6 +1289,10 @@ pending updates.
 GET /api/proxmox/entities/:kind/:namespace/:name/health
 GET /api/proxmox/inventory/instances/:instance/health
 ```
+
+The frontend plugin shows this as the "Health" card of an instance:
+
+![The page of an instance with its health card](../../docs/screenshots/proxmox-page-instance-details.png)
 
 Each route has the access rules of the details route next to it and needs
 `proxmox.health.read` on top; both only read. The first one answers for an
@@ -1418,126 +1486,6 @@ The seeded fixtures the templates default to: node `pve`, storages `local` and
 and can be stopped and started with `proxmox:set-vm-power-state`. The other
 guests are config-only and cannot be started inside the container, so the
 action reports the Proxmox task failure for them.
-
-## Verification status
-
-Every template below was executed through the real Backstage scaffolder — the
-real actions-registry bridge, connection resolution, token authentication and
-UPID polling — against a **scripted Proxmox stand-in** that serves the same
-fixtures the `pve8`/`pve9` seed script creates. What is _not_ covered is the
-real Proxmox API's exact responses; running the templates against a live
-instance is still worth doing before trusting this against production
-hardware.
-
-| Template                                 | Action                                                                                                                             | Result against the stand-in                                                                                                        |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Proxmox — List Nodes                     | `proxmox:list-nodes`                                                                                                               | Returned the node with status and usage                                                                                            |
-| Proxmox — Get VM                         | `proxmox:get-vm`                                                                                                                   | Read VM 101, config and status                                                                                                     |
-| Proxmox — Get Container                  | `proxmox:get-container`                                                                                                            | Read container 201, reporting its hostname                                                                                         |
-| Proxmox — Create VM                      | `proxmox:create-vm`                                                                                                                | Allocated a VMID, created the VM, awaited the task                                                                                 |
-| Proxmox — Clone VM                       | `proxmox:clone-vm`                                                                                                                 | Cloned VM 101 to an allocated VMID                                                                                                 |
-| Proxmox — Create Container               | `proxmox:create-container`                                                                                                         | Created the container from an OS template                                                                                          |
-| Proxmox — Update VM Configuration        | `proxmox:update-vm-config`                                                                                                         | Applied only the given field; others untouched                                                                                     |
-| Proxmox — Set VM Power State             | `proxmox:set-vm-power-state`                                                                                                       | Started a stopped VM, reported it running                                                                                          |
-| Proxmox — Set Container Power State      | `proxmox:set-container-power-state`                                                                                                | Started a stopped container                                                                                                        |
-| Proxmox — Delete VM                      | `proxmox:delete-vm`                                                                                                                | Stopped and removed a running VM                                                                                                   |
-| Proxmox — Delete Container               | `proxmox:delete-container`                                                                                                         | Removed a stopped container                                                                                                        |
-| Proxmox — Create Resource Pool           | `proxmox:create-pool`                                                                                                              | Created the pool                                                                                                                   |
-| Proxmox — Update Resource Pool           | `proxmox:update-pool`                                                                                                              | Updated the comment and added a member                                                                                             |
-| Proxmox — Delete Resource Pool           | `proxmox:delete-pool`                                                                                                              | Detached the member, then removed the pool                                                                                         |
-| Proxmox — Wait for Tasks                 | `proxmox:wait-for-tasks`                                                                                                           | Succeeded on an empty list without polling                                                                                         |
-| Create Two VMs and Wait (showcase)       | `proxmox:create-vm` ×2, `proxmox:wait-for-tasks`                                                                                   | Both VMs created and both tasks awaited                                                                                            |
-| Request a virtual machine (self-service) | `proxmox:clone-vm`, `proxmox:update-vm-config`, `proxmox:set-vm-power-state`, `proxmox:wait-for-guest-addresses`, `fetch:template` | Cloned, sized to the chosen size, user and keys set, started when asked, address reported, component rendered with its annotations |
-| Request a container (self-service)       | `proxmox:create-container`, `fetch:template`                                                                                       | Created in the chosen size, component rendered with its annotations                                                                |
-
-Also confirmed end to end:
-
-- **Concurrency.** In the showcase run, both `create-vm` requests were issued
-  before the first task poll — the creates do not serialise.
-- **Blank optional parameters.** Running the create-VM template with only node
-  and name posts exactly `vmid` and `name` to Proxmox, nothing empty.
-- **Dry runs.** The read-only templates (`list-nodes`, `get-vm`,
-  `get-container`, `wait-for-tasks`) execute; every destructive one logs
-  `Skipping because … does not support dry-run` and makes no Proxmox call. The
-  showcase dry-runs cleanly: its two create steps are skipped and the awaiting
-  step ignores the placeholder values the dry run substitutes for their
-  outputs, making no Proxmox call.
-- **Reports.** `GET /reports` against the dev instance (read requests
-  only): its two stopped containers are reported as holding disk (its
-  virtual machines have none), all six guests as without a backup job, and
-  the three entities of the dev catalog that name a guest or tag that does
-  not exist as missing in Proxmox; no guest is without an entity, as the
-  catalog module ingests them all. Oversized guests are covered by unit
-  tests only, as the dev instance cannot run a guest for a week.
-  All six guests are also reported as never backed up, which is true: the
-  backup storage of the dev instance is empty. Old backups, failed
-  verifications and shared storages are covered by unit tests only.
-- **Capacity.** `GET /capacity` against the dev instance (read requests
-  only) lists its node with six guests, none running, 10 CPUs and 8.5 GiB
-  configured, and its two storages without a forecast, as the instance has
-  not recorded a month. Its token sees neither the CPUs nor the memory of
-  the node, so the ratios show as "—" there. Commitment figures, trends and
-  the day a storage is full are covered by unit tests.
-- **Maintenance.** `GET /maintenance` against the dev instance (read
-  requests only) lists its node with version 8.4.21, its kernel, uptime, no
-  pending updates and six guests, none running. With the read-only token of
-  the dev instance Proxmox refuses the pending updates (`Sys.Modify`); the
-  dev backend uses the administrator token. The dev node is containerised
-  and lists no kernel packages, so a pending reboot is covered by unit
-  tests only.
-- **Draining.** Run against the scripted stand-in with three nodes: the two
-  running virtual machines were migrated online and the running container
-  by restart, one after the other and each awaited, to the nodes with the
-  most free memory; a second run found nothing to move. Not verified
-  against a real cluster.
-- **Reading actions.** The example templates of `proxmox:list-guests`,
-  `proxmox:get-report`, `proxmox:get-health`, `proxmox:get-capacity` and
-  `proxmox:get-maintenance` ran through the scaffolder
-  against the dev instance (read requests only): the two stopped containers
-  with their pools and catalog entities, the six guests without a backup
-  with the counts of every kind, and the health of the instance. An unknown
-  connection fails the task. Permissions that are denied or conditional are
-  covered by unit tests only; the dev backend allows everything.
-- **Self-service.** A request with only the required values sends no empty
-  pool, tags or description; the sizes arrive as numbers; the start step is
-  skipped unless asked for; a component name that is no valid entity name is
-  refused before anything is created.
-- **Cloud-init and the address.** Run against a scripted stand-in for
-  Proxmox, as the guests of the dev instance cannot be started: a request
-  with a user and two keys posts `ciuser` and the encoded `sshkeys` with
-  cores and memory in one change; with "start" and "wait" the run asks the
-  guest agent until it answers and reports its IPv4 address; without
-  "start" the waiting step is skipped and the result says so; a request
-  without user and keys sends no cloud-init setting. Not verified against a
-  real cloud-init image.
-- **Resizing and retiring.** Covered by unit tests against a scripted
-  stand-in for Proxmox and by the checks of the templates only: the guests
-  of the dev instance are not changed or deleted.
-- **Notifications.** With the notifications backend in the dev backend and
-  a schedule configured, the task registered and its run reported four
-  owners told and none failed. The owners of the dev guests are groups
-  without members, so no notification was seen in an inbox; what is sent,
-  to whom, is covered by unit tests, and so is the announcement of a drain,
-  which is not run against the dev instance.
-- **Permissions.** Covered by unit tests: every route and every action is
-  refused without each of its permissions before Proxmox is asked
-  anything, and conditional decisions are matched against the guest, node
-  or instance. The dev backend allows every permission, so there the
-  read-only templates ran as before and nothing was denied.
-- **Form fields and their lists.** `GET /inventory/pools` and
-  `GET /inventory/os-templates` were read from the dev instance (two pools;
-  no container template is downloaded there, so that list was empty, without
-  an error). The forms of the request, resize and retire templates were
-  opened in the dev app and filled in up to the review page: the node
-  followed the connection, the storage picker offered `local` and not the
-  backup-only storage, the pools came from the new route, and retiring
-  showed connection, node, VMID and name of the picked machine. Nothing was
-  created or deleted. Narrowing by tag, by pool and by a second connection,
-  the text fallback and conditional decisions are covered by unit tests
-  only.
-- **Catalog.** All 32 templates register — 25 `proxmox-action`, one
-  `proxmox-showcase`, six `proxmox-self-service` — and all 25 actions appear
-  in the scaffolder.
 
 ## Development
 

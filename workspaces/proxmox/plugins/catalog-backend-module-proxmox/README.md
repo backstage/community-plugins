@@ -1,5 +1,7 @@
 # @backstage-community/plugin-catalog-backend-module-proxmox
 
+## [Proxmox Virtual Environment](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) (Proxmox VE)
+
 A catalog backend module that ingests the inventory of your Proxmox VE
 installations into the Software Catalog: the instances themselves, their
 nodes, virtual machines and containers.
@@ -121,17 +123,17 @@ to Proxmox.
 
 The module ingests from the Proxmox connections of your Backstage
 configuration — the same ones the
-[Proxmox actions](../proxmox-backend/README.md#configuration) use:
+[Proxmox Backend](../proxmox-backend/README.md#configuration) use:
 
 ```yaml
-connections:
-  - type: proxmox
-    title: Homelab
-    baseUrl: https://pve.example.com:8006
-    auth:
-      - method: token
-        tokenId: backstage@pve!catalog
-        secret: ${PROXMOX_CATALOG_TOKEN_SECRET}
+proxmox:
+  connections:
+    - title: Homelab
+      baseUrl: https://pve.example.com:8006
+      auth:
+        - method: token
+          tokenId: backstage@pve!catalog
+          secret: ${PROXMOX_CATALOG_TOKEN_SECRET}
 ```
 
 Every connection is ingested. Configure **one connection per cluster**: a
@@ -148,20 +150,21 @@ its credentials apart from the ones the actions use. Here, ingestion uses a
 read-only token, and the actions a privileged one:
 
 ```yaml
-connections:
-  - type: proxmox
-    baseUrl: https://pve.example.com:8006
-    auth:
-      - method: token
-        tokenId: backstage@pve!catalog
-        secret: ${PROXMOX_CATALOG_TOKEN_SECRET}
-        match:
-          plugins: [catalog]
-      - method: token
-        tokenId: backstage@pve!actions
-        secret: ${PROXMOX_ACTIONS_TOKEN_SECRET}
-        match:
-          plugins: [proxmox]
+proxmox:
+  connections:
+    - title: Homelab
+      baseUrl: https://pve.example.com:8006
+      auth:
+        - method: token
+          tokenId: backstage@pve!catalog
+          secret: ${PROXMOX_CATALOG_TOKEN_SECRET}
+          match:
+            plugins: [catalog]
+        - method: token
+          tokenId: backstage@pve!actions
+          secret: ${PROXMOX_ACTIONS_TOKEN_SECRET}
+          match:
+            plugins: [proxmox]
 ```
 
 A connection or auth entry that sets `match.plugins` without `catalog` is not
@@ -197,6 +200,10 @@ Each entity also has:
   `nodes`, guests depend on the instance.
 
 Power state, CPU and memory usage are deliberately not part of the entities.
+
+![The ingested Proxmox entities in the catalog](../../docs/screenshots/catalog-resources.png)
+
+![The entity page of an ingested virtual machine](../../docs/screenshots/catalog-entity-vm-overview.png)
 
 ## Failures
 
