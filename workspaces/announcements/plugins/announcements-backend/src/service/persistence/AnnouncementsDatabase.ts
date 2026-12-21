@@ -206,9 +206,12 @@ export class AnnouncementsDatabase {
         qb.where('active', active);
       }
       if (current) {
-        const today = DateTime.now().toISO();
-        qb.where('start_at', '<=', today).andWhere(q =>
-          q.whereNull('until_date').orWhere('until_date', '>=', today),
+        const now = DateTime.now();
+        // Same format as the stored values, because SQLite compares them as text
+        qb.where('start_at', '<=', now.toSQL()).andWhere(q =>
+          q
+            .whereNull('until_date')
+            .orWhere('until_date', '>=', now.startOf('day').toSQL()),
         );
       }
       if (tags?.length) {

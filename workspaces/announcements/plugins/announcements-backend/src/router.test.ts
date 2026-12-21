@@ -581,6 +581,20 @@ describe('createRouter', () => {
       expect(insertAnnouncementMock).not.toHaveBeenCalled();
     });
 
+    it('accepts an until_date on the day of start_at', async () => {
+      insertAnnouncementMock.mockResolvedValueOnce(announcement);
+
+      const response = await request(app)
+        .post('/announcements')
+        .send({
+          ...payload,
+          start_at: '2026-12-22T09:00',
+          until_date: '2026-12-22',
+        });
+
+      expect(response.status).toEqual(201);
+    });
+
     it('returns 500 and fails the audit event when saving fails', async () => {
       const error = new Error('boom');
       insertAnnouncementMock.mockRejectedValueOnce(error);
@@ -681,6 +695,21 @@ describe('createRouter', () => {
       });
       expect(announcementByIDMock).not.toHaveBeenCalled();
       expect(updateAnnouncementMock).not.toHaveBeenCalled();
+    });
+
+    it('accepts an until_date on the day of start_at', async () => {
+      announcementByIDMock.mockResolvedValueOnce(announcement);
+      updateAnnouncementMock.mockResolvedValueOnce(announcement);
+
+      const response = await request(app)
+        .put('/announcements/uuid')
+        .send({
+          ...payload,
+          start_at: '2026-12-22T09:00',
+          until_date: '2026-12-22',
+        });
+
+      expect(response.status).toEqual(200);
     });
 
     it('returns 404 when the announcement does not exist', async () => {
