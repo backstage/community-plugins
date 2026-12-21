@@ -231,7 +231,9 @@ const getRepositoryKey = (
         return undefined;
       }
     }
-    return `${parsedUrl.host}|${normalizeOwnerAndName(repository.path)}`;
+    // The origin includes the scheme, so an `https` repository never matches
+    // an `http` URL
+    return `${parsedUrl.origin}|${normalizeOwnerAndName(repository.path)}`;
   } catch {
     return undefined;
   }

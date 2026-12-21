@@ -255,6 +255,7 @@ describe('isUrlInEntityRepository', () => {
             'https://gitlab.com/org/%73ervice/-/tree/main/docs/adrs',
           ],
           [
+            'http://gitlab.com/org/service/-/blob/main/image.png',
             'https://gitlab.com/org/other/-/blob/main/projects/org/repos/service/image.png',
             'https://gitlab.com/org/other/blob/main/projects/org/repos/service/image.png',
             'https://gitlab.com/org/service/sub/-/blob/main/image.png',
@@ -374,6 +375,7 @@ describe('isUrlInEntityRepository', () => {
           [
             'https://dev.azure.com/org/project/_git/other?path=/image.png',
             'https://dev.azure.com/org/other/_git/service?path=/image.png',
+            'http://dev.azure.com/org/project/_git/service?path=/image.png',
           ],
         ],
         [
