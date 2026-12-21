@@ -1,5 +1,11 @@
 # @backstage-community/plugin-bookmarks
 
+## 1.0.1
+
+### Patch Changes
+
+- 440ae76: The entity tab title in the new frontend system can now be translated.
+
 ## 1.0.0
 
 ### Major Changes
