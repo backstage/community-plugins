@@ -24,6 +24,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
 } from '@backstage/frontend-test-utils';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -80,7 +81,9 @@ describe('quayPlugin (new frontend system)', () => {
   });
 
   it('declares the catalog tab, which entities get it, and what it renders', async () => {
-    const tester = createExtensionTester(quayEntityContent);
+    const tester = createExtensionTester(quayEntityContent, {
+      apis: [mockApis.translation()],
+    });
 
     expect(tester.get(EntityContentBlueprint.dataRefs.title)).toBe('Quay');
     expect(tester.get(coreExtensionData.routePath)).toBe('/quay');

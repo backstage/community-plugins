@@ -10,6 +10,7 @@ import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { PathParams } from '@backstage/core-plugin-api';
 import { RouteRef } from '@backstage/core-plugin-api';
 import { SubRouteRef } from '@backstage/core-plugin-api';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 
 // @public
 export const isQuayAvailable: (entity: Entity) => boolean;
@@ -29,5 +30,13 @@ export const quayPlugin: BackstagePlugin<
   },
   {},
   {}
+>;
+
+// @public
+export const quayTranslationRef: TranslationRef<
+  'plugin.quay',
+  {
+    readonly 'tab.title': 'Quay';
+  }
 >;
 ```
