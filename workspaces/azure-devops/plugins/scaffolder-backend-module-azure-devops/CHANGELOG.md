@@ -1,5 +1,11 @@
 # @backstage-community/plugin-scaffolder-backend-module-azure-devops
 
+## 0.30.1
+
+### Patch Changes
+
+- 19bbc1f: Fixed a broken example link and a duplicated word in the README.
+
 ## 0.30.0
 
 ### Minor Changes
