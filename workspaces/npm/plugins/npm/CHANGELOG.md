@@ -1,5 +1,16 @@
 # @backstage-community/plugin-npm
 
+## 1.31.0
+
+### Minor Changes
+
+- bc68489: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [bc68489]
+  - @backstage-community/plugin-npm-common@1.31.0
+
 ## 1.30.1
 
 ### Patch Changes
