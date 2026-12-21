@@ -80,6 +80,15 @@ const getSourceLocationBase = (
 const getPathSegments = (pathname: string) =>
   pathname.split('/').filter(Boolean);
 
+const decodeSegment = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    // Keep segments with a literal `%` as they are
+    return segment;
+  }
+};
+
 type IntegrationRepository = {
   /** The repository path following the URL format of the integration. */
   path: string;
@@ -155,17 +164,20 @@ const getIntegrationRepository = (
       // Azure DevOps URL readers only use the Azure URL format, which also
       // supports compact URLs and Azure DevOps Server collections such as
       // /tfs/collection
-      // Path segments are decoded when building the repository key
+      // The reader decodes path segments before looking for `_git`, while the
+      // repository key decodes the kept segments itself
       const parts = url.pathname.split('/');
+      const isGit = (index: number) =>
+        decodeSegment(parts[index] ?? '') === '_git';
       let repositoryParts: (string | undefined)[] = [];
-      if (url.host.endsWith('.visualstudio.com') && parts[2] === '_git') {
+      if (url.host.endsWith('.visualstudio.com') && isGit(2)) {
         repositoryParts = [parts[1], parts[3]];
-      } else if (parts[2] === '_git') {
+      } else if (isGit(2)) {
         // Compact URLs use the repository name as the project name
         repositoryParts = [parts[1], parts[3], parts[3]];
-      } else if (parts[3] === '_git') {
+      } else if (isGit(3)) {
         repositoryParts = [parts[1], parts[2], parts[4]];
-      } else if (parts[4] === '_git') {
+      } else if (isGit(4)) {
         repositoryParts = [parts[1], parts[2], parts[3], parts[5]];
       }
       return repositoryParts.length && repositoryParts.every(Boolean)
@@ -181,15 +193,6 @@ const getIntegrationRepository = (
  * Normalizes a repository identity for comparison, decoding each path segment
  * the same way the generic Git URL parser does.
  */
-const decodeSegment = (segment: string) => {
-  try {
-    return decodeURIComponent(segment);
-  } catch {
-    // Keep segments with a literal `%` as they are
-    return segment;
-  }
-};
-
 const normalizeOwnerAndName = (ownerAndName: string) =>
   ownerAndName
     .split('/')

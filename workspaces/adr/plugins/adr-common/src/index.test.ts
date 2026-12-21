@@ -378,11 +378,14 @@ describe('isUrlInEntityRepository', () => {
           'https://dev.azure.com/org/project/_git/service',
           [
             'https://dev.azure.com/org/project/_git/service?path=/assets/image.png',
+            'https://dev.azure.com/org/project/%5Fgit/service?path=/image.png',
+            'https://dev.azure.com/org/project/%5fgit/service?path=/image.png',
           ],
           [
             'https://dev.azure.com/org/project/_git/other?path=/image.png',
             'https://dev.azure.com/org/other/_git/service?path=/image.png',
             'http://dev.azure.com/org/project/_git/service?path=/image.png',
+            'https://dev.azure.com/org/project/%5Fgit/other?path=/image.png',
           ],
         ],
         [
