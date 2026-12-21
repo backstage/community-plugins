@@ -24,6 +24,7 @@ import { servicenowTranslationRef } from './ref';
 const servicenowTranslationDe = createTranslationMessages({
   ref: servicenowTranslationRef,
   messages: {
+    'tab.title': 'ServiceNow',
     'page.title': 'ServiceNow-Tickets',
     'page.titleWithCount': 'ServiceNow-Tickets ({{count}})',
     'filter.state': 'Status',
