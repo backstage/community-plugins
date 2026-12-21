@@ -27,6 +27,9 @@ import {
 export const bookmarksTranslationRef = createTranslationRef({
   id: 'bookmarks',
   messages: {
+    tab: {
+      title: 'Bookmarks',
+    },
     bookmarkViewer: {
       tableOfContents: 'Table of Contents',
       newTab: 'Open in new tab',

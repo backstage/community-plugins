@@ -25,6 +25,7 @@ export const de = createTranslationMessages({
   ref: bookmarksTranslationRef,
   full: true, // False means that this is a partial translation
   messages: {
+    'tab.title': 'Bookmarks',
     'bookmarkViewer.tableOfContents': 'Inhaltsverzeichnis',
     'bookmarkViewer.newTab': 'In neuem Tab öffnen',
     'bookmarkViewer.navButton.next': 'Weiter',
