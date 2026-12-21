@@ -48,6 +48,8 @@ metadata:
 
 The value for `backstage.io/adr-location` should be a path relative to your `catalog-info.yaml` file or an absolute URL to the directory which contains your ADR markdown files. The ADR directory must be in the same repository as the entity's source location, ADRs in other repositories are not shown.
 
+For GitLab, a relative path needs the entity's source location to include a branch, such as `https://gitlab.com/org/service/-/tree/main/`. If the source location points at the project itself, use a full URL to the ADR directory instead, such as `https://gitlab.com/org/service/-/tree/main/docs/adrs`.
+
 For example, if you have the following directory structure, you would set `backstage.io/adr-location: docs/adrs`:
 
 ```

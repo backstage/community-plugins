@@ -289,6 +289,23 @@ const isSafeRelativePath = (filePath: string) => {
     .every(segment => segment !== '..' && segment !== '.');
 };
 
+const isRelativeLocation = (location: string) => {
+  try {
+    return !new URL(location).protocol;
+  } catch {
+    return true;
+  }
+};
+
+/**
+ * GitLab URLs without a `/-/`, `/blob/` or `/tree/` segment point at the
+ * project itself and do not name a branch, so relative locations cannot be
+ * resolved against them.
+ */
+const isGitlabRootUrl = (url: string, scmIntegration: ScmIntegrationRegistry) =>
+  scmIntegration.byUrl(url)?.type === 'gitlab' &&
+  !/\/(?:-|blob|tree)\//.test(new URL(url).pathname);
+
 /**
  * Utility function to extract the ADR location URL from an entity based off
  * its ADR annotation and relative to the entity source location.
@@ -317,12 +334,15 @@ export const getAdrLocationUrl = (
     url = `${url}/${filePath}`;
   }
 
-  const resolvedUrl = scmIntegration.resolveUrl({
-    url,
-    base: getSourceLocationBase(entity, scmIntegration),
-  });
+  const base = getSourceLocationBase(entity, scmIntegration);
+  const resolvedUrl = scmIntegration.resolveUrl({ url, base });
 
   if (!isUrlInEntityRepository(entity, scmIntegration, resolvedUrl)) {
+    if (isRelativeLocation(url) && isGitlabRootUrl(base, scmIntegration)) {
+      throw new Error(
+        `The entity source location must include a branch, such as /-/tree/main/, to resolve a relative ${ANNOTATION_ADR_LOCATION} annotation for GitLab. Add the branch to the source location or use a full URL in the annotation`,
+      );
+    }
     throw new Error(
       `The ${ANNOTATION_ADR_LOCATION} annotation must point to a location in the same repository as the entity source location`,
     );
