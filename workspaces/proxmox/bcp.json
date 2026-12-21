@@ -1,7 +1,7 @@
 {
   "autoVersionBump": true,
   "knipReports": true,
-  "listDeprecations": true,
+  "listDeprecations": false,
   "playwrightTests": false,
   "codecov": false
 }
