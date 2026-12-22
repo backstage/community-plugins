@@ -1,5 +1,11 @@
 # @backstage-community/plugin-opencost
 
+## 0.27.0
+
+### Minor Changes
+
+- da15c4b: Backstage version bump to v1.58.0
+
 ## 0.26.1
 
 ### Patch Changes
