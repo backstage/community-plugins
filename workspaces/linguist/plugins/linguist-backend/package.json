@@ -64,6 +64,7 @@
   },
   "devDependencies": {
     "@backstage-community/plugin-catalog-backend-module-linguist-tags-processor": "workspace:^",
+    "@backstage/backend-openapi-test-utils": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
     "@backstage/plugin-auth-backend": "backstage:^",
