@@ -1,5 +1,18 @@
 # @backstage-community/plugin-tech-insights-maturity
 
+## 0.13.0
+
+### Minor Changes
+
+- d5cff01: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [d5cff01]
+  - @backstage-community/plugin-tech-insights-common@0.14.0
+  - @backstage-community/plugin-tech-insights-maturity-common@0.10.0
+  - @backstage-community/plugin-tech-insights-react@1.10.0
+
 ## 0.12.0
 
 ### Minor Changes
