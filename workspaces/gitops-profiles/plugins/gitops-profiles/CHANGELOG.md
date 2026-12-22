@@ -1,5 +1,11 @@
 # @backstage-community/plugin-gitops-profiles
 
+## 0.28.0
+
+### Minor Changes
+
+- 4c4d286: Backstage version bump to v1.58.0
+
 ## 0.27.1
 
 ### Patch Changes
