@@ -1,5 +1,16 @@
 # @backstage-community/plugin-jaeger
 
+## 0.22.0
+
+### Minor Changes
+
+- 1da292e: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [1da292e]
+  - @backstage-community/plugin-jaeger-common@0.22.0
+
 ## 0.21.1
 
 ### Patch Changes
