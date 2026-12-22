@@ -1,11 +1,13 @@
-backend:
-  database:
-    client: pg
-    connection:
-      host: ${POSTGRES_HOST}
-      port: ${POSTGRES_PORT}
-      user: ${POSTGRES_USER}
-      password: ${POSTGRES_PASSWORD}
+# The embedded postgres from app-config.yaml is used by default.
+# Uncomment to use the docker-compose postgres instead of the embedded one.
+# backend:
+#   database:
+#     client: pg
+#     connection:
+#       host: ${POSTGRES_HOST}
+#       port: ${POSTGRES_PORT}
+#       user: ${POSTGRES_USER}
+#       password: ${POSTGRES_PASSWORD}
 
 auth:
   providers:
