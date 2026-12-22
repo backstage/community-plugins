@@ -1,0 +1,12 @@
+@layer components {
+  .root {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .content {
+    flex: 1;
+    min-height: 0;
+  }
+}
