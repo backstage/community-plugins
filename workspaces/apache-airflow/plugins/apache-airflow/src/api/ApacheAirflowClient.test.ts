@@ -15,7 +15,7 @@
  */
 
 import { UrlPatternDiscovery } from '@backstage/core-app-api';
-import { registerMswTestHooks } from '@backstage/test-utils';
+import { MockFetchApi, registerMswTestHooks } from '@backstage/test-utils';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import { ApacheAirflowClient } from './index';
@@ -105,7 +105,7 @@ describe('ApacheAirflowClient', () => {
 
   const mockBaseUrl = 'http://backstage:9191/api/proxy';
   const discoveryApi = UrlPatternDiscovery.compile(mockBaseUrl);
-  const fetchApi = { fetch };
+  const fetchApi = new MockFetchApi();
   let client: ApacheAirflowClient;
   const setupHandlers = () => {
     server.use(
