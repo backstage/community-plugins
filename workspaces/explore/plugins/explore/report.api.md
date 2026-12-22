@@ -8,9 +8,11 @@ import { BackstagePlugin } from '@backstage/core-plugin-api';
 import { DependencyGraphTypes } from '@backstage/core-components';
 import { DiscoveryApi } from '@backstage/core-plugin-api';
 import { DomainEntity } from '@backstage/catalog-model';
+import { ExploreTool } from '@backstage-community/plugin-explore-common';
 import { ExploreToolsConfig } from '@backstage-community/plugin-explore-react';
 import { ExternalRouteRef } from '@backstage/core-plugin-api';
 import { FetchApi } from '@backstage/core-plugin-api';
+import { FilterPredicate } from '@backstage/filter-predicates';
 import { GetExploreToolsRequest } from '@backstage-community/plugin-explore-common';
 import { GetExploreToolsResponse } from '@backstage-community/plugin-explore-common';
 import { IndexableDocument } from '@backstage/plugin-search-common';
@@ -78,7 +80,12 @@ export type ExploreLayoutProps = {
 };
 
 // @public (undocumented)
-export const ExplorePage: () => JSX_2.Element;
+export const ExplorePage: (props: ExplorePageProps) => JSX_2.Element;
+
+// @public
+export type ExplorePageProps = {
+  tools?: ToolExplorerContentProps;
+};
 
 // @public (undocumented)
 const explorePlugin: BackstagePlugin<
@@ -120,7 +127,26 @@ export type SubRoute = {
 };
 
 // @public (undocumented)
-export const ToolExplorerContent: (props: { title?: string }) => JSX_2.Element;
+export const ToolExplorerContent: (
+  props: ToolExplorerContentProps,
+) => JSX_2.Element;
+
+// @public
+export type ToolExplorerContentProps = {
+  title?: string;
+  groups?: ToolGroup[];
+  filter?: ToolFilter;
+  sort?: (a: ExploreTool, b: ExploreTool) => number;
+};
+
+// @public
+export type ToolFilter = ((tool: ExploreTool) => boolean) | FilterPredicate;
+
+// @public
+export type ToolGroup = {
+  title: ReactNode;
+  filter: ToolFilter;
+};
 
 // @public (undocumented)
 export const ToolSearchResultListItem: (
