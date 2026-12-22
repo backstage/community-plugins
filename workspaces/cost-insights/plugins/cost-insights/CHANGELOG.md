@@ -1,5 +1,16 @@
 # @backstage-community/plugin-cost-insights
 
+## 0.35.0
+
+### Minor Changes
+
+- e9912af: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [e9912af]
+  - @backstage-community/plugin-cost-insights-common@0.20.0
+
 ## 0.34.1
 
 ### Patch Changes
