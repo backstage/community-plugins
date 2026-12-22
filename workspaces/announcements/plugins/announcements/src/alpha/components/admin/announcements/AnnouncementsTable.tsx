@@ -101,6 +101,7 @@ export const AnnouncementsTable = (props: AnnouncementsTableProps) => {
     {
       id: 'body',
       label: t('admin.announcementsContent.table.body'),
+      isResizable: true,
       cell: announcement => (
         <Cell>
           <Text variant="body-small">{truncateText(announcement.body)}</Text>
