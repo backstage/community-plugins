@@ -1,5 +1,11 @@
 # @backstage-community/cli
 
+## 0.4.0
+
+### Minor Changes
+
+- d90cbe8: Backstage version bump to v1.58.0
+
 ## 0.3.0
 
 ### Minor Changes
