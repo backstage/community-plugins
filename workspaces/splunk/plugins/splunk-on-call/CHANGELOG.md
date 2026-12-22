@@ -1,5 +1,11 @@
 # @backstage-community/plugin-splunk-on-call
 
+## 0.30.0
+
+### Minor Changes
+
+- d7e046e: Backstage version bump to v1.58.0
+
 ## 0.29.1
 
 ### Patch Changes
