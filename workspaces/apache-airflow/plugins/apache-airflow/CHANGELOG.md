@@ -1,5 +1,11 @@
 # @backstage-community/plugin-apache-airflow
 
+## 0.27.0
+
+### Minor Changes
+
+- aa5c8cc: Backstage version bump to v1.58.0
+
 ## 0.26.1
 
 ### Patch Changes
