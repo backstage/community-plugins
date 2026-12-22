@@ -1,5 +1,16 @@
 # @backstage-community/plugin-search-backend-module-github-discussions
 
+## 0.20.0
+
+### Minor Changes
+
+- 9ea5937: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [9ea5937]
+  - @backstage-community/plugin-github-discussions-common@0.20.0
+
 ## 0.19.0
 
 ### Minor Changes
