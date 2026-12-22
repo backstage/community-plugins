@@ -15,7 +15,7 @@
  */
 
 module.exports = function materialUiMigrationEslintConfig(packageDir) {
-  return require('@backstage/cli/config/eslint-factory')(packageDir, {
+  return require('@backstage/cli-module-eslint/config/factory')(packageDir, {
     restrictedImports: [
       {
         name: '@material-ui/core',
