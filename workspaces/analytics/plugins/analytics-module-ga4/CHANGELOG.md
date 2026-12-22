@@ -1,5 +1,11 @@
 # @backstage-community/plugin-analytics-module-ga4
 
+## 0.25.0
+
+### Minor Changes
+
+- c5959db: Backstage version bump to v1.58.0
+
 ## 0.24.0
 
 ### Minor Changes
