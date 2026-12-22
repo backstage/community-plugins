@@ -1,5 +1,11 @@
 # @backstage-community/plugin-linkerd-backend
 
+## 0.27.0
+
+### Minor Changes
+
+- af56789: Backstage version bump to v1.58.0
+
 ## 0.26.0
 
 ### Minor Changes
