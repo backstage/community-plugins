@@ -1,5 +1,16 @@
 # @backstage-community/plugin-tech-radar
 
+## 2.1.0
+
+### Minor Changes
+
+- 0eca16f: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [0eca16f]
+  - @backstage-community/plugin-tech-radar-common@1.25.0
+
 ## 2.0.2
 
 ### Patch Changes
