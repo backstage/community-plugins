@@ -1,5 +1,16 @@
 # @backstage-community/plugin-scaffolder-backend-module-jenkins
 
+## 0.28.0
+
+### Minor Changes
+
+- ddb9aa6: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [ddb9aa6]
+  - @backstage-community/plugin-jenkins-common@0.26.0
+
 ## 0.27.0
 
 ### Minor Changes
