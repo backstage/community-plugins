@@ -1,5 +1,11 @@
 # @backstage-community/plugin-newrelic
 
+## 0.29.0
+
+### Minor Changes
+
+- 6b5c1b1: Backstage version bump to v1.58.0
+
 ## 0.28.1
 
 ### Patch Changes

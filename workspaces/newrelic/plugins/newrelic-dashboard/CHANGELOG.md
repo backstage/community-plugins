@@ -1,5 +1,11 @@
 # @backstage-community/plugin-newrelic-dashboard
 
+## 0.31.0
+
+### Minor Changes
+
+- 6b5c1b1: Backstage version bump to v1.58.0
+
 ## 0.30.1
 
 ### Patch Changes
