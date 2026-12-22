@@ -1,5 +1,11 @@
 # @backstage-community/plugin-graphiql
 
+## 0.25.0
+
+### Minor Changes
+
+- d687bdb: Backstage version bump to v1.58.0
+
 ## 0.24.0
 
 ### Minor Changes
