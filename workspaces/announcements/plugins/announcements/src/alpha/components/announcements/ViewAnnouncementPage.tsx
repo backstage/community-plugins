@@ -28,6 +28,7 @@ import {
   Text,
   Grid,
   Box,
+  Separator,
   Skeleton,
   Tag,
   TagGroup,
@@ -134,13 +135,7 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
 
   return (
     <Card>
-      <Box
-        style={{
-          borderBottom: 'solid 1px #e0e0e0',
-          paddingBottom: 16,
-          paddingRight: 8,
-        }}
-      >
+      <Box pb="4" pr="2">
         <CardHeader>
           <Flex justify="between" pb="3">
             <AnnouncementCategoryBadge category={category} />
@@ -159,6 +154,7 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
           </Text>
         </CardHeader>
       </Box>
+      <Separator />
 
       <CardBody>
         <AnnouncementTagsTagGroup tags={tags ?? []} />
