@@ -23,6 +23,7 @@ import {
   Table,
   useTable,
   type ColumnConfig,
+  type SortDescriptor,
   ButtonIcon,
   Flex,
   Tag,
@@ -52,6 +53,19 @@ const truncateText = (text: string, maxLength: number = 50) => {
   return `${text.substring(0, maxLength)}...`;
 };
 
+const sortAnnouncements = (
+  announcements: Announcement[],
+  sort: SortDescriptor,
+): Announcement[] => {
+  if (sort.column !== 'views') {
+    return announcements;
+  }
+  const direction = sort.direction === 'ascending' ? 1 : -1;
+  return [...announcements].sort(
+    (a, b) => ((a.views ?? 0) - (b.views ?? 0)) * direction,
+  );
+};
+
 /**
  * @internal
  */
@@ -79,6 +93,8 @@ export const AnnouncementsTable = (props: AnnouncementsTableProps) => {
     editingAnnouncementId,
   } = props;
   const { t } = useAnnouncementsTranslation();
+
+  const showViews = data.some(announcement => announcement.views !== undefined);
 
   const columns: ColumnConfig<Announcement>[] = [
     {
@@ -196,6 +212,15 @@ export const AnnouncementsTable = (props: AnnouncementsTableProps) => {
       ),
     },
     {
+      id: 'views',
+      label: t('admin.announcementsContent.table.views'),
+      isSortable: true,
+      isHidden: !showViews,
+      cell: announcement => (
+        <CellText title={String(announcement.views ?? 0)} />
+      ),
+    },
+    {
       id: 'actions',
       label: t('admin.announcementsContent.table.actions'),
       cell: announcement => {
@@ -239,6 +264,7 @@ export const AnnouncementsTable = (props: AnnouncementsTableProps) => {
   const { tableProps, reload } = useTable({
     mode: 'complete',
     getData: () => data,
+    sortFn: sortAnnouncements,
   });
 
   useEffect(() => {

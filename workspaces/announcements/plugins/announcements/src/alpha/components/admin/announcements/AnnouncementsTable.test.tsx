@@ -15,7 +15,7 @@
  */
 
 import { DateTime } from 'luxon';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { TestApiProvider, renderInTestApp } from '@backstage/test-utils';
 import { catalogApiRef, entityRouteRef } from '@backstage/plugin-catalog-react';
 import { catalogApiMock } from '@backstage/plugin-catalog-react/testUtils';
@@ -290,6 +290,57 @@ describe('AnnouncementsTable', () => {
         name: /invalid-entity-ref/i,
       });
       expect(onBehalfOfLinks).toHaveLength(0);
+    });
+  });
+
+  describe('views', () => {
+    const buildAnnouncement = (
+      id: string,
+      title: string,
+      views?: number,
+    ): Announcement => ({
+      id,
+      title,
+      excerpt: 'Excerpt',
+      body: 'Body',
+      publisher: 'user:default/test-user',
+      created_at: DateTime.now().toISO(),
+      updated_at: DateTime.now().toISO(),
+      active: true,
+      start_at: DateTime.now().toISO(),
+      views,
+    });
+
+    const rowTitles = () =>
+      screen.getAllByRole('rowheader').map(cell => cell.textContent);
+
+    it('shows the view counts in a sortable column', async () => {
+      await renderAnnouncementsTable([
+        buildAnnouncement('1', 'Often read', 42),
+        buildAnnouncement('2', 'Rarely read', 2),
+      ]);
+
+      const viewsHeader = await screen.findByRole('columnheader', {
+        name: /views/i,
+      });
+      expect(screen.getByText('42')).toBeInTheDocument();
+      expect(screen.getByText('2')).toBeInTheDocument();
+      expect(rowTitles()).toEqual(['Often read', 'Rarely read']);
+
+      fireEvent.click(viewsHeader);
+      expect(rowTitles()).toEqual(['Rarely read', 'Often read']);
+
+      fireEvent.click(viewsHeader);
+      expect(rowTitles()).toEqual(['Often read', 'Rarely read']);
+    });
+
+    it('hides the views column when the counts are not available', async () => {
+      await renderAnnouncementsTable([buildAnnouncement('1', 'Not counted')]);
+
+      expect(await screen.findByText('Not counted')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('columnheader', { name: /views/i }),
+      ).not.toBeInTheDocument();
     });
   });
 });

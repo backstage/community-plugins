@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
-import { NotFoundError } from '@backstage/errors';
+import { NotFoundError, stringifyError } from '@backstage/errors';
 import { PersistenceContext } from '../service/persistence';
 
 /**
@@ -60,9 +60,22 @@ export function createGetAnnouncementAction(options: {
           tags: z
             .array(z.object({ slug: z.string(), title: z.string() }))
             .optional(),
+          views: z
+            .number()
+            .optional()
+            .describe('Number of times the announcement was viewed.'),
         }),
     },
-    async action({ input }) {
+    async action({ input, logger }) {
+      try {
+        await persistenceContext.announcementsStore.recordView(input.id);
+      } catch (err) {
+        logger.warn('Failed to record announcement view', {
+          uid: input.id,
+          error: stringifyError(err),
+        });
+      }
+
       const announcement =
         await persistenceContext.announcementsStore.announcementByID(input.id);
 
@@ -87,6 +100,7 @@ export function createGetAnnouncementAction(options: {
           category: announcement.category,
           on_behalf_of: announcement.on_behalf_of,
           tags: announcement.tags,
+          views: announcement.views,
         },
       };
     },

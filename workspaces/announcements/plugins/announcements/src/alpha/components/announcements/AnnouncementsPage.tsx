@@ -30,6 +30,7 @@ export type AnnouncementsPageProps = {
   maxPerPage?: number;
   tags?: string[];
   hideStartAt?: boolean;
+  hideViewCount?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
   sortby?: 'created_at' | 'start_at';
   order?: 'asc' | 'desc';
@@ -40,7 +41,8 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
   const permissions = useAnnouncementsPermissions();
   const { t } = useAnnouncementsTranslation();
 
-  const { hideStartAt, title, maxPerPage, sortby, order, tags } = props;
+  const { hideStartAt, hideViewCount, title, maxPerPage, sortby, order, tags } =
+    props;
 
   const canManageAnnouncements =
     !permissions.create.loading && permissions.create.allowed;
@@ -67,6 +69,7 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
             sortBy={sortby ?? 'created_at'}
             order={order ?? 'desc'}
             hideStartAt={hideStartAt}
+            hideViewCount={hideViewCount}
             active
           />
         </Flex>

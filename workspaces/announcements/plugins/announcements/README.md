@@ -10,6 +10,7 @@ This plugin provides:
 - a component to display the latest announcements, for example on a homepage
 - a component to display the latest announcement as a banner, if there is one
 - an admin portal to manage announcements
+- a view count on announcement cards, on each announcement page and in the admin portal. See [how views are counted](../announcements-backend/README.md#view-count) and the [`hideViewCount` option](#configure-extension-params-new-frontend-system) to hide it in the UI.
 
 ## Installation
 
@@ -86,8 +87,11 @@ app:
         config:
           title: Company announcements
           hideStartAt: true
+          hideViewCount: true
           markdownRenderer: md-editor
 ```
+
+`hideViewCount: true` hides the view count on the announcement cards and on the announcement page. The admin table always shows it. With the legacy frontend system, pass `<AnnouncementsPage hideViewCount />` instead.
 
 Banner params:
 

@@ -33,6 +33,7 @@ import { rootRouteRef } from '../routes';
 export const announcementsPage = PageBlueprint.makeWithOverrides({
   configSchema: {
     hideStartAt: z.boolean().optional(),
+    hideViewCount: z.boolean().optional(),
     markdownRenderer: z.enum(['backstage', 'md-editor']).optional(),
   },
   factory: (originalFactory, { config }) =>
@@ -47,6 +48,7 @@ export const announcementsPage = PageBlueprint.makeWithOverrides({
             <m.Router
               title={config.title}
               hideStartAt={config.hideStartAt}
+              hideViewCount={config.hideViewCount}
               markdownRenderer={config.markdownRenderer}
             />,
           ),
