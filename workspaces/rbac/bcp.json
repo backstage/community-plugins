@@ -2,6 +2,6 @@
   "autoVersionBump": true,
   "knipReports": true,
   "playwrightTests": true,
-  "listDeprecations": true,
+  "listDeprecations": false,
   "codecov": true
 }
