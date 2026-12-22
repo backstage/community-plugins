@@ -1,5 +1,11 @@
 # @backstage-community/plugin-codescene
 
+## 0.25.0
+
+### Minor Changes
+
+- 72f587c: Backstage version bump to v1.58.0
+
 ## 0.24.1
 
 ### Patch Changes
