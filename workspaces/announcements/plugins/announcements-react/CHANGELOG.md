@@ -1,5 +1,16 @@
 # @backstage-community/plugin-announcements-react
 
+## 0.34.0
+
+### Minor Changes
+
+- bdde82b: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [bdde82b]
+  - @backstage-community/plugin-announcements-common@0.28.0
+
 ## 0.33.1
 
 ### Patch Changes
