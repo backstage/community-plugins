@@ -23,6 +23,7 @@ import { topologyTranslationRef } from './ref';
  */
 const topologyTranslationIt = createTranslationMessages({
   ref: topologyTranslationRef,
+  full: true,
   messages: {
     'page.title': 'Topologia',
     'page.subtitle':
