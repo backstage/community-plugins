@@ -21,6 +21,7 @@ import {
 import { coreExtensionData } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
 } from '@backstage/frontend-test-utils';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -66,7 +67,9 @@ describe('tektonPlugin (new frontend system)', () => {
   it('declares the catalog tab, which entities get it, and mounts its router', async () => {
     expect(tektonPlugin.pluginId).toBe('tekton');
 
-    const tester = createExtensionTester(tektonEntityContent());
+    const tester = createExtensionTester(tektonEntityContent(), {
+      apis: [mockApis.translation()],
+    });
 
     expect(tester.get(EntityContentBlueprint.dataRefs.title)).toBe('Tekton');
     expect(tester.get(coreExtensionData.routePath)).toBe('/tekton');
