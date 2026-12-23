@@ -15,18 +15,21 @@
  */
 
 import { useState } from 'react';
-import { CardHeader, Text } from '@backstage/ui';
-import Card from '@material-ui/core/Card';
-import CardActionArea from '@material-ui/core/CardActionArea';
-import CardContent from '@material-ui/core/CardContent';
-import Dialog from '@material-ui/core/Dialog';
-import Typography from '@material-ui/core/Typography';
-import { makeStyles } from '@material-ui/core/styles';
+import {
+  Box,
+  Card,
+  CardBody,
+  CardHeader,
+  Dialog,
+  Flex,
+  Text,
+} from '@backstage/ui';
 import { StatusTag } from '../StatusTag/StatusTag';
 import { BazaarProject } from '../../types';
 import { DateTime } from 'luxon';
 import { HomePageBazaarInfoCard } from '../HomePageBazaarInfoCard';
 import { Entity } from '@backstage/catalog-model';
+import styles from './ProjectCard.module.css';
 
 type Props = {
   project: BazaarProject;
@@ -35,42 +38,14 @@ type Props = {
   height: 'large' | 'small';
 };
 
-type StyleProps = {
-  height: 'large' | 'small';
-};
-
-const useStyles = makeStyles(theme => ({
-  description: (props: StyleProps) => ({
-    height: props.height === 'large' ? '10rem' : '4rem',
-    WebkitBackgroundClip: 'text',
-    backgroundImage: `linear-gradient(180deg, ${theme.palette.textContrast} 0%, ${theme.palette.textContrast} 60%, transparent 100%)`,
-    color: 'transparent',
-  }),
-  statusTag: {
-    display: 'inline-block',
-    whiteSpace: 'nowrap',
-    marginBottom: '0.8rem',
-  },
-  memberCount: {
-    float: 'right',
-  },
-  header: {
-    whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    height: '5rem',
-  },
-}));
-
 export const ProjectCard = ({
   project,
   fetchBazaarProjects,
   catalogEntities,
   height,
 }: Props) => {
-  const classes = useStyles({ height });
   const [openCard, setOpenCard] = useState(false);
-  const { id, title, status, updatedAt, description, membersCount } = project;
+  const { title, status, updatedAt, description, membersCount } = project;
 
   const handleClose = () => {
     setOpenCard(false);
@@ -78,8 +53,14 @@ export const ProjectCard = ({
   };
 
   return (
-    <div>
-      <Dialog fullWidth onClose={handleClose} open={openCard}>
+    <>
+      <Dialog
+        width={640}
+        isOpen={openCard}
+        onOpenChange={isOpen => {
+          if (!isOpen) handleClose();
+        }}
+      >
         <HomePageBazaarInfoCard
           initProject={project}
           handleClose={handleClose}
@@ -87,9 +68,13 @@ export const ProjectCard = ({
         />
       </Dialog>
 
-      <Card key={id}>
-        <CardActionArea onClick={() => setOpenCard(true)}>
-          <CardHeader className={classes.header}>
+      <Card
+        className={styles.card}
+        label={title}
+        onPress={() => setOpenCard(true)}
+      >
+        <CardHeader>
+          <Flex direction="column" gap="1">
             <Text as="h3" variant="title-small" truncate>
               {title}
             </Text>
@@ -100,20 +85,27 @@ export const ProjectCard = ({
                 base: DateTime.now(),
               })}`}
             </Text>
-          </CardHeader>
-          <CardContent>
-            <StatusTag styles={classes.statusTag} status={status} />
-            <Typography variant="body2" className={classes.memberCount}>
-              {Number(membersCount) === Number(1)
+          </Flex>
+        </CardHeader>
+        <CardBody>
+          <Flex
+            justify="between"
+            align="center"
+            gap="1"
+            className={styles.meta}
+          >
+            <StatusTag status={status} />
+            <Text>
+              {Number(membersCount) === 1
                 ? `${membersCount} member`
                 : `${membersCount} members`}
-            </Typography>
-            <Typography variant="body2" className={classes.description}>
-              {description}
-            </Typography>
-          </CardContent>
-        </CardActionArea>
+            </Text>
+          </Flex>
+          <Box mt="3" className={`${styles.description} ${styles[height]}`}>
+            <Text as="p">{description}</Text>
+          </Box>
+        </CardBody>
       </Card>
-    </div>
+    </>
   );
 };

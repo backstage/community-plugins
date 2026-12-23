@@ -24,11 +24,17 @@ import type { BazaarProject } from '../../types';
 import { bazaarApiRef } from '../../api';
 import { fetchCatalogItems } from '../../util/fetchMethods';
 import { parseBazaarProject } from '../../util/parseMethods';
-import { ErrorPanel, InfoCard } from '@backstage/core-components';
-import { Link } from '@backstage/ui';
+import {
+  Alert,
+  Card,
+  CardBody,
+  CardHeader,
+  Flex,
+  Link,
+  Text,
+} from '@backstage/ui';
 import { bazaarPlugin } from '../../plugin';
-import IconButton from '@material-ui/core/IconButton';
-import StorefrontIcon from '@material-ui/icons/Storefront';
+import { RiStore2Line } from '@remixicon/react';
 
 /** @public */
 export type BazaarOverviewCardProps = {
@@ -123,32 +129,39 @@ export const BazaarOverviewCard = (props: BazaarOverviewCardProps) => {
   }, [bazaarProjects, catalogEntities]);
 
   if (catalogEntities.error) {
-    return <ErrorPanel error={catalogEntities.error} />;
+    return <Alert status="danger" icon title={catalogEntities.error.message} />;
   }
 
   if (bazaarProjects.error) {
-    return <ErrorPanel error={bazaarProjects.error} />;
+    return <Alert status="danger" icon title={bazaarProjects.error.message} />;
   }
 
   return (
-    <InfoCard
-      title={title ?? defaultTitle}
-      action={
-        <IconButton>
-          <Link href={bazaarLink.link} title={bazaarLink.title}>
-            <StorefrontIcon />
+    <Card>
+      <CardHeader>
+        <Flex justify="between" align="center">
+          <Text as="h2" variant="title-small" weight="bold">
+            {title ?? defaultTitle}
+          </Text>
+          <Link
+            href={bazaarLink.link}
+            title={bazaarLink.title}
+            aria-label={bazaarLink.title}
+          >
+            <RiStore2Line aria-hidden="true" />
           </Link>
-        </IconButton>
-      }
-    >
-      <ProjectPreview
-        bazaarProjects={bazaarProjects.value || []}
-        fetchBazaarProjects={fetchBazaarProjects}
-        catalogEntities={unlinkedCatalogEntities || []}
-        useTablePagination={false}
-        gridSize={fullWidth ? 2 : 4}
-        height={fullHeight ? 'large' : 'small'}
-      />
-    </InfoCard>
+        </Flex>
+      </CardHeader>
+      <CardBody>
+        <ProjectPreview
+          bazaarProjects={bazaarProjects.value || []}
+          fetchBazaarProjects={fetchBazaarProjects}
+          catalogEntities={unlinkedCatalogEntities || []}
+          useTablePagination={false}
+          gridSize={fullWidth ? '2' : '4'}
+          height={fullHeight ? 'large' : 'small'}
+        />
+      </CardBody>
+    </Card>
   );
 };

@@ -13,29 +13,41 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { JSX } from 'react';
+
+import { ReactElement } from 'react';
+import { Flex, Text } from '@backstage/ui';
 import {
-  StatusOK,
-  StatusPending,
-  StatusWarning,
-} from '@backstage/core-components';
+  RiAlertLine,
+  RiCheckboxCircleLine,
+  RiTimeLine,
+} from '@remixicon/react';
 import { Status } from '../../types';
 
-interface StatusComponent {
-  [key: string]: JSX.Element | undefined;
-}
-
-const statuses: StatusComponent = {
-  proposed: <StatusWarning>proposed</StatusWarning>,
-  ongoing: <StatusPending>ongoing</StatusPending>,
-  completed: <StatusOK>completed</StatusOK>,
+const statusIcons: Record<Status, ReactElement> = {
+  proposed: (
+    <RiAlertLine size={20} color="var(--bui-fg-warning)" aria-hidden="true" />
+  ),
+  ongoing: (
+    <RiTimeLine size={20} color="var(--bui-fg-secondary)" aria-hidden="true" />
+  ),
+  completed: (
+    <RiCheckboxCircleLine
+      size={20}
+      color="var(--bui-fg-positive)"
+      aria-hidden="true"
+    />
+  ),
 };
 
 type Props = {
   status: Status;
-  styles?: string;
 };
 
-export const StatusTag = ({ status, styles }: Props) => {
-  return <div className={styles}>{statuses[status]}</div>;
+export const StatusTag = ({ status }: Props) => {
+  return (
+    <Flex align="center" gap="1">
+      {statusIcons[status]}
+      <Text>{status}</Text>
+    </Flex>
+  );
 };

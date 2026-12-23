@@ -15,38 +15,36 @@
  */
 
 import { useState, useEffect } from 'react';
-import CardHeader from '@material-ui/core/CardHeader';
-import Divider from '@material-ui/core/Divider';
-import IconButton from '@material-ui/core/IconButton';
-import { makeStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
+import {
+  Alert,
+  ButtonIcon,
+  CardBody,
+  CardHeader,
+  Flex,
+  Separator,
+  Text,
+} from '@backstage/ui';
+import {
+  RiChat3Line,
+  RiDashboardLine,
+  RiEditLine,
+  RiFileTextLine,
+  RiLinkUnlink,
+  RiLogoutBoxRLine,
+  RiUserAddLine,
+} from '@remixicon/react';
 import { ProjectLink, ProjectLinks } from '../ProjectLinks';
-import EditIcon from '@material-ui/icons/Edit';
-import ChatIcon from '@material-ui/icons/Chat';
-import PersonAddIcon from '@material-ui/icons/PersonAdd';
-import DashboardIcon from '@material-ui/icons/Dashboard';
-import LinkOffIcon from '@material-ui/icons/LinkOff';
-import Description from '@material-ui/icons/Description';
 import { EditProjectDialog } from '../EditProjectDialog';
 import { useApi } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
 import { BazaarProject, Member } from '../../types';
 import { bazaarApiRef } from '../../api';
-import Alert from '@material-ui/lab/Alert';
 import useAsyncFn from 'react-use/esm/useAsyncFn';
-import ExitToAppIcon from '@material-ui/icons/ExitToApp';
 import { parseEntityRef } from '@backstage/catalog-model';
 import { ConfirmationDialog } from '../ConfirmationDialog';
 import { CardContentFields } from '../CardContentFields';
 import { fetchProjectMembers } from '../../util/fetchMethods';
-
-const useStyles = makeStyles({
-  wordBreak: {
-    wordBreak: 'break-all',
-    whiteSpace: 'normal',
-    margin: '-0.25rem 0',
-  },
-});
+import styles from './EntityBazaarInfoContent.module.css';
 
 type Props = {
   bazaarProject: BazaarProject | null | undefined;
@@ -57,7 +55,6 @@ export const EntityBazaarInfoContent = ({
   bazaarProject,
   fetchBazaarProject,
 }: Props) => {
-  const classes = useStyles();
   const bazaarApi = useApi(bazaarApiRef);
   const identity = useApi(coreApis.identity);
   const [openEdit, setOpenEdit] = useState(false);
@@ -105,12 +102,12 @@ export const EntityBazaarInfoContent = ({
   const links: ProjectLink[] = [
     {
       label: 'Entity page',
-      icon: <DashboardIcon />,
+      icon: <RiDashboardLine />,
       disabled: true,
     },
     {
       label: 'Unlink project',
-      icon: <LinkOffIcon />,
+      icon: <RiLinkUnlink />,
       disabled: false,
       onClick: () => {
         setOpenUnlink(true);
@@ -118,7 +115,7 @@ export const EntityBazaarInfoContent = ({
     },
     {
       label: isMember ? 'Leave' : 'Join',
-      icon: isMember ? <ExitToAppIcon /> : <PersonAddIcon />,
+      icon: isMember ? <RiLogoutBoxRLine /> : <RiUserAddLine />,
       href: '',
       onClick: async () => {
         handleMembersClick();
@@ -126,13 +123,13 @@ export const EntityBazaarInfoContent = ({
     },
     {
       label: 'Community',
-      icon: <ChatIcon />,
+      icon: <RiChat3Line />,
       href: bazaarProject?.community,
       disabled: bazaarProject?.community === '' || !isMember,
     },
     {
       label: 'Docs',
-      icon: <Description />,
+      icon: <RiFileTextLine />,
       href: bazaarProject?.docs,
       disabled: bazaarProject?.docs === null || bazaarProject?.docs === '',
     },
@@ -159,12 +156,12 @@ export const EntityBazaarInfoContent = ({
   };
 
   if (members.error) {
-    return <Alert severity="error">{members?.error?.message}</Alert>;
+    return <Alert status="danger" icon title={members?.error?.message} />;
   }
 
   if (bazaarProject) {
     return (
-      <div>
+      <>
         <EditProjectDialog
           bazaarProject={bazaarProject!}
           openEdit={openEdit}
@@ -176,49 +173,45 @@ export const EntityBazaarInfoContent = ({
           <ConfirmationDialog
             open={openUnlink}
             handleClose={handleUnlinkClose}
-            message={[
-              'Are you sure you want to unlink ',
-              <b className={classes.wordBreak}>
-                {parseEntityRef(bazaarProject.entityRef!).name}
-              </b>,
-              ' from ',
-              <b className={classes.wordBreak}>{bazaarProject.title}</b>,
-              ' ?',
-            ]}
+            message={
+              <>
+                Are you sure you want to unlink{' '}
+                <strong>{parseEntityRef(bazaarProject.entityRef!).name}</strong>{' '}
+                from <strong>{bazaarProject.title}</strong>?
+              </>
+            }
             type="unlink"
             handleSubmit={handleUnlinkSubmit}
           />
         )}
 
-        <CardHeader
-          title={
-            <Typography paragraph className={classes.wordBreak}>
-              {bazaarProject?.title!}
-            </Typography>
-          }
-          action={
-            <div>
-              <IconButton
-                onClick={() => {
-                  setOpenEdit(true);
-                }}
-              >
-                <EditIcon />
-              </IconButton>
-            </div>
-          }
-          subheader={<ProjectLinks links={links} />}
-        />
-        <Divider />
-
-        <CardContentFields
-          bazaarProject={bazaarProject}
-          members={members.value || []}
-          descriptionSize={10}
-          membersSize={2}
-          isMember={isMember}
-        />
-      </div>
+        <CardHeader>
+          <Flex direction="column" gap="2">
+            <Flex justify="between" align="center">
+              <Text as="h2" variant="title-small" className={styles.title}>
+                {bazaarProject.title}
+              </Text>
+              <ButtonIcon
+                aria-label="Edit project"
+                variant="tertiary"
+                icon={<RiEditLine />}
+                onPress={() => setOpenEdit(true)}
+              />
+            </Flex>
+            <ProjectLinks links={links} />
+            <Separator />
+          </Flex>
+        </CardHeader>
+        <CardBody>
+          <CardContentFields
+            bazaarProject={bazaarProject}
+            members={members.value || []}
+            descriptionSize="10"
+            membersSize="2"
+            isMember={isMember}
+          />
+        </CardBody>
+      </>
     );
   }
   return null;

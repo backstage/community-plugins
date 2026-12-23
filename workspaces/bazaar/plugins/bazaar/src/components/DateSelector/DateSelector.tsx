@@ -14,19 +14,26 @@
  * limitations under the License.
  */
 
-import FormControl from '@material-ui/core/FormControl';
+import { ButtonIcon, DatePicker, Flex } from '@backstage/ui';
+import { CalendarDate, parseDate } from '@internationalized/date';
+import { RiCloseLine } from '@remixicon/react';
 import { Controller, Control, UseFormSetValue } from 'react-hook-form';
 import { FormValues } from '../../types';
-import { KeyboardDatePicker } from '@material-ui/pickers/DatePicker';
-import MuiPickersUtilsProvider from '@material-ui/pickers/MuiPickersUtilsProvider';
-import LuxonUtils from '@date-io/luxon';
-import IconButton from '@material-ui/core/IconButton';
-import ClearIcon from '@material-ui/icons/Clear';
 
 type Props = {
   name: 'startDate' | 'endDate';
   control: Control<FormValues, object>;
   setValue: UseFormSetValue<FormValues>;
+};
+
+// Dates are stored as ISO 8601 strings, only the date part is relevant
+const toCalendarDate = (value?: string | null): CalendarDate | null => {
+  if (!value) return null;
+  try {
+    return parseDate(value.substring(0, 10));
+  } catch {
+    return null;
+  }
 };
 
 export const DateSelector = ({ name, control, setValue }: Props) => {
@@ -39,29 +46,26 @@ export const DateSelector = ({ name, control, setValue }: Props) => {
       name={name}
       control={control}
       render={({ field }) => (
-        <FormControl>
-          <MuiPickersUtilsProvider utils={LuxonUtils}>
-            <KeyboardDatePicker
-              disableToolbar
-              format="dd-MM-yyyy"
-              label={label}
-              value={field.value}
-              onChange={date => {
-                setValue(name, date?.toISO());
-              }}
-              InputProps={{
-                endAdornment: (
-                  <IconButton onClick={() => setValue(name, null)}>
-                    <ClearIcon />
-                  </IconButton>
-                ),
-              }}
-              InputAdornmentProps={{
-                position: 'start',
-              }}
-            />
-          </MuiPickersUtilsProvider>
-        </FormControl>
+        <Flex align="end" gap="1">
+          <DatePicker
+            label={label}
+            value={toCalendarDate(field.value)}
+            onChange={date =>
+              setValue(
+                name,
+                date
+                  ? `${date.toString().substring(0, 10)}T00:00:00.000Z`
+                  : null,
+              )
+            }
+          />
+          <ButtonIcon
+            aria-label={`Clear ${label.toLocaleLowerCase('en-US')}`}
+            variant="tertiary"
+            icon={<RiCloseLine />}
+            onPress={() => setValue(name, null)}
+          />
+        </Flex>
       )}
     />
   );
