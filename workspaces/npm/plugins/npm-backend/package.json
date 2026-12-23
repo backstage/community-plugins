@@ -32,7 +32,6 @@
   },
   "dependencies": {
     "@backstage-community/plugin-npm-common": "workspace:^",
-    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-plugin-api": "backstage:^",
     "@backstage/catalog-model": "backstage:^",
     "@backstage/errors": "backstage:^",
@@ -41,6 +40,7 @@
     "express-promise-router": "^4.1.1"
   },
   "devDependencies": {
+    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
     "@types/express": "^4.17.25"
