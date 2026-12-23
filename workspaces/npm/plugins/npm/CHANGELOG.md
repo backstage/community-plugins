@@ -1,5 +1,11 @@
 # @backstage-community/plugin-npm
 
+## 1.31.1
+
+### Patch Changes
+
+- @backstage-community/plugin-npm-common@1.31.1
+
 ## 1.31.0
 
 ### Minor Changes
