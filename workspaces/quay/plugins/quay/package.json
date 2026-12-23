@@ -10,12 +10,16 @@
   "exports": {
     ".": "./src/index.ts",
     "./legacy": "./src/legacy.ts",
+    "./translations": "./src/translations/index.ts",
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "legacy": [
         "src/legacy.ts"
+      ],
+      "translations": [
+        "src/translations/index.ts"
       ],
       "package.json": [
         "package.json"
@@ -56,6 +60,7 @@
     "@backstage/core-components": "^0.18.17",
     "@backstage/core-plugin-api": "^1.13.1",
     "@backstage/frontend-plugin-api": "^1.1.0",
+    "@backstage/plugin-app-react": "^0.3.1",
     "@backstage/plugin-catalog-react": "^4.1.0",
     "@backstage/plugin-permission-common": "^0.9.14",
     "@backstage/plugin-permission-react": "^0.5.8",

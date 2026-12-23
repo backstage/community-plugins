@@ -5,12 +5,14 @@
 ```ts
 import { BackstagePlugin } from '@backstage/core-plugin-api';
 import { Entity } from '@backstage/catalog-model';
+import { FrontendModule } from '@backstage/frontend-plugin-api';
 import { FrontendPlugin } from '@backstage/frontend-plugin-api';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { PathParams } from '@backstage/core-plugin-api';
 import { RouteRef } from '@backstage/core-plugin-api';
 import { SubRouteRef } from '@backstage/core-plugin-api';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
+import { TranslationResource } from '@backstage/frontend-plugin-api';
 
 // @public
 export const isQuayAvailable: (entity: Entity) => boolean;
@@ -39,4 +41,10 @@ export const quayTranslationRef: TranslationRef<
     readonly 'tab.title': 'Quay';
   }
 >;
+
+// @public
+export const quayTranslations: TranslationResource<'plugin.quay'>;
+
+// @public
+export const quayTranslationsModule: FrontendModule;
 ```
