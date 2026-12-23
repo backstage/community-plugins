@@ -23,6 +23,7 @@ import { npmTranslationRef } from './ref';
  */
 const de = createTranslationMessages({
   ref: npmTranslationRef,
+  full: true,
   messages: {
     'infoCard.title': 'NPM-Paket {{packageName}}',
     'infoCard.latestVersion': 'Neueste Version',
