@@ -22,6 +22,7 @@ import '@backstage/ui/css/styles.css';
 import { createApp } from '@backstage/frontend-defaults';
 import {
   ApiBlueprint,
+  coreApis,
   createFrontendModule,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -30,6 +31,7 @@ import catalogPlugin from '@backstage/plugin-catalog/alpha';
 import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 
 import mssvPlugin from '../src/plugin';
+import multiSourceSecurityViewerTranslationsModule from '../src/translations';
 import { mockEntity } from '../src/__fixtures__/entity';
 import { mssvJenkinsApiRef } from '../src/api/jenkins';
 import { mssvGithubActionsApiRef } from '../src/api/github';
@@ -41,6 +43,7 @@ import {
   MockMssvGitlabCIApiClient,
   MockMssvJenkinsApiClient,
 } from './fixtures/mockClients';
+import { createDevAppLanguageApi, devSidebarContent } from './shared';
 
 const mssvDevModule = createFrontendModule({
   pluginId: 'multi-source-security-viewer',
@@ -102,6 +105,26 @@ const catalogDevModule = createFrontendModule({
   ],
 });
 
+const appDevModule = createFrontendModule({
+  pluginId: 'app',
+  extensions: [
+    ApiBlueprint.make({
+      name: 'app-language',
+      params: defineParams =>
+        defineParams({
+          api: coreApis.appLanguage,
+          deps: {},
+          factory: () => createDevAppLanguageApi(),
+        }),
+    }),
+  ],
+});
+
+const devNavModule = createFrontendModule({
+  pluginId: 'app',
+  extensions: [devSidebarContent],
+});
+
 const app = createApp({
   features: [
     catalogPlugin,
@@ -109,6 +132,9 @@ const app = createApp({
     mssvPlugin,
     mssvDevModule,
     catalogDevModule,
+    multiSourceSecurityViewerTranslationsModule,
+    appDevModule,
+    devNavModule,
   ],
 });
 
