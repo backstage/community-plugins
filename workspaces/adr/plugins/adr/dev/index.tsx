@@ -23,6 +23,7 @@ import { ANNOTATION_SOURCE_LOCATION, Entity } from '@backstage/catalog-model';
 import { ANNOTATION_ADR_LOCATION } from '@backstage-community/plugin-adr-common';
 
 import { adrPlugin, EntityAdrContent } from '../src/plugin';
+import { adrTranslations } from '../src/translations';
 
 const entities: Entity[] = [
   {
@@ -90,7 +91,11 @@ const entities: Entity[] = [
   },
 ];
 
-const builder = createDevApp().registerPlugin(adrPlugin);
+const builder = createDevApp()
+  .registerPlugin(adrPlugin)
+  .addTranslationResource(adrTranslations)
+  .setAvailableLanguages(['en', 'de', 'fr', 'it', 'es', 'ja'])
+  .setDefaultLanguage('en');
 
 entities.forEach(entity => {
   builder.addPage({

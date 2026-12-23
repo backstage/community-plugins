@@ -9,6 +9,7 @@ import { Entity } from '@backstage/catalog-model';
 import { ExtensionBlueprintParams } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
+import { FrontendModule } from '@backstage/frontend-plugin-api';
 import { JSX as JSX_2 } from 'react';
 import { JSXElementConstructor } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
@@ -20,6 +21,7 @@ import { SearchResultItemExtensionPredicate } from '@backstage/plugin-search-rea
 import { SearchResultListItemBlueprintParams } from '@backstage/plugin-search-react/alpha';
 import { TranslationRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
+import { TranslationResource } from '@backstage/frontend-plugin-api';
 
 // @alpha (undocumented)
 export const adrApiExtension: OverridableExtensionDefinition<{
@@ -171,6 +173,12 @@ export const adrTranslationRef: TranslationRef<
     readonly notFound: 'No ADRs found';
   }
 >;
+
+// @alpha
+export const adrTranslations: TranslationResource<'adr'>;
+
+// @alpha
+export const adrTranslationsModule: FrontendModule;
 
 // @alpha (undocumented)
 const _default: OverridableFrontendPlugin<
