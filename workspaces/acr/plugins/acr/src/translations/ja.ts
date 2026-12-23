@@ -23,6 +23,7 @@ import { acrTranslationRef } from './ref';
  */
 const acrTranslationJa = createTranslationMessages({
   ref: acrTranslationRef,
+  full: true,
   messages: {
     'tab.title': 'ACR イメージ',
     'page.title': 'Azure Container Registry リポジトリー: {{image}}',
