@@ -1499,6 +1499,7 @@ __metadata:
     "@backstage/frontend-defaults": "npm:^0.5.8"
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
     "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-app-react": "npm:^0.3.0"
     "@backstage/plugin-catalog": "npm:^2.1.0"
     "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/plugin-permission-common": "npm:^0.9.13"
