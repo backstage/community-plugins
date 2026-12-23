@@ -24,6 +24,7 @@ export const rootRouteRef = createRouteRef({
 
 export const viewDocsRouteRef = createExternalRouteRef({
   id: 'view-docs',
+  defaultTarget: 'techdocs.root',
 });
 
 export const entityRootRouteRef = createRouteRef({

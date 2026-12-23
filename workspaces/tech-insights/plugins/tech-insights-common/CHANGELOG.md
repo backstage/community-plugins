@@ -1,5 +1,11 @@
 # @backstage-community/plugin-tech-insights-common
 
+## 0.13.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
 ## 0.12.0
 
 ### Minor Changes

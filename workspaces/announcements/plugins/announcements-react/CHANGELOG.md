@@ -1,5 +1,22 @@
 # @backstage-community/plugin-announcements-react
 
+## 0.34.0
+
+### Minor Changes
+
+- bdde82b: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [bdde82b]
+  - @backstage-community/plugin-announcements-common@0.28.0
+
+## 0.33.1
+
+### Patch Changes
+
+- 81a9b9f: Translation APIs are now imported from `@backstage/frontend-plugin-api`, and `announcementsTranslationRef` now has an explicit type.
+
 ## 0.33.0
 
 ### Minor Changes

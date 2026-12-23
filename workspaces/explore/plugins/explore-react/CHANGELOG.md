@@ -1,5 +1,16 @@
 # @backstage-community/plugin-explore-react
 
+## 0.17.0
+
+### Minor Changes
+
+- 9ef923c: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [9ef923c]
+  - @backstage-community/plugin-explore-common@0.17.0
+
 ## 0.16.1
 
 ### Patch Changes

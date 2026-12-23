@@ -1,5 +1,17 @@
 # @backstage-community/plugin-tekton
 
+## 4.3.0
+
+### Minor Changes
+
+- 747bf1a: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [747bf1a]
+  - @backstage-community/plugin-tekton-common@1.27.0
+  - @backstage-community/plugin-tekton-react@0.12.0
+
 ## 4.2.0
 
 ### Minor Changes

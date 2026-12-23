@@ -21,7 +21,8 @@ export const mockJiraTicketDetailsResp = {
     assignee: {
       displayName: 'John Doe',
       avatarUrls: {
-        '10x10': [],
+        '48x48': 'https://jira.host/avatars/assignee.png',
+        '24x24': 'https://jira.host/avatars/assignee-small.png',
       },
     },
   },

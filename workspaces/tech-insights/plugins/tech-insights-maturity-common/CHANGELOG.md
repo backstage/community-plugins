@@ -1,5 +1,16 @@
 # @backstage-community/plugin-tech-insights-maturity-common
 
+## 0.9.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+
 ## 0.8.0
 
 ### Minor Changes

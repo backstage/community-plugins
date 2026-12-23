@@ -1,5 +1,11 @@
 # @backstage-community/plugin-bazaar
 
+## 0.30.0
+
+### Minor Changes
+
+- 9dd2ab2: Backstage version bump to v1.58.0
+
 ## 0.29.1
 
 ### Patch Changes

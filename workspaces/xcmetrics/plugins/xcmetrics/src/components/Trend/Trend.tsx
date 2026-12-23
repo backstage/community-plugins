@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { TrendLine } from '@backstage/core-components';
 import Typography from '@material-ui/core/Typography';
+import { Line, LineChart, YAxis } from 'recharts';
 
 interface TrendProps {
   data?: number[];
@@ -29,12 +29,22 @@ export const Trend = ({ data, title, color }: TrendProps) => {
   return (
     <>
       <Typography variant="overline">{title}</Typography>
-      <TrendLine
-        data={data ?? emptyData}
+      <LineChart
+        width={120}
+        height={30}
+        data={(data ?? emptyData).map(value => ({ value }))}
         title={title}
-        max={max}
-        color={data && color}
-      />
+      >
+        <YAxis hide domain={[0, max]} />
+        <Line
+          type="linear"
+          dataKey="value"
+          stroke={data ? color : 'currentColor'}
+          strokeWidth={1}
+          dot={false}
+          isAnimationActive={false}
+        />
+      </LineChart>
     </>
   );
 };

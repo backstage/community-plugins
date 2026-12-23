@@ -1,5 +1,15 @@
 # @backstage-community/plugin-bookmarks
 
+## 1.1.0
+
+### Minor Changes
+
+- a8197be: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 440ae76: The entity tab title in the new frontend system can now be translated.
+
 ## 1.0.0
 
 ### Major Changes

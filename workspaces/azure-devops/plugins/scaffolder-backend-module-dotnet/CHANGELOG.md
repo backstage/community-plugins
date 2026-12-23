@@ -1,5 +1,11 @@
 # @backstage-community/plugin-scaffolder-backend-module-dotnet
 
+## 0.21.0
+
+### Minor Changes
+
+- f38e4ee: Backstage version bump to v1.58.0
+
 ## 0.20.0
 
 ### Minor Changes

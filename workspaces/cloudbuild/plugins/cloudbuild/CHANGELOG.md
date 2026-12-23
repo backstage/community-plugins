@@ -1,5 +1,11 @@
 # @backstage-community/plugin-cloudbuild
 
+## 1.4.0
+
+### Minor Changes
+
+- 62a4b03: Backstage version bump to v1.58.0
+
 ## 1.3.1
 
 ### Patch Changes

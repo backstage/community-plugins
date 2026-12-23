@@ -1,5 +1,11 @@
 # @backstage-community/plugin-servicenow-common
 
+## 1.18.0
+
+### Minor Changes
+
+- 9682d05: Backstage version bump to v1.58.0
+
 ## 1.17.0
 
 ### Minor Changes

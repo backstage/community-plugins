@@ -1,5 +1,11 @@
 # @backstage-community/plugin-gcalendar
 
+## 0.28.0
+
+### Minor Changes
+
+- 88561d9: Backstage version bump to v1.58.0
+
 ## 0.27.1
 
 ### Patch Changes

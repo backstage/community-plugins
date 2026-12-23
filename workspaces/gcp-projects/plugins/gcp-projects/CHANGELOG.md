@@ -1,5 +1,11 @@
 # @backstage-community/plugin-gcp-projects
 
+## 0.24.0
+
+### Minor Changes
+
+- 5ada8f2: Backstage version bump to v1.58.0
+
 ## 0.23.1
 
 ### Patch Changes

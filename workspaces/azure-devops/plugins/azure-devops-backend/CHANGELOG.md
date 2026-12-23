@@ -1,5 +1,16 @@
 # @backstage-community/plugin-azure-devops-backend
 
+## 0.37.0
+
+### Minor Changes
+
+- f38e4ee: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [f38e4ee]
+  - @backstage-community/plugin-azure-devops-common@0.30.0
+
 ## 0.36.0
 
 ### Minor Changes

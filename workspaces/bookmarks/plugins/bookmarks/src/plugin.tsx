@@ -17,11 +17,12 @@
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { isBookmarksAvailable } from './utils/isBookmarksAvailable';
+import { bookmarksTranslationRef } from './translations/translations';
 
 const bookmarksEntityContent = EntityContentBlueprint.make({
   params: {
     path: '/bookmarks',
-    title: 'Bookmarks',
+    title: bookmarksTranslationRef('tab.title'),
     group: 'documentation',
     filter: isBookmarksAvailable,
     loader:

@@ -1,5 +1,17 @@
 # @backstage-community/plugin-ocm
 
+## 5.24.0
+
+### Minor Changes
+
+- 6926744: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 69442c1: Updated dependency `semver` to `^7.8.6`.
+- Updated dependencies [6926744]
+  - @backstage-community/plugin-ocm-common@5.24.0
+
 ## 5.23.0
 
 ### Minor Changes
