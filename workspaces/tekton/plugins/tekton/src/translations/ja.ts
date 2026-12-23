@@ -23,6 +23,7 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationJa = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
     'tab.title': 'Tekton',
     'errorPanel.title': 'Kubernetes オブジェクトの取得中に問題が発生しました',

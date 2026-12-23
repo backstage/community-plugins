@@ -23,6 +23,7 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationIt = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
     'tab.title': 'Tekton',
     'errorPanel.title':
