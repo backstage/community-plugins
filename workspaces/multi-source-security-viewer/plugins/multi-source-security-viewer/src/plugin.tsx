@@ -36,6 +36,7 @@ import { AzureDevOpsClient } from '@backstage-community/plugin-azure-devops';
 import { MssvAzureDevopsClient, mssvAzureDevopsApiRef } from './api/azure';
 import { isMultiCIAvailableAndEnabled } from './lib/isMultiCIAvailable';
 import { rootRouteRef } from './routes';
+import { multiSourceSecurityViewerTranslationRef } from './translations/ref';
 
 const mssvJenkinsApi = ApiBlueprint.make({
   name: 'mssv-jenkins',
@@ -122,7 +123,7 @@ const mssvEntityContent = EntityContentBlueprint.make({
   name: 'multi-source-security-viewer',
   params: {
     path: '/multi-source-security-viewer',
-    title: 'CI/CD Security',
+    title: multiSourceSecurityViewerTranslationRef('tab.title'),
     routeRef: rootRouteRef,
     filter: isMultiCIAvailableAndEnabled,
     loader: async () => import('./components/Router').then(m => <m.Router />),
