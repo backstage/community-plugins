@@ -1,5 +1,12 @@
 # @backstage-community/plugin-servicenow
 
+## 1.18.1
+
+### Patch Changes
+
+- c009ad6: The entity tab title in the new frontend system can now be translated.
+  - @backstage-community/plugin-servicenow-common@1.18.1
+
 ## 1.18.0
 
 ### Minor Changes
