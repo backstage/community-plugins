@@ -23,6 +23,7 @@ import { topologyTranslationRef } from './ref';
  */
 const topologyTranslationJa = createTranslationMessages({
   ref: topologyTranslationRef,
+  full: true,
   messages: {
     'page.title': 'トポロジー',
     'page.subtitle': 'Kubernetes ワークロードトポロジーの可視化',
