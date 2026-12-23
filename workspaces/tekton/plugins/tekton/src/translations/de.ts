@@ -23,6 +23,7 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationDe = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
     'tab.title': 'Tekton',
     'errorPanel.title': 'Problem beim Abrufen von Kubernetes-Objekten',
@@ -84,6 +85,7 @@ const tektonTranslationDe = createTranslationMessages({
     'pipelineRunStatus.Succeeded': 'Erfolgreich',
     'pipelineRunStatus.Failed': 'Fehlgeschlagen',
     'pipelineRunStatus.Running': 'Wird ausgeführt',
+    'pipelineRunStatus.In Progress': 'In Bearbeitung',
     'pipelineRunStatus.FailedToStart': 'Start fehlgeschlagen',
     'pipelineRunStatus.PipelineNotStarted': 'Pipeline nicht gestartet',
     'pipelineRunStatus.Skipped': 'Übersprungen',
