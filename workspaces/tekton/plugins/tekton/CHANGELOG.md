@@ -1,5 +1,12 @@
 # @backstage-community/plugin-tekton
 
+## 4.3.1
+
+### Patch Changes
+
+- 2192f96: Added the missing German and Spanish translations for the "In Progress" pipeline run status.
+- 7177ad3: The entity tab title in the new frontend system can now be translated.
+
 ## 4.3.0
 
 ### Minor Changes
