@@ -23,12 +23,15 @@ import {
   AuthorizationSpec,
   BackendSummary,
   BackendType,
+  DeploymentResource,
   DESCRIPTION_KEY,
   extractReferencedTools,
   GATEWAY_API_GROUP,
+  GATEWAY_NAME_LABEL,
   GatewayResource,
   GatewaySummary,
   healthFromConditions,
+  KubernetesCondition,
   KubernetesObject,
   LabelSelector,
   LlmProviderSpec,
@@ -71,6 +74,39 @@ function summarize(
     conditions,
     createdAt: metadata.creationTimestamp,
   };
+}
+
+/**
+ * Gateway conditions plus a synthesized `ProxyReady` condition from the
+ * Gateway's proxy Deployment, because a Programmed Gateway can still have no
+ * ready proxy pods.
+ */
+function gatewayConditions(
+  g: GatewayResource,
+  deployments: DeploymentResource[] | undefined,
+): KubernetesCondition[] {
+  const conditions = g.status?.conditions ?? [];
+  const namespace = g.metadata.namespace ?? 'default';
+  const deployment = deployments?.find(
+    d =>
+      (d.metadata.namespace ?? 'default') === namespace &&
+      d.metadata.labels?.[GATEWAY_NAME_LABEL] === g.metadata.name,
+  );
+  if (!deployment) {
+    return conditions;
+  }
+  const desired = deployment.spec?.replicas ?? 1;
+  const ready = deployment.status?.readyReplicas ?? 0;
+  const ok = desired > 0 && ready >= desired;
+  return [
+    ...conditions,
+    {
+      type: 'ProxyReady',
+      status: ok ? 'True' : 'False',
+      reason: ok ? 'DeploymentReady' : 'DeploymentNotReady',
+      message: `${ready}/${desired} proxy replicas ready (Deployment ${namespace}/${deployment.metadata.name})`,
+    },
+  ];
 }
 
 /** Matches `matchLabels` and the common `matchExpressions` operators. */
@@ -402,13 +438,25 @@ export function buildSnapshot(
               protocol: t.static.protocol,
             };
           }
-          const matched = t.selector?.namespaces
-            ? undefined // namespace labels are not read; cannot resolve
-            : state.mcpServices.filter(
+          // Without a namespace selector only the backend's namespace is
+          // searched. With one, namespace labels are needed to resolve it.
+          const nsSelector = t.selector?.namespaces;
+          const inScope: ((n: string) => boolean) | undefined = !nsSelector
+            ? n => n === ns
+            : state.namespaces &&
+              (n =>
+                state.namespaces!.some(
+                  o =>
+                    o.metadata.name === n &&
+                    matchesSelector(o.metadata.labels, nsSelector),
+                ));
+          const matched = inScope
+            ? state.mcpServices.filter(
                 (s: ServiceResource) =>
-                  (s.metadata.namespace ?? 'default') === ns &&
+                  inScope(s.metadata.namespace ?? 'default') &&
                   matchesSelector(s.metadata.labels, t.selector?.services),
-              );
+              )
+            : undefined;
           const services = matched?.map(s => ({
             cluster,
             namespace: s.metadata.namespace ?? 'default',
@@ -461,7 +509,7 @@ export function buildSnapshot(
 
   return {
     gateways: gateways.map(g => ({
-      ...summarize(cluster, g),
+      ...summarize(cluster, g, gatewayConditions(g, state.proxyDeployments)),
       gatewayClassName: g.spec?.gatewayClassName ?? '',
       addresses: (g.status?.addresses ?? []).map(a => a.value),
       listeners: (g.spec?.listeners ?? []).map(l => ({

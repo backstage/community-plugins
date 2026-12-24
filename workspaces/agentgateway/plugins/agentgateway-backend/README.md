@@ -9,7 +9,7 @@ It reads, and never writes:
 - `AgentgatewayPolicy` resources, including MCP tool authorization rules
 - `Service` resources whose ports use an MCP `appProtocol` (`agentgateway.dev/mcp`, `agentgateway.dev/mcp-sse`, and the older `kgateway.dev/mcp` and `kgateway.dev/mcp-sse`), so that selector-based MCP targets can be resolved
 
-It links routes to backends and policies to what they target. It reports health from status conditions, so a `PartiallyValid` backend (for example one with a missing secret) shows as degraded.
+It links routes to backends and policies to what they target. It reports health from status conditions, so a `PartiallyValid` backend (for example one with a missing secret) shows as degraded. A Gateway whose proxy Deployment has no ready pods also shows as degraded, even when its status says `Programmed`.
 
 ## Installation
 
@@ -69,7 +69,17 @@ rules:
   - apiGroups: ['']
     resources: [services]
     verbs: [list]
+  # Optional: proxy readiness for Gateway health
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [list]
+  # Optional: MCP selector targets that select Services by namespace labels
+  - apiGroups: ['']
+    resources: [namespaces]
+    verbs: [list]
 ```
+
+Without the optional rules, the plugin still works. Gateway health then comes only from the Gateway status, and namespace-selector targets show as not resolved.
 
 The plugin does not read Secrets.
 
@@ -102,5 +112,3 @@ If a cluster can't be reached, its last known state is still returned and the cl
 ## Limitations
 
 - Access rules are the rules that policies **declare**. Whether a particular caller can use a tool depends on evaluating the CEL expressions against that caller's identity. The plugin does not do that.
-- MCP selector targets that select Services in other namespaces are shown as not resolved.
-- Gateway health comes from the Gateway's status conditions. It does not check whether the proxy Deployment is ready.

@@ -211,6 +211,18 @@ export interface ClusterStatus {
 }
 
 // @public
+export type DeploymentResource = KubernetesObject<
+  {
+    replicas?: number;
+  },
+  {
+    replicas?: number;
+    readyReplicas?: number;
+    availableReplicas?: number;
+  }
+>;
+
+// @public
 export const DESCRIPTION_KEY = 'backstage.io/description';
 
 // @public
@@ -221,6 +233,9 @@ export const GATEWAY_API_GROUP = 'gateway.networking.k8s.io';
 
 // @public
 export const GATEWAY_API_VERSION = 'v1';
+
+// @public
+export const GATEWAY_NAME_LABEL = 'gateway.networking.k8s.io/gateway-name';
 
 // @public (undocumented)
 export type GatewayResource = KubernetesObject<

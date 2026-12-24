@@ -250,6 +250,20 @@ export type HTTPRouteResource = KubernetesObject<
   }
 >;
 
+/**
+ * The parts of a proxy Deployment the plugin reads to tell whether a Gateway
+ * can serve traffic.
+ *
+ * @public
+ */
+export type DeploymentResource = KubernetesObject<
+  { replicas?: number },
+  { replicas?: number; readyReplicas?: number; availableReplicas?: number }
+>;
+
+/** Label agentgateway sets on the proxy Deployment of each Gateway. @public */
+export const GATEWAY_NAME_LABEL = 'gateway.networking.k8s.io/gateway-name';
+
 /** @public */
 export type ServiceResource = KubernetesObject<{
   selector?: Record<string, string>;

@@ -77,7 +77,7 @@ function Routes({ backend }: { backend: BackendSummary }) {
 
 function selectorTargetText(t: McpTargetSummary) {
   if (t.services === undefined) {
-    return 'Not resolved (selects Services in other namespaces)';
+    return 'Not resolved: namespace labels could not be read';
   }
   return t.services.length
     ? t.services.map(svc => svc.name).join(', ')

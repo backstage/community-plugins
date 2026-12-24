@@ -24,6 +24,8 @@ const RELEVANT_CONDITIONS = new Set([
   'Ready',
   'ResolvedRefs',
   'Attached',
+  // Added by the backend from the Gateway's proxy Deployment.
+  'ProxyReady',
 ]);
 
 const DEGRADED_REASON = /^(Partially|Invalid|Error|Failed|Unresolved)/;

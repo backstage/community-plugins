@@ -15,6 +15,7 @@
  */
 
 import {
+  AppsV1Api,
   CoreV1Api,
   CustomObjectsApi,
   KubeConfig,
@@ -24,6 +25,7 @@ import {
   AGENTGATEWAY_API_VERSION,
   AgentgatewayBackendResource,
   AgentgatewayPolicyResource,
+  DeploymentResource,
   GATEWAY_API_GROUP,
   GATEWAY_API_VERSION,
   GatewayResource,
@@ -43,6 +45,17 @@ export interface ClusterState {
   policies: AgentgatewayPolicyResource[];
   /** Only Services exposing a port with an MCP appProtocol (see MCP_APP_PROTOCOLS). */
   mcpServices: ServiceResource[];
+  /**
+   * Proxy Deployments created by agentgateway for Gateways. Undefined when
+   * they could not be read (e.g. missing RBAC), so health falls back to the
+   * Gateway status.
+   */
+  proxyDeployments?: DeploymentResource[];
+  /**
+   * Namespaces, read only when an MCP selector target selects Services by
+   * namespace labels. Undefined when not needed or not readable.
+   */
+  namespaces?: KubernetesObject[];
 }
 
 /** Reads agentgateway state from a cluster. Implementations must be read-only. */
@@ -131,6 +144,7 @@ export class DefaultKubernetesFetcher implements KubernetesFetcher {
     const kc = this.kubeConfig(cluster);
     const custom = kc.makeApiClient(CustomObjectsApi);
     const core = kc.makeApiClient(CoreV1Api);
+    const apps = kc.makeApiClient(AppsV1Api);
     const namespaces = cluster.namespaces;
 
     const list = async <T>(r: CustomResource): Promise<T[]> => {
@@ -180,7 +194,34 @@ export class DefaultKubernetesFetcher implements KubernetesFetcher {
         list<AgentgatewayBackendResource>(RESOURCES.backends),
         list<AgentgatewayPolicyResource>(RESOURCES.policies),
       ]);
-    const mcpServices = await listServices();
+    const managedBy = {
+      labelSelector: 'app.kubernetes.io/managed-by=agentgateway',
+    };
+    const needsNamespaces = backends.some(b =>
+      b.spec?.mcp?.targets?.some(t => t.selector?.namespaces),
+    );
+    const [mcpServices, proxyDeployments, namespaceList] = await Promise.all([
+      listServices(),
+      // Optional reads: a failure only removes the extra detail.
+      (namespaces?.length
+        ? Promise.all(
+            namespaces.map(namespace =>
+              apps.listNamespacedDeployment({ namespace, ...managedBy }),
+            ),
+          )
+        : apps.listDeploymentForAllNamespaces(managedBy).then(p => [p])
+      )
+        .then(pages =>
+          pages.flatMap(p => p.items as unknown as DeploymentResource[]),
+        )
+        .catch(() => undefined),
+      needsNamespaces
+        ? core
+            .listNamespace()
+            .then(p => p.items as unknown as KubernetesObject[])
+            .catch(() => undefined)
+        : Promise.resolve(undefined),
+    ]);
 
     return {
       gatewayClasses,
@@ -189,6 +230,8 @@ export class DefaultKubernetesFetcher implements KubernetesFetcher {
       backends,
       policies,
       mcpServices,
+      proxyDeployments,
+      namespaces: namespaceList,
     };
   }
 

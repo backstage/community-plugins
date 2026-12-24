@@ -187,6 +187,99 @@ describe('buildSnapshot', () => {
   });
 });
 
+describe('proxy readiness and namespace selectors', () => {
+  const deployment = (ready: number, replicas = 1) => ({
+    metadata: {
+      name: 'agentgateway-proxy',
+      namespace: 'agentgateway-system',
+      labels: {
+        'gateway.networking.k8s.io/gateway-name': 'agentgateway-proxy',
+      },
+    },
+    spec: { replicas },
+    status: { readyReplicas: ready },
+  });
+  const gateway = (s: ClusterState) => buildSnapshot('local', s).gateways[0];
+
+  it('degrades a Programmed Gateway whose proxy pods are not ready', () => {
+    expect(
+      gateway({ ...state, proxyDeployments: [deployment(1)] }),
+    ).toMatchObject({
+      health: 'healthy',
+      conditions: expect.arrayContaining([
+        expect.objectContaining({ type: 'ProxyReady', status: 'True' }),
+      ]),
+    });
+    const down = gateway({ ...state, proxyDeployments: [deployment(0)] });
+    expect(down.health).toBe('degraded');
+    expect(down.conditions).toContainEqual({
+      type: 'ProxyReady',
+      status: 'False',
+      reason: 'DeploymentNotReady',
+      message:
+        '0/1 proxy replicas ready (Deployment agentgateway-system/agentgateway-proxy)',
+    });
+    expect(
+      gateway({ ...state, proxyDeployments: [deployment(0, 0)] }).health,
+    ).toBe('degraded');
+    // Deployments not readable: fall back to the Gateway status.
+    expect(gateway({ ...state, proxyDeployments: undefined }).health).toBe(
+      'healthy',
+    );
+  });
+
+  it('resolves selector targets across namespaces from namespace labels', () => {
+    const crossNs: ClusterState = {
+      ...state,
+      backends: state.backends.map(b =>
+        b.metadata.name === 'tools-mcp'
+          ? {
+              ...b,
+              spec: {
+                ...b.spec,
+                mcp: {
+                  ...b.spec!.mcp!,
+                  targets: [
+                    {
+                      name: 'shared',
+                      selector: {
+                        namespaces: { matchLabels: { mcp: 'shared' } },
+                        services: { matchLabels: { mcp: 'enabled' } },
+                      },
+                    },
+                  ],
+                },
+              },
+            }
+          : b,
+      ),
+      mcpServices: [
+        ...state.mcpServices,
+        {
+          ...state.mcpServices[0],
+          metadata: { ...state.mcpServices[0].metadata, namespace: 'tools' },
+        },
+      ],
+    };
+    const target = (s: ClusterState) =>
+      buildSnapshot('local', s).backends.find(b => b.ref.name === 'tools-mcp')!
+        .mcp!.targets[0];
+
+    expect(target(crossNs).services).toBeUndefined();
+    expect(
+      target({
+        ...crossNs,
+        namespaces: [
+          { metadata: { name: 'tools', labels: { mcp: 'shared' } } },
+          { metadata: { name: 'ai-demo' } },
+        ],
+      }).services,
+    ).toEqual([
+      { cluster: 'local', namespace: 'tools', name: 'mcp-website-fetcher' },
+    ]);
+  });
+});
+
 describe('matchesSelector', () => {
   it('supports matchLabels and matchExpressions', () => {
     const labels = { app: 'mcp', tier: 'prod' };
