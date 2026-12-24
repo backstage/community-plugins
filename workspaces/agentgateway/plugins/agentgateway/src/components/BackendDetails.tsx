@@ -15,7 +15,7 @@
  */
 
 import { ReactNode, useMemo } from 'react';
-import { Alert, Flex } from '@backstage/ui';
+import { Alert, Flex, Text } from '@backstage/ui';
 import { RiToolsLine } from '@remixicon/react';
 import {
   BackendSummary,
@@ -215,7 +215,15 @@ export function BackendDetails({ backend }: { backend: BackendSummary }) {
         <Section title="Summary">
           <Facts
             rows={[
-              ['Status', <HealthText health={backend.health} />],
+              [
+                'Status',
+                <>
+                  <HealthText health={backend.health} type={backend.type} />
+                  <Text as="div" variant="body-small" color="secondary">
+                    Configuration only. Upstreams are not checked.
+                  </Text>
+                </>,
+              ],
               ['Type', TYPE_LABELS[backend.type]],
               ['Description', backend.description],
               [
@@ -283,7 +291,7 @@ export function GatewayDetails(props: {
         <Section title="Summary">
           <Facts
             rows={[
-              ['Status', <HealthText health={gateway.health} />],
+              ['Status', <HealthText health={gateway.health} type="gateway" />],
               ['Addresses', gateway.addresses.join(', ') || 'None'],
               [
                 'Listeners',
@@ -363,7 +371,7 @@ export function BackendTable(props: {
           id: 'health',
           label: 'Status',
           isSortable: true,
-          cell: b => <HealthCell summary={b} />,
+          cell: b => <HealthCell summary={b} type={b.type} />,
         },
         {
           id: 'routes',

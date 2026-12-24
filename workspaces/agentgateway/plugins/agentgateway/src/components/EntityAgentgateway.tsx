@@ -130,7 +130,7 @@ function BackendCardFacts({ backend }: { backend: BackendSummary }) {
   return (
     <Facts
       rows={[
-        ['Status', <HealthText health={backend.health} />],
+        ['Status', <HealthText health={backend.health} type={backend.type} />],
         ['Reason', degradedReason(backend)],
         ['Type', TYPE_LABELS[backend.type]],
         ['Paths', paths.length ? <Badges items={paths} /> : 'Not routed'],
@@ -179,7 +179,10 @@ export function EntityAgentgatewayCard() {
       {loaded?.kind === 'gateway' && ref && (
         <Facts
           rows={[
-            ['Status', gateway && <HealthText health={gateway.health} />],
+            [
+              'Status',
+              gateway && <HealthText health={gateway.health} type="gateway" />,
+            ],
             ['Reason', gateway && degradedReason(gateway)],
             ['Addresses', gateway && gateway.addresses.join(', ')],
             [

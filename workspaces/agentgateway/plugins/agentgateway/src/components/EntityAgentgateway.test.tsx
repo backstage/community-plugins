@@ -149,7 +149,7 @@ describe('EntityAgentgatewayCard', () => {
     );
     expect(await screen.findByText('/mcp')).toBeInTheDocument();
     expect(screen.getByText('fetch')).toBeVisible();
-    expect(screen.getByText('Healthy')).toBeVisible();
+    expect(screen.getByText('Accepted')).toBeVisible();
   });
 });
 

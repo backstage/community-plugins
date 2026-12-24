@@ -91,19 +91,37 @@ const HEALTH: Record<HealthStatus, { label: string; icon: typeof RiBox3Line }> =
     unknown: { label: 'Unknown', icon: RiQuestionFill },
   };
 
-export function StatusIcon({ health }: { health: HealthStatus }) {
-  const { icon: Icon, label } = HEALTH[health];
+/**
+ * A gateway's health includes its proxy pods. A backend's only says that the
+ * controller accepted its configuration, so it is not called healthy.
+ */
+export function healthLabel(
+  health: HealthStatus,
+  type: BackendType | 'gateway',
+): string {
+  return health === 'healthy' && type !== 'gateway'
+    ? 'Accepted'
+    : HEALTH[health].label;
+}
+
+export function StatusIcon(props: { health: HealthStatus; label: string }) {
+  const { health, label } = props;
+  const { icon: Icon } = HEALTH[health];
   return (
     <Icon size={18} className={styles[health]} role="img" aria-label={label} />
   );
 }
 
-export function HealthText({ health }: { health: HealthStatus }) {
-  const { icon: Icon, label } = HEALTH[health];
+export function HealthText(props: {
+  health: HealthStatus;
+  type: BackendType | 'gateway';
+}) {
+  const { health, type } = props;
+  const { icon: Icon } = HEALTH[health];
   return (
     <span className={styles.status}>
       <Icon size={18} className={styles[health]} aria-hidden />
-      {label}
+      {healthLabel(health, type)}
     </span>
   );
 }
@@ -119,11 +137,15 @@ export function degradedReason(summary: ResourceSummary): string | undefined {
 }
 
 /** Health with the reason below it when degraded. */
-export function HealthCell({ summary }: { summary: ResourceSummary }) {
+export function HealthCell(props: {
+  summary: ResourceSummary;
+  type: BackendType | 'gateway';
+}) {
+  const { summary, type } = props;
   const reason = degradedReason(summary);
   return (
     <Cell>
-      <HealthText health={summary.health} />
+      <HealthText health={summary.health} type={type} />
       {reason && (
         <Text
           variant="body-small"
@@ -298,6 +320,7 @@ export function Conditions({
           <Flex key={`${c.type}-${i}`} gap="2" align="start">
             <StatusIcon
               health={(degraded && 'degraded') || (ok ? 'healthy' : 'unknown')}
+              label={(degraded && 'Problem') || (ok ? 'OK' : 'Unknown')}
             />
             <div>
               <Text as="div" variant="body-medium" weight="bold">

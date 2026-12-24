@@ -52,6 +52,7 @@ import { BackendTable, routedThrough } from './BackendDetails';
 import {
   Badges,
   HealthCell,
+  healthLabel,
   nodeCell,
   ResourceCell,
   Section,
@@ -86,7 +87,7 @@ function Stat(props: {
   const degraded = items.filter(i => i.health === 'degraded').length;
   const unknown = items.filter(i => i.health === 'unknown').length;
   let summary: { text: string; health?: HealthStatus } = {
-    text: 'All healthy',
+    text: props.type === 'gateway' ? 'All healthy' : 'All accepted',
     health: 'healthy',
   };
   if (!items.length) summary = { text: 'None found' };
@@ -108,7 +109,12 @@ function Stat(props: {
             </Text>
           </div>
           <Flex align="center" gap="1" style={{ marginLeft: 'auto' }}>
-            {summary.health && <StatusIcon health={summary.health} />}
+            {summary.health && (
+              <StatusIcon
+                health={summary.health}
+                label={healthLabel(summary.health, props.type)}
+              />
+            )}
             <Text variant="body-small">{summary.text}</Text>
           </Flex>
         </Flex>
@@ -282,7 +288,7 @@ function Gateways({ overview }: { overview: AgentgatewayOverview }) {
           {
             id: 'health',
             label: 'Status',
-            cell: g => <HealthCell summary={g} />,
+            cell: g => <HealthCell summary={g} type="gateway" />,
           },
           {
             id: 'addresses',

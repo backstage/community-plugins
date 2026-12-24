@@ -14,7 +14,7 @@ It needs [`@backstage-community/plugin-agentgateway-backend`](../agentgateway-ba
   - Alerts for clusters that can't be reached.
 - **agentgateway entity tab**, shown on entities that have the `agentgateway.dev/resource` annotation:
   - The traffic path from gateways through the backend to its upstreams.
-  - Health, with the controller's message when a resource is degraded.
+  - Status, with the controller's message when a resource is degraded. For backends, "Accepted" means that agentgateway accepted the configuration, not that the upstream responds. For gateways, "Healthy" also covers the proxy pods, if the backend plugin can read their Deployment.
   - MCP targets with their transport and failure mode, including a warning when one unavailable target fails every session.
   - LLM providers and models; agent endpoints.
   - Routes and the Gateways they use.

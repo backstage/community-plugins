@@ -61,6 +61,9 @@ describe('agentgateway overview page', () => {
     );
     expect(screen.getByRole('link', { name: 'incident-agent' })).toBeVisible();
     expect(screen.getByText('2 degraded')).toBeInTheDocument();
+    // Only gateways are checked beyond their configuration.
+    expect(screen.getAllByText('Accepted')).toHaveLength(2);
+    expect(screen.getAllByText('Healthy')).toHaveLength(1);
     expect(screen.getByText('/mcp')).toBeInTheDocument();
     expect(screen.getByText('fetch')).toBeInTheDocument();
     expect(

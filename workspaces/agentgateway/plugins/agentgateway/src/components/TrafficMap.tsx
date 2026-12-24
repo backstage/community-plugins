@@ -28,7 +28,13 @@ import {
   ResourceRef,
   stringifyResourceRef,
 } from '@backstage-community/plugin-agentgateway-common';
-import { ResourceLink, StatusIcon, TYPE_LABELS, TypeIcon } from './shared';
+import {
+  healthLabel,
+  ResourceLink,
+  StatusIcon,
+  TYPE_LABELS,
+  TypeIcon,
+} from './shared';
 import styles from './styles.module.css';
 
 const NODE_WIDTH = 230;
@@ -188,7 +194,12 @@ function Node({ node }: DependencyGraphTypes.RenderNodeProps<MapNode>) {
             {node.subtitle}
           </div>
         </div>
-        {node.health && <StatusIcon health={node.health} />}
+        {node.health && node.type !== 'upstream' && (
+          <StatusIcon
+            health={node.health}
+            label={healthLabel(node.health, node.type)}
+          />
+        )}
       </div>
     </foreignObject>
   );
