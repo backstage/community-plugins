@@ -65,11 +65,16 @@ export type AdrReadResult = {
  * @public
  */
 export interface AdrApi {
-  /** Lists the ADRs at the provided url. */
-  listAdrs(url: string): Promise<AdrListResult>;
+  /** Lists the ADRs of the given entity. */
+  listAdrs(entityRef: string): Promise<AdrListResult>;
 
-  /** Reads the contents of the ADR at the provided url. */
-  readAdr(url: string): Promise<AdrReadResult>;
+  /**
+   * Reads the contents of an ADR of the given entity.
+   *
+   * @param entityRef - The entity the ADR belongs to.
+   * @param path - The path of the ADR, relative to the entity ADR location.
+   */
+  readAdr(entityRef: string, path: string): Promise<AdrReadResult>;
 }
 
 /**

@@ -44,26 +44,31 @@ export class AdrClient implements AdrApi {
     this.fetchApi = options.fetchApi;
   }
 
-  private async fetchAdrApi<T>(endpoint: string, fileUrl: string): Promise<T> {
+  private async fetchAdrApi<T>(
+    endpoint: string,
+    params: Record<string, string>,
+  ): Promise<T> {
     const baseUrl = await this.discoveryApi.getBaseUrl('adr');
-    const targetUrl = `${baseUrl}/${endpoint}?url=${encodeURIComponent(
-      fileUrl,
-    )}`;
+    const targetUrl = `${baseUrl}/${endpoint}?${new URLSearchParams(
+      params,
+    ).toString()}`;
 
     const result = await this.fetchApi.fetch(targetUrl);
     const data = await result.json();
 
     if (!result.ok) {
-      throw new Error(`${data.message}`);
+      throw new Error(
+        data?.error?.message ?? data?.message ?? result.statusText,
+      );
     }
     return data;
   }
 
-  async listAdrs(url: string): Promise<AdrListResult> {
-    return this.fetchAdrApi<AdrListResult>(listEndpoint, url);
+  async listAdrs(entityRef: string): Promise<AdrListResult> {
+    return this.fetchAdrApi<AdrListResult>(listEndpoint, { entityRef });
   }
 
-  async readAdr(url: string): Promise<AdrReadResult> {
-    return this.fetchAdrApi<AdrReadResult>(readEndpoint, url);
+  async readAdr(entityRef: string, path: string): Promise<AdrReadResult> {
+    return this.fetchAdrApi<AdrReadResult>(readEndpoint, { entityRef, path });
   }
 }

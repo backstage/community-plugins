@@ -16,11 +16,23 @@
 import { Entity } from '@backstage/catalog-model';
 import { ConfigReader } from '@backstage/config';
 import { ScmIntegrations } from '@backstage/integration';
-import { ANNOTATION_ADR_LOCATION, getAdrLocationUrl } from './index';
+import {
+  ANNOTATION_ADR_LOCATION,
+  getAdrLocationUrl,
+  isUrlInEntityRepository,
+} from './index';
 
 const scmIntegrations = ScmIntegrations.fromConfig(
   new ConfigReader({
     integrations: {
+      azure: [{ host: 'dev.azure.com' }, { host: 'ado.example.com' }],
+      gitea: [
+        { host: 'gitea.example.com' },
+        {
+          host: 'gitea.subpath.example.com',
+          baseUrl: 'https://gitea.subpath.example.com/git',
+        },
+      ],
       bitbucketServer: [
         {
           host: 'bitbucket.example.com',
@@ -116,13 +128,122 @@ describe('getAdrLocationUrl', () => {
     expect(resolve('https://bitbucket.org/org/repo/src/main/')).toBe(
       'https://bitbucket.org/org/repo/src/main/docs/adrs',
     );
+  });
+
+  it('only resolves ADR locations in the entity repository', () => {
+    const source = 'https://github.com/org/repo/tree/main/';
+
     expect(
+      resolve(
+        source,
+        undefined,
+        'https://github.com/org/repo/tree/other-branch/adrs',
+      ),
+    ).toBe('https://github.com/org/repo/tree/other-branch/adrs');
+
+    const outside = [
+      'https://github.com/org/other/tree/main/adrs',
+      'https://github.com/other-org/repo/tree/main/adrs',
+      'https://gitlab.com/org/repo/-/tree/main/adrs',
+      '../../../../other/tree/main/adrs',
+    ];
+    for (const adrLocation of outside) {
+      expect(() => resolve(source, undefined, adrLocation)).toThrow(
+        `The ${ANNOTATION_ADR_LOCATION} annotation must point to a location in the same repository as the entity source location`,
+      );
+    }
+    expect(() =>
       resolve(
         'https://bitbucket.example.com/projects/PROJ/repos/repo/browse/',
         undefined,
-        'https://github.com/org/other/tree/main/adrs',
+        'https://bitbucket.example.com/projects/PROJ/repos/other/browse/adrs',
       ),
-    ).toBe('https://github.com/org/other/tree/main/adrs');
+    ).toThrow(ANNOTATION_ADR_LOCATION);
+  });
+
+  it('resolves absolute ADR locations for GitLab repository URLs', () => {
+    const adrLocation =
+      'https://gitlab.com/org/sub/service/-/tree/main/docs/adrs';
+    for (const source of [
+      'https://gitlab.com/org/sub/service/',
+      'https://gitlab.com/org/sub/service',
+      'https://gitlab.com/org/sub/service/blob/main/catalog-info.yaml',
+      'https://gitlab.com/org/sub/service/-/blob/main/catalog-info.yaml',
+    ]) {
+      expect(resolve(source, undefined, adrLocation)).toBe(adrLocation);
+    }
+    expect(() =>
+      resolve('https://gitlab.com/org/sub/', undefined, adrLocation),
+    ).toThrow(ANNOTATION_ADR_LOCATION);
+
+    for (const source of [
+      'https://gitlab.com/org/sub/service/',
+      'https://gitlab.com/org/sub/service',
+    ]) {
+      for (const relativeLocation of [
+        'docs/adrs',
+        './docs/adrs',
+        '/docs/adrs',
+      ]) {
+        expect(() => resolve(source, undefined, relativeLocation)).toThrow(
+          'The entity source location must include a branch, such as /-/tree/main/',
+        );
+      }
+    }
+    expect(
+      resolve(
+        'https://gitlab.com/org/sub/service/-/tree/main/',
+        undefined,
+        'docs/adrs',
+      ),
+    ).toBe('https://gitlab.com/org/sub/service/-/tree/main/docs/adrs');
+  });
+
+  it('rejects source locations that identify more than one repository', () => {
+    for (const source of [
+      'https://gitlab.com/org/service/-/tree/main/projects/private/repos/secret/browse/',
+      'https://github.com/org/service/tree/main/projects/private/repos/secret/browse/',
+    ]) {
+      expect(() => resolve(source)).toThrow(ANNOTATION_ADR_LOCATION);
+    }
+  });
+
+  it('only resolves ADR file paths inside the ADR location', () => {
+    const source = 'https://github.com/org/repo/tree/main/';
+
+    expect(resolve(source, 'sub/0001-adr.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/sub/0001-adr.md',
+    );
+    expect(resolve(source, '/0001-adr.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/0001-adr.md',
+    );
+    expect(resolve(source, '0001-50%-done.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/0001-50%-done.md',
+    );
+
+    const invalid = [
+      '../README.md',
+      'sub/../../README.md',
+      '%2e%2e/README.md',
+      '%252e%252e/README.md',
+      '.\t./README.md',
+      '.%09./README.md',
+      'sub/.\n./../README.md',
+      './0001-adr.md',
+      'https://github.com/org/other/blob/main/README.md',
+      '0001-adr.md?raw=true',
+      '..\\README.md',
+      '..%20',
+      '%20../README.md',
+      'sub/.. /../README.md',
+      '%2e%2e%zz/../../README.md',
+      '%2e%zz/%2e%2e/README.md',
+    ];
+    for (const adrFilePath of invalid) {
+      expect(() => resolve(source, adrFilePath)).toThrow(
+        `Invalid ADR file path: ${adrFilePath}`,
+      );
+    }
   });
 
   it('throws when the ADR annotation is missing', () => {
@@ -132,5 +253,226 @@ describe('getAdrLocationUrl', () => {
     expect(() => getAdrLocationUrl(entity, scmIntegrations)).toThrow(
       `Missing ADR annotation: ${ANNOTATION_ADR_LOCATION}`,
     );
+  });
+});
+
+describe('isUrlInEntityRepository', () => {
+  it('compares repositories using the URL format of each integration', () => {
+    const cases: Array<[source: string, inside: string[], outside: string[]]> =
+      [
+        [
+          'https://github.com/org/service/tree/main/',
+          ['https://github.com/org/service/blob/other/assets/image.png'],
+          [
+            'https://github.com/org/other/blob/main/image.png',
+            'https://github.com/org/other/blob/main/projects/org/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/service/-/tree/main/',
+          [
+            'https://gitlab.com/org/service/-/blob/main/assets/image.png',
+            'https://gitlab.com/org/service/blob/main/image.png',
+            'https://gitlab.com/org/service/tree/main/docs',
+            'https://gitlab.com/org/%73ervice/-/tree/main/docs/adrs',
+          ],
+          [
+            'http://gitlab.com/org/service/-/blob/main/image.png',
+            'https://gitlab.com/org/other/-/blob/main/projects/org/repos/service/image.png',
+            'https://gitlab.com/org/other/blob/main/projects/org/repos/service/image.png',
+            'https://gitlab.com/org/service/sub/-/blob/main/image.png',
+            'https://gitlab.com/org/service/docs/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/tree/service/-/tree/main/',
+          [
+            'https://gitlab.com/org/tree/service/-/blob/main/image.png',
+            'https://gitlab.com/org/tree/service/-/tree/main/docs/tree/adrs',
+          ],
+          [
+            'https://gitlab.com/org/tree/-/blob/main/image.png',
+            'https://gitlab.com/org/tree/service/sub/-/blob/main/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/blob/service/-/tree/main/',
+          ['https://gitlab.com/org/blob/service/-/blob/main/image.png'],
+          ['https://gitlab.com/org/blob/other/-/blob/main/image.png'],
+        ],
+        [
+          'https://gitlab.com/org/sub/service',
+          ['https://gitlab.com/org/sub/service/-/blob/main/image.png'],
+          [
+            'https://gitlab.com/org/sub/-/blob/main/image.png',
+            'https://gitlab.com/org/service/-/blob/main/image.png',
+          ],
+        ],
+        [
+          'https://gitea.example.com/org/service/src/branch/main/',
+          [
+            'https://gitea.example.com/org/service/src/branch/main/image.png',
+            'https://gitea.example.com/org/service/src/branch/main/docs/tree/adrs',
+            'https://gitea.example.com/org/service/src/branch/main/docs/blob/adrs',
+            'https://gitea.example.com/org/service/src/branch/main/docs/-/adrs',
+            'https://gitea.example.com/org/service/src/commit/abc123/docs/adrs',
+          ],
+          [
+            'https://gitea.example.com/org/other/src/branch/main/projects/org/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://gitea.subpath.example.com/git/org/service/src/branch/main/',
+          [
+            'https://gitea.subpath.example.com/git/org/service/src/branch/main/image.png',
+            'https://gitea.subpath.example.com/git/org/service/src/branch/main/a/tree/b',
+          ],
+          [
+            'https://gitea.subpath.example.com/git/org/other/src/branch/main/image.png',
+            'https://gitea.subpath.example.com/org/service/src/branch/main/image.png',
+          ],
+        ],
+        [
+          'https://github.com/org/my%20service/tree/main/',
+          ['https://github.com/org/my%20service/blob/main/image.png'],
+          ['https://github.com/org/my%20other/blob/main/image.png'],
+        ],
+        [
+          'https://dev.azure.com/org/My%20Project/_git/my%20service',
+          [
+            'https://dev.azure.com/org/My%20Project/_git/my%20service?path=/assets/image.png',
+          ],
+          [
+            'https://dev.azure.com/org/My%20Project/_git/other?path=/image.png',
+            'https://dev.azure.com/org/Other%20Project/_git/my%20service?path=/image.png',
+          ],
+        ],
+        [
+          'https://ado.example.com/DefaultCollection/project/_git/service',
+          [
+            'https://ado.example.com/DefaultCollection/project/_git/service?path=/assets/image.png',
+          ],
+          [
+            'https://ado.example.com/DefaultCollection/project/_git/other?path=/image.png',
+            'https://ado.example.com/OtherCollection/project/_git/service?path=/image.png',
+            'https://ado.example.com/project/_git/service?path=/image.png',
+          ],
+        ],
+        [
+          'https://ado.example.com/tfs/collection/project/_git/service',
+          [
+            'https://ado.example.com/tfs/collection/project/_git/service?path=/assets/image.png',
+          ],
+          [
+            'https://ado.example.com/tfs/collection/project/_git/other?path=/image.png',
+            'https://ado.example.com/tfs/other/project/_git/service?path=/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/projects/PROJ/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/service/browse/image.png?at=main',
+          ],
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/other/browse/projects/PROJ/repos/service/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/projects/PROJ/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/%50ROJ/repos/%73ervice/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/%50ROJ/repos/other/browse/image.png',
+          ],
+        ],
+        [
+          'https://github.com/org/service.git',
+          ['https://github.com/org/service/blob/main/image.png'],
+          ['https://github.com/org/other/blob/main/image.png'],
+        ],
+        [
+          'https://gitlab.com/org/sub/service.git',
+          ['https://gitlab.com/org/sub/service/-/blob/main/image.png'],
+          ['https://gitlab.com/org/sub/-/blob/main/image.png'],
+        ],
+        [
+          'https://bitbucket.example.com/users/jdoe/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/users/jdoe/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/~JDOE/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/%7Ejdoe/repos/service/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/JDOE/repos/service/browse/image.png',
+            'https://bitbucket.example.com/users/other/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/~jdoe/repos/other/browse/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/projects/~jdoe/repos/service/browse/',
+          [
+            'https://bitbucket.example.com/users/jdoe/repos/service/browse/image.png',
+          ],
+          [],
+        ],
+        [
+          'https://dev.azure.com/org/project/_git/service',
+          [
+            'https://dev.azure.com/org/project/_git/service?path=/assets/image.png',
+            'https://dev.azure.com/org/project/%5Fgit/service?path=/image.png',
+            'https://dev.azure.com/org/project/%5fgit/service?path=/image.png',
+          ],
+          [
+            'https://dev.azure.com/org/project/_git/other?path=/image.png',
+            'https://dev.azure.com/org/other/_git/service?path=/image.png',
+            'http://dev.azure.com/org/project/_git/service?path=/image.png',
+            'https://dev.azure.com/org/project/%5Fgit/other?path=/image.png',
+          ],
+        ],
+        [
+          'https://dev.azure.com/org/project/_git/50%-service',
+          [
+            'https://dev.azure.com/org/project/_git/50%-service?path=/image.png',
+          ],
+          ['https://dev.azure.com/org/project/_git/50%25?path=/image.png'],
+        ],
+        [
+          'https://dev.azure.com/org/_git/service',
+          [
+            'https://dev.azure.com/org/service/_git/service?path=/image.png',
+            'https://dev.azure.com/org/_git/service?path=/image.png',
+          ],
+          [
+            'https://dev.azure.com/org/project/_git/service?path=/image.png',
+            'https://dev.azure.com/org/_git/other?path=/image.png',
+          ],
+        ],
+      ];
+
+    for (const [source, inside, outside] of cases) {
+      const entity = createEntity(source);
+      for (const url of inside) {
+        expect([
+          url,
+          isUrlInEntityRepository(entity, scmIntegrations, url),
+        ]).toEqual([url, true]);
+      }
+      for (const url of outside) {
+        expect([
+          url,
+          isUrlInEntityRepository(entity, scmIntegrations, url),
+        ]).toEqual([url, false]);
+      }
+    }
+
+    expect(
+      isUrlInEntityRepository(
+        createEntity('https://example.com/org/service/'),
+        scmIntegrations,
+        'https://example.com/org/service/image.png',
+      ),
+    ).toBe(false);
   });
 });

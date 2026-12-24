@@ -21,14 +21,16 @@ import {
   TestApiProvider,
 } from '@backstage/test-utils';
 import { discoveryApiRef } from '@backstage/core-plugin-api';
-import { scmIntegrationsApiRef } from '@backstage/integration-react';
+import {
+  ScmIntegrationsApi,
+  scmIntegrationsApiRef,
+} from '@backstage/integration-react';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { adrApiRef } from '../../api';
 import { rootRouteRef } from '../../routes';
 import { EntityAdrContent } from './EntityAdrContent';
 
-const adrDirectory =
-  'https://gitlab.example.com/team/service/-/blob/main/docs/adr';
+const entityRef = 'component:default/service';
 const firstAdr = '0001-first-decision.md';
 const secondAdr = '0002-second-decision.md';
 
@@ -57,10 +59,20 @@ describe('EntityAdrContent', () => {
             [discoveryApiRef, mockApis.discovery()],
             [
               scmIntegrationsApiRef,
-              {
-                byUrl: () => undefined,
-                resolveUrl: ({ url, base }) => new URL(url, base).href,
-              },
+              ScmIntegrationsApi.fromConfig(
+                mockApis.config({
+                  data: {
+                    integrations: {
+                      gitlab: [
+                        {
+                          host: 'gitlab.example.com',
+                          apiBaseUrl: 'https://gitlab.example.com/api/v4',
+                        },
+                      ],
+                    },
+                  },
+                }),
+              ),
             ],
           ]}
         >
@@ -90,10 +102,9 @@ describe('EntityAdrContent', () => {
       expect(
         await screen.findByText('Architecture decision content.'),
       ).toBeInTheDocument();
-      expect(listAdrs).toHaveBeenCalledWith(adrDirectory);
-      expect(readAdr).not.toHaveBeenCalledWith(adrDirectory);
+      expect(listAdrs).toHaveBeenCalledWith(entityRef);
       expect(readAdr).toHaveBeenCalledTimes(1);
-      expect(readAdr).toHaveBeenCalledWith(`${adrDirectory}/${selectedAdr}`);
+      expect(readAdr).toHaveBeenCalledWith(entityRef, selectedAdr);
     },
   );
 });

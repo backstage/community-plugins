@@ -19,6 +19,7 @@
  */
 import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
 import { ScmIntegrationRegistry } from '@backstage/integration';
+import parseGitUrl from 'git-url-parse';
 
 export * from './search';
 
@@ -76,9 +77,242 @@ const getSourceLocationBase = (
   return url.toString();
 };
 
+const getPathSegments = (pathname: string) =>
+  pathname.split('/').filter(Boolean);
+
+const decodeSegment = (segment: string) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    // Keep segments with a literal `%` as they are
+    return segment;
+  }
+};
+
+/** Clone URLs end the repository name with `.git` */
+const stripGitSuffix = (name: string) => name.replace(/\.git$/i, '');
+
+type IntegrationRepository = {
+  /** The repository path following the URL format of the integration. */
+  path: string;
+  /**
+   * The `owner/name` the generic Git URL parser must agree with, for
+   * integrations whose URL readers rely on that parser.
+   */
+  ownerAndName?: string;
+};
+
+/**
+ * Extracts the repository of a URL following the URL format of the
+ * integration that handles it.
+ */
+const getIntegrationRepository = (
+  url: URL,
+  scmIntegration: ScmIntegrationRegistry,
+): IntegrationRepository | undefined => {
+  const integration = scmIntegration.byUrl(url.href);
+  switch (integration?.type) {
+    case 'github':
+    case 'bitbucketCloud': {
+      const [owner, segment] = getPathSegments(url.pathname);
+      const name = segment && stripGitSuffix(segment);
+      return owner && name
+        ? { path: `${owner}/${name}`, ownerAndName: `${owner}/${name}` }
+        : undefined;
+    }
+    case 'bitbucketServer': {
+      const match = url.pathname.match(
+        /^(.*?)\/(projects|users)\/([^/]+)\/repos\/([^/]+)(?:\/|$)/,
+      );
+      if (!match) {
+        return undefined;
+      }
+      const [, contextPath, kind, key, name] = match;
+      // Personal repositories are available both as /users/<user> and
+      // /projects/~<user>
+      const owner = kind === 'users' ? `~${key}` : key;
+      return {
+        path: `${contextPath}/projects/${owner}/repos/${name}`,
+        ownerAndName: `${owner}/${name}`,
+      };
+    }
+    case 'gitlab': {
+      // Repository URLs either separate the project path with `/-/`, use the
+      // legacy `/blob/` or `/tree/` format, or point at the project itself.
+      // Groups and projects may be named `blob` or `tree`, so `/-/` wins.
+      const separator =
+        url.pathname.match(/\/-\//) ?? url.pathname.match(/\/(?:blob|tree)\//);
+      const path = stripGitSuffix(
+        (separator?.index !== undefined
+          ? url.pathname.slice(0, separator.index)
+          : url.pathname
+        ).replace(/^\/+|\/+$/g, ''),
+      );
+      return path ? { path, ownerAndName: path } : undefined;
+    }
+    case 'gitea': {
+      const baseUrl = scmIntegration.gitea.byUrl(url.href)?.config.baseUrl;
+      const basePath = baseUrl
+        ? new URL(baseUrl).pathname.replace(/\/$/, '')
+        : '';
+      if (!url.pathname.startsWith(`${basePath}/`)) {
+        return undefined;
+      }
+      const [owner, name] = getPathSegments(
+        url.pathname.slice(basePath.length),
+      );
+      // Gitea URL readers only use the Gitea URL format, which takes the
+      // owner and name right after the base path of the Gitea instance
+      return owner && name ? { path: `${owner}/${name}` } : undefined;
+    }
+    case 'azure': {
+      // Azure DevOps URL readers only use the Azure URL format, which also
+      // supports compact URLs and Azure DevOps Server collections such as
+      // /tfs/collection
+      // The reader decodes path segments before looking for `_git`, while the
+      // repository key decodes the kept segments itself
+      const parts = url.pathname.split('/');
+      const isGit = (index: number) =>
+        decodeSegment(parts[index] ?? '') === '_git';
+      let repositoryParts: (string | undefined)[] = [];
+      if (url.host.endsWith('.visualstudio.com') && isGit(2)) {
+        repositoryParts = [parts[1], parts[3]];
+      } else if (isGit(2)) {
+        // Compact URLs use the repository name as the project name
+        repositoryParts = [parts[1], parts[3], parts[3]];
+      } else if (isGit(3)) {
+        repositoryParts = [parts[1], parts[2], parts[4]];
+      } else if (isGit(4)) {
+        repositoryParts = [parts[1], parts[2], parts[3], parts[5]];
+      }
+      return repositoryParts.length && repositoryParts.every(Boolean)
+        ? { path: repositoryParts.join('/') }
+        : undefined;
+    }
+    default:
+      return undefined;
+  }
+};
+
+/**
+ * Normalizes a repository identity for comparison, decoding each path segment
+ * the same way the generic Git URL parser does.
+ */
+const normalizeOwnerAndName = (ownerAndName: string) =>
+  ownerAndName
+    .split('/')
+    .map(decodeSegment)
+    .join('/')
+    .toLocaleLowerCase('en-US');
+
+/**
+ * Returns a key identifying the repository of a URL. The URL format of the
+ * integration and the generic Git URL parser used by URL readers must agree
+ * on the repository, otherwise no key is returned.
+ */
+const getRepositoryKey = (
+  url: string,
+  scmIntegration: ScmIntegrationRegistry,
+) => {
+  try {
+    const parsedUrl = new URL(url);
+    const repository = getIntegrationRepository(parsedUrl, scmIntegration);
+    if (!repository) {
+      return undefined;
+    }
+    if (repository.ownerAndName !== undefined) {
+      // The parser cannot decode a literal `%` that does not start an escape
+      // sequence, as in file names such as `0001-50%-done.md`
+      const { owner, name } = parseGitUrl(
+        parsedUrl.href.replace(/%(?![\da-f]{2})/gi, '%25'),
+      );
+      if (
+        !owner ||
+        !name ||
+        normalizeOwnerAndName(repository.ownerAndName) !==
+          normalizeOwnerAndName(`${owner}/${name}`)
+      ) {
+        return undefined;
+      }
+    }
+    // The origin includes the scheme, so an `https` repository never matches
+    // an `http` URL
+    return `${parsedUrl.origin}|${normalizeOwnerAndName(repository.path)}`;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Utility function to determine if a URL points at the same repository as
+ * the entity source location.
+ * @public
+ */
+export const isUrlInEntityRepository = (
+  entity: Entity,
+  scmIntegration: ScmIntegrationRegistry,
+  url: string,
+) => {
+  const entityRepository = getRepositoryKey(
+    getSourceLocationBase(entity, scmIntegration),
+    scmIntegration,
+  );
+  return (
+    entityRepository !== undefined &&
+    entityRepository === getRepositoryKey(url, scmIntegration)
+  );
+};
+
+const isSafeRelativePath = (filePath: string) => {
+  // Decode every percent-encoded byte, leaving a literal `%` that does not
+  // start an escape sequence untouched, until nothing is left to decode
+  let decoded = filePath;
+  let previous;
+  do {
+    previous = decoded;
+    decoded = decoded.replace(/%([\da-f]{2})/gi, (_, hex) =>
+      String.fromCharCode(parseInt(hex, 16)),
+    );
+  } while (decoded !== previous);
+
+  if (
+    /^[a-z][a-z\d+.-]*:/i.test(decoded) ||
+    /[\\?#]/.test(decoded) ||
+    // eslint-disable-next-line no-control-regex
+    /[\u0000-\u001f\u007f]/.test(decoded)
+  ) {
+    return false;
+  }
+  return decoded
+    .split('/')
+    .map(segment => segment.trim())
+    .every(segment => segment !== '..' && segment !== '.');
+};
+
+const isRelativeLocation = (location: string) => {
+  try {
+    return !new URL(location).protocol;
+  } catch {
+    return true;
+  }
+};
+
+/**
+ * GitLab URLs without a `/-/`, `/blob/` or `/tree/` segment point at the
+ * project itself and do not name a branch, so relative locations cannot be
+ * resolved against them.
+ */
+const isGitlabRootUrl = (url: string, scmIntegration: ScmIntegrationRegistry) =>
+  scmIntegration.byUrl(url)?.type === 'gitlab' &&
+  !/\/(?:-|blob|tree)\//.test(new URL(url).pathname);
+
 /**
  * Utility function to extract the ADR location URL from an entity based off
  * its ADR annotation and relative to the entity source location.
+ *
+ * The ADR location must be in the same repository as the entity source
+ * location, and the optional ADR file path must be a relative path inside
+ * the ADR location.
  * @public
  */
 export const getAdrLocationUrl = (
@@ -93,13 +327,28 @@ export const getAdrLocationUrl = (
   let url = getAdrLocationDir(entity)!.replace(/\/$/, '');
 
   if (adrFilePath) {
-    url = `${url}/${adrFilePath}`;
+    const filePath = adrFilePath.toString().replace(/^\/+/, '');
+    if (!filePath || !isSafeRelativePath(filePath)) {
+      throw new Error(`Invalid ADR file path: ${adrFilePath}`);
+    }
+    url = `${url}/${filePath}`;
   }
 
-  return scmIntegration.resolveUrl({
-    url,
-    base: getSourceLocationBase(entity, scmIntegration),
-  });
+  const base = getSourceLocationBase(entity, scmIntegration);
+  const resolvedUrl = scmIntegration.resolveUrl({ url, base });
+
+  if (!isUrlInEntityRepository(entity, scmIntegration, resolvedUrl)) {
+    if (isRelativeLocation(url) && isGitlabRootUrl(base, scmIntegration)) {
+      throw new Error(
+        `The entity source location must include a branch, such as /-/tree/main/, to resolve a relative ${ANNOTATION_ADR_LOCATION} annotation for GitLab. Add the branch to the source location or use a full URL in the annotation`,
+      );
+    }
+    throw new Error(
+      `The ${ANNOTATION_ADR_LOCATION} annotation must point to a location in the same repository as the entity source location`,
+    );
+  }
+
+  return resolvedUrl;
 };
 
 /**
