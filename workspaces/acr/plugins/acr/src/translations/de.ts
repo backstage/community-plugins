@@ -23,7 +23,9 @@ import { acrTranslationRef } from './ref';
  */
 const acrTranslationDe = createTranslationMessages({
   ref: acrTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'ACR-Images',
     'page.title': 'Repository der Azure-Containerregistrierung: {{image}}',
     'table.searchPlaceholder': 'Filter',
     'table.labelRowsSelect': 'Zeilen',

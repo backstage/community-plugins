@@ -23,7 +23,9 @@ import { servicenowTranslationRef } from './ref';
  */
 const servicenowTranslationJa = createTranslationMessages({
   ref: servicenowTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'ServiceNow',
     'page.title': 'ServiceNow チケット',
     'page.titleWithCount': 'ServiceNow チケット ({{count}})',
     'filter.state': '状態',

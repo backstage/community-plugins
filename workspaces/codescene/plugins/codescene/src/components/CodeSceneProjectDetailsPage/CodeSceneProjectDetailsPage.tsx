@@ -15,7 +15,6 @@
  */
 import {
   EmptyState,
-  GaugeCard,
   InfoCard,
   SupportButton,
   Table,
@@ -29,6 +28,7 @@ import Typography from '@material-ui/core/Typography';
 import Alert from '@material-ui/lab/Alert';
 import { useParams } from 'react-router-dom';
 import { CodeHealthKpisCard } from '../CodeHealthKpisCard/CodeHealthKpisCard';
+import { ScoreGaugeCard } from '../ScoreGaugeCard/ScoreGaugeCard';
 import { useAnalyses } from '../../hooks/useAnalyses';
 import { Analysis } from '../../api/types';
 
@@ -126,13 +126,13 @@ export const CodeSceneProjectDetailsPage = () => {
             />
           </Grid>
           <Grid item>
-            <GaugeCard
+            <ScoreGaugeCard
               title="System Mastery"
               progress={analysis.high_level_metrics.system_mastery / 100}
             />
           </Grid>
           <Grid item>
-            <GaugeCard
+            <ScoreGaugeCard
               title="Current Score"
               progress={analysis.high_level_metrics.current_score / 10}
             />

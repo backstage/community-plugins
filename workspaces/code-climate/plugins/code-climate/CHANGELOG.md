@@ -1,5 +1,11 @@
 # @backstage-community/plugin-code-climate
 
+## 0.26.0
+
+### Minor Changes
+
+- 7ad6453: Backstage version bump to v1.58.0
+
 ## 0.25.1
 
 ### Patch Changes

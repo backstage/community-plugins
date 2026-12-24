@@ -1,5 +1,11 @@
 # @backstage-community/plugin-stack-overflow-backend
 
+## 0.26.0
+
+### Minor Changes
+
+- 0592e5d: Backstage version bump to v1.58.0
+
 ## 0.25.1
 
 ### Patch Changes

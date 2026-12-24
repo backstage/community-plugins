@@ -24,6 +24,7 @@ import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { QuayApiClient, quayApiRef } from './api';
 import { isQuayAvailable } from './lib/isQuayAvailable';
 import { rootRouteRef, tagRouteRef } from './routes';
+import { quayTranslationRef } from './translations/ref';
 
 export const quayApi = ApiBlueprint.make({
   name: 'quay',
@@ -44,7 +45,7 @@ export const quayEntityContent = EntityContentBlueprint.make({
   name: 'quay',
   params: {
     path: '/quay',
-    title: 'Quay',
+    title: quayTranslationRef('tab.title'),
     group: 'development',
     routeRef: rootRouteRef,
     filter: isQuayAvailable,

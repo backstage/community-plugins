@@ -23,7 +23,9 @@ import { nexusRepositoryManagerTranslationRef } from './ref';
  */
 const nexusRepositoryManagerTranslationDe = createTranslationMessages({
   ref: nexusRepositoryManagerTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Artefakte',
     'table.title': 'Nexus Repository Manager: {{title}}',
     'table.labelRowsSelect': 'Zeilen',
     'table.columns.version': 'Version',
@@ -34,7 +36,6 @@ const nexusRepositoryManagerTranslationDe = createTranslationMessages({
     'table.columns.size': 'Größe',
     'table.emptyValue': 'Nicht zutreffend',
     'table.emptyContent.message': 'Es wurden noch keine Daten hinzugefügt,',
-    'entityContent.title': 'Artefakte erstellen',
     'table.searchPlaceholder': 'Filter',
     'table.emptyContent.linkText': 'erfahren Sie, wie man Daten hinzufügt.',
   },

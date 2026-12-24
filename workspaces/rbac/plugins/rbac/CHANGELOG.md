@@ -1,5 +1,16 @@
 # @backstage-community/plugin-rbac
 
+## 3.1.0
+
+### Minor Changes
+
+- b1b9191: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [b1b9191]
+  - @backstage-community/plugin-rbac-common@2.5.0
+
 ## 3.0.0
 
 ### Major Changes

@@ -23,6 +23,7 @@ import { argocdTranslationRef } from './ref';
  */
 const argocdTranslationJa = createTranslationMessages({
   ref: argocdTranslationRef,
+  full: true,
   messages: {
     'appStatus.appHealthStatus.Healthy': '健全',
     'appStatus.appHealthStatus.Suspended': '一時停止中',

@@ -1,5 +1,16 @@
 ## @backstage-community/plugin-rbac-node [1.4.0](https://github.com/janus-idp/backstage-plugins/compare/@backstage-community/plugin-rbac-node@1.3.1...@backstage-community/plugin-rbac-node@1.4.0) (2024-07-26)
 
+## 2.4.0
+
+### Minor Changes
+
+- b1b9191: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [b1b9191]
+  - @backstage-community/plugin-rbac-common@2.5.0
+
 ## 2.3.0
 
 ### Minor Changes

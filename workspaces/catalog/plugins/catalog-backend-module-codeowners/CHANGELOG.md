@@ -1,5 +1,11 @@
 # @backstage-community/plugin-catalog-backend-module-codeowners
 
+## 0.10.0
+
+### Minor Changes
+
+- e0fe55d: Backstage version bump to v1.58.0
+
 ## 0.9.0
 
 ### Minor Changes

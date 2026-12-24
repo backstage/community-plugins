@@ -28,7 +28,7 @@ import {
 import { QUADRANT_GAP, RADAR_DIAMETER, RADAR_PADDING } from './radarPlotUtils';
 import { cn } from '../../util/cn';
 import { useComponents } from '../hooks/useComponents';
-import { Focusable } from 'react-aria-components';
+import { Pressable } from 'react-aria/Pressable';
 import color from 'color';
 
 import styles from './Radar.module.css';
@@ -205,28 +205,32 @@ export const RadarBlipsAndLabels = ({
       }
       {blips.map(blip => (
         <TooltipTrigger delay={150} key={blip.id}>
-          <Focusable excludeFromTabOrder>
+          <Pressable
+            onPress={() => {
+              if (selectedBlip?.id === blip.id) {
+                handleSelectedBlip(undefined);
+              } else {
+                if (selectedBlip || !blip.visible) {
+                  setSelectedFilters(
+                    selectedFilters.filter(f => !f.startsWith('ring:')),
+                  );
+                }
+                handleSelectedBlip(blip);
+              }
+            }}
+          >
             <RadarBlip
+              aria-label={blip.title}
+              aria-pressed={selectedBlip?.id === blip.id}
               blip={blip}
               className={styles.focusableBlip}
               data-testid={blip.id}
               muted={!!selectedBlip}
-              onClick={e => {
-                e.stopPropagation();
-                if (selectedBlip?.id === blip.id) {
-                  handleSelectedBlip(undefined);
-                } else {
-                  if (selectedBlip || !blip.visible) {
-                    setSelectedFilters(
-                      selectedFilters.filter(f => !f.startsWith('ring:')),
-                    );
-                  }
-                  handleSelectedBlip(blip);
-                }
-              }}
+              role="button"
               selected={selectedBlip?.id === blip.id}
+              tabIndex={-1}
             />
-          </Focusable>
+          </Pressable>
 
           <Tooltip
             placement="top"

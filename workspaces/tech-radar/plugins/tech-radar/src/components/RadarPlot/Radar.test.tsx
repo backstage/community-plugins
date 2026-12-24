@@ -15,6 +15,7 @@
  */
 
 import { renderInTestApp } from '@backstage/test-utils';
+import { act, fireEvent, screen } from '@testing-library/react';
 import GetBBoxPolyfill from '../../util/polyfills/getBBox';
 
 import { Radar, RadarBlipsAndLabels } from './Radar';
@@ -85,11 +86,45 @@ describe('Radar', () => {
     );
 
     expect(rendered.container.querySelector('svg')).not.toBeNull();
-    expect(await rendered.findByTestId('typescript')).toBeInTheDocument();
+    const blip = await screen.findByRole('button', { name: 'TypeScript' });
+    expect(blip).toHaveAttribute('aria-pressed', 'false');
+    expect(blip).toHaveAttribute('tabindex', '-1');
     expect(await rendered.findByText('Infrastructure')).toBeInTheDocument();
     expect(await rendered.findByText('Frameworks')).toBeInTheDocument();
     expect(await rendered.findByText('Languages')).toBeInTheDocument();
     expect(await rendered.findByText('Process')).toBeInTheDocument();
     expect(await rendered.findAllByText('USE')).toHaveLength(1);
+  });
+
+  it('selects a blip by pointer or keyboard without activating the plot', async () => {
+    const handleSelectedBlip = jest.fn();
+    const handlePlotClick = jest.fn();
+    await renderInTestApp(
+      <RadarFilterContext.Provider
+        value={{ ...mockContext, handleSelectedBlip }}
+      >
+        <Radar
+          rings={mockRings}
+          quadrants={mockQuadrants}
+          onClick={handlePlotClick}
+        >
+          <RadarBlipsAndLabels rings={mockRings} quadrants={mockQuadrants} />
+        </Radar>
+      </RadarFilterContext.Provider>,
+    );
+
+    const blip = await screen.findByRole('button', { name: 'TypeScript' });
+    fireEvent.click(blip);
+    expect(handleSelectedBlip).toHaveBeenNthCalledWith(1, mockBlips[0]);
+
+    act(() => blip.focus());
+    fireEvent.keyDown(blip, { key: 'Enter' });
+    fireEvent.keyUp(blip, { key: 'Enter' });
+    expect(handleSelectedBlip).toHaveBeenNthCalledWith(2, mockBlips[0]);
+    fireEvent.keyDown(blip, { key: ' ' });
+    fireEvent.keyUp(blip, { key: ' ' });
+    expect(handleSelectedBlip).toHaveBeenNthCalledWith(3, mockBlips[0]);
+    expect(handleSelectedBlip).toHaveBeenCalledTimes(3);
+    expect(handlePlotClick).not.toHaveBeenCalled();
   });
 });

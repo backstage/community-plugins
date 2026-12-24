@@ -1,5 +1,16 @@
 # @backstage-community/plugin-catalog-backend-module-azure-resources
 
+## 0.14.0
+
+### Minor Changes
+
+- 9ea3af0: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [9ea3af0]
+  - @backstage-community/plugin-azure-resources-node@0.17.0
+
 ## 0.13.0
 
 ### Minor Changes

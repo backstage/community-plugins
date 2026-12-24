@@ -23,7 +23,9 @@ import { nexusRepositoryManagerTranslationRef } from './ref';
  */
 const nexusRepositoryManagerTranslationJa = createTranslationMessages({
   ref: nexusRepositoryManagerTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'ビルドアーティファクト',
     'table.title': 'Nexus Repository Manager: {{title}}',
     'table.labelRowsSelect': '行',
     'table.columns.version': 'バージョン',
@@ -34,7 +36,6 @@ const nexusRepositoryManagerTranslationJa = createTranslationMessages({
     'table.columns.size': 'サイズ',
     'table.emptyValue': '該当なし',
     'table.emptyContent.message': 'まだデータが追加されていません。',
-    'entityContent.title': 'ビルドアーティファクト',
     'table.searchPlaceholder': 'フィルター',
     'table.emptyContent.linkText': 'データの追加方法をご覧ください',
   },

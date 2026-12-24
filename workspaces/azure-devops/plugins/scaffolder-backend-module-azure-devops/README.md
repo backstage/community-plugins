@@ -34,7 +34,7 @@ backend.add(
 
 ### Pre-Requisites
 
-Your Backstage instance must have a valid [Azure DevOps integration](https://backstage.io/docs/integrations/azure/locations) for for your target host. `dev.azure.com` is used by default in the scaffolder actions.
+Your Backstage instance must have a valid [Azure DevOps integration](https://backstage.io/docs/integrations/azure/locations) for your target host. `dev.azure.com` is used by default in the scaffolder actions.
 
 To get started quickly, use the following as an example:
 
@@ -51,7 +51,7 @@ To use other authentication methods, see the [documentation.](https://backstage.
 ## Usage
 
 You can use the action in any of the steps of your [Software Template](https://backstage.io/docs/features/software-templates/).
-See [here](../../examples/scaffolder.yaml) for an example of a Software Template making use of the Azure Run Action.
+See [here](../../examples/scaffolder/runAzurePipeline.yaml) for an example of a Software Template making use of the Azure Run Action.
 
 ### Example with the `azure:pipeline:run` action
 

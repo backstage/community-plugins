@@ -1,5 +1,16 @@
 # @backstage-community/plugin-linguist
 
+## 0.28.0
+
+### Minor Changes
+
+- 8d5664f: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [8d5664f]
+  - @backstage-community/plugin-linguist-common@0.28.0
+
 ## 0.27.1
 
 ### Patch Changes

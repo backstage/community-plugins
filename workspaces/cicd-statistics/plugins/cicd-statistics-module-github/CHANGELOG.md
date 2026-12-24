@@ -1,5 +1,16 @@
 # @backstage-community/plugin-cicd-statistics-module-github
 
+## 0.22.0
+
+### Minor Changes
+
+- 7ed1d15: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [7ed1d15]
+  - @backstage-community/plugin-cicd-statistics@0.24.0
+
 ## 0.21.1
 
 ### Patch Changes
