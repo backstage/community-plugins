@@ -145,7 +145,7 @@ sent in is not null, along with the regex string list, and then compares the url
 
 This use case is for Jenkins systems where there are a lot of Jenkins instances configured from a base instance, which share the same API keys. Therefore a user does not have to define all of the instances here, but in the catalog for ease of use.
 
-The override annotation contains one URL. When an entity references jobs from multiple instances, that URL is evaluated against every referenced instance's `allowedBaseUrlOverrideRegex`. Only use the override together with multiple instances when all matching instances are intentionally served from that URL.
+The override annotation contains one URL. When an entity references jobs from multiple instances, that URL is evaluated against every referenced instance's `allowedBaseUrlOverrideRegex`. Every instance that matches is redirected to the URL and sends its own credentials there, so a single override can expose the credentials of several instances to the same host. Only use the override together with multiple instances when all matching instances are intentionally served from that URL.
 
 #### Example - Defining Multiple Jenkins Jobs Across Instances
 
@@ -196,7 +196,7 @@ The two `artistLookup-build` jobs above do not collide because their instance na
 
 If a request does not specify an instance, the provider uses the `default` instance. For backwards compatibility, an entity that references exactly one named instance also works without an explicit instance selector.
 
-All referenced instances are queried in parallel, and one failing instance does not hide the jobs of the others. The projects endpoint returns `{ projects, errors }`: `projects` holds the jobs of every instance that responded, and `errors` lists each instance that did not as `{ instanceName, message }`. The message names the instance and its job names, for example `Unable to fetch projects from Jenkins instance 'departmentBar', for teamA/artistLookup-build; caused by Error: ...`, and is also logged as a warning. The request only fails when every referenced instance fails, so an entity with a single instance behaves as before.
+All referenced instances are queried in parallel, and one failing instance does not hide the jobs of the others. The projects endpoint returns `{ projects, errors }`: `projects` holds the jobs of every instance that responded, and `errors` lists each instance that did not as `{ instanceName, message }`. The message names the instance and its job names, for example `Unable to fetch projects from Jenkins instance 'departmentBar', for teamA/artistLookup-build; caused by Error: ...`, and is also logged as a warning. The request only fails when every referenced instance fails, so an entity with a single instance behaves as before. It then responds with a 404 if the jobs don't exist on any of them, and with a 500 otherwise.
 
 An annotation that references an instance missing from `jenkins.instances` still fails the whole request with `Couldn't find a jenkins instance in the config with name ...`, because that is a configuration error rather than an outage. `projectCountLimit` continues to apply independently to each instance.
 

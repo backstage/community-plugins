@@ -20,12 +20,7 @@ import { useApi } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { getCompoundEntityRef } from '@backstage/catalog-model';
-import { ResponseError } from '@backstage/errors';
-
-export enum ErrorType {
-  CONNECTION_ERROR,
-  NOT_FOUND,
-}
+import { JenkinsApiError, toJenkinsApiError } from './jenkinsApiError';
 
 /**
  * Hook to expose the latest build for all the pipelines/projects for an entity.
@@ -42,10 +37,7 @@ export function useBuilds({ branch }: { branch?: string } = {}) {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(5);
-  const [error, setError] = useState<{
-    message: string;
-    errorType: ErrorType;
-  }>();
+  const [error, setError] = useState<JenkinsApiError>();
   const [instanceErrors, setInstanceErrors] = useState<JenkinsInstanceError[]>(
     [],
   );
@@ -88,14 +80,8 @@ export function useBuilds({ branch }: { branch?: string } = {}) {
 
       return result.projects;
     } catch (e) {
-      const errorType = e.notFound
-        ? ErrorType.NOT_FOUND
-        : ErrorType.CONNECTION_ERROR;
-      // A ResponseError's own message is only the status line; the reason
-      // given by the backend is in its cause.
-      const message = e instanceof ResponseError ? e.cause.message : e.message;
       setInstanceErrors([]);
-      setError({ message, errorType });
+      setError(toJenkinsApiError(e));
       throw e;
     }
   }, [api, errorApi, entity, branch]);

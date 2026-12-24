@@ -19,12 +19,12 @@ import { makeStyles } from '@material-ui/core/styles';
 import ExternalLinkIcon from '@material-ui/icons/Launch';
 import { DateTime, Duration } from 'luxon';
 import { JenkinsRunStatus } from '../BuildsPage/lib/Status';
-import { ErrorType, useBuilds } from '../useBuilds';
+import { JenkinsApiErrorPanel } from '../JenkinsApiErrorPanel';
+import { useBuilds } from '../useBuilds';
 import {
   InfoCard,
   InfoCardVariants,
   StructuredMetadataTable,
-  WarningPanel,
 } from '@backstage/core-components';
 import { Link } from '@backstage/ui';
 import { Project } from '../../api/JenkinsApi';
@@ -80,22 +80,6 @@ const WidgetContent = ({
       }}
     />
   );
-};
-
-const JenkinsApiErrorPanel = (props: {
-  message: string;
-  errorType: ErrorType;
-}) => {
-  const { message, errorType } = props;
-
-  let title = undefined;
-  if (errorType === ErrorType.CONNECTION_ERROR) {
-    title = "Can't connect to Jenkins";
-  } else if (errorType === ErrorType.NOT_FOUND) {
-    title = "Can't find Jenkins project";
-  }
-
-  return <WarningPanel severity="error" title={title} message={message} />;
 };
 
 const renderLatestRunCardTitle = (

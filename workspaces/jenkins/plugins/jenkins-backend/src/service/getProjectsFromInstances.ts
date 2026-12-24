@@ -15,7 +15,12 @@
  */
 
 import { LoggerService } from '@backstage/backend-plugin-api';
-import { ForwardedError, stringifyError } from '@backstage/errors';
+import {
+  ForwardedError,
+  isError,
+  NotFoundError,
+  stringifyError,
+} from '@backstage/errors';
 import type { BackstageProject } from '../types';
 import type { JenkinsInstanceInfo } from './getJenkinsInstances';
 import type { JenkinsApiImpl } from './jenkinsApi';
@@ -71,7 +76,10 @@ export async function getProjectsFromInstances(options: {
     if (failures.length === 1) {
       throw failures[0].error;
     }
-    throw new Error(failures.map(({ error }) => error.message).join('\n'));
+    throw combineErrors(
+      failures.map(({ error }) => error.message).join('\n'),
+      failures.map(({ error }) => error),
+    );
   }
 
   return {
@@ -92,10 +100,21 @@ function toProjectsError(
   // Promise.any, used when filtering by branch, rejects with an AggregateError
   // whose message "All promises were rejected" says nothing, so include its causes.
   if (error instanceof AggregateError) {
-    return new Error(`${message}: ${stringifyError(error.errors)}`);
+    const causes = error.errors.map(cause => stringifyError(cause));
+    return combineErrors(`${message}: ${causes.join('; ')}`, error.errors);
   }
 
   // ForwardedError takes the name of its cause, and the name is what maps
   // typed errors such as NotFoundError to their HTTP status.
   return new ForwardedError(message, error);
+}
+
+/**
+ * Reports "not found" only when that is the cause of every failure, so that an
+ * outage is never presented as a missing job.
+ */
+function combineErrors(message: string, causes: unknown[]): Error {
+  return causes.every(cause => isError(cause) && cause.name === 'NotFoundError')
+    ? new NotFoundError(message)
+    : new Error(message);
 }

@@ -725,6 +725,15 @@ describe('DefaultJenkinsInfoProvider', () => {
       baseUrl: 'https://jenkinsOverriden.example.com',
       fullJobNames: ['teamA/artistLookup-build'],
     });
+
+    // The override must not leak into other entities on the same instance.
+    mockCatalog.getEntityByRef.mockResolvedValueOnce({
+      metadata: { annotations: { 'jenkins.io/job-full-name': 'other:teamB' } },
+    } as unknown as Entity);
+    await expect(provider.getInstance({ entityRef })).resolves.toMatchObject({
+      baseUrl: 'https://jenkins.example.com',
+      fullJobNames: ['teamB'],
+    });
   });
 
   it('Override Base URL set to a non matching regex', async () => {

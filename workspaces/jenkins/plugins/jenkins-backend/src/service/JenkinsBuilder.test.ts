@@ -247,6 +247,30 @@ describe('JenkinsBuilder', () => {
     });
   });
 
+  it('responds with 404 only when every instance reports a missing job', async () => {
+    jenkinsApi.getProjects.mockRejectedValue(new NotFoundError('no such job'));
+    const baseUrl = await startServer();
+    const url = `${baseUrl}/v1/entity/default/Component/my-service/projects`;
+
+    await expect(httpGet(url)).resolves.toMatchObject({
+      status: 404,
+      body: {
+        error: {
+          name: 'NotFoundError',
+          message: expect.stringMatching(/'prod'.*\n.*'dev'/),
+        },
+      },
+    });
+
+    jenkinsApi.getProjects.mockImplementation(async jenkinsInfo => {
+      throw jenkinsInfo.instanceName === 'prod'
+        ? new NotFoundError('no such job')
+        : new Error('dev is down');
+    });
+
+    await expect(httpGet(url)).resolves.toMatchObject({ status: 500 });
+  });
+
   it('includes the causes of a failed branch lookup', async () => {
     provider.getInstances.mockResolvedValue([
       {
@@ -256,27 +280,39 @@ describe('JenkinsBuilder', () => {
         projectCountLimit: 50,
       },
     ]);
-    jenkinsApi.getProjects.mockRejectedValue(
-      new AggregateError(
-        [new Error('Jenkins API error 404')],
-        'All promises were rejected',
-      ),
-    );
+    const missing = new NotFoundError('Jenkins API error 404');
+    const outage = new Error('connect ECONNREFUSED');
     const baseUrl = await startServer();
+    const url = `${baseUrl}/v1/entity/default/Component/my-service/projects?branch=main,master`;
+    const message =
+      "Unable to fetch projects from Jenkins instance 'dev', for folder/shared-job";
 
-    const response = await httpGet(
-      `${baseUrl}/v1/entity/default/Component/my-service/projects?branch=main`,
+    jenkinsApi.getProjects.mockRejectedValueOnce(
+      new AggregateError([missing, missing], 'All promises were rejected'),
     );
+    await expect(httpGet(url)).resolves.toMatchObject({
+      status: 404,
+      body: {
+        error: {
+          message: `${message}: NotFoundError: Jenkins API error 404; NotFoundError: Jenkins API error 404`,
+        },
+      },
+    });
 
-    expect(response.status).toBe(500);
-    expect(response.body).toMatchObject({
-      error: {
-        message: expect.stringContaining('Jenkins API error 404'),
+    jenkinsApi.getProjects.mockRejectedValueOnce(
+      new AggregateError([missing, outage], 'All promises were rejected'),
+    );
+    await expect(httpGet(url)).resolves.toMatchObject({
+      status: 500,
+      body: {
+        error: {
+          message: `${message}: NotFoundError: Jenkins API error 404; Error: connect ECONNREFUSED`,
+        },
       },
     });
     expect(jenkinsApi.getProjects).toHaveBeenCalledWith(
       expect.objectContaining({ instanceName: 'dev' }),
-      ['main'],
+      ['main', 'master'],
     );
   });
 

@@ -20,6 +20,7 @@ import IconButton from '@material-ui/core/IconButton';
 import Tooltip from '@material-ui/core/Tooltip';
 import Typography from '@material-ui/core/Typography';
 import JenkinsLogo from './../../assets/JenkinsLogo.svg';
+import { JenkinsApiErrorPanel } from '../JenkinsApiErrorPanel';
 import { useJobRuns } from './../useJobRuns';
 import { Job, JobBuild } from './../../api/JenkinsApi';
 import { JenkinsRunStatus } from './../BuildsPage/lib/Status';
@@ -191,10 +192,14 @@ export const JobRunsTable = () => {
   const { jobFullName } = useRouteRefParams(jobRunsRouteRef);
   const [searchParams] = useSearchParams();
   const instanceName = searchParams.get('instanceName') ?? undefined;
-  const [tableProps, { setPage, setPageSize }] = useJobRuns(
+  const [{ error, ...tableProps }, { setPage, setPageSize }] = useJobRuns(
     jobFullName,
     instanceName,
   );
+
+  if (error) {
+    return <JenkinsApiErrorPanel {...error} />;
+  }
 
   return (
     <JobRunsTableView
