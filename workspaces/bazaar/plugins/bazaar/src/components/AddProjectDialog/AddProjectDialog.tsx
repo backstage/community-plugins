@@ -55,7 +55,7 @@ export const AddProjectDialog = ({
     endDate: null,
   };
 
-  const handleEntityClick = (entity: Entity) => {
+  const handleEntityClick = (entity: Entity | null) => {
     setSelectedEntity(entity);
   };
 

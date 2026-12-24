@@ -15,18 +15,19 @@
  */
 
 import { useEffect, useState, JSX } from 'react';
-import Button from '@material-ui/core/Button';
-import Dialog from '@material-ui/core/Dialog';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+  Flex,
+} from '@backstage/ui';
 import { useForm, UseFormReset, UseFormGetValues } from 'react-hook-form';
 import { InputField } from '../InputField/InputField';
 import { InputSelector } from '../InputSelector/InputSelector';
 import { FormValues } from '../../types';
 import { DoubleDateSelector } from '../DoubleDateSelector/DoubleDateSelector';
-import {
-  CustomDialogTitle,
-  DialogActions,
-  DialogContent,
-} from '../CustomDialogTitle';
 import { fetchUsers } from '../../util/fetchMethods';
 import { UserSelector } from '../UserSelector';
 import { useApi } from '@backstage/core-plugin-api';
@@ -86,21 +87,16 @@ export const ProjectDialog = ({
   }, [catalogApi]);
 
   return (
-    <div>
-      <Dialog
-        fullWidth
-        maxWidth="xs"
-        onClose={handleCloseDialog}
-        aria-labelledby="customized-dialog-title"
-        open={open}
-      >
-        <CustomDialogTitle
-          id="customized-dialog-title"
-          onClose={handleCloseDialog}
-        >
-          {title}
-        </CustomDialogTitle>
-        <DialogContent style={{ padding: '1rem', paddingTop: '0rem' }} dividers>
+    <Dialog
+      width={540}
+      isOpen={open}
+      onOpenChange={isOpen => {
+        if (!isOpen) handleCloseDialog();
+      }}
+    >
+      <DialogHeader>{title}</DialogHeader>
+      <DialogBody>
+        <Flex direction="column" gap="4">
           <InputField
             error={errors.title}
             control={control}
@@ -134,7 +130,6 @@ export const ProjectDialog = ({
 
           <UserSelector
             users={users}
-            disableClearable={false}
             defaultValue={defaultValues.responsible}
             label="Select or enter responsible user"
             name="responsible"
@@ -169,19 +164,18 @@ export const ProjectDialog = ({
           />
 
           <DoubleDateSelector setValue={setValue} control={control} />
-        </DialogContent>
+        </Flex>
+      </DialogBody>
 
-        <DialogActions>
-          {!isAddForm && deleteButton}
-          <Button
-            onClick={handleSubmit(handleSaveForm)}
-            color="primary"
-            type="submit"
-          >
-            Submit
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </div>
+      <DialogFooter>
+        {!isAddForm && deleteButton}
+        <Button
+          variant="primary"
+          onPress={() => handleSubmit(handleSaveForm)()}
+        >
+          Submit
+        </Button>
+      </DialogFooter>
+    </Dialog>
   );
 };

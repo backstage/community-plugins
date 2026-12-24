@@ -14,21 +14,17 @@
  * limitations under the License.
  */
 
-import InputLabel from '@material-ui/core/InputLabel';
-import MenuItem from '@material-ui/core/MenuItem';
-import FormControl from '@material-ui/core/FormControl';
-import Select from '@material-ui/core/Select';
-import { Controller, Control, FieldError } from 'react-hook-form';
+import { Select } from '@backstage/ui';
+import { Controller, Control } from 'react-hook-form';
 import { FormValues } from '../../types';
 
 type Props = {
   options: string[];
   control: Control<FormValues, object>;
   name: 'status' | 'size';
-  error?: FieldError | undefined;
 };
 
-export const InputSelector = ({ name, options, control, error }: Props) => {
+export const InputSelector = ({ name, options, control }: Props) => {
   const label = name.charAt(0).toLocaleUpperCase('en-US') + name.slice(1);
 
   return (
@@ -39,33 +35,15 @@ export const InputSelector = ({ name, options, control, error }: Props) => {
         required: true,
       }}
       render={({ field }) => (
-        <FormControl fullWidth>
-          <InputLabel
-            required
-            htmlFor="demo-simple-select-outlined"
-            id="demo-simple-select-outlined-label"
-            style={{
-              marginTop: '0.25rem',
-            }}
-          >
-            {label}
-          </InputLabel>
-          <Select
-            {...field}
-            labelId="demo-simple-select-outlined-label"
-            id="demo-simple-select-outlined"
-            label={label}
-            error={!!error}
-          >
-            {options.map(option => {
-              return (
-                <MenuItem key={option} value={option}>
-                  {option}
-                </MenuItem>
-              );
-            })}
-          </Select>
-        </FormControl>
+        <Select
+          name={field.name}
+          label={label}
+          isRequired
+          value={field.value}
+          onChange={field.onChange}
+          onBlur={field.onBlur}
+          options={options.map(option => ({ id: option, label: option }))}
+        />
       )}
     />
   );

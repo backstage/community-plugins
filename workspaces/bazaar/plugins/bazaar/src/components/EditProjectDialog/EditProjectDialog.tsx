@@ -22,8 +22,8 @@ import { BazaarProject, FormValues } from '../../types';
 import { bazaarApiRef } from '../../api';
 import { UseFormGetValues } from 'react-hook-form';
 import { ConfirmationDialog } from '../ConfirmationDialog';
-import Button from '@material-ui/core/Button';
-import { makeStyles } from '@material-ui/core/styles';
+import { Button } from '@backstage/ui';
+import styles from './EditProjectDialog.module.css';
 
 type Props = {
   bazaarProject: BazaarProject;
@@ -33,18 +33,6 @@ type Props = {
   fetchBazaarProject: () => Promise<BazaarProject | null>;
 };
 
-const useStyles = makeStyles({
-  button: {
-    marginLeft: '0',
-    marginRight: 'auto',
-  },
-  wordBreak: {
-    wordBreak: 'break-all',
-    whiteSpace: 'normal',
-    margin: '-0.25rem 0',
-  },
-});
-
 export const EditProjectDialog = ({
   bazaarProject,
   openEdit,
@@ -52,7 +40,6 @@ export const EditProjectDialog = ({
   handleCardClose,
   fetchBazaarProject,
 }: Props) => {
-  const classes = useStyles();
   const bazaarApi = useApi(bazaarApiRef);
   const alertApi = useApi(coreApis.toast);
   const [openDelete, setOpenDelete] = useState(false);
@@ -111,17 +98,16 @@ export const EditProjectDialog = ({
   };
 
   return (
-    <div>
+    <>
       <ConfirmationDialog
         open={openDelete}
         handleClose={handleDeleteClose}
-        message={[
-          'Are you sure you want to delete ',
-          <b key={bazaarProject.id} className={classes.wordBreak}>
-            {bazaarProject.title}
-          </b>,
-          ' from the Bazaar?',
-        ]}
+        message={
+          <>
+            Are you sure you want to delete{' '}
+            <strong>{bazaarProject.title}</strong> from the Bazaar?
+          </>
+        }
         type="delete"
         handleSubmit={handleDeleteSubmit}
       />
@@ -135,17 +121,15 @@ export const EditProjectDialog = ({
         handleClose={handleEditClose}
         deleteButton={
           <Button
-            color="primary"
-            type="submit"
-            className={classes.button}
-            onClick={() => {
-              setOpenDelete(true);
-            }}
+            variant="secondary"
+            destructive
+            className={styles.deleteButton}
+            onPress={() => setOpenDelete(true)}
           >
             Delete project
           </Button>
         }
       />
-    </div>
+    </>
   );
 };

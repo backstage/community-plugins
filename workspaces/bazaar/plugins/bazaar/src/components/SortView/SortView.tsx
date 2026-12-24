@@ -14,21 +14,17 @@
  * limitations under the License.
  */
 
-import { ChangeEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SupportButton } from '@backstage/core-components';
-import { Box } from '@backstage/ui';
+import { Alert, Box, Button, Flex, SearchField } from '@backstage/ui';
 import { AddProjectDialog } from '../AddProjectDialog';
 import { ProjectPreview } from '../ProjectPreview/ProjectPreview';
-import Button from '@material-ui/core/Button';
-import { makeStyles } from '@material-ui/core/styles';
 import useAsyncFn from 'react-use/esm/useAsyncFn';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { useApi } from '@backstage/core-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { BazaarProject } from '../../types';
 import { bazaarApiRef } from '../../api';
-import Alert from '@material-ui/lab/Alert';
-import SearchBar from 'material-ui-search-bar';
 import {
   sortByDate,
   sortByMembers,
@@ -38,27 +34,7 @@ import {
 import { SortMethodSelector } from '../SortMethodSelector';
 import { fetchCatalogItems } from '../../util/fetchMethods';
 import { parseBazaarProject } from '../../util/parseMethods';
-
-const useStyles = makeStyles({
-  button: { minWidth: '11rem' },
-  container: {
-    marginTop: '2rem',
-  },
-  header: {
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    margin: '0 auto',
-    marginBottom: '1.2rem',
-  },
-  search: {
-    marginRight: '1rem',
-    height: '2.5rem',
-    width: '35rem',
-  },
-});
+import styles from './SortView.module.css';
 
 const getUnlinkedCatalogEntities = (
   bazaarProjects: BazaarProject[],
@@ -84,7 +60,6 @@ export const SortView = (props: SortViewProps) => {
   const { fullWidth = true, fullHeight = true } = props;
   const bazaarApi = useApi(bazaarApiRef);
   const catalogApi = useApi(catalogApiRef);
-  const classes = useStyles();
   const sortMethods = [
     sortByDate,
     sortByTitle,
@@ -163,45 +138,32 @@ export const SortView = (props: SortViewProps) => {
     }
   }, [bazaarProjects, catalogEntities]);
 
-  const handleSortMethodChange = (
-    event: ChangeEvent<{ name?: string | undefined; value: unknown }>,
-  ) => {
-    setSortMethodNbr(
-      typeof event.target.value === 'number' ? event.target.value : 0,
-    );
-  };
-
   if (catalogEntities.error)
-    return <Alert severity="error">{catalogEntities.error.message}</Alert>;
+    return <Alert status="danger" icon title={catalogEntities.error.message} />;
 
   if (bazaarProjects.error)
-    return <Alert severity="error">{bazaarProjects.error.message}</Alert>;
+    return <Alert status="danger" icon title={bazaarProjects.error.message} />;
 
   return (
-    <Box>
-      <div className={classes.header}>
+    <Box pb="8">
+      <Flex align="center" gap="4" mb="4">
         <SortMethodSelector
           sortMethodNbr={sortMethodNbr}
-          handleSortMethodChange={handleSortMethodChange}
+          handleSortMethodChange={setSortMethodNbr}
         />
-
-        <SearchBar
-          className={classes.search}
-          value={searchValue}
-          onChange={newSortMethod => {
-            setSearchValue(newSortMethod);
-          }}
-          onCancelSearch={() => {
-            setSearchValue('');
-          }}
-        />
+        <Box className={styles.search}>
+          <SearchField
+            aria-label="Search projects"
+            placeholder="Search"
+            size="medium"
+            value={searchValue}
+            onChange={setSearchValue}
+          />
+        </Box>
         <Button
-          className={classes.button}
-          variant="contained"
-          color="primary"
-          onClick={() => {
-            setOpenAdd(true);
-          }}
+          variant="primary"
+          size="medium"
+          onPress={() => setOpenAdd(true)}
         >
           Add project
         </Button>
@@ -215,15 +177,14 @@ export const SortView = (props: SortViewProps) => {
           fetchCatalogEntities={fetchCatalogEntities}
         />
         <SupportButton />
-      </div>
+      </Flex>
       <ProjectPreview
         bazaarProjects={getSearchResults() || []}
         fetchBazaarProjects={fetchBazaarProjects}
         catalogEntities={unlinkedCatalogEntities || []}
-        gridSize={fullWidth ? 2 : 4}
+        gridSize={fullWidth ? '2' : '4'}
         height={fullHeight ? 'large' : 'small'}
       />
-      <div className={classes.container} />
     </Box>
   );
 };
