@@ -26,6 +26,8 @@ import { buildSnapshot, ClusterSnapshot } from './mapper';
 interface CacheEntry {
   snapshot: ClusterSnapshot;
   fetchedAt: number;
+  /** Last successful read, if any since startup. */
+  lastSuccessAt?: number;
   error?: string;
 }
 
@@ -58,6 +60,9 @@ export class AgentgatewayService {
       name: cluster.name,
       reachable: !entry.error,
       ...(entry.error ? { error: entry.error } : {}),
+      ...(entry.lastSuccessAt !== undefined
+        ? { lastSuccessAt: new Date(entry.lastSuccessAt).toISOString() }
+        : {}),
     }));
     return {
       clusters,
@@ -90,9 +95,11 @@ export class AgentgatewayService {
     let entry: CacheEntry;
     try {
       const state = await this.fetcher.fetch(cluster);
+      const now = this.now();
       entry = {
         snapshot: buildSnapshot(cluster.name, state),
-        fetchedAt: this.now(),
+        fetchedAt: now,
+        lastSuccessAt: now,
       };
     } catch (e) {
       const error = e instanceof Error ? e.message : String(e);
@@ -102,6 +109,7 @@ export class AgentgatewayService {
       entry = {
         snapshot: previous?.snapshot ?? EMPTY,
         fetchedAt: this.now(),
+        lastSuccessAt: previous?.lastSuccessAt,
         error,
       };
     }

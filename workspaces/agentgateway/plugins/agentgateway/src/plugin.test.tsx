@@ -47,13 +47,13 @@ describe('agentgateway overview page', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'tools-mcp' })).toHaveAttribute(
       'href',
-      '/catalog/default/component/local-ai-demo-tools-mcp',
+      '/catalog/default/component/local.ai-demo.tools-mcp',
     );
     expect(
       screen.getByRole('link', { name: 'agentgateway-proxy' }),
     ).toHaveAttribute(
       'href',
-      '/catalog/default/resource/local-agentgateway-system-agentgateway-proxy',
+      '/catalog/default/resource/local.agentgateway-system.agentgateway-proxy_gateway',
     );
     expect(screen.getByRole('link', { name: 'incident-agent' })).toBeVisible();
     expect(screen.getByText('2 degraded')).toBeInTheDocument();
@@ -65,13 +65,24 @@ describe('agentgateway overview page', () => {
   it('warns about unreachable and missing clusters', async () => {
     render({
       ...overview,
-      clusters: [{ name: 'prod', reachable: false, error: 'timeout' }],
+      clusters: [
+        {
+          name: 'prod',
+          reachable: false,
+          error: 'timeout',
+          lastSuccessAt: '2026-01-01T00:00:00.000Z',
+        },
+        { name: 'eu', reachable: false, error: 'refused' },
+      ],
     });
     expect(
       await screen.findByText('Cluster prod is unreachable'),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/Showing its last known state. timeout/),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/Its resources are not shown.* refused/),
     ).toBeVisible();
   });
 });

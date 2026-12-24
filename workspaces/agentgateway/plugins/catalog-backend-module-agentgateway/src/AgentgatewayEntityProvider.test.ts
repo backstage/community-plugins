@@ -84,4 +84,33 @@ describe('AgentgatewayEntityProvider', () => {
       expect.stringContaining('keeping existing entities'),
     );
   });
+
+  it('removes entities only when the state of every cluster is known', async () => {
+    const down = { name: 'eu', reachable: false, error: 'timeout' };
+    const respond = (cluster: object) => async () =>
+      new Response(
+        JSON.stringify({
+          ...overview,
+          clusters: [...overview.clusters, cluster],
+        }),
+      );
+
+    // Never read since startup, e.g. Backstage restarted during an outage.
+    const unknown = setup(respond(down));
+    await unknown.provider.connect(unknown.connection);
+    expect(unknown.connection.applyMutation).toHaveBeenCalledWith({
+      type: 'delta',
+      added: Array(6).fill(expect.anything()),
+      removed: [],
+    });
+
+    // Read before the outage, so its last known state is in the overview.
+    const known = setup(
+      respond({ ...down, lastSuccessAt: '2026-01-01T00:00:00.000Z' }),
+    );
+    await known.provider.connect(known.connection);
+    expect(known.connection.applyMutation).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'full' }),
+    );
+  });
 });

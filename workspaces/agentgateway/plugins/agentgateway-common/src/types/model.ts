@@ -176,6 +176,11 @@ export interface ClusterStatus {
   name: string;
   reachable: boolean;
   error?: string;
+  /**
+   * When the cluster was last read successfully (ISO 8601). Missing if it has
+   * not been read since the backend started, so its resources are unknown.
+   */
+  lastSuccessAt?: string;
 }
 
 /** Response of `GET /overview`. @public */

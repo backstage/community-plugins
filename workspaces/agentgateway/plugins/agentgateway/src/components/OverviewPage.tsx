@@ -89,7 +89,11 @@ export function OverviewContent({
             key={c.name}
             status="danger"
             title={`Cluster ${c.name} is unreachable`}
-            description={`Showing its last known state. ${c.error ?? ''}`}
+            description={`${
+              c.lastSuccessAt
+                ? 'Showing its last known state.'
+                : 'Its resources are not shown, because it has not been read since Backstage started.'
+            } ${c.error ?? ''}`}
           />
         ))}
       {overview.clusters.length === 0 && (

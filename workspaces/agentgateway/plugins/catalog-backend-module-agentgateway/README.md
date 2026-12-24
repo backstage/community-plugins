@@ -11,7 +11,7 @@ Catalog module that adds [agentgateway](https://agentgateway.dev) resources to t
 
 Each backend entity `dependsOn` the Gateways it is routed through, so the catalog graph shows how the gateway connects to its backends. Every entity is tagged `agentgateway`. It also carries the `agentgateway.dev/resource` annotation (`<cluster>/<namespace>/<name>`), which the frontend plugin uses to show its entity tab.
 
-Entities are named `<cluster>-<namespace>-<name>`. Names longer than 63 characters are shortened and get a hash suffix.
+Entities are named `<cluster>.<namespace>.<name>`, with a `-api` suffix for APIs and `_gateway` for gateways. Names longer than 63 characters are shortened and get a hash suffix.
 
 ## Installation
 
@@ -61,4 +61,4 @@ metadata:
 
 Make sure your catalog `rules` allow the `Component`, `API` and `Resource` kinds.
 
-If the backend plugin can't be reached, the provider logs a warning and keeps the existing entities until the next successful sync.
+If the backend plugin can't be reached, the provider logs a warning and keeps the existing entities until the next successful sync. If a cluster has been unreachable since the backend started, entities are added and updated but not removed until that cluster can be read.

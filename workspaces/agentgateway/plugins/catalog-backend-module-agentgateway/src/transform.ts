@@ -26,7 +26,6 @@ import {
   AgentgatewayOverview,
   BackendSummary,
   GatewaySummary,
-  ResourceRef,
   ResourceSummary,
   stringifyResourceRef,
 } from '@backstage-community/plugin-agentgateway-common';
@@ -44,10 +43,6 @@ export interface TransformOptions {
   /** System the created entities belong to, if any. */
   system?: string;
 }
-
-/** Entity name for a resource; the frontend links use the same helper from common. */
-export const entityName = (ref: ResourceRef, suffix = '') =>
-  agentgatewayEntityName(ref, suffix);
 
 function baseMetadata(
   summary: ResourceSummary,
@@ -75,7 +70,12 @@ function gatewayEntity(gw: GatewaySummary, opts: TransformOptions): Entity {
   return {
     apiVersion: 'backstage.io/v1alpha1',
     kind: 'Resource',
-    metadata: baseMetadata(gw, 'Gateway', entityName(gw.ref), ['gateway']),
+    metadata: baseMetadata(
+      gw,
+      'Gateway',
+      agentgatewayEntityName(gw.ref, 'gateway'),
+      ['gateway'],
+    ),
     spec: {
       type: 'ai-gateway',
       owner: gw.owner ?? opts.defaultOwner,
@@ -86,7 +86,9 @@ function gatewayEntity(gw: GatewaySummary, opts: TransformOptions): Entity {
 
 function gatewayDependencies(b: BackendSummary): string[] {
   const refs = b.routes.flatMap(r =>
-    r.gateways.map(g => `resource:default/${entityName(g)}`),
+    r.gateways.map(
+      g => `resource:default/${agentgatewayEntityName(g, 'gateway')}`,
+    ),
   );
   return [...new Set(refs)].sort();
 }
@@ -132,8 +134,8 @@ function backendEntities(b: BackendSummary, opts: TransformOptions): Entity[] {
 
   switch (b.type) {
     case 'mcp': {
-      const name = entityName(b.ref);
-      const apiName = entityName(b.ref, '-api');
+      const name = agentgatewayEntityName(b.ref);
+      const apiName = agentgatewayEntityName(b.ref, 'api');
       return [
         {
           apiVersion: 'backstage.io/v1alpha1',
@@ -162,9 +164,12 @@ function backendEntities(b: BackendSummary, opts: TransformOptions): Entity[] {
         {
           apiVersion: 'backstage.io/v1alpha1',
           kind: 'Component',
-          metadata: baseMetadata(b, 'AgentgatewayBackend', entityName(b.ref), [
-            'a2a',
-          ]),
+          metadata: baseMetadata(
+            b,
+            'AgentgatewayBackend',
+            agentgatewayEntityName(b.ref),
+            ['a2a'],
+          ),
           spec: { type: 'ai-agent', ...common, dependsOn },
         },
       ];
@@ -173,12 +178,17 @@ function backendEntities(b: BackendSummary, opts: TransformOptions): Entity[] {
         {
           apiVersion: 'backstage.io/v1alpha1',
           kind: 'Resource',
-          metadata: baseMetadata(b, 'AgentgatewayBackend', entityName(b.ref), [
-            'llm',
-            ...new Set(
-              (b.llm?.providers ?? []).map(p => p.provider.toLowerCase()),
-            ),
-          ]),
+          metadata: baseMetadata(
+            b,
+            'AgentgatewayBackend',
+            agentgatewayEntityName(b.ref),
+            [
+              'llm',
+              ...new Set(
+                (b.llm?.providers ?? []).map(p => p.provider.toLowerCase()),
+              ),
+            ],
+          ),
           spec: {
             type: 'llm-provider',
             owner,

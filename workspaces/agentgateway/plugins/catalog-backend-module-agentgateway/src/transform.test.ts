@@ -15,7 +15,7 @@
  */
 
 import { AgentgatewayOverview } from '@backstage-community/plugin-agentgateway-common';
-import { entityName, overviewToEntities } from './transform';
+import { overviewToEntities } from './transform';
 // Captured from GET /api/agentgateway/overview against examples/kubernetes/demo.yaml.
 import overview from './__fixtures__/overview.json';
 
@@ -30,20 +30,20 @@ describe('overviewToEntities', () => {
     expect(
       entities.map(e => `${e.kind}:${e.spec?.type}:${e.metadata.name}`).sort(),
     ).toEqual([
-      'API:mcp:local-ai-demo-tools-mcp-api',
-      'Component:ai-agent:local-ai-demo-incident-agent',
-      'Component:mcp-server:local-ai-demo-tools-mcp',
-      'Resource:ai-gateway:local-agentgateway-system-agentgateway-proxy',
-      'Resource:llm-provider:local-ai-demo-anthropic',
-      'Resource:llm-provider:local-ai-demo-openai',
+      'API:mcp:local.ai-demo.tools-mcp-api',
+      'Component:ai-agent:local.ai-demo.incident-agent',
+      'Component:mcp-server:local.ai-demo.tools-mcp',
+      'Resource:ai-gateway:local.agentgateway-system.agentgateway-proxy_gateway',
+      'Resource:llm-provider:local.ai-demo.anthropic',
+      'Resource:llm-provider:local.ai-demo.openai',
     ]);
   });
 
   it('maps ownership, relations and annotations', () => {
     const gatewayRef =
-      'resource:default/local-agentgateway-system-agentgateway-proxy';
+      'resource:default/local.agentgateway-system.agentgateway-proxy_gateway';
 
-    const mcp = byName('local-ai-demo-tools-mcp');
+    const mcp = byName('local.ai-demo.tools-mcp');
     expect(mcp.metadata).toMatchObject({
       title: 'tools-mcp',
       description: 'Federated MCP backend exposing internal tools',
@@ -59,26 +59,27 @@ describe('overviewToEntities', () => {
       type: 'mcp-server',
       owner: 'platform-team',
       lifecycle: 'production',
-      providesApis: ['api:default/local-ai-demo-tools-mcp-api'],
+      providesApis: ['api:default/local.ai-demo.tools-mcp-api'],
       dependsOn: [gatewayRef],
     });
 
-    expect(byName('local-ai-demo-incident-agent').spec).toMatchObject({
+    expect(byName('local.ai-demo.incident-agent').spec).toMatchObject({
       owner: 'sre-team',
       dependsOn: [gatewayRef],
     });
-    expect(byName('local-ai-demo-openai').metadata.tags).toEqual([
+    expect(byName('local.ai-demo.openai').metadata.tags).toEqual([
       'agentgateway',
       'llm',
       'openai',
     ]);
     expect(
-      byName('local-agentgateway-system-agentgateway-proxy').spec?.owner,
+      byName('local.agentgateway-system.agentgateway-proxy_gateway').spec
+        ?.owner,
     ).toBe('platform-team');
   });
 
   it('describes the MCP endpoint in the API definition', () => {
-    const def = byName('local-ai-demo-tools-mcp-api').spec
+    const def = byName('local.ai-demo.tools-mcp-api').spec
       ?.definition as string;
     expect(def).toContain('failureMode: FailOpen');
     expect(def).toContain('  - */mcp');
@@ -109,27 +110,5 @@ describe('overviewToEntities', () => {
       lifecycle: 'experimental',
       system: 'ai-platform',
     });
-  });
-});
-
-describe('entityName', () => {
-  it('sanitizes and shortens names deterministically', () => {
-    expect(
-      entityName({ cluster: 'Prod', namespace: 'ai_team', name: 'x.y' }),
-    ).toBe('prod-ai-team-x-y');
-    const long = entityName({
-      cluster: 'production-eu-west',
-      namespace: 'platform-ai-gateways',
-      name: 'very-long-mcp-backend-name-for-internal-tools',
-    });
-    expect(long.length).toBeLessThanOrEqual(63);
-    expect(long).toMatch(/^[a-z0-9-]+-[0-9a-f]{8}$/);
-    expect(
-      entityName({
-        cluster: 'production-eu-west',
-        namespace: 'platform-ai-gateways',
-        name: 'very-long-mcp-backend-name-for-internal-tools',
-      }),
-    ).toBe(long);
   });
 });

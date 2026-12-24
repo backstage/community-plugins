@@ -44,7 +44,7 @@ describe('AgentgatewayService', () => {
 
     const first = await service.getOverview();
     expect(first.clusters).toEqual([
-      { name: 'a', reachable: true },
+      { name: 'a', reachable: true, lastSuccessAt: '1970-01-01T00:00:00.000Z' },
       { name: 'broken', reachable: false, error: 'connection refused' },
     ]);
     expect(first.backends).toHaveLength(4);
@@ -62,6 +62,7 @@ describe('AgentgatewayService', () => {
       name: 'a',
       reachable: false,
       error: 'timeout',
+      lastSuccessAt: '1970-01-01T00:00:00.000Z',
     });
     expect(stale.backends).toHaveLength(4);
     expect(fetch).toHaveBeenCalledTimes(4);

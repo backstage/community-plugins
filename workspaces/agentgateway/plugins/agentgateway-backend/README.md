@@ -107,7 +107,7 @@ All endpoints are under `/api/agentgateway` and need user or service credentials
 | `GET /backends/:cluster/:namespace/:name` | One backend, or 404                                                       |
 | `GET /policies`                           | Policies and their rules (needs `agentgateway.policy.read`)               |
 
-If a cluster can't be reached, its last known state is still returned and the cluster is marked `reachable: false`.
+If a cluster can't be reached, its last known state is still returned and the cluster is marked `reachable: false`. `lastSuccessAt` is the time of the last successful read, and is missing if there was none since the backend started. In that case the catalog module does not remove any entities.
 
 ## Limitations
 

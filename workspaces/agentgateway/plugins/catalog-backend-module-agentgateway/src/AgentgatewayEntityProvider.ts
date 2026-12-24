@@ -72,25 +72,38 @@ export class AgentgatewayEntityProvider implements EntityProvider {
     });
   }
 
-  /** Fetches the overview and replaces all entities owned by this provider. */
+  /**
+   * Fetches the overview and replaces all entities owned by this provider. If a
+   * cluster's state is unknown, entities are only added or updated.
+   */
   async refresh(): Promise<void> {
     if (!this.connection) {
       throw new Error('agentgateway entity provider is not connected');
     }
     const overview = await this.fetchOverview();
+    // Clusters not read since the backend started: their resources are unknown,
+    // not gone, so entities must not be removed.
+    let incomplete = false;
     for (const c of overview.clusters.filter(x => !x.reachable)) {
+      if (!c.lastSuccessAt) {
+        incomplete = true;
+      }
       this.deps.logger.warn(
-        `agentgateway cluster ${c.name} is unreachable (${c.error}); using its last known state`,
+        `agentgateway cluster ${c.name} is unreachable (${c.error}); ${
+          c.lastSuccessAt
+            ? 'using its last known state'
+            : 'its state is unknown, so no entities are removed'
+        }`,
       );
     }
-    const entities = overviewToEntities(overview, this.deps.options);
-    await this.connection.applyMutation({
-      type: 'full',
-      entities: entities.map(entity => ({
-        entity,
-        locationKey: `${PROVIDER_NAME}-provider`,
-      })),
-    });
+    const entities = overviewToEntities(overview, this.deps.options).map(
+      entity => ({ entity, locationKey: `${PROVIDER_NAME}-provider` }),
+    );
+    await this.connection.applyMutation(
+      incomplete
+        ? { type: 'delta', added: entities, removed: [] }
+        : { type: 'full', entities },
+    );
     this.deps.logger.info(
       `agentgateway catalog sync: ${entities.length} entities from ${overview.clusters.length} cluster(s)`,
     );

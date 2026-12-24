@@ -29,23 +29,42 @@ function fnv1a(input: string): string {
 }
 
 /**
- * Catalog entity name for an agentgateway resource:
- * `<cluster>-<namespace>-<name><suffix>`, sanitized, and shortened with a
- * hash suffix when longer than 63 characters. Shared by the catalog module
- * (which creates the entities) and the frontend (which links to them).
+ * What a catalog entity represents: a backend, the API of an MCP backend, or
+ * a gateway.
  *
  * @public
  */
-export function agentgatewayEntityName(ref: ResourceRef, suffix = ''): string {
-  const raw = `${ref.cluster}-${ref.namespace}-${ref.name}${suffix}`
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
+export type AgentgatewayEntityType = 'backend' | 'api' | 'gateway';
+
+// Gateways and LLM backends are both Resources. `_` is not valid in Kubernetes
+// names, so no backend name can clash with a gateway's.
+const SUFFIXES: Record<AgentgatewayEntityType, string> = {
+  backend: '',
+  api: '-api',
+  gateway: '_gateway',
+};
+
+/**
+ * Catalog entity name for an agentgateway resource:
+ * `<cluster>.<namespace>.<name>`, with a `-api` or `_gateway` suffix, and
+ * shortened with a hash when longer than 63 characters. Cluster and namespace
+ * names cannot contain dots, so different resources get different names. Shared
+ * by the catalog module (which creates the entities) and the frontend (which
+ * links to them).
+ *
+ * @public
+ */
+export function agentgatewayEntityName(
+  ref: ResourceRef,
+  type: AgentgatewayEntityType = 'backend',
+): string {
+  const raw = `${ref.cluster}.${ref.namespace}.${ref.name}${SUFFIXES[type]}`;
   if (raw.length <= MAX_NAME_LENGTH) {
     return raw;
   }
-  return `${raw.slice(0, MAX_NAME_LENGTH - 9).replace(/-$/, '')}-${fnv1a(raw)}`;
+  return `${raw.slice(0, MAX_NAME_LENGTH - 9).replace(/[-._]+$/, '')}-${fnv1a(
+    raw,
+  )}`;
 }
 
 /**
@@ -58,7 +77,10 @@ export function agentgatewayEntityRef(
   ref: ResourceRef,
   type: BackendType | 'gateway',
 ): string | undefined {
-  const name = agentgatewayEntityName(ref);
+  const name = agentgatewayEntityName(
+    ref,
+    type === 'gateway' ? 'gateway' : 'backend',
+  );
   switch (type) {
     case 'mcp':
     case 'a2a':

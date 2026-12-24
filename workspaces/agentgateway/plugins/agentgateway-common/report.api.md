@@ -68,7 +68,7 @@ export interface AgentgatewayBackendSpec {
 // @public
 export function agentgatewayEntityName(
   ref: ResourceRef,
-  suffix?: string,
+  type?: AgentgatewayEntityType,
 ): string;
 
 // @public
@@ -76,6 +76,9 @@ export function agentgatewayEntityRef(
   ref: ResourceRef,
   type: BackendType | 'gateway',
 ): string | undefined;
+
+// @public
+export type AgentgatewayEntityType = 'backend' | 'api' | 'gateway';
 
 // @public
 export interface AgentgatewayOverview {
@@ -204,6 +207,7 @@ export type BackendType = 'mcp' | 'a2a' | 'llm' | 'static' | 'other';
 export interface ClusterStatus {
   // (undocumented)
   error?: string;
+  lastSuccessAt?: string;
   // (undocumented)
   name: string;
   // (undocumented)
