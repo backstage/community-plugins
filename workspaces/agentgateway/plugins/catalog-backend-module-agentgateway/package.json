@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-catalog-backend-module-agentgateway",
-  "version": "0.1.0",
+  "version": "0.0.0",
   "license": "Apache-2.0",
   "description": "Catalog module that ingests agentgateway MCP servers, A2A agents, LLM providers and gateways",
   "main": "src/index.ts",
