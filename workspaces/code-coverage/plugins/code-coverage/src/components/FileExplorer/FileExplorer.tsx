@@ -115,6 +115,21 @@ export const buildFileStructure = (row: CoverageTableRow) => {
   return row;
 };
 
+// Leading `..` segments are kept so the explorer shows what the report contains.
+export const normalizePath = (path: string) =>
+  path
+    .split('/')
+    .reduce<string[]>((segments, segment) => {
+      if (segment === '' || segment === '.') return segments;
+      if (segment === '..' && segments.length && segments.at(-1) !== '..') {
+        segments.pop();
+      } else {
+        segments.push(segment);
+      }
+      return segments;
+    }, [])
+    .join('/');
+
 export const formatInitialData = (value: any) => {
   return buildFileStructure({
     path: '',
@@ -124,7 +139,7 @@ export const formatInitialData = (value: any) => {
     files: value.files.map((fc: FileEntry) => {
       return {
         path: '',
-        filename: fc.filename,
+        filename: normalizePath(fc.filename),
         coverage:
           Object.values(fc.lineHits).length > 0
             ? (Object.values(fc.lineHits).filter((hits: number) => hits > 0)
@@ -150,10 +165,11 @@ export const getObjectsAtPath = (
   return data;
 };
 
-// Exact match first: a bare suffix match would let `main.go` resolve to `bar/main.go`.
-export const findFileCoverage = (files: FileEntry[], path: string) =>
-  files.find(f => f.filename === path) ??
-  files.find(f => f.filename.endsWith(`/${path}`));
+// Exact match: a suffix match would let `main.go` resolve to `bar/main.go`.
+export const findFileCoverage = (files: FileEntry[], path: string) => {
+  const target = normalizePath(path);
+  return files.find(f => normalizePath(f.filename) === target);
+};
 
 export const FileExplorer = () => {
   const styles = useStyles();
@@ -226,7 +242,7 @@ export const FileExplorer = () => {
               setCurPath(`${curPath}/${row.path}`);
               moveDownIntoPath(row.path);
             } else {
-              setCurFile(`${curPath}/${row.path}`.slice(1));
+              setCurFile(normalizePath(`${curPath}/${row.path}`));
               setModalOpen(true);
             }
           }}
