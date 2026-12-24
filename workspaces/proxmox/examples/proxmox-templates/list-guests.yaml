@@ -1,0 +1,79 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-list-guests
+  title: Proxmox — List Guests
+  description: |
+    Lists the virtual machines and containers you may see, narrowed by status, kind, node, pool, tag or name.
+    Invokes the `proxmox:list-guests` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: What to ask
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of one Proxmox connection. Leave empty to ask all of them.
+        status:
+          title: Status
+          type: string
+          description: For example running or stopped
+        guestType:
+          title: Kind
+          type: string
+          enum:
+            - vm
+            - container
+        node:
+          title: Node
+          type: string
+        pool:
+          title: Pool
+          type: string
+        tag:
+          title: Tag
+          type: string
+        name:
+          title: Name contains, or id
+          type: string
+        includeTemplates:
+          title: Also list templates
+          type: boolean
+          default: false
+        limit:
+          title: List at most
+          type: number
+          default: 200
+
+  steps:
+    - id: action
+      name: List guests
+      action: proxmox:list-guests
+      input:
+        connection: ${{ parameters.connection }}
+        status: ${{ parameters.status }}
+        guestType: ${{ parameters.guestType }}
+        node: ${{ parameters.node }}
+        pool: ${{ parameters.pool }}
+        tag: ${{ parameters.tag }}
+        name: ${{ parameters.name }}
+        includeTemplates: ${{ parameters.includeTemplates }}
+        limit: ${{ parameters.limit }}
+
+  output:
+    text:
+      - title: Proxmox instances
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Matching guests
+        content: ${{ steps['action'].output.total }}
+      - title: Guests
+        content: |
+          ${{ steps['action'].output.guests | dump }}
+      - title: Warnings
+        content: |
+          ${{ steps['action'].output.warnings | dump }}

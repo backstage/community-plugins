@@ -1,0 +1,137 @@
+# Configuration for the dev apps started with `yarn start`:
+# plugins/proxmox/dev (frontend, port 3000) and
+# plugins/proxmox-backend/dev (backend, port 7007).
+#
+# The connections below point at the Proxmox VE demo instances from pve8/ and
+# pve9/, started with podman. Put other connections, or overrides, into an
+# untracked app-config.local.yaml.
+app:
+  title: Proxmox Plugin Dev App
+  baseUrl: http://localhost:3000
+  extensions:
+    - page:catalog:
+        config:
+          path: /
+    # Render the scaffolder forms with the experimental Backstage UI theme.
+    - sub-page:scaffolder/templates:
+        config:
+          enableBackstageUi: true
+          # The templates of examples/proxmox-templates, by their spec.type:
+          # what a team would offer, and one form for every single action.
+          groups:
+            - title: Examples
+              filter:
+                spec.type:
+                  $in: [proxmox-self-service, proxmox-showcase]
+            - title: Action demos
+              filter:
+                spec.type: proxmox-action
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+  actions:
+    pluginSources:
+      - proxmox
+  auditor:
+    # Audit events of low severity are logged at debug level by default,
+    # which the dev backend does not show.
+    severityLogLevelMappings:
+      low: info
+
+proxmox:
+  connections:
+    # The demo instances from pve8/README.md and pve9/README.md. The token
+    # secrets are the well-known values these instances are seeded with; they
+    # are not real secrets. An instance that is not running only logs errors.
+    - title: Local Proxmox VE 8
+      baseUrl: https://localhost:8008
+      # The demo instance has a self-signed certificate.
+      skipTlsVerify: true
+      auth:
+        # Read-only token (role BackstageAuditor) for the catalog ingestion
+        # and the search index.
+        - method: token
+          tokenId: svc-backstage@pve!readonly
+          secret: 00000000-0000-4000-8000-000000000002
+          match:
+            plugins: [catalog, search]
+        # Full admin token for the actions.
+        - method: token
+          tokenId: root@pam!full-access
+          secret: 00000000-0000-4000-8000-000000000001
+          match:
+            plugins: [proxmox]
+    - title: Local Proxmox VE 9
+      baseUrl: https://localhost:8009
+      # The demo instance has a self-signed certificate.
+      skipTlsVerify: true
+      auth:
+        # Read-only token (role BackstageAuditor) for the catalog ingestion
+        # and the search index.
+        - method: token
+          tokenId: svc-backstage@pve!readonly
+          secret: 00000000-0000-4000-8000-000000000002
+          match:
+            plugins: [catalog, search]
+        # Full admin token for the actions.
+        - method: token
+          tokenId: root@pam!full-access
+          secret: 00000000-0000-4000-8000-000000000001
+          match:
+            plugins: [proxmox]
+  # Tells the owners of guests about their guests, through Backstage
+  # notifications. Nothing is sent without this section.
+  notifications:
+    # Once a day: which guests have no recent backup.
+    staleBackups:
+      schedule:
+        frequency: { hours: 24 }
+        timeout: { minutes: 5 }
+        initialDelay: { seconds: 30 }
+    # When `proxmox:drain-node` is about to move guests.
+    drains: true
+    # Who hears about guests that nobody owns: the user of the dev backend.
+    fallbackOwner: user:default/mock
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, Template, User, Group]
+  providers:
+    # Ingests the instances, nodes, VMs and containers of the connections above.
+    proxmox:
+      instances: true
+      nodes: true
+      vms: true
+      containers: true
+      # The guests of a pool belong to its team; a tag "owner-<group>" or
+      # "owned by <ref>" in the notes of a guest says otherwise.
+      ownership:
+        tagPrefix: owner-
+        description: true
+        pools:
+          pool-dev: group:default/dev-team
+          pool-prod: group:default/prod-team
+      schedule:
+        frequency: { minutes: 5 }
+        timeout: { minutes: 1 }
+  locations:
+    # Paths are relative to plugins/proxmox-backend, where the dev backend runs.
+    - type: file
+      target: ../../examples/proxmox-templates/*.yaml
+    - type: file
+      target: ../../examples/proxmox-templates/showcase/*.yaml
+    # "Request a virtual machine" and "Request a container".
+    - type: file
+      target: ../../examples/proxmox-templates/self-service/*.yaml
+    # Hand-annotated entities to try the Proxmox card and tab on.
+    - type: file
+      target: ../../examples/proxmox-entities/*.yaml

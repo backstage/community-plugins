@@ -1,0 +1,56 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-migrate-container
+  title: Proxmox — Migrate Container
+  description: |
+    Migrates a Proxmox LXC container to another node of the cluster. A running
+    container is restarted by the move. Invokes the `proxmox:migrate-container` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: Container
+      required:
+        - node
+        - vmid
+        - target
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+        node:
+          title: Node
+          type: string
+          description: The node the container is on
+          default: pve
+        vmid:
+          title: VMID
+          type: number
+          default: 201
+        target:
+          title: Target node
+          type: string
+
+  steps:
+    - id: action
+      name: Migrate container
+      action: proxmox:migrate-container
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        vmid: ${{ parameters.vmid }}
+        target: ${{ parameters.target }}
+
+  output:
+    text:
+      - title: Proxmox instance
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Migrated container
+        content: "VMID ${{ steps['action'].output.vmid }} from node ${{ steps['action'].output.node }} to ${{ steps['action'].output.target }}"
+      - title: Proxmox task
+        content: ${{ steps['action'].output.taskId }}

@@ -1,0 +1,36 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-get-health
+  title: Proxmox — Get Health
+  description: |
+    Says how the Proxmox instances you may see are doing: quorum, nodes, HA services and Ceph.
+    Invokes the `proxmox:get-health` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: What to ask
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of one Proxmox connection. Leave empty to ask all of them.
+
+  steps:
+    - id: action
+      name: Get health
+      action: proxmox:get-health
+      input:
+        connection: ${{ parameters.connection }}
+
+  output:
+    text:
+      - title: Proxmox instances
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Health
+        content: |
+          ${{ steps['action'].output.instances | dump }}

@@ -1,0 +1,186 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-request-container
+  title: Request a container
+  description: |
+    Self-service: creates a container in Proxmox from an OS template, in a size of your choice
+    and describes the component it is for, annotated so that the component
+    shows the container on its Proxmox card and tab.
+  tags:
+    - proxmox
+    - self-service
+spec:
+  owner: user:guest
+  type: proxmox-self-service
+
+  parameters:
+    - title: What is it for?
+      required:
+        - name
+        - owner
+      properties:
+        name:
+          title: Component
+          type: string
+          description: Name of the component in the catalog. The container gets the same hostname.
+          pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: What the component does
+        owner:
+          title: Owner
+          type: string
+          description: The team or person who owns the component
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: [Group, User]
+    - title: How big?
+      required:
+        - size
+      properties:
+        size:
+          title: Size
+          type: string
+          default: small
+          oneOf:
+            - const: small
+              title: 'Small: 1 core, 512 MiB memory, 4 GiB disk'
+            - const: medium
+              title: 'Medium: 2 cores, 2 GiB memory, 8 GiB disk'
+            - const: large
+              title: 'Large: 4 cores, 4 GiB memory, 16 GiB disk'
+    # The fields offer what Proxmox has, and need the Proxmox frontend plugin
+    # in the app. What a platform team usually fixes instead of asking:
+    # remove the parameters below and write the values into the steps.
+    - title: Where?
+      required:
+        - node
+        - ostemplate
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Leave empty when only one is configured.
+          ui:field: ProxmoxConnectionPicker
+        node:
+          title: Node
+          type: string
+          ui:field: ProxmoxNodePicker
+          ui:options:
+            connectionField: connection
+        ostemplate:
+          title: OS template
+          type: string
+          description: A container template on a storage of that node
+          ui:field: ProxmoxOsTemplatePicker
+          ui:options:
+            connectionField: connection
+            nodeField: node
+        storage:
+          title: Root filesystem storage
+          type: string
+          description: A storage of that node that holds container volumes. Empty takes the default of Proxmox.
+          ui:field: ProxmoxStoragePicker
+          ui:options:
+            connectionField: connection
+            nodeField: node
+            content:
+              - rootdir
+        pool:
+          title: Resource pool
+          type: string
+          ui:field: ProxmoxPoolPicker
+          ui:options:
+            connectionField: connection
+        tags:
+          title: Tags
+          type: string
+          description: Semicolon separated, for example web;dev
+
+  steps:
+    # The sizes are here to be changed. A whole-string expression keeps the
+    # number a number, which the action insists on.
+    - id: create
+      name: Create the container
+      action: proxmox:create-container
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        hostname: ${{ parameters.name }}
+        ostemplate: ${{ parameters.ostemplate }}
+        storage: ${{ parameters.storage }}
+        cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
+        memory: ${{ 512 if parameters.size == 'small' else (2048 if parameters.size == 'medium' else 4096) }}
+        rootfsSize: ${{ 4 if parameters.size == 'small' else (8 if parameters.size == 'medium' else 16) }}
+        pool: ${{ parameters.pool }}
+        tags: ${{ parameters.tags }}
+        description: Component ${{ parameters.name }}, owned by ${{ parameters.owner }}. Requested through Backstage by ${{ user.ref }}.
+
+    # The catalog-info.yaml of the component, annotated with the container
+    # that was just created.
+    - id: skeleton
+      name: Describe the component
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          instance: ${{ steps['create'].output.instance }}
+          vmid: ${{ steps['create'].output.vmid }}
+
+    - id: rendered
+      name: Show what was rendered
+      action: debug:log
+      input:
+        message: The component is described in catalog-info.yaml. Publish and register it to see it in the catalog.
+        listWorkspace: with-contents
+
+    # Publishing the component and registering it in the catalog depends on
+    # your source control system. With GitHub, for example, add a `repoUrl`
+    # parameter (`ui:field: RepoUrlPicker`), these two steps in place of the
+    # one above, and a link to the entity in the output:
+    #
+    # - id: publish
+    #   name: Publish the component
+    #   action: publish:github
+    #   input:
+    #     repoUrl: ${{ parameters.repoUrl }}
+    #     description: ${{ parameters.description }}
+    #
+    # - id: register
+    #   name: Register the component
+    #   action: catalog:register
+    #   input:
+    #     repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+    #     catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Open the container on the Proxmox page
+        icon: dashboard
+        url: /proxmox/instances/${{ steps['create'].output.instance }}/guests/${{ steps['create'].output.vmid }}
+      # - title: Open the component in the catalog
+      #   icon: catalog
+      #   entityRef: ${{ steps['register'].output.entityRef }}
+    text:
+      - title: Proxmox instance
+        content: "${{ steps['create'].output.connectionTitle }} (${{ steps['create'].output.instance }})"
+      - title: Container
+        content: "${{ steps['create'].output.hostname }} (VMID ${{ steps['create'].output.vmid }}) on node ${{ steps['create'].output.node }}"
+      - title: Annotations of the component
+        content: |
+          Until the component is published, add these to the `catalog-info.yaml`
+          of **${{ parameters.name }}** to see the container on its Proxmox tab:
+
+          ```yaml
+          metadata:
+            annotations:
+              proxmox.com/instance: ${{ steps['create'].output.instance }}
+              proxmox.com/vmid: '${{ steps['create'].output.vmid }}'
+          ```

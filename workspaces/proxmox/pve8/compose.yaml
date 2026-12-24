@@ -1,0 +1,22 @@
+# Single-node Proxmox VE 8 demo instance, seeded with test data on first boot.
+#
+# Start:  podman compose up -d --build
+# UI/API: https://localhost:8008  (root / proxmox)
+
+services:
+  pve8:
+    build: ./proxmox
+    container_name: pve8
+    # The name of the node in the Proxmox API (/nodes/pve/...).
+    hostname: pve
+    # Proxmox VE needs systemd and FUSE (pmxcfs mounts /etc/pve).
+    privileged: true
+    ports:
+      - '127.0.0.1:8008:8006'
+      # The web server of the VM web-01
+      - '127.0.0.1:8088:8080'
+    healthcheck:
+      # Healthy once the seeding has finished.
+      test: ['CMD', 'test', '-f', '/var/lib/pve-seed-done']
+      interval: 10s
+      retries: 30

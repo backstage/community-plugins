@@ -1,0 +1,67 @@
+{
+  "name": "@backstage-community/plugin-proxmox-node",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Node.js library for the Proxmox plugin: connection configuration and API client",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testUtils": "./src/testUtils.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "testUtils": [
+        "src/testUtils.ts"
+      ],
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "backstage": {
+    "role": "node-library",
+    "pluginId": "proxmox",
+    "pluginPackages": [
+      "@backstage-community/plugin-proxmox",
+      "@backstage-community/plugin-proxmox-backend",
+      "@backstage-community/plugin-proxmox-common",
+      "@backstage-community/plugin-proxmox-node"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/proxmox/plugins/proxmox-node"
+  },
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage-community/plugin-proxmox-common": "workspace:^",
+    "@backstage/backend-plugin-api": "^1.12.1",
+    "@backstage/config": "^1.3.8",
+    "@backstage/errors": "^1.4.1",
+    "@backstage/plugin-permission-common": "^0.9.14",
+    "@backstage/plugin-permission-node": "^0.11.7",
+    "undici": "^7.0.0",
+    "zod": "^3.25.76 || ^4.0.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.37.0"
+  },
+  "files": [
+    "dist",
+    "config.d.ts"
+  ],
+  "configSchema": "config.d.ts"
+}

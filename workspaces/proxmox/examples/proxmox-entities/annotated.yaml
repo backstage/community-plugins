@@ -1,0 +1,44 @@
+# Entities that are not ingested from Proxmox but point at Proxmox objects
+# through annotations, to try the Proxmox card and tab on. They match the
+# seeded demo instance of pve8/; the other one, of pve9/, has the same guests,
+# which is why every entity names its instance.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: web-shop
+  title: Web shop
+  description: A service that runs on the virtual machine web-01. Annotated by hand with nothing but the id of the virtual machine.
+  annotations:
+    proxmox.com/instance: localhost:8009
+    proxmox.com/vmid: '101'
+spec:
+  type: service
+  lifecycle: experimental
+  owner: guests
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: rack-1-server
+  title: Rack 1 server
+  description: A physical server that is a Proxmox node. Annotated by hand with nothing but the name of the node.
+  annotations:
+    proxmox.com/instance: localhost:8009
+    proxmox.com/node: pve
+spec:
+  type: server
+  owner: guests
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: retired-service
+  title: Retired service
+  description: Points at a virtual machine that does not exist, to show how the Proxmox views explain a failure.
+  annotations:
+    proxmox.com/instance: localhost:8009
+    proxmox.com/vmid: '4242'
+spec:
+  type: service
+  lifecycle: deprecated
+  owner: guests

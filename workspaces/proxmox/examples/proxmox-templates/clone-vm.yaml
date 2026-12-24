@@ -1,0 +1,91 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-clone-vm
+  title: Proxmox — Clone VM
+  description: |
+    Clones a QEMU virtual machine or template to a new virtual machine.
+    Invokes the `proxmox:clone-vm` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: Source
+      required:
+        - node
+        - vmid
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+        node:
+          title: Node
+          type: string
+          description: Name of the node the VM or template to clone is on
+          default: pve
+        vmid:
+          title: VMID
+          type: number
+          description: VMID of the VM or template to clone
+          default: 101
+    - title: New virtual machine
+      required:
+        - name
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Name of the new VM
+        newVmid:
+          title: VMID of the new VM
+          type: number
+          description: Leave empty to allocate the next free VMID
+        full:
+          title: Full clone
+          type: boolean
+          description: Copies all disks. Leave unset to let Proxmox decide, which links to the disks of a template.
+        description:
+          title: Description
+          type: string
+    - title: Placement
+      properties:
+        targetNode:
+          title: Target node
+          type: string
+          description: Leave empty to keep the new VM on the node of the source
+        storage:
+          title: Storage
+          type: string
+          description: Storage for the disks of a full clone
+        pool:
+          title: Resource pool
+          type: string
+
+  steps:
+    - id: action
+      name: Clone VM
+      action: proxmox:clone-vm
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        vmid: ${{ parameters.vmid }}
+        name: ${{ parameters.name }}
+        newVmid: ${{ parameters.newVmid }}
+        full: ${{ parameters.full }}
+        description: ${{ parameters.description }}
+        targetNode: ${{ parameters.targetNode }}
+        storage: ${{ parameters.storage }}
+        pool: ${{ parameters.pool }}
+
+  output:
+    text:
+      - title: Proxmox instance
+        content: "${{ steps['action'].output.connectionTitle }} (${{ steps['action'].output.instance }})"
+      - title: Cloned VM
+        content: "${{ steps['action'].output.name }} (VMID ${{ steps['action'].output.vmid }}) on node ${{ steps['action'].output.node }}, cloned from ${{ steps['action'].output.sourceVmid }}"
+      - title: Proxmox task
+        content: ${{ steps['action'].output.taskId }}
