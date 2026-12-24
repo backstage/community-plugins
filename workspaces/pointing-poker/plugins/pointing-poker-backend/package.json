@@ -41,7 +41,6 @@
   },
   "dependencies": {
     "@backstage-community/plugin-pointing-poker-common": "workspace:^",
-    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-plugin-api": "backstage:^",
     "@backstage/catalog-model": "backstage:^",
     "@backstage/errors": "backstage:^",
@@ -53,6 +52,7 @@
     "uuid": "^9.0.0"
   },
   "devDependencies": {
+    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
     "@types/uuid": "^9.0.0"
