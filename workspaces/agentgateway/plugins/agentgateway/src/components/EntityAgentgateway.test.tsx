@@ -20,7 +20,7 @@ import {
   EntityProvider,
   entityRouteRef,
 } from '@backstage/plugin-catalog-react';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import {
   AgentgatewayOverview,
   BackendSummary,
@@ -76,17 +76,21 @@ describe('EntityAgentgatewayContent', () => {
       namespace: 'ai-demo',
       name: 'tools-mcp',
     });
-    expect(screen.getByText('mcp-website-fetcher')).toBeInTheDocument();
+    // In the traffic path and in the targets table.
+    await waitFor(() =>
+      expect(screen.getAllByText('mcp-website-fetcher')).toHaveLength(2),
+    );
     expect(screen.getByText('SSE')).toBeInTheDocument();
-    expect(screen.getByText('Failure mode: FailOpen')).toBeInTheDocument();
-    expect(screen.getByText('Tools named in this rule: fetch')).toBeVisible();
+    expect(screen.getByText('FailOpen')).toBeInTheDocument();
+    expect(screen.getByText('Allow')).toBeVisible();
+    expect(screen.getByText('fetch')).toBeVisible();
     expect(screen.getByText(/mcp\.tool\.name == "fetch"/)).toBeVisible();
     expect(
       screen.getByText('Declared access, not verified per caller'),
     ).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'agentgateway-proxy' }),
-    ).toBeVisible();
+      screen.getAllByRole('link', { name: 'agentgateway-proxy' })[0],
+    ).toBeInTheDocument();
   });
 
   it('explains degraded backends and hidden policy details', async () => {
@@ -102,7 +106,7 @@ describe('EntityAgentgatewayContent', () => {
     expect(
       screen.getAllByText(/secret ai-demo\/openai-secret not found/).length,
     ).toBeGreaterThan(0);
-    expect(screen.getByText('gpt-4o-mini')).toBeInTheDocument();
+    expect(screen.getAllByText('gpt-4o-mini').length).toBeGreaterThan(0);
 
     const redacted = backend('tools-mcp');
     render(<EntityAgentgatewayContent />, entity('local/ai-demo/tools-mcp'), {
@@ -122,7 +126,9 @@ describe('EntityAgentgatewayContent', () => {
       entity('local/agentgateway-system/agentgateway-proxy', 'Gateway'),
     );
     expect(await screen.findByText('Routed backends (4)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'tools-mcp' })).toBeVisible();
+    expect(
+      screen.getAllByRole('link', { name: 'tools-mcp' }).length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('Successfully programmed Gateway')).toBeVisible();
   });
 
@@ -141,11 +147,9 @@ describe('EntityAgentgatewayCard', () => {
       entity('local/ai-demo/tools-mcp'),
       backend('tools-mcp'),
     );
-    expect(await screen.findByText('Paths: /mcp')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Tools named in access rules: fetch/),
-    ).toBeVisible();
-    expect(screen.getByText('● Healthy')).toBeVisible();
+    expect(await screen.findByText('/mcp')).toBeInTheDocument();
+    expect(screen.getByText('fetch')).toBeVisible();
+    expect(screen.getByText('Healthy')).toBeVisible();
   });
 });
 

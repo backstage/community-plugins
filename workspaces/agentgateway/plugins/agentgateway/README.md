@@ -8,9 +8,12 @@ It needs [`@backstage-community/plugin-agentgateway-backend`](../agentgateway-ba
 
 - **agentgateway page** (`/agentgateway`):
   - Counts with degraded totals.
-  - Tables of MCP servers, agents, LLM providers and gateways that link to their catalog entities.
+  - A sortable list of backends with their status, paths, access rules and owner, linked to their catalog entities. Search by name, owner, path, tool or model, and filter by type or to degraded backends only.
+  - A map of the same backends that shows how requests flow from gateways to upstream services and models. Large maps leave out the upstreams until you ask for them, and draw at most 50 backends, degraded ones first.
+  - Gateways with their addresses, listeners and number of backends.
   - Alerts for clusters that can't be reached.
 - **agentgateway entity tab**, shown on entities that have the `agentgateway.dev/resource` annotation:
+  - The traffic path from gateways through the backend to its upstreams.
   - Health, with the controller's message when a resource is degraded.
   - MCP targets with their transport and failure mode, including a warning when one unavailable target fails every session.
   - LLM providers and models; agent endpoints.

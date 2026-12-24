@@ -18,18 +18,33 @@ import { Progress, ResponseErrorPanel } from '@backstage/core-components';
 import { ReactRouterV6PageRouter } from '@backstage/frontend-adapter-react-router-v6';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { Alert, Flex, Text } from '@backstage/ui';
+import { Alert, Text } from '@backstage/ui';
+import { RiToolsLine } from '@remixicon/react';
 import useAsync from 'react-use/esm/useAsync';
 import {
   ANNOTATION_AGENTGATEWAY_KIND,
   ANNOTATION_AGENTGATEWAY_RESOURCE,
   AgentgatewayOverview,
   BackendSummary,
+  GatewaySummary,
   parseResourceRef,
+  ResourceRef,
+  stringifyResourceRef,
 } from '@backstage-community/plugin-agentgateway-common';
 import { agentgatewayApiRef } from '../api/AgentgatewayApi';
-import { BackendDetails, GatewayDetails } from './BackendDetails';
-import { HealthText, Section, TYPE_LABELS } from './shared';
+import {
+  BackendDetails,
+  GatewayDetails,
+  routedThrough,
+} from './BackendDetails';
+import {
+  Badges,
+  degradedReason,
+  Facts,
+  HealthText,
+  Section,
+  TYPE_LABELS,
+} from './shared';
 
 type Loaded =
   | { kind: 'backend'; backend: BackendSummary }
@@ -59,6 +74,9 @@ function useAgentgatewayResource() {
     loaded: state.value,
   };
 }
+
+const findGateway = (gateways: GatewaySummary[], ref: ResourceRef) =>
+  gateways.find(g => stringifyResourceRef(g.ref) === stringifyResourceRef(ref));
 
 function InvalidAnnotation({ value }: { value?: string }) {
   return (
@@ -91,12 +109,7 @@ function EntityAgentgatewayTab() {
   if (loaded.kind === 'backend') {
     return <BackendDetails backend={loaded.backend} />;
   }
-  const gateway = loaded.overview.gateways.find(
-    g =>
-      g.ref.cluster === ref.cluster &&
-      g.ref.namespace === ref.namespace &&
-      g.ref.name === ref.name,
-  );
+  const gateway = findGateway(loaded.overview.gateways, ref);
   if (!gateway) {
     return (
       <Alert
@@ -111,60 +124,70 @@ function EntityAgentgatewayTab() {
   );
 }
 
+function BackendCardFacts({ backend }: { backend: BackendSummary }) {
+  const paths = backend.routes.flatMap(r => r.paths);
+  const tools = backend.accessRules.flatMap(r => r.referencedTools);
+  return (
+    <Facts
+      rows={[
+        ['Status', <HealthText health={backend.health} />],
+        ['Reason', degradedReason(backend)],
+        ['Type', TYPE_LABELS[backend.type]],
+        ['Paths', paths.length ? <Badges items={paths} /> : 'Not routed'],
+        [
+          'Models',
+          backend.llm && (
+            <Badges
+              items={backend.llm.providers.map(p => p.model ?? p.provider)}
+            />
+          ),
+        ],
+        [
+          'Tools in rules',
+          backend.type === 'mcp' &&
+            (tools.length ? (
+              <Badges items={tools} icon={<RiToolsLine size={12} />} />
+            ) : (
+              (backend.accessRules.length && 'Dynamic rules only') ||
+              'No rules, all tools allowed'
+            )),
+        ],
+      ]}
+    />
+  );
+}
+
 /** Compact card for the entity overview tab. */
 export function EntityAgentgatewayCard() {
-  const state = useAgentgatewayResource();
-  const { loaded } = state;
+  const { ref, annotation, loading, error, loaded } = useAgentgatewayResource();
+  const gateway =
+    ref &&
+    loaded?.kind === 'gateway' &&
+    findGateway(loaded.overview.gateways, ref);
   return (
     <Section title="agentgateway">
-      {!state.ref && <InvalidAnnotation value={state.annotation} />}
-      {state.loading && <Progress />}
-      {state.error && (
+      {!ref && <InvalidAnnotation value={annotation} />}
+      {loading && <Progress />}
+      {error && (
         <Text variant="body-medium" color="danger">
-          {state.error.message}
+          {error.message}
         </Text>
       )}
       {loaded?.kind === 'backend' && (
-        <Flex direction="column" gap="2">
-          <HealthText health={loaded.backend.health} />
-          <Text variant="body-medium">
-            {TYPE_LABELS[loaded.backend.type]} in {loaded.backend.ref.namespace}{' '}
-            (cluster {loaded.backend.ref.cluster})
-          </Text>
-          <Text variant="body-medium">
-            Paths:{' '}
-            {loaded.backend.routes.flatMap(r => r.paths).join(', ') ||
-              'not routed'}
-          </Text>
-          {loaded.backend.type === 'mcp' && (
-            <Text variant="body-medium">
-              Tools named in access rules:{' '}
-              {loaded.backend.accessRules
-                .flatMap(r => r.referencedTools)
-                .join(', ') ||
-                (loaded.backend.accessRules.length
-                  ? 'dynamic rules only'
-                  : 'no rules, all tools allowed')}
-            </Text>
-          )}
-        </Flex>
+        <BackendCardFacts backend={loaded.backend} />
       )}
-      {loaded?.kind === 'gateway' && (
-        <Text variant="body-medium">
-          {
-            loaded.overview.backends.filter(b =>
-              b.routes.some(r =>
-                r.gateways.some(
-                  g =>
-                    g.name === state.ref?.name &&
-                    g.namespace === state.ref?.namespace &&
-                    g.cluster === state.ref?.cluster,
-                ),
-              ),
-            ).length
-          }{' '}
-          backends routed through this gateway.
-        </Text>
+      {loaded?.kind === 'gateway' && ref && (
+        <Facts
+          rows={[
+            ['Status', gateway && <HealthText health={gateway.health} />],
+            ['Reason', gateway && degradedReason(gateway)],
+            ['Addresses', gateway && gateway.addresses.join(', ')],
+            [
+              'Backends',
+              `${routedThrough(ref, loaded.overview.backends).length} routed`,
+            ],
+          ]}
+        />
       )}
     </Section>
   );

@@ -14,74 +14,121 @@
  * limitations under the License.
  */
 
-import { Progress, ResponseErrorPanel } from '@backstage/core-components';
+import { useMemo, useState } from 'react';
+import { ResponseErrorPanel } from '@backstage/core-components';
 import { ReactRouterV6PageRouter } from '@backstage/frontend-adapter-react-router-v6';
 import { useApi } from '@backstage/frontend-plugin-api';
 import {
   Alert,
+  Button,
   Card,
   CardBody,
   Container,
   Flex,
   Grid,
   Header,
+  SearchField,
+  Skeleton,
   Text,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@backstage/ui';
-import useAsync from 'react-use/esm/useAsync';
+import {
+  RiErrorWarningLine,
+  RiListUnordered,
+  RiNodeTree,
+  RiRefreshLine,
+} from '@remixicon/react';
+import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import {
   AgentgatewayOverview,
+  BackendSummary,
   BackendType,
+  HealthStatus,
+  stringifyResourceRef,
 } from '@backstage-community/plugin-agentgateway-common';
 import { agentgatewayApiRef } from '../api/AgentgatewayApi';
-import { BackendTable } from './BackendDetails';
+import { BackendTable, routedThrough } from './BackendDetails';
 import {
-  HealthText,
+  Badges,
+  HealthCell,
   nodeCell,
-  refLabel,
-  ResourceLink,
+  ResourceCell,
   Section,
   SimpleTable,
+  StatusIcon,
   textCell,
+  TypeIcon,
 } from './shared';
+import { TrafficMap } from './TrafficMap';
 
-function Stat(props: { label: string; value: number; degraded: number }) {
+const STATS: Array<[string, BackendType]> = [
+  ['MCP servers', 'mcp'],
+  ['A2A agents', 'a2a'],
+  ['LLM providers', 'llm'],
+];
+
+const TYPE_FILTERS: Array<[string, BackendType | 'all']> = [
+  ['All', 'all'],
+  ['MCP', 'mcp'],
+  ['A2A', 'a2a'],
+  ['LLM', 'llm'],
+  ['Static', 'static'],
+  ['Other', 'other'],
+];
+
+function Stat(props: {
+  label: string;
+  type: BackendType | 'gateway';
+  items: { health: HealthStatus }[];
+}) {
+  const { items } = props;
+  const degraded = items.filter(i => i.health === 'degraded').length;
+  const unknown = items.filter(i => i.health === 'unknown').length;
+  let summary: { text: string; health?: HealthStatus } = {
+    text: 'All healthy',
+    health: 'healthy',
+  };
+  if (!items.length) summary = { text: 'None found' };
+  else if (degraded)
+    summary = { text: `${degraded} degraded`, health: 'degraded' };
+  else if (unknown) summary = { text: `${unknown} unknown`, health: 'unknown' };
+
   return (
     <Card>
       <CardBody>
-        <Flex direction="column" gap="1">
-          <Text variant="body-small" color="secondary">
-            {props.label}
-          </Text>
-          <Text variant="title-medium">{props.value}</Text>
-          <Text
-            variant="body-small"
-            color={props.degraded ? 'warning' : 'secondary'}
-          >
-            {props.degraded ? `${props.degraded} degraded` : 'all healthy'}
-          </Text>
+        <Flex align="center" gap="3">
+          <TypeIcon type={props.type} />
+          <div>
+            <Text as="div" variant="body-small" color="secondary">
+              {props.label}
+            </Text>
+            <Text as="div" variant="title-medium" weight="bold">
+              {items.length}
+            </Text>
+          </div>
+          <Flex align="center" gap="1" style={{ marginLeft: 'auto' }}>
+            {summary.health && <StatusIcon health={summary.health} />}
+            <Text variant="body-small">{summary.text}</Text>
+          </Flex>
         </Flex>
       </CardBody>
     </Card>
   );
 }
 
-export function OverviewContent({
-  overview,
-}: {
-  overview: AgentgatewayOverview;
-}) {
-  const of = (type: BackendType) =>
-    overview.backends.filter(b => b.type === type);
-  const degraded = (items: { health: string }[]) =>
-    items.filter(i => i.health === 'degraded').length;
-  const sections: Array<[string, BackendType]> = [
-    ['MCP servers', 'mcp'],
-    ['A2A agents', 'a2a'],
-    ['LLM providers', 'llm'],
-  ];
-
+function ClusterAlerts({ overview }: { overview: AgentgatewayOverview }) {
+  if (overview.clusters.length === 0) {
+    return (
+      <Alert
+        status="info"
+        title="No clusters configured"
+        description="Add agentgateway.clusters to app-config.yaml to read agentgateway resources."
+      />
+    );
+  }
   return (
-    <Flex direction="column" gap="4">
+    <>
       {overview.clusters
         .filter(c => !c.reachable)
         .map(c => (
@@ -96,86 +143,238 @@ export function OverviewContent({
             } ${c.error ?? ''}`}
           />
         ))}
-      {overview.clusters.length === 0 && (
-        <Alert
-          status="info"
-          title="No clusters configured"
-          description="Add agentgateway.clusters to app-config.yaml to read agentgateway resources."
-        />
-      )}
-      <Grid.Root columns={{ initial: '2', md: '4' }} gap="3">
-        {sections.map(([label, type]) => (
+    </>
+  );
+}
+
+/** Text a backend can be found by: name, location, owner, paths and tools. */
+const searchText = (b: BackendSummary) =>
+  [
+    stringifyResourceRef(b.ref),
+    b.owner,
+    b.description,
+    ...b.routes.flatMap(r => [...r.paths, ...r.hostnames]),
+    ...b.accessRules.flatMap(r => r.referencedTools),
+    ...(b.llm?.providers ?? []).flatMap(p => [p.provider, p.model]),
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+/** The first selected key of a toggle group. */
+const firstKey = <T extends string>(keys: Iterable<unknown>) =>
+  [...keys][0] as T;
+
+function Backends({ overview }: { overview: AgentgatewayOverview }) {
+  const [search, setSearch] = useState('');
+  const [type, setType] = useState<BackendType | 'all'>('all');
+  const [degradedOnly, setDegradedOnly] = useState(false);
+  const [view, setView] = useState<'list' | 'map'>('list');
+
+  const { backends, gateways } = overview;
+  const query = search.trim().toLowerCase();
+  const filtered = useMemo(
+    () =>
+      backends.filter(
+        b =>
+          (type === 'all' || b.type === type) &&
+          (!degradedOnly || b.health === 'degraded') &&
+          (!query || searchText(b).includes(query)),
+      ),
+    [backends, type, degradedOnly, query],
+  );
+  const isFiltered = filtered.length !== backends.length;
+
+  return (
+    <Section
+      title={
+        isFiltered
+          ? `Backends (${filtered.length} of ${backends.length})`
+          : `Backends (${backends.length})`
+      }
+    >
+      <Flex direction="column" gap="4">
+        <Flex align="center" gap="3" style={{ flexWrap: 'wrap' }}>
+          <SearchField
+            aria-label="Search backends"
+            placeholder="Search name, owner, path, tool or model"
+            size="small"
+            value={search}
+            onChange={setSearch}
+            style={{ flex: '1 1 16rem', maxWidth: '24rem' }}
+          />
+          <ToggleButtonGroup
+            aria-label="Filter by type"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[type]}
+            onSelectionChange={keys =>
+              setType(firstKey<BackendType | 'all'>(keys))
+            }
+          >
+            {TYPE_FILTERS.filter(
+              ([, id]) => id === 'all' || backends.some(b => b.type === id),
+            ).map(([label, id]) => (
+              <ToggleButton key={id} id={id}>
+                {label}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+          <ToggleButton
+            isSelected={degradedOnly}
+            onChange={setDegradedOnly}
+            iconStart={<RiErrorWarningLine />}
+          >
+            Degraded only
+          </ToggleButton>
+          <ToggleButtonGroup
+            aria-label="View"
+            selectionMode="single"
+            disallowEmptySelection
+            selectedKeys={[view]}
+            onSelectionChange={keys => setView(firstKey<'list' | 'map'>(keys))}
+            style={{ marginLeft: 'auto' }}
+          >
+            <ToggleButton id="list" iconStart={<RiListUnordered />}>
+              List
+            </ToggleButton>
+            <ToggleButton id="map" iconStart={<RiNodeTree />}>
+              Map
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Flex>
+        {view === 'map' && filtered.length > 0 ? (
+          <TrafficMap
+            gateways={gateways}
+            allGateways={!isFiltered}
+            backends={filtered}
+          />
+        ) : (
+          <BackendTable
+            backends={filtered}
+            emptyText={
+              isFiltered ? 'No backends match these filters.' : 'None found'
+            }
+          />
+        )}
+      </Flex>
+    </Section>
+  );
+}
+
+function Gateways({ overview }: { overview: AgentgatewayOverview }) {
+  return (
+    <Section title={`Gateways (${overview.gateways.length})`}>
+      <SimpleTable
+        data={overview.gateways.map(g => ({
+          ...g,
+          id: stringifyResourceRef(g.ref),
+        }))}
+        columns={[
+          {
+            id: 'name',
+            label: 'Name',
+            isRowHeader: true,
+            cell: g => <ResourceCell summary={g} type="gateway" />,
+            defaultWidth: '2fr',
+            minWidth: 200,
+          },
+          {
+            id: 'health',
+            label: 'Status',
+            cell: g => <HealthCell summary={g} />,
+          },
+          {
+            id: 'addresses',
+            label: 'Addresses',
+            cell: g => textCell(g.addresses.join(', ') || 'None'),
+          },
+          {
+            id: 'listeners',
+            label: 'Listeners',
+            cell: g =>
+              nodeCell(
+                <Badges
+                  items={g.listeners.map(l => `${l.protocol} :${l.port}`)}
+                />,
+              ),
+          },
+          {
+            id: 'backends',
+            label: 'Backends',
+            cell: g =>
+              textCell(`${routedThrough(g.ref, overview.backends).length}`),
+          },
+        ]}
+      />
+    </Section>
+  );
+}
+
+export function OverviewContent({
+  overview,
+}: {
+  overview: AgentgatewayOverview;
+}) {
+  return (
+    <Flex direction="column" gap="4">
+      <ClusterAlerts overview={overview} />
+      <Grid.Root columns={{ initial: '1', sm: '2', lg: '4' }} gap="3">
+        {STATS.map(([label, type]) => (
           <Stat
             key={type}
             label={label}
-            value={of(type).length}
-            degraded={degraded(of(type))}
+            type={type}
+            items={overview.backends.filter(b => b.type === type)}
           />
         ))}
-        <Stat
-          label="Gateways"
-          value={overview.gateways.length}
-          degraded={degraded(overview.gateways)}
-        />
+        <Stat label="Gateways" type="gateway" items={overview.gateways} />
       </Grid.Root>
-      {sections.map(([label, type]) => (
-        <Section key={type} title={label}>
-          <BackendTable backends={of(type)} />
-        </Section>
-      ))}
-      <Section title="Gateways">
-        <SimpleTable
-          data={overview.gateways.map(g => ({
-            ...g,
-            id: `${g.ref.cluster}/${refLabel(g.ref)}`,
-          }))}
-          columns={[
-            {
-              id: 'name',
-              label: 'Name',
-              isRowHeader: true,
-              cell: g =>
-                nodeCell(<ResourceLink resourceRef={g.ref} type="gateway" />),
-            },
-            {
-              id: 'health',
-              label: 'Health',
-              cell: g => nodeCell(<HealthText health={g.health} />),
-            },
-            {
-              id: 'addresses',
-              label: 'Addresses',
-              cell: g => textCell(g.addresses.join(', ') || 'none'),
-            },
-            {
-              id: 'listeners',
-              label: 'Listeners',
-              cell: g =>
-                textCell(
-                  g.listeners.map(l => `${l.protocol} :${l.port}`).join(', '),
-                ),
-            },
-            {
-              id: 'location',
-              label: 'Location',
-              cell: g => textCell(refLabel(g.ref), `cluster ${g.ref.cluster}`),
-            },
-          ]}
-        />
-      </Section>
+      <Backends overview={overview} />
+      <Gateways overview={overview} />
+    </Flex>
+  );
+}
+
+function Loading() {
+  return (
+    <Flex direction="column" gap="4" role="status" aria-label="Loading">
+      <Grid.Root columns={{ initial: '1', sm: '2', lg: '4' }} gap="3">
+        {['mcp', 'a2a', 'llm', 'gateway'].map(k => (
+          <Skeleton key={k} height={80} />
+        ))}
+      </Grid.Root>
+      <Skeleton height={320} />
     </Flex>
   );
 }
 
 export function OverviewPage() {
   const api = useApi(agentgatewayApiRef);
-  const { value, loading, error } = useAsync(() => api.getOverview(), [api]);
+  const { value, loading, error, retry } = useAsyncRetry(
+    () => api.getOverview(),
+    [api],
+  );
 
   return (
     <ReactRouterV6PageRouter>
-      <Header title="agentgateway" />
+      <Header
+        title="agentgateway"
+        description="MCP servers, A2A agents and LLM providers served through agentgateway."
+        customActions={
+          <Button
+            variant="secondary"
+            size="small"
+            iconStart={<RiRefreshLine />}
+            loading={loading}
+            onPress={retry}
+          >
+            Refresh
+          </Button>
+        }
+      />
       <Container>
-        {loading && <Progress />}
+        {loading && !value && <Loading />}
         {error && <ResponseErrorPanel error={error} />}
         {value && <OverviewContent overview={value} />}
       </Container>

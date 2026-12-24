@@ -14,3 +14,9 @@
  * limitations under the License.
  */
 import '@testing-library/jest-dom';
+
+// jsdom has no SVG layout, which DependencyGraph uses to measure its nodes.
+Object.defineProperty(window.SVGElement.prototype, 'getBBox', {
+  value: () => ({ x: 0, y: 0, width: 230, height: 56 }),
+  configurable: true,
+});

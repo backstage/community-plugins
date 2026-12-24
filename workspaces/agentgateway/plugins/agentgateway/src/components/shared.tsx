@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-import { ReactNode } from 'react';
+import { Fragment, ReactElement, ReactNode } from 'react';
 import {
   Alert,
+  Badge,
   Card,
   CardBody,
   CardHeader,
@@ -24,10 +25,24 @@ import {
   CellText,
   ColumnConfig,
   Flex,
+  SortDescriptor,
   Table,
   Text,
   useTable,
 } from '@backstage/ui';
+import {
+  RiBox3Line,
+  RiBrainLine,
+  RiCheckboxCircleFill,
+  RiCloudLine,
+  RiErrorWarningFill,
+  RiQuestionFill,
+  RiRobot2Line,
+  RiRouteLine,
+  RiServerLine,
+  RiToolsLine,
+} from '@remixicon/react';
+import { parseEntityRef } from '@backstage/catalog-model';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import {
   AccessRule,
@@ -35,9 +50,12 @@ import {
   BackendSummary,
   BackendType,
   HealthStatus,
+  healthFromConditions,
   KubernetesCondition,
   ResourceRef,
+  ResourceSummary,
 } from '@backstage-community/plugin-agentgateway-common';
+import styles from './styles.module.css';
 
 export const TYPE_LABELS: Record<BackendType, string> = {
   mcp: 'MCP server',
@@ -47,25 +65,145 @@ export const TYPE_LABELS: Record<BackendType, string> = {
   other: 'Backend',
 };
 
-const HEALTH: Record<
-  HealthStatus,
-  { label: string; color: 'success' | 'warning' | 'secondary' }
-> = {
-  healthy: { label: 'Healthy', color: 'success' },
-  degraded: { label: 'Degraded', color: 'warning' },
-  unknown: { label: 'Unknown', color: 'secondary' },
+const TYPE_ICONS = {
+  mcp: RiToolsLine,
+  a2a: RiRobot2Line,
+  llm: RiBrainLine,
+  static: RiCloudLine,
+  other: RiBox3Line,
+  gateway: RiRouteLine,
+  upstream: RiServerLine,
 };
 
-export function HealthText({ health }: { health: HealthStatus }) {
-  const h = HEALTH[health];
+export function TypeIcon({ type }: { type: keyof typeof TYPE_ICONS }) {
+  const Icon = TYPE_ICONS[type];
   return (
-    <Text variant="body-medium" weight="bold" color={h.color}>
-      ● {h.label}
-    </Text>
+    <span className={styles.typeIcon} aria-hidden>
+      <Icon size={18} />
+    </span>
   );
 }
 
-export const healthLabel = (health: HealthStatus) => HEALTH[health].label;
+const HEALTH: Record<HealthStatus, { label: string; icon: typeof RiBox3Line }> =
+  {
+    healthy: { label: 'Healthy', icon: RiCheckboxCircleFill },
+    degraded: { label: 'Degraded', icon: RiErrorWarningFill },
+    unknown: { label: 'Unknown', icon: RiQuestionFill },
+  };
+
+export function StatusIcon({ health }: { health: HealthStatus }) {
+  const { icon: Icon, label } = HEALTH[health];
+  return (
+    <Icon size={18} className={styles[health]} role="img" aria-label={label} />
+  );
+}
+
+export function HealthText({ health }: { health: HealthStatus }) {
+  const { icon: Icon, label } = HEALTH[health];
+  return (
+    <span className={styles.status}>
+      <Icon size={18} className={styles[health]} aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+/** Messages of the conditions that make a resource degraded. */
+export function degradedReason(summary: ResourceSummary): string | undefined {
+  if (summary.health !== 'degraded') return undefined;
+  const messages = summary.conditions
+    .filter(c => healthFromConditions([c]) === 'degraded')
+    .map(c => c.message)
+    .filter(Boolean);
+  return [...new Set(messages)].join(' · ') || undefined;
+}
+
+/** Health with the reason below it when degraded. */
+export function HealthCell({ summary }: { summary: ResourceSummary }) {
+  const reason = degradedReason(summary);
+  return (
+    <Cell>
+      <HealthText health={summary.health} />
+      {reason && (
+        <Text
+          variant="body-small"
+          color="secondary"
+          className={styles.reason}
+          title={reason}
+        >
+          {reason}
+        </Text>
+      )}
+    </Cell>
+  );
+}
+
+/** Icon, catalog link and location of a backend or gateway. */
+export function ResourceCell(props: {
+  summary: ResourceSummary;
+  type: BackendType | 'gateway';
+}) {
+  const { ref } = props.summary;
+  return (
+    <Cell>
+      <Flex align="center" gap="3">
+        <TypeIcon type={props.type} />
+        <div>
+          <ResourceLink resourceRef={ref} type={props.type} />
+          <Text as="div" variant="body-small" color="secondary">
+            {ref.namespace} · cluster {ref.cluster}
+          </Text>
+        </div>
+      </Flex>
+    </Cell>
+  );
+}
+
+/** Links to the owner, or shows it as text if it is not a valid reference. */
+export function OwnerLink({ owner }: { owner?: string }) {
+  if (!owner) {
+    return <Text color="secondary">Not set</Text>;
+  }
+  try {
+    const ref = parseEntityRef(owner, {
+      defaultKind: 'group',
+      defaultNamespace: 'default',
+    });
+    return <EntityRefLink entityRef={ref} defaultKind="group" />;
+  } catch {
+    return <>{owner}</>;
+  }
+}
+
+export function Badges(props: { items: string[]; icon?: ReactElement }) {
+  return (
+    <Flex gap="1" style={{ flexWrap: 'wrap' }}>
+      {[...new Set(props.items)].map(item => (
+        <Badge key={item} size="small" icon={props.icon}>
+          {item}
+        </Badge>
+      ))}
+    </Flex>
+  );
+}
+
+/** Labels and values, for summaries. Rows without a value are left out. */
+export function Facts({ rows }: { rows: Array<[string, ReactNode]> }) {
+  return (
+    <dl className={styles.facts}>
+      {rows
+        .filter(
+          ([, value]) => value !== undefined && value !== '' && value !== false,
+        )
+        .map(([label, value]) => (
+          <Fragment key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </Fragment>
+        ))}
+    </dl>
+  );
+}
 
 export const refLabel = (ref: ResourceRef) => `${ref.namespace}/${ref.name}`;
 
@@ -95,15 +233,23 @@ export function Section(props: { title: string; children: ReactNode }) {
   );
 }
 
+const PAGE_SIZE = 20;
+
+/** Below this, cells are hard to read, so the table scrolls sideways instead. */
+const MIN_COLUMN_WIDTH = 140;
+
 export function SimpleTable<T extends { id: string }>(props: {
   columns: ColumnConfig<T>[];
   data: T[];
   emptyText?: string;
+  sortFn?: (data: T[], sort: SortDescriptor) => T[];
 }) {
+  const paginated = props.data.length > PAGE_SIZE;
   const { tableProps } = useTable({
     mode: 'complete',
     data: props.data,
-    paginationOptions: { pageSize: props.data.length || 1 },
+    sortFn: props.sortFn,
+    paginationOptions: paginated ? { pageSize: PAGE_SIZE } : { type: 'none' },
   });
   if (props.data.length === 0) {
     return (
@@ -114,9 +260,12 @@ export function SimpleTable<T extends { id: string }>(props: {
   }
   return (
     <Table
-      columnConfig={props.columns}
+      className={styles.table}
+      columnConfig={props.columns.map(c => ({
+        minWidth: MIN_COLUMN_WIDTH,
+        ...c,
+      }))}
       {...tableProps}
-      pagination={{ type: 'none' }}
     />
   );
 }
@@ -127,32 +276,41 @@ export const textCell = (title: string, description?: string) => (
 
 export const nodeCell = (node: ReactNode) => <Cell>{node}</Cell>;
 
-/** Status conditions, with messages for anything not fully healthy. */
+/** Status conditions with their messages. */
 export function Conditions({
   conditions,
 }: {
   conditions: KubernetesCondition[];
 }) {
+  if (conditions.length === 0) {
+    return (
+      <Text variant="body-medium" color="secondary">
+        No status reported yet
+      </Text>
+    );
+  }
   return (
-    <SimpleTable
-      emptyText="No status reported yet"
-      data={conditions.map((c, i) => ({ ...c, id: `${c.type}-${i}` }))}
-      columns={[
-        {
-          id: 'type',
-          label: 'Condition',
-          isRowHeader: true,
-          cell: c => textCell(c.type),
-        },
-        { id: 'status', label: 'Status', cell: c => textCell(c.status) },
-        { id: 'reason', label: 'Reason', cell: c => textCell(c.reason ?? '') },
-        {
-          id: 'message',
-          label: 'Message',
-          cell: c => textCell(c.message ?? ''),
-        },
-      ]}
-    />
+    <Flex direction="column" gap="3">
+      {conditions.map((c, i) => {
+        const degraded = healthFromConditions([c]) === 'degraded';
+        const ok = c.status === 'True' && !degraded;
+        return (
+          <Flex key={`${c.type}-${i}`} gap="2" align="start">
+            <StatusIcon
+              health={(degraded && 'degraded') || (ok ? 'healthy' : 'unknown')}
+            />
+            <div>
+              <Text as="div" variant="body-medium" weight="bold">
+                {c.type}
+              </Text>
+              <Text as="div" variant="body-small" color="secondary">
+                {c.message || c.reason || c.status}
+              </Text>
+            </div>
+          </Flex>
+        );
+      })}
+    </Flex>
   );
 }
 
@@ -160,6 +318,15 @@ export function Conditions({
 export function AccessRules({ backend }: { backend: BackendSummary }) {
   const rules = backend.accessRules;
   const multiTarget = (backend.mcp?.targets.length ?? 0) > 1;
+  if (rules.length === 0) {
+    return (
+      <Text variant="body-medium" color="secondary">
+        {backend.type === 'mcp'
+          ? 'No authorization rules: every tool is available to every caller that can reach the route.'
+          : 'No authorization rules attached.'}
+      </Text>
+    );
+  }
   return (
     <Flex direction="column" gap="3">
       <Alert
@@ -171,44 +338,64 @@ export function AccessRules({ backend }: { backend: BackendSummary }) {
             : ''
         }`}
       />
-      {rules.length === 0 ? (
-        <Text variant="body-medium" color="secondary">
-          {backend.type === 'mcp'
-            ? 'No authorization rules: every tool is available to every caller that can reach the route.'
-            : 'No authorization rules attached.'}
-        </Text>
-      ) : (
-        rules.map((rule, i) => <RuleView key={i} rule={rule} />)
-      )}
+      {rules.map((rule, index) => (
+        <RuleView key={index} rule={rule} />
+      ))}
     </Flex>
   );
 }
 
+const ACTION_STYLES: Record<string, string> = {
+  Allow: styles.positive,
+  Deny: styles.negative,
+  Require: styles.info,
+};
+
 function RuleView({ rule }: { rule: AccessRule }) {
   return (
-    <Flex direction="column" gap="1">
-      <Text variant="body-medium" weight="bold">
-        {rule.action} · {rule.scope === 'mcp' ? 'MCP tools' : 'HTTP requests'} ·
-        policy {refLabel(rule.policy)}
-      </Text>
-      {rule.scope === 'mcp' && (
-        <Text variant="body-medium">
-          Tools named in this rule:{' '}
-          {rule.referencedTools.length
-            ? rule.referencedTools.join(', ')
-            : 'none by literal name (dynamic expressions only)'}
-        </Text>
-      )}
-      {rule.expressions.length ? (
-        <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>
-          {rule.expressions.join('\n')}
-        </pre>
-      ) : (
-        <Text variant="body-small" color="secondary">
-          Expressions hidden: viewing them requires the agentgateway.policy.read
-          permission.
-        </Text>
-      )}
-    </Flex>
+    <div className={styles.rule}>
+      <Flex direction="column" gap="2">
+        <Flex align="center" gap="2">
+          <span
+            className={`${styles.pill} ${
+              ACTION_STYLES[rule.action] ?? styles.info
+            }`}
+          >
+            {rule.action}
+          </span>
+          <Text variant="body-medium" weight="bold">
+            {rule.scope === 'mcp' ? 'MCP tools' : 'HTTP requests'}
+          </Text>
+          <Text variant="body-small" color="secondary">
+            policy {refLabel(rule.policy)}
+          </Text>
+        </Flex>
+        {rule.scope === 'mcp' && (
+          <Flex align="center" gap="2">
+            <Text variant="body-small" color="secondary">
+              Tools named in this rule:
+            </Text>
+            {rule.referencedTools.length ? (
+              <Badges
+                items={rule.referencedTools}
+                icon={<RiToolsLine size={12} />}
+              />
+            ) : (
+              <Text variant="body-small">
+                none by literal name (dynamic expressions only)
+              </Text>
+            )}
+          </Flex>
+        )}
+        {rule.expressions.length ? (
+          <pre className={styles.code}>{rule.expressions.join('\n')}</pre>
+        ) : (
+          <Text variant="body-small" color="secondary">
+            Expressions hidden: viewing them requires the
+            agentgateway.policy.read permission.
+          </Text>
+        )}
+      </Flex>
+    </div>
   );
 }

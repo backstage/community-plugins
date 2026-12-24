@@ -14,24 +14,37 @@
  * limitations under the License.
  */
 
-import { Alert, Flex, Text } from '@backstage/ui';
+import { ReactNode, useMemo } from 'react';
+import { Alert, Flex } from '@backstage/ui';
+import { RiToolsLine } from '@remixicon/react';
 import {
   BackendSummary,
   GatewaySummary,
   McpTargetSummary,
+  ResourceRef,
+  ResourceSummary,
+  stringifyResourceRef,
 } from '@backstage-community/plugin-agentgateway-common';
 import {
   AccessRules,
+  Badges,
   Conditions,
+  degradedReason,
+  Facts,
+  HealthCell,
   HealthText,
   nodeCell,
+  OwnerLink,
   refLabel,
+  ResourceCell,
   ResourceLink,
   Section,
   SimpleTable,
   textCell,
   TYPE_LABELS,
 } from './shared';
+import styles from './styles.module.css';
+import { TrafficMap } from './TrafficMap';
 
 function Routes({ backend }: { backend: BackendSummary }) {
   return (
@@ -119,9 +132,6 @@ function McpTargets({ backend }: { backend: BackendSummary }) {
           },
         ]}
       />
-      <Text variant="body-small" color="secondary">
-        Failure mode: {mcp.failureMode}
-      </Text>
     </Flex>
   );
 }
@@ -152,56 +162,95 @@ function LlmProviders({ backend }: { backend: BackendSummary }) {
   );
 }
 
+function DegradedAlert({ summary }: { summary: ResourceSummary }) {
+  const reason = degradedReason(summary);
+  return reason ? (
+    <Alert
+      status="warning"
+      title="Not fully applied by agentgateway"
+      description={reason}
+    />
+  ) : null;
+}
+
+/** Facts shared by backends and gateways. */
+const commonFacts = (summary: ResourceSummary): Array<[string, ReactNode]> => [
+  ['Namespace', summary.ref.namespace],
+  ['Cluster', summary.ref.cluster],
+  ['Owner', <OwnerLink owner={summary.owner} />],
+  [
+    'Created',
+    summary.createdAt && new Date(summary.createdAt).toLocaleDateString(),
+  ],
+];
+
 /** Full view of one AgentgatewayBackend. */
 export function BackendDetails({ backend }: { backend: BackendSummary }) {
+  const backends = useMemo(() => [backend], [backend]);
   return (
-    <Flex direction="column" gap="4">
-      <Flex gap="4" align="center">
-        <HealthText health={backend.health} />
-        <Text variant="body-medium">
-          {TYPE_LABELS[backend.type]} · {refLabel(backend.ref)} · cluster{' '}
-          {backend.ref.cluster}
-        </Text>
+    <div className={styles.columns}>
+      <Flex direction="column" gap="4">
+        <DegradedAlert summary={backend} />
+        <Section title="Traffic path">
+          <TrafficMap backends={backends} current={backend.ref} />
+        </Section>
+        {backend.mcp && (
+          <Section title="MCP targets">
+            <McpTargets backend={backend} />
+          </Section>
+        )}
+        {backend.llm && (
+          <Section title="LLM providers">
+            <LlmProviders backend={backend} />
+          </Section>
+        )}
+        <Section title="Declared access">
+          <AccessRules backend={backend} />
+        </Section>
+        <Section title="Routes">
+          <Routes backend={backend} />
+        </Section>
       </Flex>
-      {backend.health === 'degraded' && (
-        <Alert
-          status="warning"
-          title="Not fully applied by agentgateway"
-          description={backend.conditions
-            .map(c => c.message)
-            .filter(Boolean)
-            .join(' · ')}
-        />
-      )}
-      {backend.a2a && (
-        <Section title="Agent endpoint">
-          <Text variant="body-medium">
-            {backend.a2a.host}:{backend.a2a.port}
-          </Text>
+      <Flex direction="column" gap="4">
+        <Section title="Summary">
+          <Facts
+            rows={[
+              ['Status', <HealthText health={backend.health} />],
+              ['Type', TYPE_LABELS[backend.type]],
+              ['Description', backend.description],
+              [
+                'Agent endpoint',
+                backend.a2a && `${backend.a2a.host}:${backend.a2a.port}`,
+              ],
+              ['Failure mode', backend.mcp?.failureMode],
+              [
+                'Policies',
+                backend.policies.map(refLabel).join(', ') || 'None attached',
+              ],
+              ...commonFacts(backend),
+            ]}
+          />
         </Section>
-      )}
-      {backend.mcp && (
-        <Section title="MCP targets">
-          <McpTargets backend={backend} />
+        <Section title="Status conditions">
+          <Conditions conditions={backend.conditions} />
         </Section>
-      )}
-      {backend.llm && (
-        <Section title="LLM providers">
-          <LlmProviders backend={backend} />
-        </Section>
-      )}
-      <Section title="Routes">
-        <Routes backend={backend} />
-      </Section>
-      <Section title="Access">
-        <AccessRules backend={backend} />
-      </Section>
-      <Section title="Status conditions">
-        <Conditions conditions={backend.conditions} />
-      </Section>
-    </Flex>
+      </Flex>
+    </div>
   );
 }
+
+/** Backends with a route through the given gateway. */
+export const routedThrough = (
+  gateway: ResourceRef,
+  backends: BackendSummary[],
+) =>
+  backends.filter(b =>
+    b.routes.some(r =>
+      r.gateways.some(
+        g => stringifyResourceRef(g) === stringifyResourceRef(gateway),
+      ),
+    ),
+  );
 
 /** View of a Gateway and the backends routed through it. */
 export function GatewayDetails(props: {
@@ -209,104 +258,142 @@ export function GatewayDetails(props: {
   backends: BackendSummary[];
 }) {
   const { gateway } = props;
-  const key = refLabel(gateway.ref);
-  const routed = props.backends.filter(b =>
-    b.routes.some(r =>
-      r.gateways.some(
-        g => refLabel(g) === key && g.cluster === gateway.ref.cluster,
-      ),
-    ),
+  const gateways = useMemo(() => [gateway], [gateway]);
+  const routed = useMemo(
+    () => routedThrough(gateway.ref, props.backends),
+    [gateway, props.backends],
   );
   return (
-    <Flex direction="column" gap="4">
-      <Flex gap="4" align="center">
-        <HealthText health={gateway.health} />
-        <Text variant="body-medium">
-          Gateway · {key} · cluster {gateway.ref.cluster} · addresses{' '}
-          {gateway.addresses.join(', ') || 'none'}
-        </Text>
+    <div className={styles.columns}>
+      <Flex direction="column" gap="4">
+        <DegradedAlert summary={gateway} />
+        <Section title="Traffic map">
+          <TrafficMap
+            gateways={gateways}
+            allGateways
+            backends={routed}
+            current={gateway.ref}
+          />
+        </Section>
+        <Section title={`Routed backends (${routed.length})`}>
+          <BackendTable backends={routed} />
+        </Section>
       </Flex>
-      <Section title="Listeners">
-        <SimpleTable
-          data={gateway.listeners.map(l => ({ ...l, id: l.name }))}
-          columns={[
-            {
-              id: 'name',
-              label: 'Listener',
-              isRowHeader: true,
-              cell: l => textCell(l.name),
-            },
-            {
-              id: 'proto',
-              label: 'Protocol',
-              cell: l => textCell(`${l.protocol} :${l.port}`),
-            },
-            {
-              id: 'host',
-              label: 'Hostname',
-              cell: l => textCell(l.hostname ?? 'any'),
-            },
-          ]}
-        />
-      </Section>
-      <Section title={`Routed backends (${routed.length})`}>
-        <BackendTable backends={routed} />
-      </Section>
-      <Section title="Status conditions">
-        <Conditions conditions={gateway.conditions} />
-      </Section>
-    </Flex>
+      <Flex direction="column" gap="4">
+        <Section title="Summary">
+          <Facts
+            rows={[
+              ['Status', <HealthText health={gateway.health} />],
+              ['Addresses', gateway.addresses.join(', ') || 'None'],
+              [
+                'Listeners',
+                <Badges
+                  items={gateway.listeners.map(
+                    l =>
+                      `${l.name} · ${l.protocol} :${l.port}${
+                        l.hostname ? ` · ${l.hostname}` : ''
+                      }`,
+                  )}
+                />,
+              ],
+              ['Gateway class', gateway.gatewayClassName],
+              ...commonFacts(gateway),
+            ]}
+          />
+        </Section>
+        <Section title="Status conditions">
+          <Conditions conditions={gateway.conditions} />
+        </Section>
+      </Flex>
+    </div>
   );
 }
 
-/** Table of backends with links to their catalog entities. */
-export function BackendTable({ backends }: { backends: BackendSummary[] }) {
+const sortValue = (b: BackendSummary, column: unknown) => {
+  switch (column) {
+    case 'type':
+      return TYPE_LABELS[b.type];
+    case 'health':
+      return b.health;
+    case 'owner':
+      return b.owner ?? '';
+    default:
+      return b.ref.name;
+  }
+};
+
+/** Sortable table of backends with links to their catalog entities. */
+export function BackendTable(props: {
+  backends: BackendSummary[];
+  emptyText?: string;
+}) {
+  const { backends } = props;
+  const data = useMemo(
+    () => backends.map(b => ({ ...b, id: stringifyResourceRef(b.ref) })),
+    [backends],
+  );
   return (
     <SimpleTable
-      emptyText="None found"
-      data={backends.map(b => ({
-        ...b,
-        id: `${b.ref.cluster}/${refLabel(b.ref)}`,
-      }))}
+      emptyText={props.emptyText ?? 'None found'}
+      data={data}
+      sortFn={(items, { column, direction }) =>
+        [...items].sort(
+          (x, y) =>
+            sortValue(x, column).localeCompare(sortValue(y, column)) *
+            (direction === 'descending' ? -1 : 1),
+        )
+      }
       columns={[
         {
           id: 'name',
           label: 'Name',
           isRowHeader: true,
-          cell: b =>
-            nodeCell(<ResourceLink resourceRef={b.ref} type={b.type} />),
+          isSortable: true,
+          cell: b => <ResourceCell summary={b} type={b.type} />,
+          defaultWidth: '2fr',
+          minWidth: 200,
         },
         {
           id: 'type',
           label: 'Type',
+          isSortable: true,
           cell: b => textCell(TYPE_LABELS[b.type]),
         },
         {
           id: 'health',
-          label: 'Health',
-          cell: b => nodeCell(<HealthText health={b.health} />),
+          label: 'Status',
+          isSortable: true,
+          cell: b => <HealthCell summary={b} />,
         },
         {
           id: 'routes',
           label: 'Paths',
-          cell: b =>
-            textCell(b.routes.flatMap(r => r.paths).join(', ') || 'not routed'),
+          cell: b => {
+            const paths = b.routes.flatMap(r => r.paths);
+            return paths.length
+              ? nodeCell(<Badges items={paths} />)
+              : textCell('Not routed');
+          },
         },
         {
           id: 'access',
           label: 'Access rules',
-          cell: b =>
-            textCell(
-              b.accessRules.length ? `${b.accessRules.length} rule(s)` : 'none',
-              b.accessRules.flatMap(r => r.referencedTools).join(', ') ||
-                undefined,
-            ),
+          cell: b => {
+            const tools = b.accessRules.flatMap(r => r.referencedTools);
+            const count = b.accessRules.length;
+            if (!count) return textCell('None');
+            return tools.length
+              ? nodeCell(
+                  <Badges items={tools} icon={<RiToolsLine size={12} />} />,
+                )
+              : textCell(count === 1 ? '1 rule' : `${count} rules`);
+          },
         },
-        { id: 'owner', label: 'Owner', cell: b => textCell(b.owner ?? '') },
         {
-          id: 'location',
-          label: 'Location',
-          cell: b => textCell(refLabel(b.ref), `cluster ${b.ref.cluster}`),
+          id: 'owner',
+          label: 'Owner',
+          isSortable: true,
+          cell: b => nodeCell(<OwnerLink owner={b.owner} />),
         },
       ]}
     />
