@@ -49,10 +49,12 @@
   },
   "devDependencies": {
     "@backstage/cli": "backstage:^",
+    "@backstage/dev-utils": "backstage:^",
     "@backstage/test-utils": "backstage:^",
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^15.0.0",
     "@types/react-dom": "^18.2.19",
+    "graphql": "^16.0.0",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
     "react-router-dom": "^6.30.2"
