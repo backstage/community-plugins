@@ -27,6 +27,7 @@ import {
 } from '@backstage-community/plugin-agentgateway-common';
 import { AgentgatewayApi, agentgatewayApiRef } from '../api/AgentgatewayApi';
 import { isAgentgatewayEntity } from '../filters';
+import { rootRouteRef } from '../routes';
 import {
   EntityAgentgatewayCard,
   EntityAgentgatewayContent,
@@ -49,7 +50,12 @@ const entity = (resource: string, kind = 'AgentgatewayBackend'): Entity => ({
   },
 });
 
-function render(element: JSX.Element, e: Entity, b?: BackendSummary) {
+function render(
+  element: JSX.Element,
+  e: Entity,
+  b?: BackendSummary,
+  overviewPage = true,
+) {
   const api: AgentgatewayApi = {
     getOverview: jest.fn().mockResolvedValue(overview),
     getBackend: jest.fn().mockResolvedValue(b),
@@ -58,7 +64,10 @@ function render(element: JSX.Element, e: Entity, b?: BackendSummary) {
     api,
     ...renderInTestApp(<EntityProvider entity={e}>{element}</EntityProvider>, {
       apis: [[agentgatewayApiRef, api]],
-      mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
+      mountedRoutes: {
+        '/catalog/:namespace/:kind/:name': entityRouteRef,
+        ...(overviewPage && { '/agentgateway': rootRouteRef }),
+      },
     }),
   };
 }
@@ -150,6 +159,31 @@ describe('EntityAgentgatewayCard', () => {
     expect(await screen.findByText('/mcp')).toBeInTheDocument();
     expect(screen.getByText('fetch')).toBeVisible();
     expect(screen.getByText('Accepted')).toBeVisible();
+  });
+});
+
+describe('BackToOverview', () => {
+  it.each([
+    ['tab', <EntityAgentgatewayContent />],
+    ['card', <EntityAgentgatewayCard />],
+  ])('links the %s to the overview page', async (_, element) => {
+    render(element, entity('local/ai-demo/tools-mcp'), backend('tools-mcp'));
+    expect(
+      await screen.findByRole('link', { name: 'Back to agentgateway' }),
+    ).toHaveAttribute('href', '/agentgateway');
+  });
+
+  it('is hidden when the overview page is disabled', async () => {
+    render(
+      <EntityAgentgatewayCard />,
+      entity('local/ai-demo/tools-mcp'),
+      backend('tools-mcp'),
+      false,
+    );
+    expect(await screen.findByText('/mcp')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Back to agentgateway' }),
+    ).not.toBeInTheDocument();
   });
 });
 

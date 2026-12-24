@@ -18,7 +18,7 @@ import { Progress, ResponseErrorPanel } from '@backstage/core-components';
 import { ReactRouterV6PageRouter } from '@backstage/frontend-adapter-react-router-v6';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { Alert, Text } from '@backstage/ui';
+import { Alert, Flex, Text } from '@backstage/ui';
 import { RiToolsLine } from '@remixicon/react';
 import useAsync from 'react-use/esm/useAsync';
 import {
@@ -38,6 +38,7 @@ import {
   routedThrough,
 } from './BackendDetails';
 import {
+  BackToOverview,
   Badges,
   degradedReason,
   Facts,
@@ -94,7 +95,10 @@ function InvalidAnnotation({ value }: { value?: string }) {
 export function EntityAgentgatewayContent() {
   return (
     <ReactRouterV6PageRouter>
-      <EntityAgentgatewayTab />
+      <Flex direction="column" gap="4">
+        <BackToOverview />
+        <EntityAgentgatewayTab />
+      </Flex>
     </ReactRouterV6PageRouter>
   );
 }
@@ -165,7 +169,7 @@ export function EntityAgentgatewayCard() {
     loaded?.kind === 'gateway' &&
     findGateway(loaded.overview.gateways, ref);
   return (
-    <Section title="agentgateway">
+    <Section title="agentgateway" action={<BackToOverview />}>
       {!ref && <InvalidAnnotation value={annotation} />}
       {loading && <Progress />}
       {error && (

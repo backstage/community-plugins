@@ -25,12 +25,14 @@ import {
   CellText,
   ColumnConfig,
   Flex,
+  Link,
   SortDescriptor,
   Table,
   Text,
   useTable,
 } from '@backstage/ui';
 import {
+  RiArrowLeftLine,
   RiBox3Line,
   RiBrainLine,
   RiCheckboxCircleFill,
@@ -43,6 +45,7 @@ import {
   RiToolsLine,
 } from '@remixicon/react';
 import { parseEntityRef } from '@backstage/catalog-model';
+import { useRouteRef } from '@backstage/frontend-plugin-api';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import {
   AccessRule,
@@ -55,6 +58,7 @@ import {
   ResourceRef,
   ResourceSummary,
 } from '@backstage-community/plugin-agentgateway-common';
+import { rootRouteRef } from '../routes';
 import styles from './styles.module.css';
 
 export const TYPE_LABELS: Record<BackendType, string> = {
@@ -242,13 +246,40 @@ export function ResourceLink(props: {
   );
 }
 
-export function Section(props: { title: string; children: ReactNode }) {
+/** Links to the overview page. The catalog owns the header of entity pages. */
+export function BackToOverview() {
+  // Not available if the overview page is disabled.
+  const overviewLink = useRouteRef(rootRouteRef);
+  if (!overviewLink) return null;
+  return (
+    <Link
+      href={overviewLink()}
+      color="secondary"
+      variant="body-small"
+      standalone
+    >
+      <Flex align="center" gap="2">
+        <RiArrowLeftLine size={16} aria-hidden />
+        Back to agentgateway
+      </Flex>
+    </Link>
+  );
+}
+
+export function Section(props: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <Card>
       <CardHeader>
-        <Text variant="title-x-small" as="h3">
-          {props.title}
-        </Text>
+        <Flex align="center" justify="between" gap="2">
+          <Text variant="title-x-small" as="h3">
+            {props.title}
+          </Text>
+          {props.action}
+        </Flex>
       </CardHeader>
       <CardBody>{props.children}</CardBody>
     </Card>
