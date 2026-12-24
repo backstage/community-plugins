@@ -31,13 +31,13 @@ const api = (o: AgentgatewayOverview): AgentgatewayApi => ({
   getBackend: jest.fn(),
 });
 
-const render = (o: AgentgatewayOverview) => {
+const render = (o: AgentgatewayOverview, path = '/agentgateway') => {
   const client = api(o);
   renderTestApp({
     features: [plugin],
     apis: [[agentgatewayApiRef, client]],
     mountedRoutes: { '/catalog/:namespace/:kind/:name': entityRouteRef },
-    initialRouteEntries: ['/agentgateway'],
+    initialRouteEntries: [path],
   });
   return client;
 };
@@ -149,6 +149,65 @@ describe('agentgateway overview page', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(getOverview).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps showing data when a refresh fails', async () => {
+    const { getOverview } = render(overview);
+    await screen.findByRole('heading', { name: 'Backends (4)' });
+
+    (getOverview as jest.Mock).mockRejectedValueOnce(new Error('boom'));
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText('boom')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'tools-mcp' })).toBeVisible();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() =>
+      expect(screen.queryByText('boom')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('restores filters from the URL', async () => {
+    render(overview, '/agentgateway?q=ai&type=llm&degraded=true');
+    expect(
+      await screen.findByRole('heading', { name: 'Backends (2 of 4)' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search backends' }),
+    ).toHaveValue('ai');
+    expect(screen.getByRole('radio', { name: 'LLM' })).toBeChecked();
+  });
+
+  it('shows all types when the last backend of the selected type is gone', async () => {
+    const { getOverview } = render(overview, '/agentgateway?type=a2a');
+    await screen.findByRole('heading', { name: 'Backends (1 of 4)' });
+
+    (getOverview as jest.Mock).mockResolvedValueOnce({
+      ...overview,
+      backends: overview.backends.filter(b => b.type !== 'a2a'),
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Backends (3)' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+  });
+
+  it('limits the badges in a table cell', async () => {
+    const tools = overview.backends.find(b => b.ref.name === 'tools-mcp')!;
+    render({
+      ...overview,
+      backends: [
+        {
+          ...tools,
+          routes: [
+            { ...tools.routes[0], paths: ['/1', '/2', '/3', '/4', '/5', '/6'] },
+          ],
+        },
+      ],
+    });
+    expect(await screen.findByText('/4')).toBeInTheDocument();
+    expect(screen.queryByText('/5')).not.toBeInTheDocument();
+    expect(screen.getByText('+2 more')).toHaveAttribute('title', '/5\n/6');
   });
 
   it('warns about unreachable and missing clusters', async () => {

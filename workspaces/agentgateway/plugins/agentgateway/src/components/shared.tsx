@@ -201,14 +201,38 @@ export function OwnerLink({ owner }: { owner?: string }) {
   }
 }
 
-export function Badges(props: { items: string[]; icon?: ReactElement }) {
+/** Keeps table rows compact. The entity page shows everything. */
+export const MAX_CELL_BADGES = 4;
+
+export function Badges(props: {
+  items: string[];
+  icon?: ReactElement;
+  max?: number;
+}) {
+  const items = [...new Set(props.items)];
+  // Never hides a single item, since "+1 more" takes as much space.
+  const shown =
+    props.max && items.length > props.max + 1
+      ? items.slice(0, props.max)
+      : items;
+  const hidden = items.slice(shown.length);
   return (
     <Flex gap="1" style={{ flexWrap: 'wrap' }}>
-      {[...new Set(props.items)].map(item => (
-        <Badge key={item} size="small" icon={props.icon}>
+      {shown.map(item => (
+        <Badge
+          key={item}
+          size="small"
+          icon={props.icon}
+          className={styles.badge}
+        >
           {item}
         </Badge>
       ))}
+      {hidden.length > 0 && (
+        <Text variant="body-small" color="secondary" title={hidden.join('\n')}>
+          +{hidden.length} more
+        </Text>
+      )}
     </Flex>
   );
 }
@@ -425,7 +449,7 @@ function RuleView({ rule }: { rule: AccessRule }) {
           </Text>
         </Flex>
         {rule.scope === 'mcp' && (
-          <Flex align="center" gap="2">
+          <Flex align="center" gap="2" style={{ flexWrap: 'wrap' }}>
             <Text variant="body-small" color="secondary">
               Tools named in this rule:
             </Text>

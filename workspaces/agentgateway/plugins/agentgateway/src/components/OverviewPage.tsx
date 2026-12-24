@@ -39,6 +39,7 @@ import {
   RiNodeTree,
   RiRefreshLine,
 } from '@remixicon/react';
+import { useSearchParams } from 'react-router-dom';
 import useAsyncRetry from 'react-use/esm/useAsyncRetry';
 import {
   AgentgatewayOverview,
@@ -52,6 +53,7 @@ import { BackendTable, routedThrough } from './BackendDetails';
 import {
   Badges,
   HealthCell,
+  MAX_CELL_BADGES,
   healthLabel,
   nodeCell,
   ResourceCell,
@@ -172,12 +174,30 @@ const firstKey = <T extends string>(keys: Iterable<unknown>) =>
   [...keys][0] as T;
 
 function Backends({ overview }: { overview: AgentgatewayOverview }) {
-  const [search, setSearch] = useState('');
-  const [type, setType] = useState<BackendType | 'all'>('all');
-  const [degradedOnly, setDegradedOnly] = useState(false);
-  const [view, setView] = useState<'list' | 'map'>('list');
-
   const { backends, gateways } = overview;
+
+  // In the URL, so that they survive going to a backend and back.
+  const [params, setParams] = useSearchParams();
+  const setParam = (name: string, value: string | undefined) =>
+    setParams(
+      previous => {
+        const next = new URLSearchParams(previous);
+        if (value) next.set(name, value);
+        else next.delete(name);
+        return next;
+      },
+      { replace: true },
+    );
+  const search = params.get('q') ?? '';
+  const degradedOnly = params.get('degraded') === 'true';
+  const view = params.get('view') === 'map' ? 'map' : 'list';
+  const typeFilters = TYPE_FILTERS.filter(
+    ([, id]) => id === 'all' || backends.some(b => b.type === id),
+  );
+  // Falls back to all when a refresh removed the last backend of the type.
+  const type =
+    typeFilters.find(([, id]) => id === params.get('type'))?.[1] ?? 'all';
+
   const query = search.trim().toLowerCase();
   const filtered = useMemo(
     () =>
@@ -206,7 +226,7 @@ function Backends({ overview }: { overview: AgentgatewayOverview }) {
             placeholder="Search name, owner, path, tool or model"
             size="small"
             value={search}
-            onChange={setSearch}
+            onChange={value => setParam('q', value)}
             style={{ flex: '1 1 16rem', maxWidth: '24rem' }}
           />
           <ToggleButtonGroup
@@ -214,13 +234,12 @@ function Backends({ overview }: { overview: AgentgatewayOverview }) {
             selectionMode="single"
             disallowEmptySelection
             selectedKeys={[type]}
-            onSelectionChange={keys =>
-              setType(firstKey<BackendType | 'all'>(keys))
-            }
+            onSelectionChange={keys => {
+              const key = firstKey<BackendType | 'all'>(keys);
+              setParam('type', key === 'all' ? undefined : key);
+            }}
           >
-            {TYPE_FILTERS.filter(
-              ([, id]) => id === 'all' || backends.some(b => b.type === id),
-            ).map(([label, id]) => (
+            {typeFilters.map(([label, id]) => (
               <ToggleButton key={id} id={id}>
                 {label}
               </ToggleButton>
@@ -228,7 +247,9 @@ function Backends({ overview }: { overview: AgentgatewayOverview }) {
           </ToggleButtonGroup>
           <ToggleButton
             isSelected={degradedOnly}
-            onChange={setDegradedOnly}
+            onChange={selected =>
+              setParam('degraded', selected ? 'true' : undefined)
+            }
             iconStart={<RiErrorWarningLine />}
           >
             Degraded only
@@ -238,7 +259,9 @@ function Backends({ overview }: { overview: AgentgatewayOverview }) {
             selectionMode="single"
             disallowEmptySelection
             selectedKeys={[view]}
-            onSelectionChange={keys => setView(firstKey<'list' | 'map'>(keys))}
+            onSelectionChange={keys =>
+              setParam('view', firstKey(keys) === 'map' ? 'map' : undefined)
+            }
             style={{ marginLeft: 'auto' }}
           >
             <ToggleButton id="list" iconStart={<RiListUnordered />}>
@@ -301,6 +324,7 @@ function Gateways({ overview }: { overview: AgentgatewayOverview }) {
             cell: g =>
               nodeCell(
                 <Badges
+                  max={MAX_CELL_BADGES}
                   items={g.listeners.map(l => `${l.protocol} :${l.port}`)}
                 />,
               ),
@@ -357,8 +381,10 @@ function Loading() {
 
 export function OverviewPage() {
   const api = useApi(agentgatewayApiRef);
-  const { value, loading, error, retry } = useAsyncRetry(
-    () => api.getOverview(),
+  // Kept separately, because a failed refresh would clear it.
+  const [overview, setOverview] = useState<AgentgatewayOverview>();
+  const { loading, error, retry } = useAsyncRetry(
+    async () => setOverview(await api.getOverview()),
     [api],
   );
 
@@ -380,9 +406,11 @@ export function OverviewPage() {
         }
       />
       <Container>
-        {loading && !value && <Loading />}
-        {error && <ResponseErrorPanel error={error} />}
-        {value && <OverviewContent overview={value} />}
+        {loading && !overview && <Loading />}
+        <Flex direction="column" gap="4">
+          {error && <ResponseErrorPanel error={error} />}
+          {overview && <OverviewContent overview={overview} />}
+        </Flex>
       </Container>
     </ReactRouterV6PageRouter>
   );

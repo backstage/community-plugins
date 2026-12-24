@@ -276,7 +276,8 @@ export function TrafficMap(props: {
             labelPosition={DependencyGraphTypes.LabelPosition.CENTER}
             nodeMargin={16}
             rankMargin={110}
-            paddingX={8}
+            // Leaves room for the full screen button.
+            paddingX={48}
             paddingY={8}
             zoom="enable-on-click"
             showArrowHeads

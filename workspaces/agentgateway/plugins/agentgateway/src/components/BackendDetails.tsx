@@ -33,6 +33,7 @@ import {
   Facts,
   HealthCell,
   HealthText,
+  MAX_CELL_BADGES,
   nodeCell,
   OwnerLink,
   refLabel,
@@ -72,7 +73,7 @@ function Routes({ backend }: { backend: BackendSummary }) {
           label: 'Gateways',
           cell: r =>
             nodeCell(
-              <Flex gap="2">
+              <Flex gap="2" style={{ flexWrap: 'wrap' }}>
                 {r.gateways.map(g => (
                   <ResourceLink
                     key={refLabel(g)}
@@ -379,7 +380,7 @@ export function BackendTable(props: {
           cell: b => {
             const paths = b.routes.flatMap(r => r.paths);
             return paths.length
-              ? nodeCell(<Badges items={paths} />)
+              ? nodeCell(<Badges items={paths} max={MAX_CELL_BADGES} />)
               : textCell('Not routed');
           },
         },
@@ -392,7 +393,11 @@ export function BackendTable(props: {
             if (!count) return textCell('None');
             return tools.length
               ? nodeCell(
-                  <Badges items={tools} icon={<RiToolsLine size={12} />} />,
+                  <Badges
+                    items={tools}
+                    max={MAX_CELL_BADGES}
+                    icon={<RiToolsLine size={12} />}
+                  />,
                 )
               : textCell(count === 1 ? '1 rule' : `${count} rules`);
           },
