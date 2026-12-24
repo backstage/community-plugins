@@ -13,8 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 import { createDevApp } from '@backstage/frontend-dev-utils';
+import apiDocsPlugin from '@backstage/plugin-api-docs/alpha';
+import catalogPlugin from '@backstage/plugin-catalog/alpha';
+import catalogGraphPlugin from '@backstage/plugin-catalog-graph/alpha';
+import orgPlugin from '@backstage/plugin-org/alpha';
+import agentgatewayPlugin from '../src';
 
-import plugin from '../src';
-
-createDevApp({ features: [plugin] });
+// The catalog plugins make the entity tab and card, API entities, owners and
+// relations visible.
+createDevApp({
+  features: [
+    agentgatewayPlugin,
+    catalogPlugin,
+    catalogGraphPlugin,
+    apiDocsPlugin,
+    orgPlugin,
+  ],
+});

@@ -18,7 +18,7 @@ Kubernetes API → agentgateway-backend → /api/agentgateway → agentgateway (
 | `catalog-backend-module-agentgateway` | Turns the model into catalog entities. Has no Kubernetes access     | `src/transform.ts`                        |
 | `agentgateway`                        | Frontend plugin, for the new frontend system                        | `src/plugin.tsx`, `src/components/`       |
 
-`packages/app` and `packages/backend` are a private dev app. Configuration, API endpoints, RBAC and entity mapping are documented in each plugin's README.
+`yarn start` runs the `dev/` folders of the frontend and backend plugin, which also load the catalog. There is no `packages/app`; keep it that way. The dev backend mocks sign-in and allows everything, so check permissions in `router.test.ts`. Configuration, API endpoints, RBAC and entity mapping are documented in each plugin's README.
 
 ## Commands
 

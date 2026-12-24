@@ -17,17 +17,18 @@
 import { createBackend } from '@backstage/backend-defaults';
 import { mockServices } from '@backstage/backend-test-utils';
 
-// Standalone dev backend, configured by the workspace app-config.yaml, which
-// reads the current kubeconfig context as cluster "local":
-//
-//   kubectl apply -f ../../examples/kubernetes/demo.yaml
-//   yarn start
-//   curl http://localhost:7007/api/agentgateway/overview
-//
+// Dev backend for the whole workspace, configured by its app-config.yaml. See
+// "Getting started" in the workspace README.
 const backend = createBackend();
 
+// The dev app has no sign-in page, so every request counts as a mock user.
 backend.add(mockServices.auth.factory());
 backend.add(mockServices.httpAuth.factory());
+
+backend.add(import('@backstage/plugin-catalog-backend'));
+backend.add(
+  import('@backstage-community/plugin-catalog-backend-module-agentgateway'),
+);
 backend.add(import('../src'));
 
 backend.start();

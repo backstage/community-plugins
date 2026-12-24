@@ -1,8 +1,6 @@
 app:
   title: agentgateway dev
   baseUrl: http://localhost:3000
-  # Discover frontend features from packages/app/package.json
-  packages: all
   extensions:
     - page:catalog:
         config:
@@ -25,15 +23,11 @@ backend:
     client: better-sqlite3
     connection: ':memory:'
 
-auth:
-  providers:
-    guest: {}
-
 catalog:
   rules:
     - allow: [Component, System, API, Resource, Location, User, Group]
   locations:
-    # File locations are relative to the backend process (packages/backend)
+    # File locations are relative to the backend process (plugins/agentgateway-backend)
     - type: file
       target: ../../examples/org.yaml
   providers:
@@ -43,9 +37,6 @@ catalog:
         timeout: { seconds: 30 }
         initialDelay: { seconds: 5 }
       defaultOwner: platform-team
-
-permission:
-  enabled: true
 
 agentgateway:
   # Uses the current kubeconfig context. Apply examples/kubernetes/demo.yaml for sample data.
