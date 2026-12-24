@@ -13,10 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {
-  SearchFilterResultTypeBlueprint,
-  SearchResultListItemBlueprint,
-} from '@backstage/plugin-search-react/alpha';
+import { SearchFilterResultTypeBlueprint } from '@backstage/plugin-search-react';
+import { SearchResultListItemBlueprint } from '@backstage/plugin-search-react/alpha';
 import { RiMegaphoneLine } from '@remixicon/react';
 
 /**
