@@ -136,6 +136,35 @@ export function createKubeConfig(cluster: ClusterConfig): KubeConfig {
   return kc;
 }
 
+/**
+ * Describes a failed read. The client puts the whole response into its error
+ * messages, including headers, so `summary` leaves that out for users.
+ * `detail` adds the reason that Kubernetes gave, and is meant for the log.
+ */
+export function describeKubernetesError(error: unknown): {
+  summary: string;
+  detail: string;
+} {
+  const { code, body } = (error ?? {}) as { code?: unknown; body?: unknown };
+  if (typeof code !== 'number') {
+    const message = error instanceof Error ? error.message : String(error);
+    return { summary: message, detail: message };
+  }
+  let status: { reason?: string; message?: string } | undefined;
+  try {
+    status = typeof body === 'string' ? JSON.parse(body) : (body as {});
+  } catch {
+    // Not a Kubernetes status, for example an error page of a proxy.
+  }
+  const summary = `Kubernetes API returned HTTP ${code}${
+    status?.reason ? ` (${status.reason})` : ''
+  }`;
+  return {
+    summary,
+    detail: status?.message ? `${summary}: ${status.message}` : summary,
+  };
+}
+
 /** Fetches state with `@kubernetes/client-node`, using only list calls. */
 export class DefaultKubernetesFetcher implements KubernetesFetcher {
   private readonly configs = new Map<string, KubeConfig>();

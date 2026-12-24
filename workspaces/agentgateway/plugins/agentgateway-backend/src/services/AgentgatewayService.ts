@@ -20,7 +20,10 @@ import {
   ClusterStatus,
 } from '@backstage-community/plugin-agentgateway-common';
 import { AgentgatewayConfig, ClusterConfig } from '../config';
-import { KubernetesFetcher } from './KubernetesFetcher';
+import {
+  describeKubernetesError,
+  KubernetesFetcher,
+} from './KubernetesFetcher';
 import { buildSnapshot, ClusterSnapshot } from './mapper';
 
 interface CacheEntry {
@@ -102,15 +105,15 @@ export class AgentgatewayService {
         lastSuccessAt: now,
       };
     } catch (e) {
-      const error = e instanceof Error ? e.message : String(e);
+      const { summary, detail } = describeKubernetesError(e);
       this.logger.warn(
-        `Failed to read agentgateway resources from cluster ${cluster.name}: ${error}`,
+        `Failed to read agentgateway resources from cluster ${cluster.name}: ${detail}`,
       );
       entry = {
         snapshot: previous?.snapshot ?? EMPTY,
         fetchedAt: this.now(),
         lastSuccessAt: previous?.lastSuccessAt,
-        error,
+        error: summary,
       };
     }
     this.cache.set(cluster.name, entry);

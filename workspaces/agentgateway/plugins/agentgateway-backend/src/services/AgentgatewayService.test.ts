@@ -67,4 +67,38 @@ describe('AgentgatewayService', () => {
     expect(stale.backends).toHaveLength(4);
     expect(fetch).toHaveBeenCalledTimes(4);
   });
+
+  it('keeps Kubernetes response details out of the API', async () => {
+    const forbidden = (body: unknown) =>
+      Object.assign(new Error('HTTP-Code: 403 Headers: {"audit-id":"1"}'), {
+        code: 403,
+        body,
+        headers: { 'audit-id': '1' },
+      });
+    const status = {
+      reason: 'Forbidden',
+      message: 'User "system:serviceaccount:x:y" cannot list gateways',
+    };
+    const logger = mockServices.logger.mock();
+    const fetch = jest
+      .fn()
+      .mockRejectedValueOnce(forbidden(JSON.stringify(status)))
+      .mockRejectedValueOnce(forbidden(status))
+      .mockRejectedValueOnce(forbidden('<html>'));
+    const service = new AgentgatewayService(
+      { clusters: [cluster('a'), cluster('b'), cluster('c')], cacheTtlMs: 0 },
+      { fetch },
+      logger,
+    );
+
+    const { clusters } = await service.getOverview();
+    expect(clusters.map(c => c.error)).toEqual([
+      'Kubernetes API returned HTTP 403 (Forbidden)',
+      'Kubernetes API returned HTTP 403 (Forbidden)',
+      'Kubernetes API returned HTTP 403',
+    ]);
+    expect(logger.warn).toHaveBeenCalledWith(
+      `Failed to read agentgateway resources from cluster a: Kubernetes API returned HTTP 403 (Forbidden): ${status.message}`,
+    );
+  });
 });
