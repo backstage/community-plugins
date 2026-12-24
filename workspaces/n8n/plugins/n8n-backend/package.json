@@ -40,7 +40,6 @@
   },
   "dependencies": {
     "@backstage-community/plugin-n8n-common": "workspace:^",
-    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-plugin-api": "backstage:^",
     "@backstage/config": "backstage:^",
     "@backstage/errors": "backstage:^",
@@ -50,6 +49,7 @@
     "node-fetch": "^2.6.7"
   },
   "devDependencies": {
+    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
     "@types/node-fetch": "^2.6.2",
