@@ -1,5 +1,11 @@
 # @backstage-community/plugin-argocd-backend
 
+## 1.9.1
+
+### Patch Changes
+
+- 8ac3a33: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+
 ## 1.9.0
 
 ### Minor Changes
