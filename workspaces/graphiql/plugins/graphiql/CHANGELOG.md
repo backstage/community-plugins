@@ -1,5 +1,11 @@
 # @backstage-community/plugin-graphiql
 
+## 0.25.1
+
+### Patch Changes
+
+- 5dbdc5f: Fix GraphiQL endpoints not appearing when using the new frontend system.
+
 ## 0.25.0
 
 ### Minor Changes
