@@ -1,0 +1,354 @@
+{
+  "clusters": [
+    {
+      "name": "local",
+      "reachable": true
+    }
+  ],
+  "gateways": [
+    {
+      "ref": {
+        "cluster": "local",
+        "namespace": "agentgateway-system",
+        "name": "agentgateway-proxy"
+      },
+      "owner": "platform-team",
+      "labels": {
+        "backstage.io/owner": "platform-team"
+      },
+      "health": "healthy",
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "",
+          "observedGeneration": 1,
+          "reason": "Accepted",
+          "status": "True",
+          "type": "Accepted"
+        },
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "Successfully programmed Gateway",
+          "observedGeneration": 1,
+          "reason": "Programmed",
+          "status": "True",
+          "type": "Programmed"
+        }
+      ],
+      "createdAt": "2026-12-24T00:00:00Z",
+      "gatewayClassName": "agentgateway",
+      "addresses": ["172.19.0.7"],
+      "listeners": [
+        {
+          "name": "http",
+          "protocol": "HTTP",
+          "port": 80
+        }
+      ]
+    }
+  ],
+  "backends": [
+    {
+      "ref": {
+        "cluster": "local",
+        "namespace": "ai-demo",
+        "name": "anthropic"
+      },
+      "owner": "platform-team",
+      "labels": {
+        "backstage.io/owner": "platform-team"
+      },
+      "health": "degraded",
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "failed to translate backend: secret ai-demo/anthropic-secret not found",
+          "observedGeneration": 1,
+          "reason": "PartiallyValid",
+          "status": "True",
+          "type": "Accepted"
+        }
+      ],
+      "createdAt": "2026-12-24T00:00:00Z",
+      "type": "llm",
+      "routes": [
+        {
+          "route": {
+            "cluster": "local",
+            "namespace": "ai-demo",
+            "name": "llm"
+          },
+          "gateways": [
+            {
+              "cluster": "local",
+              "namespace": "agentgateway-system",
+              "name": "agentgateway-proxy"
+            }
+          ],
+          "hostnames": [],
+          "paths": ["/llm/anthropic"]
+        }
+      ],
+      "policies": [],
+      "accessRules": [],
+      "llm": {
+        "providers": [
+          {
+            "provider": "anthropic",
+            "model": "claude-sonnet-4-5"
+          }
+        ]
+      }
+    },
+    {
+      "ref": {
+        "cluster": "local",
+        "namespace": "ai-demo",
+        "name": "incident-agent"
+      },
+      "owner": "sre-team",
+      "description": "Incident resolution agent (A2A)",
+      "labels": {
+        "backstage.io/owner": "sre-team"
+      },
+      "health": "healthy",
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "Backend successfully accepted",
+          "observedGeneration": 1,
+          "reason": "Accepted",
+          "status": "True",
+          "type": "Accepted"
+        }
+      ],
+      "createdAt": "2026-12-24T00:00:00Z",
+      "type": "a2a",
+      "routes": [
+        {
+          "route": {
+            "cluster": "local",
+            "namespace": "ai-demo",
+            "name": "incident-agent"
+          },
+          "gateways": [
+            {
+              "cluster": "local",
+              "namespace": "agentgateway-system",
+              "name": "agentgateway-proxy"
+            }
+          ],
+          "hostnames": [],
+          "paths": ["/agents/incident"]
+        }
+      ],
+      "policies": [],
+      "accessRules": [],
+      "a2a": {
+        "host": "incident-agent.ai-demo.svc.cluster.local",
+        "port": 9000
+      }
+    },
+    {
+      "ref": {
+        "cluster": "local",
+        "namespace": "ai-demo",
+        "name": "openai"
+      },
+      "owner": "platform-team",
+      "labels": {
+        "backstage.io/owner": "platform-team"
+      },
+      "health": "degraded",
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "failed to translate backend: secret ai-demo/openai-secret not found",
+          "observedGeneration": 1,
+          "reason": "PartiallyValid",
+          "status": "True",
+          "type": "Accepted"
+        }
+      ],
+      "createdAt": "2026-12-24T00:00:00Z",
+      "type": "llm",
+      "routes": [
+        {
+          "route": {
+            "cluster": "local",
+            "namespace": "ai-demo",
+            "name": "llm"
+          },
+          "gateways": [
+            {
+              "cluster": "local",
+              "namespace": "agentgateway-system",
+              "name": "agentgateway-proxy"
+            }
+          ],
+          "hostnames": [],
+          "paths": ["/llm/openai"]
+        }
+      ],
+      "policies": [],
+      "accessRules": [],
+      "llm": {
+        "providers": [
+          {
+            "provider": "openai",
+            "model": "gpt-4o-mini"
+          }
+        ]
+      }
+    },
+    {
+      "ref": {
+        "cluster": "local",
+        "namespace": "ai-demo",
+        "name": "tools-mcp"
+      },
+      "owner": "platform-team",
+      "description": "Federated MCP backend exposing internal tools",
+      "labels": {
+        "backstage.io/owner": "platform-team"
+      },
+      "health": "healthy",
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "Backend successfully accepted",
+          "observedGeneration": 2,
+          "reason": "Accepted",
+          "status": "True",
+          "type": "Accepted"
+        }
+      ],
+      "createdAt": "2026-12-24T00:00:00Z",
+      "type": "mcp",
+      "routes": [
+        {
+          "route": {
+            "cluster": "local",
+            "namespace": "ai-demo",
+            "name": "tools-mcp"
+          },
+          "gateways": [
+            {
+              "cluster": "local",
+              "namespace": "agentgateway-system",
+              "name": "agentgateway-proxy"
+            }
+          ],
+          "hostnames": [],
+          "paths": ["/mcp"]
+        }
+      ],
+      "policies": [
+        {
+          "cluster": "local",
+          "namespace": "ai-demo",
+          "name": "tools-mcp-authz"
+        }
+      ],
+      "accessRules": [
+        {
+          "policy": {
+            "cluster": "local",
+            "namespace": "ai-demo",
+            "name": "tools-mcp-authz"
+          },
+          "scope": "mcp",
+          "action": "Allow",
+          "expressions": [
+            "mcp.tool.name == \"fetch\"",
+            "mcp.tool.name.startsWith(\"get_\") && \"sre\" in jwt.groups"
+          ],
+          "referencedTools": ["fetch"]
+        }
+      ],
+      "mcp": {
+        "targets": [
+          {
+            "name": "fetcher",
+            "type": "selector",
+            "selector": "services: mcp=enabled",
+            "protocol": "SSE",
+            "services": [
+              {
+                "cluster": "local",
+                "namespace": "ai-demo",
+                "name": "mcp-website-fetcher"
+              }
+            ]
+          },
+          {
+            "name": "github",
+            "type": "static",
+            "host": "github-mcp.ai-demo.svc.cluster.local",
+            "port": 80,
+            "path": "/mcp",
+            "protocol": "StreamableHTTP"
+          }
+        ],
+        "failureMode": "FailOpen"
+      }
+    }
+  ],
+  "policies": [
+    {
+      "ref": {
+        "cluster": "local",
+        "namespace": "ai-demo",
+        "name": "tools-mcp-authz"
+      },
+      "owner": "security-team",
+      "labels": {
+        "backstage.io/owner": "security-team"
+      },
+      "health": "healthy",
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "Policy accepted",
+          "observedGeneration": 5,
+          "reason": "Valid",
+          "status": "True",
+          "type": "Accepted"
+        },
+        {
+          "lastTransitionTime": "2026-12-24T00:00:00Z",
+          "message": "Attached to all targets",
+          "observedGeneration": 5,
+          "reason": "Attached",
+          "status": "True",
+          "type": "Attached"
+        }
+      ],
+      "createdAt": "2026-12-24T00:00:00Z",
+      "targets": [
+        {
+          "group": "agentgateway.dev",
+          "kind": "AgentgatewayBackend",
+          "name": "tools-mcp"
+        }
+      ],
+      "sections": ["backend.mcp.authorization"],
+      "rules": [
+        {
+          "policy": {
+            "cluster": "local",
+            "namespace": "ai-demo",
+            "name": "tools-mcp-authz"
+          },
+          "scope": "mcp",
+          "action": "Allow",
+          "expressions": [
+            "mcp.tool.name == \"fetch\"",
+            "mcp.tool.name.startsWith(\"get_\") && \"sre\" in jwt.groups"
+          ],
+          "referencedTools": ["fetch"]
+        }
+      ]
+    }
+  ]
+}
