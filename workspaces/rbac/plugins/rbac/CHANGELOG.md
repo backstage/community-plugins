@@ -1,5 +1,14 @@
 # @backstage-community/plugin-rbac
 
+## 3.1.1
+
+### Patch Changes
+
+- 7bd7f13: Added the missing French, Italian and Japanese translations for the tooltip shown when a resource type does not support advanced permissions.
+- 38d128c: Updated dependency `@types/node` to `22.20.8`.
+  Updated dependency `@playwright/test` to `1.66.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.15`.
+
 ## 3.1.0
 
 ### Minor Changes

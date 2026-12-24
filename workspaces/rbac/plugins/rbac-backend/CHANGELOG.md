@@ -1,5 +1,13 @@
 # @backstage-community/plugin-rbac-backend
 
+## 8.6.1
+
+### Patch Changes
+
+- 38d128c: Updated dependency `@types/node` to `22.20.8`.
+  Updated dependency `@playwright/test` to `1.66.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.15`.
+
 ## 8.6.0
 
 ### Minor Changes
