@@ -1,5 +1,16 @@
 # @backstage-community/plugin-catalog-backend-module-apiiro-entity-processor
 
+## 1.2.0
+
+### Minor Changes
+
+- 5d0d2de: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [5d0d2de]
+  - @backstage-community/plugin-apiiro-common@1.2.0
+
 ## 1.1.0
 
 ### Minor Changes
