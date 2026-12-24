@@ -1,5 +1,14 @@
 # @backstage-community/plugin-nexus-repository-manager
 
+## 1.30.1
+
+### Patch Changes
+
+- e7ba4d7: Updated dependency `@testing-library/user-event` to `14.6.15`.
+- 95b1a4a: Updated dependency `@playwright/test` to `1.66.1`.
+  Updated dependency `@types/node` to `22.20.8`.
+- 6cd33e4: The entity tab title in the new frontend system can now be translated.
+
 ## 1.30.0
 
 ### Minor Changes
