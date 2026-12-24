@@ -94,6 +94,7 @@ export const sonarqubeTranslationRef: TranslationRef<
   'sonarqube',
   {
     readonly title: 'SonarQube Dashboard';
+    readonly 'tab.title': 'SonarQube';
     readonly 'sonarQubeCard.title': 'Code Quality';
     readonly 'sonarQubeCard.emptyState.title': 'No information to display';
     readonly 'sonarQubeCard.emptyState.description': "There is no SonarQube project with key '{{ projectTitle }}', check that project exists and permissions.";

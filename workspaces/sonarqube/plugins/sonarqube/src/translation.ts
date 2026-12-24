@@ -22,6 +22,9 @@ export const sonarqubeTranslationRef = createTranslationRef({
   id: 'sonarqube',
   messages: {
     title: 'SonarQube Dashboard',
+    tab: {
+      title: 'SonarQube',
+    },
     sonarQubeCard: {
       title: 'Code Quality',
       deepLinkTitle: 'View more',
