@@ -1,0 +1,317 @@
+# Small servers behind the `github` MCP target and the `incident-agent` backend
+# of demo.yaml, so that both paths work end to end. They only return canned
+# data: they don't contact GitHub or any other service.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-servers
+  namespace: ai-demo
+data:
+  common.mjs: |
+    import { createServer } from 'node:http';
+
+    const MAX_BODY = 1024 * 1024;
+
+    const send = (res, status, body) => {
+      res.writeHead(status, { 'content-type': 'application/json' });
+      res.end(body === undefined ? undefined : JSON.stringify(body));
+    };
+
+    export class RpcError extends Error {
+      constructor(code, message) {
+        super(message);
+        this.code = code;
+      }
+    }
+
+    /** Serves JSON documents on GET, and JSON-RPC methods on POST. */
+    export function serve({ port, documents = {}, call }) {
+      const server = createServer(async (req, res) => {
+        const { pathname } = new URL(req.url, 'http://localhost');
+        if (req.method === 'GET') {
+          if (pathname === '/healthz') return send(res, 200, { ok: true });
+          const document = documents[pathname];
+          return document ? send(res, 200, document) : send(res, 405);
+        }
+        if (req.method !== 'POST') return send(res, 405);
+
+        let request;
+        try {
+          let body = '';
+          for await (const chunk of req) {
+            body += chunk;
+            if (body.length > MAX_BODY) return send(res, 413);
+          }
+          request = JSON.parse(body);
+        } catch {
+          return send(res, 400, {
+            jsonrpc: '2.0',
+            id: null,
+            error: { code: -32700, message: 'Parse error' },
+          });
+        }
+        // Notifications have no id and get no answer.
+        if (request?.id === undefined) return send(res, 202);
+
+        const reply = { jsonrpc: '2.0', id: request.id };
+        try {
+          reply.result = call(request.method, request.params ?? {});
+        } catch (e) {
+          reply.error = { code: e.code ?? -32603, message: e.message };
+        }
+        return send(res, 200, reply);
+      });
+      server.listen(port, () => console.log(`listening on ${port}`));
+      process.on('SIGTERM', () => {
+        server.close(() => process.exit(0));
+        server.closeAllConnections();
+      });
+    }
+  github-mcp.mjs: |
+    // MCP server over stateless Streamable HTTP.
+    import { RpcError, serve } from './common.mjs';
+
+    const issues = [
+      { number: 1, title: 'Checkout returns 502', state: 'open' },
+      { number: 2, title: 'Update the on-call guide', state: 'closed' },
+    ];
+    const text = value => ({
+      content: [{ type: 'text', text: JSON.stringify(value) }],
+    });
+
+    const tools = {
+      get_issue: {
+        description: 'Get a sample issue by number',
+        inputSchema: {
+          type: 'object',
+          properties: { number: { type: 'integer' } },
+          required: ['number'],
+        },
+        run: ({ number }) => {
+          const issue = issues.find(i => i.number === number);
+          return issue
+            ? text(issue)
+            : { ...text(`No issue ${number}`), isError: true };
+        },
+      },
+      get_open_issues: {
+        description: 'List the open sample issues',
+        inputSchema: { type: 'object', properties: {} },
+        run: () => text(issues.filter(i => i.state === 'open')),
+      },
+      create_issue: {
+        description: 'Pretend to create an issue; nothing is stored',
+        inputSchema: {
+          type: 'object',
+          properties: { title: { type: 'string' } },
+          required: ['title'],
+        },
+        run: ({ title }) => text({ number: 3, title, state: 'open' }),
+      },
+    };
+
+    serve({
+      port: 8080,
+      call: (method, params) => {
+        switch (method) {
+          case 'initialize':
+            return {
+              protocolVersion: params.protocolVersion ?? '2025-06-18',
+              capabilities: { tools: {} },
+              serverInfo: { name: 'demo-github-mcp', version: '1.0.0' },
+            };
+          case 'ping':
+            return {};
+          case 'tools/list':
+            return {
+              tools: Object.entries(tools).map(([name, tool]) => ({
+                name,
+                description: tool.description,
+                inputSchema: tool.inputSchema,
+              })),
+            };
+          case 'tools/call': {
+            const tool = Object.hasOwn(tools, params.name)
+              ? tools[params.name]
+              : undefined;
+            if (!tool) throw new RpcError(-32602, `Unknown tool ${params.name}`);
+            return tool.run(params.arguments ?? {});
+          }
+          default:
+            throw new RpcError(-32601, `Method not found: ${method}`);
+        }
+      },
+    });
+  incident-agent.mjs: |
+    // A2A agent (protocol 0.3, JSON-RPC) that answers with a fixed summary.
+    import { randomUUID } from 'node:crypto';
+    import { RpcError, serve } from './common.mjs';
+
+    const card = {
+      protocolVersion: '0.3.0',
+      name: 'Incident agent (demo)',
+      description: 'Answers every message with a canned incident summary',
+      url: 'http://incident-agent.ai-demo.svc.cluster.local:9000/',
+      preferredTransport: 'JSONRPC',
+      version: '1.0.0',
+      capabilities: { streaming: false },
+      defaultInputModes: ['text/plain'],
+      defaultOutputModes: ['text/plain'],
+      skills: [
+        {
+          id: 'summarize-incident',
+          name: 'Summarize incident',
+          description: 'Summarizes the current sample incident',
+          tags: ['incident', 'sre'],
+        },
+      ],
+    };
+
+    serve({
+      port: 9000,
+      documents: {
+        '/.well-known/agent-card.json': card,
+        '/.well-known/agent.json': card,
+      },
+      call: (method, params) => {
+        if (method !== 'message/send') {
+          throw new RpcError(-32601, `Method not found: ${method}`);
+        }
+        return {
+          kind: 'message',
+          role: 'agent',
+          messageId: randomUUID(),
+          contextId: params.message?.contextId ?? randomUUID(),
+          parts: [
+            {
+              kind: 'text',
+              text: 'Sample incident: checkout returned 502s for 5 minutes. Resolved by a rollback.',
+            },
+          ],
+        };
+      },
+    });
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: github-mcp
+  namespace: ai-demo
+spec:
+  selector:
+    matchLabels:
+      app: github-mcp
+  template:
+    metadata:
+      labels:
+        app: github-mcp
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: node:24-alpine
+          command: ['node', '/app/github-mcp.mjs']
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: app
+          configMap:
+            name: demo-servers
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: github-mcp
+  namespace: ai-demo
+spec:
+  selector:
+    app: github-mcp
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: incident-agent
+  namespace: ai-demo
+spec:
+  selector:
+    matchLabels:
+      app: incident-agent
+  template:
+    metadata:
+      labels:
+        app: incident-agent
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: node:24-alpine
+          command: ['node', '/app/incident-agent.mjs']
+          ports:
+            - containerPort: 9000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 9000
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ['ALL']
+          volumeMounts:
+            - name: app
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: app
+          configMap:
+            name: demo-servers
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: incident-agent
+  namespace: ai-demo
+spec:
+  selector:
+    app: incident-agent
+  ports:
+    - port: 9000
+      targetPort: 9000

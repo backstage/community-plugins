@@ -159,6 +159,13 @@ spec:
         - path:
             type: PathPrefix
             value: /agents/incident
+      # The agent serves its card at /.well-known, without the prefix.
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
       backendRefs:
         - name: incident-agent
           group: agentgateway.dev
