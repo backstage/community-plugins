@@ -1,5 +1,30 @@
 # @backstage-community/plugin-tech-insights-common
 
+## 0.13.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+## 0.12.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+## 0.11.1
+
+### Patch Changes
+
+- 0a312fd: `TechInsightsClient.runBulkChecks` no longer sends a trailing empty chunk when the number of entities is a multiple of the chunk size (750). The backend reads an empty list as every entity with facts, so a request for exactly 750 entities also evaluated, and returned, the whole catalog.
+
+## 0.11.0
+
+### Minor Changes
+
+- efd82d4: Backstage version bump to v1.52.0
+- 9fcbc6c: Backstage version bump to v1.54.5
+
 ## 0.10.0
 
 ### Minor Changes

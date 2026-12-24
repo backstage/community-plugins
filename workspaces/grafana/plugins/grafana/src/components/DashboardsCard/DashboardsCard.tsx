@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Progress, TableColumn, Table, Link } from '@backstage/core-components';
+import { Progress, TableColumn, Table } from '@backstage/core-components';
 import { Entity } from '@backstage/catalog-model';
 import {
   MissingAnnotationEmptyState,
@@ -23,9 +23,14 @@ import {
 import { useApi } from '@backstage/core-plugin-api';
 import { grafanaApiRef } from '../../api';
 import useAsync from 'react-use/lib/useAsync';
-import Alert from '@material-ui/lab/Alert';
-import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
+import {
+  Alert,
+  Focusable,
+  Link,
+  Text,
+  Tooltip,
+  TooltipTrigger,
+} from '@backstage/ui';
 import { Dashboard, DashboardCardOpts } from '../../types';
 import {
   dashboardSelectorFromEntity,
@@ -48,7 +53,7 @@ export const DashboardsTable = ({
       title: 'Title',
       field: 'title',
       render: (row: Dashboard) => (
-        <Link to={row.url} target="_blank" rel="noopener">
+        <Link href={row.url} target="_blank" rel="noopener noreferrer">
           {row.title}
         </Link>
       ),
@@ -57,7 +62,7 @@ export const DashboardsTable = ({
       title: 'Folder',
       field: 'folderTitle',
       render: (row: Dashboard) => (
-        <Link to={row.folderUrl} target="_blank" rel="noopener">
+        <Link href={row.folderUrl} target="_blank" rel="noopener noreferrer">
           {row.folderTitle}
         </Link>
       ),
@@ -65,13 +70,18 @@ export const DashboardsTable = ({
   ];
 
   const titleElm = (
-    <Tooltip
-      title={`Note: only dashboard with the "${dashboardSelectorFromEntity(
-        entity,
-      )}" selector are displayed.`}
-    >
-      <Typography variant="h5">{opts.title || 'Dashboards'}</Typography>
-    </Tooltip>
+    <TooltipTrigger>
+      <Focusable>
+        <Text as="h2" variant="title-medium" weight="bold">
+          {opts.title || 'Dashboards'}
+        </Text>
+      </Focusable>
+      <Tooltip>
+        {`Note: only dashboard with the "${dashboardSelectorFromEntity(
+          entity,
+        )}" selector are displayed.`}
+      </Tooltip>
+    </TooltipTrigger>
   );
 
   return (
@@ -114,7 +124,7 @@ const Dashboards = ({
   if (loading) {
     return <Progress />;
   } else if (error) {
-    return <Alert severity="error">{error.message}</Alert>;
+    return <Alert status="danger" title={error.message} />;
   }
 
   return (

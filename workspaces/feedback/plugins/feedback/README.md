@@ -95,7 +95,45 @@ It is dedicated to simplifying the process of gathering and managing user feedba
          - Other
    ```
 
-3. Add `GlobalFeedbackPage`, `GlobalFeedbackComponent` component to the `src/App.tsx`.
+Ensure your app entry point loads the Backstage UI stylesheet once.
+
+```ts
+import '@backstage/ui/css/styles.css';
+```
+
+#### New frontend system
+
+If your app uses feature discovery, Backstage discovers the plugin once you install it. For manual installation, add the default export from `@backstage-community/plugin-feedback/alpha` to your app's features.
+
+```tsx
+import { createApp } from '@backstage/frontend-defaults';
+import feedbackPlugin from '@backstage-community/plugin-feedback/alpha';
+
+const app = createApp({
+  features: [feedbackPlugin],
+});
+
+export default app.createRoot();
+```
+
+The plugin adds the Feedback page at `/feedback` with a sidebar entry in the default app navigation, a Feedback tab on catalog entities with a `feedback/type` annotation, and the floating Feedback button. Install the Catalog frontend plugin to enable the tab and the floating button.
+
+If you're migrating an existing app, remove its legacy Feedback route, sidebar item, entity tab, and app-level feedback widget after installing the new plugin.
+
+To use the deprecated OPC widget, enable its extension and disable the default button. Its documentation link uses the TechDocs landing page when TechDocs is installed and `feedback.customizations.hideDocsLink` is false.
+
+```yaml
+app:
+  extensions:
+    - app-root-element:feedback/feedback-button: false
+    - app-root-element:feedback/opc-feedback: true
+```
+
+From the Feedback workspace, run `yarn start` to start the new frontend dev app and the Feedback backend with the shared workspace configuration. To start only the frontend, run `yarn workspace @backstage-community/plugin-feedback start`.
+
+#### Legacy frontend system
+
+1. Add `GlobalFeedbackPage` and `GlobalFeedbackComponent` to `src/App.tsx`.
 
    ```jsx
    import {
@@ -138,10 +176,10 @@ It is dedicated to simplifying the process of gathering and managing user feedba
    );
    ```
 
-4. Then add the feedback route to sidebar to easily access `/feedback`, in `src/components/Root/Root.tsx`.
+2. Then add the feedback route to sidebar to easily access `/feedback`, in `src/components/Root/Root.tsx`.
 
    ```ts
-   import TextsmsOutlined  from '@material-ui/icons/TextsmsOutlined';
+   import { FeedbackIcon } from '@backstage-community/plugin-feedback';
    //...
    export const Root = ({ children }: PropsWithChildren<{}>) => (
      <SidebarPage>
@@ -151,7 +189,7 @@ It is dedicated to simplifying the process of gathering and managing user feedba
            // ...
            // Insert these lines in SidebarGroup
            <SidebarScrollWrapper>
-             <SidebarItem icon={TextsmsOutlined} to="feedback" text="Feedback" />
+             <SidebarItem icon={FeedbackIcon} to="feedback" text="Feedback" />
            </SidebarScrollWrapper>
            // ...
          // ...
@@ -159,7 +197,7 @@ It is dedicated to simplifying the process of gathering and managing user feedba
    )
    ```
 
-5. Import the `EntityFeedbackPage` component and add it to the **Component page, Api page** in `src/components/catalog/EntityPage.tsx`.
+3. Import the `EntityFeedbackPage` component and add it to the **Component page, Api page** in `src/components/catalog/EntityPage.tsx`.
 
    ```ts
    import { EntityFeedbackPage } from '@backstage-community/plugin-feedback';

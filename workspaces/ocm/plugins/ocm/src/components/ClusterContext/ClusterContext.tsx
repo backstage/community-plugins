@@ -17,8 +17,8 @@ import { createContext, useContext, useMemo } from 'react';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import useDebounce from 'react-use/lib/useDebounce';
 
-import { useApi } from '@backstage/core-plugin-api';
 import { ErrorResponseBody } from '@backstage/errors';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 
 import {

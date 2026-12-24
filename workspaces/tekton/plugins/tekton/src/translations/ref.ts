@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
-import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
 /** Default (English) messages; exported for e2e tests. */
 export const tektonMessages = {
+  tab: {
+    title: 'Tekton',
+  },
   errorPanel: {
     title: 'There was a problem retrieving Kubernetes objects',
     description:
@@ -65,6 +68,7 @@ export const tektonMessages = {
       high: 'High',
       medium: 'Medium',
       low: 'Low',
+      unknown: 'Unknown',
     },
     tableHeaderTitle: {
       name: 'NAME',

@@ -1,5 +1,39 @@
 # @backstage-community/plugin-ilert
 
+## 0.27.0
+
+### Minor Changes
+
+- c05da87: Backstage version bump to v1.58.0
+
+## 0.26.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.26.0
+
+### Minor Changes
+
+- d2e4127: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- d2e4127: Replaced deprecated Backstage core components with their Backstage UI equivalents. The ilert page header, tabs, section headings, links and alert source action buttons now use Backstage UI styling.
+
+## 0.25.0
+
+### Minor Changes
+
+- 7a8a32b: Backstage version bump to v1.55.1
+
+## 0.24.0
+
+### Minor Changes
+
+- cccface: Backstage version bump to v1.54.5
+
 ## 0.23.0
 
 ### Minor Changes

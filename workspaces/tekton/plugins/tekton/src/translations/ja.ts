@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationJa = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title': 'Kubernetes オブジェクトの取得中に問題が発生しました',
     'errorPanel.description':
       'エンティティー {{entityName}} の一部の Kubernetes リソースの取得中に問題が発生しました。そのため、エラーレポートカードの表示が完全には正確でない可能性があります。',
@@ -57,6 +59,7 @@ const tektonTranslationJa = createTranslationMessages({
     'pipelineRunList.vulnerabilitySeverityTitle.high': '高',
     'pipelineRunList.vulnerabilitySeverityTitle.medium': '中',
     'pipelineRunList.vulnerabilitySeverityTitle.low': '低',
+    'pipelineRunList.vulnerabilitySeverityTitle.unknown': '不明',
     'pipelineRunList.tableHeaderTitle.name': '名前',
     'pipelineRunList.tableHeaderTitle.vulnerabilities': '脆弱性',
     'pipelineRunList.tableHeaderTitle.status': '状態',

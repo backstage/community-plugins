@@ -88,8 +88,9 @@ export const TagsSelectInput = ({
       name="tags"
       label={hideLabel ? null : t('announcementsPage.filter.tags')}
       placeholder={t('announcementsPage.filter.tagsPlaceholder')}
-      searchPlaceholder={t('announcementsPage.filter.tagsSearchPlaceholder')}
-      searchable
+      search={{
+        placeholder: t('announcementsPage.filter.tagsSearchPlaceholder'),
+      }}
       selectionMode="multiple"
       value={selectedTagSlugs}
       onChange={handleChange}

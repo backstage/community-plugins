@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationDe = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title': 'Problem beim Abrufen von Kubernetes-Objekten',
     'errorPanel.description':
       'Es gab ein Problem beim Abrufen einiger Kubernetes-Ressourcen für das Element: {{entityName}}. Dies könnte bedeuten, dass die Karte mit den Fehlerberichten nicht ganz korrekt ist.',
@@ -57,6 +59,7 @@ const tektonTranslationDe = createTranslationMessages({
     'pipelineRunList.vulnerabilitySeverityTitle.high': 'Hoch',
     'pipelineRunList.vulnerabilitySeverityTitle.medium': 'Mittel',
     'pipelineRunList.vulnerabilitySeverityTitle.low': 'Niedrig',
+    'pipelineRunList.vulnerabilitySeverityTitle.unknown': 'Unbekannt',
     'pipelineRunList.tableHeaderTitle.name': 'NAME',
     'pipelineRunList.tableHeaderTitle.vulnerabilities': 'SCHWACHSTELLEN',
     'pipelineRunList.tableHeaderTitle.status': 'STATUS',
@@ -82,6 +85,7 @@ const tektonTranslationDe = createTranslationMessages({
     'pipelineRunStatus.Succeeded': 'Erfolgreich',
     'pipelineRunStatus.Failed': 'Fehlgeschlagen',
     'pipelineRunStatus.Running': 'Wird ausgeführt',
+    'pipelineRunStatus.In Progress': 'In Bearbeitung',
     'pipelineRunStatus.FailedToStart': 'Start fehlgeschlagen',
     'pipelineRunStatus.PipelineNotStarted': 'Pipeline nicht gestartet',
     'pipelineRunStatus.Skipped': 'Übersprungen',

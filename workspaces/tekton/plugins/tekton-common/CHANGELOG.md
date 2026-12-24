@@ -1,5 +1,37 @@
 # @backstage-community/plugin-tekton-common
 
+## 1.27.0
+
+### Minor Changes
+
+- 747bf1a: Backstage version bump to v1.58.0
+
+## 1.26.0
+
+### Minor Changes
+
+- 14b7cf7: Backstage version bump to v1.57.4
+
+## 1.25.0
+
+### Minor Changes
+
+- bfc301d: Backstage version bump to v1.56.4
+
+## 1.24.1
+
+### Patch Changes
+
+- 8ff1dd1: Added an extension `if` predicate so the Tekton entity tab is only shown when the user is authorized for `kubernetes.clusters.read` and `kubernetes.resources.read`.
+- d0f4c91: Backstage version bump to v1.54.7
+
+## 1.24.0
+
+### Minor Changes
+
+- 77c4615: Backstage version bump to v1.54.5
+  Added New Frontend System development entrypoints and e2e coverage for both NFS and legacy.
+
 ## 1.23.0
 
 ### Minor Changes

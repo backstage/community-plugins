@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { nexusRepositoryManagerTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { nexusRepositoryManagerTranslationRef } from './ref';
  */
 const nexusRepositoryManagerTranslationEs = createTranslationMessages({
   ref: nexusRepositoryManagerTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Artefactos de compilación',
     'table.title': 'Administrador del repositorio de Nexus: {{title}}',
     'table.labelRowsSelect': 'Filas',
     'table.columns.version': 'Versión',
@@ -34,7 +36,6 @@ const nexusRepositoryManagerTranslationEs = createTranslationMessages({
     'table.columns.size': 'Tamaño',
     'table.emptyValue': 'N/A',
     'table.emptyContent.message': 'Aún no se agregaron datos,',
-    'entityContent.title': 'Construir artefactos',
     'table.searchPlaceholder': 'Filtrar',
     'table.emptyContent.linkText': 'aprenda a agregar datos',
   },

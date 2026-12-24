@@ -13,8 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-export {
-  jfrogArtifactoryPlugin,
-  JfrogArtifactoryPage,
-  isJfrogArtifactoryAvailable,
-} from './plugin';
+
+/**
+ * A Backstage plugin that shows container image metadata from JFrog Artifactory.
+ *
+ * @packageDocumentation
+ */
+
+export { default } from './plugin';
+export { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
+import { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
+/**
+ * @public
+ * @deprecated Please use `isJFrogArtifactoryAvailable` instead.
+ */
+export const isJfrogArtifactoryAvailable = isJFrogArtifactoryAvailable;

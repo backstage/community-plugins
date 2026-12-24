@@ -1,5 +1,29 @@
 # @backstage-community/plugin-lighthouse-common
 
+## 0.27.0
+
+### Minor Changes
+
+- 6e6a6e4: Backstage version bump to v1.58.0
+
+## 0.26.0
+
+### Minor Changes
+
+- 23e5c8f: Backstage version bump to v1.57.1
+
+## 0.25.0
+
+### Minor Changes
+
+- 04d0519: Backstage version bump to v1.56.2
+
+## 0.24.0
+
+### Minor Changes
+
+- 8e1f482: Backstage version bump to v1.55.1
+
 ## 0.23.0
 
 ### Minor Changes

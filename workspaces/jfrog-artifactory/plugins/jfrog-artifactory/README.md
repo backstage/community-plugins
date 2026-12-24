@@ -1,6 +1,6 @@
-# Jfrog Artifactory plugin for Backstage
+# JFrog Artifactory plugin for Backstage
 
-The Jfrog Artifactory plugin displays information about your container images within the Jfrog Artifactory registry.
+The JFrog Artifactory plugin displays information about your container images within the JFrog Artifactory registry.
 
 ## For administrators
 
@@ -8,7 +8,7 @@ The Jfrog Artifactory plugin displays information about your container images wi
 
 #### Procedure
 
-1. Run the following command to install the Jfrog Artifactory plugin:
+1. Run the following command to install the JFrog Artifactory plugin:
 
    ```console
    yarn workspace app add @backstage-community/plugin-jfrog-artifactory
@@ -59,14 +59,37 @@ proxy:
       target: 'https://<hostname2>'
 ```
 
-1. Enable the **JFROG ARTIFACTORY** tab on the entity view page in `packages/app/src/components/catalog/EntityPage.tsx`:
+1. Wire the plugin into your Backstage app.
+
+   ##### New frontend system
+
+   If you are using Backstage's [new frontend system](https://backstage.io/docs/frontend-system/), add the default export and the translations module to your app `features` array. The JFrog Artifactory entity tab is registered automatically for entities with the `jfrog-artifactory/image-name` annotation.
+
+   ```ts
+   import jfrogArtifactoryPlugin from '@backstage-community/plugin-jfrog-artifactory';
+   import jfrogArtifactoryTranslationsModule from '@backstage-community/plugin-jfrog-artifactory/translations';
+
+   export const app = createApp({
+     features: [
+       // ...
+       jfrogArtifactoryPlugin,
+       jfrogArtifactoryTranslationsModule,
+     ],
+   });
+   ```
+
+   The NFS translations module is exported from `/translations`. `jfrogArtifactoryTranslations` and `jfrogArtifactoryTranslationRef` remain available from both `/translations` and `/alpha`.
+
+   ##### Legacy frontend system
+
+   If you are using the legacy frontend system, import the plugin from the `/legacy` subpath and enable the **JFROG ARTIFACTORY** tab in `packages/app/src/components/catalog/EntityPage.tsx`:
 
    ```ts title="packages/app/src/components/catalog/EntityPage.tsx"
    /* highlight-add-start */
    import {
-     isJfrogArtifactoryAvailable,
-     JfrogArtifactoryPage,
-   } from '@backstage-community/plugin-jfrog-artifactory';
+     isJFrogArtifactoryAvailable,
+     JFrogArtifactoryPage,
+   } from '@backstage-community/plugin-jfrog-artifactory/legacy';
 
    /* highlight-add-end */
 
@@ -75,15 +98,29 @@ proxy:
        // ...
        {/* highlight-add-start */}
        <EntityLayout.Route
-         if={isJfrogArtifactoryAvailable}
+         if={isJFrogArtifactoryAvailable}
          path="/jfrog-artifactory"
-         title="Jfrog Artifactory"
+         title="JFrog Artifactory"
        >
-         <JfrogArtifactoryPage />
+         <JFrogArtifactoryPage />
        </EntityLayout.Route>
        {/* highlight-add-end */}
      </EntityLayout>
    );
+   ```
+
+   Register translations in `packages/app/src/App.tsx`:
+
+   ```ts title="packages/app/src/App.tsx"
+   import { jfrogArtifactoryTranslations } from '@backstage-community/plugin-jfrog-artifactory/alpha';
+
+   const app = createApp({
+     __experimentalTranslations: {
+       availableLanguages: ['en', 'de', 'fr', 'it', 'es', 'ja'],
+       resources: [jfrogArtifactoryTranslations],
+     },
+     // ...
+   });
    ```
 
 1. Annotate your entity with the following annotations:
@@ -114,14 +151,14 @@ proxy:
 
 ## For users
 
-### Using the Jfrog Artifactory plugin in Backstage
+### Using the JFrog Artifactory plugin in Backstage
 
-Jfrog Artifactory is a front-end plugin that enables you to view the information about the container images that are available in your Jfrog Artifactory registry.
+JFrog Artifactory is a front-end plugin that enables you to view the information about the container images that are available in your JFrog Artifactory registry.
 
 #### Prerequisites
 
 - Your Backstage application is installed and running.
-- You have installed the Jfrog Artifactory plugin. For installation and configuration steps, see [Installation and configuration](#installation-and-configuration).
+- You have installed the JFrog Artifactory plugin. For installation and configuration steps, see [Installation and configuration](#installation-and-configuration).
 
 #### Procedure
 

@@ -16,20 +16,46 @@
 
 import { defineConfig } from '@playwright/test';
 
-// APP_MODE: 'legacy' (dev/index.mock.tsx) or 'alpha' (dev/alpha/index.mock.tsx)
-const appMode = process.env.APP_MODE || 'legacy';
-const startCommand =
-  appMode === 'legacy' ? 'yarn start:mock' : 'yarn start:alpha:mock';
+// APP_MODE: 'nfs' (dev/index.tsx) or 'legacy' (dev/legacy.tsx)
+const appMode = process.env.APP_MODE || 'nfs';
+const frontendStartCommand =
+  appMode === 'legacy' ? 'yarn start:legacy' : 'yarn start';
 
+/**
+ * Full-stack Playwright config: frontend + backend as separate webServers
+ * so Playwright waits for both before tests run (same pattern as RBAC).
+ * @see https://playwright.dev/docs/test-webserver
+ *
+ * Locale projects share one fixture-backed backend. Prefer `en` locally:
+ * yarn playwright test --project=en
+ *
+ * Free :3000 / :7007 before `yarn test:nfs --ui` — reuseExistingServer is
+ * false (RBAC-equivalent); a stuck webServer makes the UI show "No tests".
+ */
 export default defineConfig({
+  testDir: './plugins/topology/tests/',
+  testMatch: '**/topology.spec.ts',
+  timeout: 120_000,
+  fullyParallel: false,
+  workers: 1,
   webServer: process.env.PLAYWRIGHT_URL
     ? []
     : [
         {
-          command: startCommand,
+          name: 'Frontend',
+          command: frontendStartCommand,
           cwd: 'plugins/topology',
-          port: 3000,
-          reuseExistingServer: true,
+          url: 'http://localhost:3000',
+          reuseExistingServer: false,
+          timeout: 180_000,
+        },
+        {
+          name: 'Backend',
+          command: 'yarn start',
+          cwd: 'plugins/topology-dev-backend',
+          wait: { stdout: /Plugin initialization complete/ },
+          reuseExistingServer: false,
+          timeout: 180_000,
         },
       ],
 
@@ -42,7 +68,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_URL ?? 'http://localhost:3000',
     screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
     video: 'retain-on-failure',
   },
 
@@ -51,7 +77,6 @@ export default defineConfig({
   projects: [
     {
       name: 'en',
-      testDir: './plugins/topology/tests',
       use: {
         channel: 'chrome',
         locale: 'en',
@@ -59,7 +84,6 @@ export default defineConfig({
     },
     {
       name: 'fr',
-      testDir: './plugins/topology/tests',
       use: {
         channel: 'chrome',
         locale: 'fr',
@@ -67,7 +91,6 @@ export default defineConfig({
     },
     {
       name: 'it',
-      testDir: './plugins/topology/tests',
       use: {
         channel: 'chrome',
         locale: 'it',
@@ -75,7 +98,6 @@ export default defineConfig({
     },
     {
       name: 'ja',
-      testDir: './plugins/topology/tests',
       use: {
         channel: 'chrome',
         locale: 'ja',
@@ -83,7 +105,6 @@ export default defineConfig({
     },
     {
       name: 'de',
-      testDir: './plugins/topology/tests',
       use: {
         channel: 'chrome',
         locale: 'de',
@@ -91,7 +112,6 @@ export default defineConfig({
     },
     {
       name: 'es',
-      testDir: './plugins/topology/tests',
       use: {
         channel: 'chrome',
         locale: 'es',

@@ -1,5 +1,179 @@
 # @backstage-community/plugin-rbac
 
+## 3.1.0
+
+### Minor Changes
+
+- b1b9191: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [b1b9191]
+  - @backstage-community/plugin-rbac-common@2.5.0
+
+## 3.0.0
+
+### Major Changes
+
+- 1334a14: The RBAC page tabs (Roles, Permissions by plugin and Access check) now have their own URLs instead of a `?view=` query parameter, and the page uses the Backstage UI header with tabs in both the old and the new frontend system.
+
+  In the new frontend system, each tab is a separate sub-page extension: `sub-page:rbac/roles`, `sub-page:rbac/permissions` and `sub-page:rbac/accessCheck`. You can disable a tab or change its path or title in `app-config.yaml`.
+
+  The URLs changed as follows. Update any bookmarks or links that point to the old ones:
+
+  | Page                  | Before                               | After                                     |
+  | --------------------- | ------------------------------------ | ----------------------------------------- |
+  | Roles                 | `/rbac`                              | `/rbac/roles` (`/rbac` redirects here)    |
+  | Permissions by plugin | `/rbac?view=permissions`             | `/rbac/permissions`                       |
+  | Access check          | `/rbac?view=access-check`            | `/rbac/access-check`                      |
+  | Create role           | `/rbac/role/new`                     | `/rbac/roles/new`                         |
+  | Edit role             | `/rbac/role/:kind/:namespace/:name`  | `/rbac/roles/:kind/:namespace/:name/edit` |
+  | Role overview         | `/rbac/roles/:kind/:namespace/:name` | unchanged                                 |
+
+### Minor Changes
+
+- 1334a14: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- f1090de: Japanese locale now shows translated text for default-role membership and the read-only action tooltip.
+- Updated dependencies [1334a14]
+  - @backstage-community/plugin-rbac-common@2.4.0
+
+## 2.7.0
+
+### Minor Changes
+
+- a455e15: Added an **Access check** tab to the RBAC page. Pick a user to see their roles, how each role is granted (directly or through a group), and the decision the permission policy makes for every plugin permission, with the role or group each decision comes from. Conditional results list the stored conditions without evaluating them against a resource.
+
+### Patch Changes
+
+- Updated dependencies [a455e15]
+  - @backstage-community/plugin-rbac-common@2.3.0
+
+## 2.6.0
+
+### Minor Changes
+
+- 640b33b: Added a read-only "Permissions by plugin" view to the RBAC page. It shows every role against the permissions of each plugin as Allow, Deny or Conditional, can be narrowed down by role, plugin and policy decision to compare a few roles side by side, and marks roles that are managed outside the UI (for example from app-config or a CSV file) as view-only.
+
+  The RBAC API gained a `getAllRoleConditions` method that lists the conditional policies of every role; `getRoleConditions` still takes the role reference it always did.
+
+### Patch Changes
+
+- f30348d: Fixed the permissions matrix showing "No roles found" when the role search hid a checked role. Checked roles outside the search results are now ignored, and the selection applies again once the search is cleared.
+- 6b7de9a: Updated dependency `@types/node` to `22.20.7`.
+- fe04235: Updated dependency `@types/node` to `22.20.6`.
+
+## 2.5.0
+
+### Minor Changes
+
+- 37044ed: When editing a role, the review step now summarizes what will change compared to the saved role: updated name, description, or owner; added and removed users and groups; added and removed permission policies; and added, removed, or changed conditional access policies. If nothing was changed, the review step says so.
+
+### Patch Changes
+
+- 3c732bd: Added spacing between the Back, Reset, and Create buttons on the role form review step.
+- 3c6c1bc: Updated dependency `@testing-library/user-event` to `14.6.13`.
+- 5773754: Updated dependency `@testing-library/user-event` to `14.6.9`.
+- 7f6e499: Updated dependency `@testing-library/user-event` to `14.6.12`.
+- 6bb4cc2: Updated dependency `@playwright/test` to `1.65.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.10`.
+
+## 2.4.0
+
+### Minor Changes
+
+- b9b3444: Add a scalable members and groups selection modal for large catalogs (more than 100 users/groups), with search, kind/namespace filters, server-side pagination, and sortable Name/Type/Namespace columns. The existing dropdown remains for smaller catalogs. Reopening the modal keeps the current role members checked, and unchecking members updates the role form. The `searchMembers` API now accepts pagination/filter/sort options and returns `{ items, totalItems }`.
+- 0551e54: Show each role's source in the Roles list and disable Edit/Delete for roles not created via the REST API or UI
+
+  Roles now display a Source column (App Config, CSV, or Form). Edit and Delete are disabled for App Config and CSV roles, with a tooltip explaining that changes must be made in the corresponding source.
+
+  Also fix success toasts reappearing on page refresh after creating or updating a role.
+
+- 18e546f: Backstage version bump to v1.56.5
+
+### Patch Changes
+
+- f418ee8: Updated dependency `@playwright/test` to `1.65.0`.
+- Updated dependencies [18e546f]
+  - @backstage-community/plugin-rbac-common@2.2.0
+
+## 2.3.7
+
+### Patch Changes
+
+- 1095c45: Updated dependency `qs` to `6.16.1`.
+  Updated dependency `@playwright/test` to `1.64.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.8`.
+
+## 2.3.6
+
+### Patch Changes
+
+- e52795d: Updated dependency `@types/node` to `22.20.5`.
+
+## 2.3.5
+
+### Patch Changes
+
+- 9464b63: Fixed the Create Role plugins table "Rows per page" dropdown rendering options on a single line in RHDH.
+
+## 2.3.4
+
+### Patch Changes
+
+- cefe093: Updated dependency `@types/node` to `22.20.4`.
+
+## 2.3.3
+
+### Patch Changes
+
+- e0c6404: Updated dependency `@types/node` to `22.20.3`.
+
+## 2.3.2
+
+### Patch Changes
+
+- a2a29d1: Align the new frontend system plugin with standard `plugin.tsx` and `routes.ts` file names.
+- 59d29aa: Move the legacy frontend plugin definition into the `legacy` export path.
+- 442f46e: Updated dependency `@types/node` to `22.20.2`.
+  Updated dependency `@playwright/test` to `1.63.0`.
+
+## 2.3.1
+
+### Patch Changes
+
+- 2501a41: Backstage version bump to v1.54.7
+- Updated dependencies [2501a41]
+  - @backstage-community/plugin-rbac-common@2.1.1
+
+## 2.3.0
+
+### Minor Changes
+
+- 23625ae: Backstage version bump to v1.54.5
+
+### Patch Changes
+
+- Updated dependencies [23625ae]
+  - @backstage-community/plugin-rbac-common@2.1.0
+
+## 2.2.2
+
+### Patch Changes
+
+- fdc90b0: Updated dependency `@testing-library/user-event` to `14.6.7`.
+
+## 2.2.1
+
+### Patch Changes
+
+- c97be0d: Updated dependency `@types/supertest` to `7.2.1`.
+  Updated dependency `@playwright/test` to `1.62.1`.
+  Updated dependency `@testing-library/user-event` to `14.6.6`.
+  Updated dependency `@types/autosuggest-highlight` to `3.2.4`.
+
 ## 2.2.0
 
 ### Minor Changes

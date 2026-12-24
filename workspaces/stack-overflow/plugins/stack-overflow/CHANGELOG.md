@@ -1,5 +1,45 @@
 # @backstage-community/plugin-stack-overflow
 
+## 0.25.0
+
+### Minor Changes
+
+- 0592e5d: Backstage version bump to v1.58.0
+
+## 0.24.2
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.24.1
+
+### Patch Changes
+
+- fee9ed3: Remove unused dependencies reported by Knip.
+
+## 0.24.0
+
+### Minor Changes
+
+- 6bdec50: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 6bdec50: The question and search result links now use the Backstage UI `Link` component. Questions on the home page card open in a new tab.
+
+## 0.23.0
+
+### Minor Changes
+
+- 8b05c25: Backstage version bump to v1.56.2
+
+## 0.22.0
+
+### Minor Changes
+
+- 44bdad1: Backstage version bump to v1.55.1
+
 ## 0.21.0
 
 ### Minor Changes

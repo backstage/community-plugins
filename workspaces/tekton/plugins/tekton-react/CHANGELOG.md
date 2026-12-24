@@ -1,5 +1,42 @@
 # @backstage-community/plugin-tekton-react
 
+## 0.12.0
+
+### Minor Changes
+
+- 747bf1a: Backstage version bump to v1.58.0
+
+## 0.11.0
+
+### Minor Changes
+
+- 14b7cf7: Backstage version bump to v1.57.4
+
+## 0.10.0
+
+### Minor Changes
+
+- bfc301d: Backstage version bump to v1.56.4
+
+### Patch Changes
+
+- 9ba4b65: Updated dependency `@kubernetes/client-node` to `2.0.2`.
+- d12db5f: Declared `@types/react` as an optional peer dependency because the published types use React types. This fixes type errors with package managers that don't hoist dependencies, such as pnpm.
+
+## 0.9.1
+
+### Patch Changes
+
+- 8ff1dd1: Added an extension `if` predicate so the Tekton entity tab is only shown when the user is authorized for `kubernetes.clusters.read` and `kubernetes.resources.read`.
+- d0f4c91: Backstage version bump to v1.54.7
+
+## 0.9.0
+
+### Minor Changes
+
+- 77c4615: Backstage version bump to v1.54.5
+  Added New Frontend System development entrypoints and e2e coverage for both NFS and legacy.
+
 ## 0.8.0
 
 ### Minor Changes

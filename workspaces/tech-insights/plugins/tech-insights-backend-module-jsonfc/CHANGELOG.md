@@ -1,5 +1,59 @@
 # @backstage-community/plugin-tech-insights-backend-module-jsonfc
 
+## 0.12.1
+
+### Patch Changes
+
+- 15f0fe6: Running checks no longer reads the fact schemas once per entity and again for every check result. Each schema lookup is reused for a minute and then dropped, so a bulk run over many entities reads them once. A failed lookup is not kept, and validating checks still reads them fresh.
+
+## 0.12.0
+
+### Minor Changes
+
+- 4a85dac: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [4a85dac]
+  - @backstage-community/plugin-tech-insights-common@0.13.0
+  - @backstage-community/plugin-tech-insights-node@2.12.0
+
+## 0.11.0
+
+### Minor Changes
+
+- eae9590: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [eae9590]
+  - @backstage-community/plugin-tech-insights-common@0.12.0
+  - @backstage-community/plugin-tech-insights-node@2.11.0
+
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies [0a312fd]
+- Updated dependencies [e9ea781]
+  - @backstage-community/plugin-tech-insights-common@0.11.1
+  - @backstage-community/plugin-tech-insights-node@2.10.0
+
+## 0.10.0
+
+### Minor Changes
+
+- efd82d4: Backstage version bump to v1.52.0
+- 9fcbc6c: Backstage version bump to v1.54.5
+
+### Patch Changes
+
+- 28758c6: Conditions can now set `params.factRetrieverId` to disambiguate between fact retrievers that publish facts under the same name. When set, the condition resolves against that retriever's value; when omitted, the existing flat-merge behaviour is preserved unchanged.
+- Updated dependencies [efd82d4]
+- Updated dependencies [9fcbc6c]
+  - @backstage-community/plugin-tech-insights-common@0.11.0
+  - @backstage-community/plugin-tech-insights-node@2.9.0
+
 ## 0.9.0
 
 ### Minor Changes

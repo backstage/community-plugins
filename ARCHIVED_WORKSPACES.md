@@ -12,15 +12,7 @@ When a workspace or plugin is archived:
 - A Git tag can provide historical reference to the source
 - An entry is added to this document for reference
 
-To archive a workspace or plugin, use the `archive-workspace` script:
-
-```bash
-# Archive an entire workspace
-./scripts/archive-workspace workspace-name
-
-# Archive a specific plugin within a workspace
-./scripts/archive-workspace workspace-name plugin-name
-```
+For instructions on archiving a workspace or plugin, see [How to Archive](docs/plugin-maintainers-guide.md#how-to-archive).
 
 ## Archived Items
 
@@ -31,3 +23,7 @@ To archive a workspace or plugin, use the `archive-workspace` script:
 | odo       | `@backstage-community/plugin-scaffolder-backend-module-odo`      | No longer maintained                                      | [@backstage-community/plugin-scaffolder-backend-module-odo@0.24.0](https://github.com/backstage/community-plugins/tree/@backstage-community/plugin-scaffolder-backend-module-odo@0.24.0/workspaces/odo)           |
 | matomo | `@backstage-community/plugin-matomo` | No longer maintained | [@backstage-community/plugin-matomo@1.13.1](https://github.com/backstage/community-plugins/tree/@backstage-community/plugin-matomo@1.13.1/workspaces/matomo) |
 | matomo | `@backstage-community/plugin-matomo-backend` | No longer maintained | [@backstage-community/plugin-matomo-backend@1.14.0](https://github.com/backstage/community-plugins/tree/@backstage-community/plugin-matomo-backend@1.14.0/workspaces/matomo) |
+| mta | `@backstage-community/backstage-plugin-catalog-backend-module-mta-entity-provider` | No longer maintained | [@backstage-community/backstage-plugin-catalog-backend-module-mta-entity-provider@0.4.1](https://github.com/backstage/community-plugins/tree/@backstage-community/backstage-plugin-catalog-backend-module-mta-entity-provider@0.4.1/workspaces/mta) |
+| mta | `@backstage-community/backstage-plugin-mta-backend` | No longer maintained | [@backstage-community/backstage-plugin-mta-backend@0.5.3](https://github.com/backstage/community-plugins/tree/@backstage-community/backstage-plugin-mta-backend@0.5.3/workspaces/mta) |
+| mta | `@backstage-community/backstage-plugin-mta-frontend` | No longer maintained | [@backstage-community/backstage-plugin-mta-frontend@0.4.2](https://github.com/backstage/community-plugins/tree/@backstage-community/backstage-plugin-mta-frontend@0.4.2/workspaces/mta) |
+| mta | `@backstage-community/backstage-plugin-scaffolder-backend-module-mta` | No longer maintained | [@backstage-community/backstage-plugin-scaffolder-backend-module-mta@0.5.1](https://github.com/backstage/community-plugins/tree/@backstage-community/backstage-plugin-scaffolder-backend-module-mta@0.5.1/workspaces/mta) |

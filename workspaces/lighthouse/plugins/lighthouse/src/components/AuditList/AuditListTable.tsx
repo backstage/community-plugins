@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import { useState, useEffect } from 'react';
-import Typography from '@material-ui/core/Typography';
 import { Website } from '@backstage-community/plugin-lighthouse-common';
 import { lighthouseApiRef } from '../../api';
 import useInterval from 'react-use/esm/useInterval';
@@ -24,16 +23,13 @@ import {
   CATEGORY_LABELS,
   buildSparklinesDataForItem,
 } from '../../utils';
-import { generatePath } from 'react-router-dom';
+import { generatePath, resolvePath, useResolvedPath } from 'react-router-dom';
 import AuditStatusIcon from '../AuditStatusIcon';
 
-import {
-  Link,
-  Table,
-  TableColumn,
-  TrendLine,
-} from '@backstage/core-components';
+import { Table, TableColumn } from '@backstage/core-components';
+import { ScoreTrendLine } from './ScoreTrendLine';
 import { useApi } from '@backstage/core-plugin-api';
+import { Flex, Link, Text } from '@backstage/ui';
 
 const columns: TableColumn[] = [
   {
@@ -63,6 +59,7 @@ const columns: TableColumn[] = [
 export const AuditListTable = ({ items }: { items: Website[] }) => {
   const [websiteState, setWebsiteState] = useState(items);
   const lighthouseApi = useApi(lighthouseApiRef);
+  const basePath = useResolvedPath('.').pathname;
 
   useEffect(() => {
     setWebsiteState(items);
@@ -97,7 +94,7 @@ export const AuditListTable = ({ items }: { items: Website[] }) => {
     const trendlines: any = {};
     CATEGORIES.forEach(category => {
       trendlines[category] = (
-        <TrendLine
+        <ScoreTrendLine
           title={`trendline for ${CATEGORY_LABELS[category]} category of ${website.url}`}
           data={trendlineData[category] || []}
         />
@@ -106,18 +103,25 @@ export const AuditListTable = ({ items }: { items: Website[] }) => {
 
     return {
       websiteUrl: (
-        <Link to={generatePath('audit/:id', { id: website.lastAudit.id })}>
+        <Link
+          href={
+            resolvePath(
+              generatePath('audit/:id', { id: website.lastAudit.id }),
+              basePath,
+            ).pathname
+          }
+        >
           {website.url}
         </Link>
       ),
       ...trendlines,
       lastReport: (
-        <>
-          <AuditStatusIcon audit={website.lastAudit} />{' '}
-          <Typography component="span">
+        <Flex align="center" gap="1">
+          <AuditStatusIcon audit={website.lastAudit} />
+          <Text as="span">
             {website.lastAudit.status.toLocaleUpperCase('en-US')}
-          </Typography>
-        </>
+          </Text>
+        </Flex>
       ),
       lastAuditTriggered: formatTime(website.lastAudit.timeCreated),
     };

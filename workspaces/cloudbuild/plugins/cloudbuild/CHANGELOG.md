@@ -1,5 +1,45 @@
 # @backstage-community/plugin-cloudbuild
 
+## 1.4.0
+
+### Minor Changes
+
+- 62a4b03: Backstage version bump to v1.58.0
+
+## 1.3.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 1.3.0
+
+### Minor Changes
+
+- 460b905: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 460b905: Replaced deprecated Backstage core links with Backstage UI links.
+
+## 1.2.0
+
+### Minor Changes
+
+- c5eebc7: Backstage version bump to v1.56.2
+
+## 1.1.1
+
+### Patch Changes
+
+- 97317ec: Limited `@remixicon/react` dependency to versions below 4.9.0 due to a license change in that release.
+
+## 1.1.0
+
+### Minor Changes
+
+- 7b952aa: Backstage version bump to v1.55.1
+
 ## 1.0.0
 
 ### Major Changes

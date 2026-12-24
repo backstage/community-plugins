@@ -185,7 +185,7 @@ export const topologyMessages = {
       waitingForVolumeBinding: 'WaitingForVolumeBinding',
     },
   },
-};
+} as const;
 
 /**
  * Translation reference for the Topology plugin.

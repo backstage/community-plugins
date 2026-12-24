@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-graphiql",
-  "version": "0.19.0",
+  "version": "0.25.1",
   "description": "Backstage plugin for browsing GraphQL APIs",
   "backstage": {
     "role": "frontend-plugin",
@@ -49,7 +49,7 @@
     "lint": "backstage-cli package lint",
     "prepack": "backstage-cli package prepack",
     "postpack": "backstage-cli package postpack",
-    "start": "backstage-cli package start",
+    "start": "backstage-cli package start --config ./dev/app-config.yaml",
     "test": "backstage-cli package test"
   },
   "dependencies": {
@@ -57,10 +57,11 @@
     "@backstage/core-components": "backstage:^",
     "@backstage/core-plugin-api": "backstage:^",
     "@backstage/frontend-plugin-api": "backstage:^",
+    "@backstage/ui": "backstage:^",
     "@material-ui/core": "^4.12.2",
-    "@types/react": "^16.13.1 || ^17.0.0 || ^18.0.0",
-    "graphiql": "^3.0.6",
-    "graphql": "^16.0.0",
+    "@types/react": "^18.0.0",
+    "graphiql": "^5.4.0",
+    "graphql": "^16.11.0",
     "graphql-config": "^5.0.2",
     "graphql-ws": "^5.4.1",
     "react-use": "^17.2.4",
@@ -74,16 +75,15 @@
     "@testing-library/jest-dom": "^6.0.0",
     "@testing-library/react": "^15.0.0",
     "@testing-library/user-event": "^14.5.2",
-    "@types/codemirror": "^5.0.0",
     "@types/react-dom": "^18.2.19",
-    "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
-    "react-dom": "^16.13.1 || ^17.0.0 || ^18.0.0",
-    "react-router-dom": "6.0.0-beta.0 || ^6.3.0"
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "peerDependencies": {
-    "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
-    "react-dom": "^16.13.1 || ^17.0.0 || ^18.0.0",
-    "react-router-dom": "6.0.0-beta.0 || ^6.3.0"
+    "react": "^18.0.0",
+    "react-dom": "^18.0.0",
+    "react-router-dom": "^6.30.2"
   },
   "experimentalInstallationRecipe": {
     "type": "frontend-plugin",

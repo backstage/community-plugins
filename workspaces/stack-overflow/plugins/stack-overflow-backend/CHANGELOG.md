@@ -1,5 +1,35 @@
 # @backstage-community/plugin-stack-overflow-backend
 
+## 0.26.0
+
+### Minor Changes
+
+- 0592e5d: Backstage version bump to v1.58.0
+
+## 0.25.1
+
+### Patch Changes
+
+- fee9ed3: Remove unused dependencies reported by Knip.
+
+## 0.25.0
+
+### Minor Changes
+
+- 6bdec50: Backstage version bump to v1.57.1
+
+## 0.24.0
+
+### Minor Changes
+
+- 8b05c25: Backstage version bump to v1.56.2
+
+## 0.23.0
+
+### Minor Changes
+
+- 44bdad1: Backstage version bump to v1.55.1
+
 ## 0.22.0
 
 ### Minor Changes

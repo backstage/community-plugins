@@ -45,8 +45,32 @@ import { kialiStyle } from '../../styles/StyleUtils';
 import { decorateGraphData } from './util/GraphDecorator';
 import { generateDataModel } from './util/GraphGenerator';
 
-const graphStyle = kialiStyle({
-  height: '93%',
+// RHDH/NFS full-page graph: parent outlet has no height, so % heights collapse.
+const graphFullPageStyle = kialiStyle({
+  display: 'flex',
+  flexDirection: 'column',
+  height: 'calc(100dvh - var(--bui-header-height, 64px) - 340px)',
+  minHeight: '320px',
+  maxHeight: 'calc(100dvh - var(--bui-header-height, 64px) - 340px)',
+  overflow: 'hidden',
+  paddingBottom: 0,
+});
+
+// Entity catalog cards already set a fixed outer height (see TrafficGraphCard).
+const graphEntityStyle = kialiStyle({
+  display: 'flex',
+  flexDirection: 'column',
+  height: '100%',
+  minHeight: '280px',
+  overflow: 'hidden',
+  paddingBottom: 0,
+});
+
+const graphBodyStyle = kialiStyle({
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
 });
 
 const graphConfig = {
@@ -231,8 +255,15 @@ function TrafficGraphPage(props: { view?: string; entity?: Entity }) {
     }
   }, [fetchGraph]);
 
+  const graphStyle =
+    props.view === ENTITY ? graphEntityStyle : graphFullPageStyle;
+
   if (loading) {
-    return <CircularProgress />;
+    return (
+      <Content className={graphStyle} data-test="kiali-graph-card">
+        <CircularProgress />
+      </Content>
+    );
   }
 
   // Don't show anything if no namespaces are selected
@@ -265,7 +296,9 @@ function TrafficGraphPage(props: { view?: string; entity?: Entity }) {
             />
           )}
           {hasGraphData ? (
-            <TrafficGraph model={model} />
+            <div className={graphBodyStyle}>
+              <TrafficGraph model={model} />
+            </div>
           ) : (
             <InfoCard>No graph data for the selected namespaces.</InfoCard>
           )}

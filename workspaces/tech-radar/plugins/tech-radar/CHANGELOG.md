@@ -1,5 +1,82 @@
 # @backstage-community/plugin-tech-radar
 
+## 2.1.0
+
+### Minor Changes
+
+- 0eca16f: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [0eca16f]
+  - @backstage-community/plugin-tech-radar-common@1.25.0
+
+## 2.0.2
+
+### Patch Changes
+
+- ee5a03e: Fixed accessibility warnings on Tech Radar blips and trend legend items.
+  Assistive technology can now identify each blip as a named button, announce its
+  selection state, and read the name of each legend item.
+
+## 2.0.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+- Updated dependencies [adbae2b]
+  - @backstage-community/plugin-tech-radar-common@1.24.1
+
+## 2.0.0
+
+### Major Changes
+
+- 0401e2a: **BREAKING** Redesigned the Tech Radar. It now uses Backstage UI (BUI) instead of Material UI, and adds filtering by quadrant and ring. The same radar data can be used without changes.
+
+  To migrate:
+
+  - The `Router` and `RadarPage` exports have been removed. Use `TechRadarPage` instead.
+  - The `width`, `height`, `svgProps` and `searchText` props have been removed from `TechRadarPage` and `TechRadarComponent`. The radar now sizes itself and has built-in search. The `width`, `height` and `subtitle` config options on the new frontend system page extension have also been removed, so remove them from your `app-config.yaml`. The page header is now provided by the app.
+  - Your app must import the Backstage UI styles, or the radar won't be styled. Apps created from a recent Backstage template already do this, but older apps on either frontend system may not. If yours doesn't, add it to `packages/app/src/index.tsx`:
+
+    ```ts
+    import '@backstage/ui/css/styles.css';
+    ```
+
+## 1.25.0
+
+### Minor Changes
+
+- 3b4cb4d: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 3b4cb4d: The Tech Radar page header, heading and links now use Backstage UI components. Links in the entry dialog open in a new tab.
+- Updated dependencies [3b4cb4d]
+  - @backstage-community/plugin-tech-radar-common@1.24.0
+
+## 1.24.0
+
+### Minor Changes
+
+- 0107c8c: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [0107c8c]
+  - @backstage-community/plugin-tech-radar-common@1.23.0
+
+## 1.23.0
+
+### Minor Changes
+
+- 710296b: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [710296b]
+  - @backstage-community/plugin-tech-radar-common@1.22.0
+
 ## 1.22.0
 
 ### Minor Changes

@@ -1,5 +1,58 @@
 # @backstage-community/plugin-tech-radar-backend
 
+## 1.25.0
+
+### Minor Changes
+
+- 0eca16f: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [0eca16f]
+  - @backstage-community/plugin-tech-radar-common@1.25.0
+
+## 1.24.1
+
+### Patch Changes
+
+- 08c8396: Removed unused `node-fetch` dependency.
+- adbae2b: Updated dependency `zod` to `^4.0.0`.
+- Updated dependencies [adbae2b]
+  - @backstage-community/plugin-tech-radar-common@1.24.1
+
+## 1.24.0
+
+### Minor Changes
+
+- 3b4cb4d: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [3b4cb4d]
+  - @backstage-community/plugin-tech-radar-common@1.24.0
+
+## 1.23.0
+
+### Minor Changes
+
+- 0107c8c: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [0107c8c]
+  - @backstage-community/plugin-tech-radar-common@1.23.0
+
+## 1.22.0
+
+### Minor Changes
+
+- 710296b: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [710296b]
+  - @backstage-community/plugin-tech-radar-common@1.22.0
+
 ## 1.21.0
 
 ### Minor Changes

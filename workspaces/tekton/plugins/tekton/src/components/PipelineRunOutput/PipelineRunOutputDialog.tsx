@@ -33,7 +33,7 @@ import {
 import { tektonGroupColor } from '../../types/types';
 import PipelineRunOutput from '../PipelineRunList/PipelineRunOutput';
 import ResourceBadge from '../PipelineRunList/ResourceBadge';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 const titleContainerSx = {

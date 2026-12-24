@@ -18,6 +18,11 @@ import { useEffect, useState, JSX } from 'react';
 import TextField from '@material-ui/core/TextField';
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
+import Button from '@material-ui/core/Button';
+import Step from '@material-ui/core/Step';
+import StepContent from '@material-ui/core/StepContent';
+import StepLabel from '@material-ui/core/StepLabel';
+import Stepper from '@material-ui/core/Stepper';
 
 import ClusterTemplateCardList from '../ClusterTemplateCardList';
 import ProfileCardList from '../ProfileCardList';
@@ -25,16 +30,8 @@ import useLocalStorage from 'react-use/esm/useLocalStorage';
 import { gitOpsApiRef, Status } from '../../api';
 
 import {
-  Header,
-  Page,
-  Content,
-  ContentHeader,
-  HeaderLabel,
   SupportButton,
-  SimpleStepper,
-  SimpleStepperStep,
   InfoCard,
-  Link,
   Progress,
   Table,
   StatusWarning,
@@ -44,6 +41,7 @@ import {
   StatusPending,
   StatusAborted,
 } from '@backstage/core-components';
+import { Container, Flex, Header, Link, Text } from '@backstage/ui';
 
 import { useApi, githubAuthApiRef } from '@backstage/core-plugin-api';
 
@@ -261,79 +259,113 @@ const ProfileCatalog = () => {
     { field: 'message', title: 'Message' },
   ];
 
+  const [activeStep, setActiveStep] = useState(0);
+  const stepActions = (
+    index: number,
+    nextText = 'Next',
+    onNext?: () => void,
+  ) => (
+    <Flex mt="2">
+      <Button disabled={index === 0} onClick={() => setActiveStep(index - 1)}>
+        Back
+      </Button>
+      <Button
+        variant="contained"
+        color="primary"
+        onClick={() => {
+          onNext?.();
+          setActiveStep(index + 1);
+        }}
+      >
+        {nextText}
+      </Button>
+    </Flex>
+  );
+
   return (
-    <Page themeId="tool">
+    <>
       <Header
         title="Create GitOps-managed Cluster"
-        subtitle="Kubernetes cluster with ready-to-use profiles"
-      >
-        <HeaderLabel label="Welcome" value={githubUsername} />
-      </Header>
-      <Content>
-        <ContentHeader title="Create Cluster">
+        description="Kubernetes cluster with ready-to-use profiles"
+        metadata={[{ label: 'Welcome', value: githubUsername }]}
+      />
+      <Container>
+        <Flex justify="between" align="center" mb="4">
+          <Text as="h2" variant="title-medium">
+            Create Cluster
+          </Text>
           <SupportButton>A description of your plugin goes here.</SupportButton>
-        </ContentHeader>
-        <SimpleStepper>
-          <SimpleStepperStep title="Choose Cluster Template">
-            <ClusterTemplateCardList template={clusterTemplates} />
-          </SimpleStepperStep>
-          <SimpleStepperStep title="Select GitOps Profile">
-            <ProfileCardList profileTemplates={profileTemplates} />
-          </SimpleStepperStep>
-          <SimpleStepperStep
-            title="Create Cluster"
-            actions={{ nextText: 'Create', onNext: () => doCreateCluster() }}
-          >
-            <InfoCard>
-              <List>
-                <ListItem>
-                  <TextField
-                    name="github-org-tf"
-                    label="GitHub Organization"
-                    defaultValue={gitHubOrg}
-                    required
-                    onChange={e => {
-                      setGitHubOrg(e.target.value);
-                    }}
-                  />
-                </ListItem>
-                <ListItem>
-                  <TextField
-                    name="github-repo-tf"
-                    label="New Repository"
-                    defaultValue={gitHubRepo}
-                    required
-                    onChange={e => {
-                      setGitHubRepo(e.target.value);
-                    }}
-                  />
-                </ListItem>
-                <ListItem>
-                  <TextField
-                    name="aws-access-key-id-tf"
-                    label="Access Key ID"
-                    required
-                    type="password"
-                    onChange={e => {
-                      setAwsAccessKeyId(e.target.value);
-                    }}
-                  />
-                </ListItem>
-                <ListItem>
-                  <TextField
-                    name="aws-secret-access-key-tf"
-                    label="Secret Access Key"
-                    required
-                    type="password"
-                    onChange={e => {
-                      setAwsSecretAccessKey(e.target.value);
-                    }}
-                  />
-                </ListItem>
-              </List>
-            </InfoCard>
-          </SimpleStepperStep>
-        </SimpleStepper>
+        </Flex>
+        <Stepper activeStep={activeStep} orientation="vertical">
+          <Step>
+            <StepLabel>Choose Cluster Template</StepLabel>
+            <StepContent>
+              <ClusterTemplateCardList template={clusterTemplates} />
+              {stepActions(0)}
+            </StepContent>
+          </Step>
+          <Step>
+            <StepLabel>Select GitOps Profile</StepLabel>
+            <StepContent>
+              <ProfileCardList profileTemplates={profileTemplates} />
+              {stepActions(1)}
+            </StepContent>
+          </Step>
+          <Step>
+            <StepLabel>Create Cluster</StepLabel>
+            <StepContent>
+              <InfoCard>
+                <List>
+                  <ListItem>
+                    <TextField
+                      name="github-org-tf"
+                      label="GitHub Organization"
+                      defaultValue={gitHubOrg}
+                      required
+                      onChange={e => {
+                        setGitHubOrg(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                  <ListItem>
+                    <TextField
+                      name="github-repo-tf"
+                      label="New Repository"
+                      defaultValue={gitHubRepo}
+                      required
+                      onChange={e => {
+                        setGitHubRepo(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                  <ListItem>
+                    <TextField
+                      name="aws-access-key-id-tf"
+                      label="Access Key ID"
+                      required
+                      type="password"
+                      onChange={e => {
+                        setAwsAccessKeyId(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                  <ListItem>
+                    <TextField
+                      name="aws-secret-access-key-tf"
+                      label="Secret Access Key"
+                      required
+                      type="password"
+                      onChange={e => {
+                        setAwsSecretAccessKey(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                </List>
+              </InfoCard>
+              {stepActions(2, 'Create', () => doCreateCluster())}
+            </StepContent>
+          </Step>
+        </Stepper>
         <div>
           <Progress hidden={!showProgress} />
           <Table
@@ -341,15 +373,18 @@ const ProfileCatalog = () => {
             data={transformRunStatus(runStatus)}
             columns={columns}
           />
-          <Link
-            hidden={runLink === ''}
-            to={`${runLink}?check_suite_focus=true`}
-          >
-            Details
-          </Link>
+          {runLink !== '' && (
+            <Link
+              href={`${runLink}?check_suite_focus=true`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Details
+            </Link>
+          )}
         </div>
-      </Content>
-    </Page>
+      </Container>
+    </>
   );
 };
 

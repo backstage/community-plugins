@@ -1,5 +1,45 @@
 # @backstage-community/plugin-airbrake
 
+## 1.4.0
+
+### Minor Changes
+
+- 08b8b22: Backstage version bump to v1.58.0
+
+## 1.3.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 1.3.0
+
+### Minor Changes
+
+- 416b462: Backstage version bump to v1.57.1
+
+## 1.2.0
+
+### Minor Changes
+
+- b620b46: Backstage version bump to v1.56.2
+
+## 1.1.0
+
+### Minor Changes
+
+- c97f024: Backstage version bump to v1.55.1
+
+## 1.0.0
+
+### Major Changes
+
+- 07b4ffb: Migrated from Material-UI (MUI) to Backstage UI (BUI)
+
+### Patch Changes
+
+- 9ce0f3e: Updated dependency `react-router-dom` to `6.30.6`.
+
 ## 0.24.0
 
 ### Minor Changes

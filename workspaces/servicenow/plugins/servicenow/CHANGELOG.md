@@ -1,5 +1,66 @@
 # @backstage-community/plugin-servicenow
 
+## 1.18.0
+
+### Minor Changes
+
+- 9682d05: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- c8136d0: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+- 5f58b5f: Updated dependency `@playwright/test` to `1.66.1`.
+- 15c1d1d: Updated dependency `@playwright/test` to `1.66.0`.
+- Updated dependencies [9682d05]
+  - @backstage-community/plugin-servicenow-common@1.18.0
+
+## 1.17.0
+
+### Minor Changes
+
+- 48c86fc: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 9a0bdef: Updated dependency `@playwright/test` to `1.65.1`.
+- 35d59df: Updated dependency `@playwright/test` to `1.65.0`.
+- Updated dependencies [48c86fc]
+  - @backstage-community/plugin-servicenow-common@1.17.0
+
+## 1.16.0
+
+### Minor Changes
+
+- c21ab18: Backstage version bump to v1.56.3
+
+### Patch Changes
+
+- 8896893: Updated dependency `@playwright/test` to `1.64.1`.
+- 6080778: Updated dependency `@playwright/test` to `1.64.0`.
+- Updated dependencies [c21ab18]
+  - @backstage-community/plugin-servicenow-common@1.14.0
+
+## 1.15.3
+
+### Patch Changes
+
+- 9eec65d: Updated included translations for Japan/日本語.
+
+## 1.15.2
+
+### Patch Changes
+
+- 1b590ba: Updated dependency `@playwright/test` to `1.63.0`.
+- 3b2eddd: Backstage version bump to v1.54.7
+- Updated dependencies [3b2eddd]
+  - @backstage-community/plugin-servicenow-common@1.13.1
+
+## 1.15.1
+
+### Patch Changes
+
+- 4813d14: Updated dependency `@playwright/test` to `1.62.1`.
+
 ## 1.15.0
 
 ### Minor Changes

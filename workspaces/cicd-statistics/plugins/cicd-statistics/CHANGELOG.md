@@ -1,5 +1,35 @@
 # @backstage-community/plugin-cicd-statistics
 
+## 0.24.0
+
+### Minor Changes
+
+- 7ed1d15: Backstage version bump to v1.58.0
+
+## 0.23.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.23.0
+
+### Minor Changes
+
+- 7bb4d80: Backstage version bump to v1.57.1
+
+## 0.22.0
+
+### Minor Changes
+
+- 73a4e49: Backstage version bump to v1.56.2
+
+## 0.21.0
+
+### Minor Changes
+
+- 4c1bac2: Backstage version bump to v1.55.1
+
 ## 0.20.0
 
 ### Minor Changes

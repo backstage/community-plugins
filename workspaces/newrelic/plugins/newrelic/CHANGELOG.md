@@ -1,5 +1,39 @@
 # @backstage-community/plugin-newrelic
 
+## 0.29.0
+
+### Minor Changes
+
+- 6b5c1b1: Backstage version bump to v1.58.0
+
+## 0.28.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.28.0
+
+### Minor Changes
+
+- ecafca1: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- ecafca1: The New Relic page header and heading now use Backstage UI components.
+
+## 0.27.0
+
+### Minor Changes
+
+- 5090485: Backstage version bump to v1.56.2
+
+## 0.26.0
+
+### Minor Changes
+
+- 4308624: Backstage version bump to v1.55.1
+
 ## 0.25.0
 
 ### Minor Changes

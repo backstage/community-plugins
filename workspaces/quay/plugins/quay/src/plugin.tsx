@@ -15,38 +15,38 @@
  */
 import {
   ApiBlueprint,
-  configApiRef,
+  coreApis,
   createFrontendPlugin,
-  discoveryApiRef,
   FrontendPlugin,
-  identityApiRef,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
 import { QuayApiClient, quayApiRef } from './api';
 import { isQuayAvailable } from './lib/isQuayAvailable';
 import { rootRouteRef, tagRouteRef } from './routes';
+import { quayTranslationRef } from './translations/ref';
 
-const quayApi = ApiBlueprint.make({
+export const quayApi = ApiBlueprint.make({
   name: 'quay',
   params: defineParams =>
     defineParams({
       api: quayApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        discoveryApi: coreApis.discovery,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
         QuayApiClient.fromConfig({ discoveryApi, configApi, identityApi }),
     }),
 });
 
-const quayEntityContent = EntityContentBlueprint.make({
+export const quayEntityContent = EntityContentBlueprint.make({
   name: 'quay',
   params: {
     path: '/quay',
-    title: 'Quay',
+    title: quayTranslationRef('tab.title'),
+    group: 'development',
     routeRef: rootRouteRef,
     filter: isQuayAvailable,
     loader: async () => import('./components/Router').then(m => <m.Router />),

@@ -1,5 +1,66 @@
 # @backstage-community/plugin-cost-insights
 
+## 0.35.0
+
+### Minor Changes
+
+- e9912af: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [e9912af]
+  - @backstage-community/plugin-cost-insights-common@0.20.0
+
+## 0.34.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.34.0
+
+### Minor Changes
+
+- b4bceb2: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [b4bceb2]
+  - @backstage-community/plugin-cost-insights-common@0.19.0
+
+## 0.33.0
+
+### Minor Changes
+
+- 452d7bf: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [452d7bf]
+  - @backstage-community/plugin-cost-insights-common@0.18.0
+
+## 0.32.0
+
+### Minor Changes
+
+- 0494b7b: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [0494b7b]
+  - @backstage-community/plugin-cost-insights-common@0.17.0
+
+## 0.31.0
+
+### Minor Changes
+
+- f0eecaa: Backstage version bump to v1.54.5
+
+### Patch Changes
+
+- Updated dependencies [f0eecaa]
+  - @backstage-community/plugin-cost-insights-common@0.16.0
+
 ## 0.30.0
 
 ### Minor Changes

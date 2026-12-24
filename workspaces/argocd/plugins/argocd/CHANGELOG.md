@@ -1,5 +1,67 @@
 # @backstage-community/plugin-argocd
 
+## 3.3.0
+
+### Minor Changes
+
+- 794665e: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- b1288d8: Pin `@backstage/plugin-kubernetes` in devDependencies so the local NFS harness type-checks against the workspace Backstage version.
+- 368907e: Updated dependency `@playwright/test` to `1.66.0`.
+- Updated dependencies [794665e]
+  - @backstage-community/plugin-argocd-common@1.20.0
+
+## 3.2.1
+
+### Patch Changes
+
+- b1b7547: Updated dependency `@kubernetes/client-node` to `^2.0.0`.
+- ba1ce21: Updated dependency `@playwright/test` to `1.65.1`.
+- Updated dependencies [b1b7547]
+  - @backstage-community/plugin-argocd-common@1.19.1
+
+## 3.2.0
+
+### Minor Changes
+
+- 1e8a01a: Backstage version bump to v1.56.5
+
+### Patch Changes
+
+- 79da234: Updated dependency `@playwright/test` to `1.64.0`.
+- 81a8c9b: Updated dependency `@playwright/test` to `1.64.1`.
+- c2c7836: Updated dependency `@playwright/test` to `1.65.0`.
+- Updated dependencies [1e8a01a]
+  - @backstage-community/plugin-argocd-common@1.19.0
+
+## 3.1.3
+
+### Patch Changes
+
+- 4867b66: Assign the Argo CD entity contents to the deployment group.
+- 9eec65d: Updated included translations for Germany/Deutsch, Spain/Español, France/Français, Italy/Italiano and Japan/日本語.
+
+## 3.1.2
+
+### Patch Changes
+
+- 59772de: Marked `username` and `password` as optional in config schema and fixed visibility metadata for authentication fields.
+
+## 3.1.1
+
+### Patch Changes
+
+- a25d147: Added Playwright end-to-end coverage for the missing permissions scenario in the NFS dev app.
+- a1dbdf9: The Argo CD entity tabs are only shown when the user is authorized for `argocd.view.read`. If you are using a custom permission policy make sure to update it accordingly.
+- a1f8834: Updated dependency `@playwright/test` to `1.62.1`.
+  Updated dependency `@testing-library/react` to `16.3.3`.
+- 9e3b7c8: Updated dependency `@playwright/test` to `1.63.0`.
+- b7e9fab: Backstage version bump to v1.54.7
+- Updated dependencies [b7e9fab]
+  - @backstage-community/plugin-argocd-common@1.18.1
+
 ## 3.1.0
 
 ### Minor Changes

@@ -1,5 +1,43 @@
 # @backstage-community/plugin-firehydrant
 
+## 1.1.0
+
+### Minor Changes
+
+- 1188a84: Backstage version bump to v1.58.0
+
+## 1.0.0
+
+### Major Changes
+
+- 6e73c5c: **BREAKING** Migrated from Material UI (MUI) to Backstage UI (BUI). This means that Backstage UI is now a requirement for this plugin, see the Backstage UI [installation documentation](https://ui.backstage.io/get-started/installation) for more details.
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.26.0
+
+### Minor Changes
+
+- 9f95783: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 9f95783: Replaced deprecated Backstage core links with Backstage UI links.
+
+## 0.25.0
+
+### Minor Changes
+
+- f0386cf: Backstage version bump to v1.56.2
+
+## 0.24.0
+
+### Minor Changes
+
+- 6b48d79: Backstage version bump to v1.55.1
+
 ## 0.23.0
 
 ### Minor Changes

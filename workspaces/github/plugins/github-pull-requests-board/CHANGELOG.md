@@ -1,5 +1,47 @@
 # @backstage-community/plugin-github-pull-requests-board
 
+## 1.8.0
+
+### Minor Changes
+
+- 9ea5937: Backstage version bump to v1.58.0
+
+## 1.7.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 1.7.0
+
+### Minor Changes
+
+- 3605ff9: Backstage version bump to v1.57.1
+
+## 1.6.0
+
+### Minor Changes
+
+- ac2847a: Backstage version bump to v1.56.2
+
+## 1.5.1
+
+### Patch Changes
+
+- cb2c31b: Limited `@remixicon/react` dependency to versions below 4.9.0 due to a license change in that release.
+
+## 1.5.0
+
+### Minor Changes
+
+- 5956bca: Backstage version bump to v1.55.1
+
+## 1.4.0
+
+### Minor Changes
+
+- 00f747c: Backstage version bump to v1.54.5
+
 ## 1.3.1
 
 ### Patch Changes

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { acrTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { acrTranslationRef } from './ref';
  */
 const acrTranslationEs = createTranslationMessages({
   ref: acrTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Imágenes de ACR',
     'page.title': 'Repositorio de Azure Container Registry: {{image}}',
     'table.searchPlaceholder': 'Filtrar',
     'table.labelRowsSelect': 'Filas',

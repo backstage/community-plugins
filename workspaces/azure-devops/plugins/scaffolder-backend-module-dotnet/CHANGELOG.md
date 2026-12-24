@@ -1,5 +1,35 @@
 # @backstage-community/plugin-scaffolder-backend-module-dotnet
 
+## 0.21.0
+
+### Minor Changes
+
+- f38e4ee: Backstage version bump to v1.58.0
+
+## 0.20.0
+
+### Minor Changes
+
+- b508921: Backstage version bump to v1.57.1
+
+## 0.19.0
+
+### Minor Changes
+
+- 3e68cd4: Backstage version bump to v1.56.2
+
+## 0.18.0
+
+### Minor Changes
+
+- 9af3130: Backstage version bump to v1.55.1
+
+## 0.17.1
+
+### Patch Changes
+
+- 60a4083: Added prerequisites section to README documenting the .NET SDK requirement
+
 ## 0.17.0
 
 ### Minor Changes

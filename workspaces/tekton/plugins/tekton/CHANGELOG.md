@@ -1,5 +1,114 @@
 # @backstage-community/plugin-tekton
 
+## 4.3.0
+
+### Minor Changes
+
+- 747bf1a: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [747bf1a]
+  - @backstage-community/plugin-tekton-common@1.27.0
+  - @backstage-community/plugin-tekton-react@0.12.0
+
+## 4.2.0
+
+### Minor Changes
+
+- 14b7cf7: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- Updated dependencies [14b7cf7]
+  - @backstage-community/plugin-tekton-common@1.26.0
+  - @backstage-community/plugin-tekton-react@0.11.0
+
+## 4.1.0
+
+### Minor Changes
+
+- bfc301d: Backstage version bump to v1.56.4
+
+### Patch Changes
+
+- 9ba4b65: Updated dependency `@kubernetes/client-node` to `2.0.2`.
+- f724c8a: Updated dependency `@playwright/test` to `1.64.0`.
+  Updated dependency `@testing-library/react` to `16.3.3`.
+  Updated dependency `@types/lodash` to `4.17.26`.
+  Updated dependency `react-aria-components` to `~1.22.0`.
+- 12c4380: Updated dependency `@playwright/test` to `1.65.1`.
+- a8fdc04: Updated dependency `@playwright/test` to `1.64.1`.
+  Updated dependency `@types/lodash` to `4.17.27`.
+- f32fa55: Updated dependency `@playwright/test` to `1.65.0`.
+- 21b0ad0: Updated dependency `@types/lodash` to `4.17.28`.
+- Updated dependencies [9ba4b65]
+- Updated dependencies [d12db5f]
+- Updated dependencies [bfc301d]
+  - @backstage-community/plugin-tekton-react@0.10.0
+  - @backstage-community/plugin-tekton-common@1.25.0
+
+## 4.0.5
+
+### Patch Changes
+
+- de3d66f: Limited `@remixicon/react` dependency to versions below 4.9.0 due to a license change in that release.
+
+## 4.0.4
+
+### Patch Changes
+
+- 321c4d4: Align the PipelineRuns list with Backstage UI by using EntityInfoCard.
+
+## 4.0.3
+
+### Patch Changes
+
+- 5b03321: Assign the Tekton entity content to the deployment group.
+
+## 4.0.2
+
+### Patch Changes
+
+- 8ff1dd1: Added an extension `if` predicate so the Tekton entity tab is only shown when the user is authorized for `kubernetes.clusters.read` and `kubernetes.resources.read`.
+- d0f4c91: Backstage version bump to v1.54.7
+- Updated dependencies [8ff1dd1]
+- Updated dependencies [d0f4c91]
+  - @backstage-community/plugin-tekton-common@1.24.1
+  - @backstage-community/plugin-tekton-react@0.9.1
+
+## 4.0.1
+
+### Patch Changes
+
+- 842669b: Added missing translation for "unknown" vulnerability severity
+
+## 4.0.0
+
+### Major Changes
+
+- 929477e: **Breaking:** The new frontend system (NFS) plugin is now the default export. The `/alpha` subpath no longer exports the NFS plugin — it now re-exports only translations. Legacy frontend system APIs moved to `/legacy`.
+
+  **If you use the new frontend system**, import the plugin from the package root instead of `/alpha`.
+
+  **If you use the legacy frontend system**, update imports of `TektonCI`, `tektonPlugin`, and `isTektonCIAvailable` to the `/legacy` subpath.
+
+  **If you use RHDH / dynamic plugins (scalprum)**, the `TektonCI` component and `tektonTranslations` resource are now exposed under the `Legacy` module.
+
+  Translations are now available from `/translations` and `/alpha`.
+
+### Minor Changes
+
+- 77c4615: Backstage version bump to v1.54.5
+  Added New Frontend System development entrypoints and e2e coverage for both NFS and legacy.
+
+### Patch Changes
+
+- 5611e85: Updated dependency `react-router-dom` to `^6.30.5`.
+- Updated dependencies [77c4615]
+  - @backstage-community/plugin-tekton-common@1.24.0
+  - @backstage-community/plugin-tekton-react@0.9.0
+
 ## 3.41.1
 
 ### Patch Changes

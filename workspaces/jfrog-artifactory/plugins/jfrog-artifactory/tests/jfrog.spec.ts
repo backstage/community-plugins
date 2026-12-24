@@ -13,24 +13,22 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Common } from './utils/helpers';
 import {
   getTranslations,
-  JfrogMessages,
+  JFrogMessages,
   replaceTemplate,
 } from './utils/translations';
 
 test.describe('JFrog Artifactory plugin', () => {
-  let page: Page;
   let common: Common;
-  let translations: JfrogMessages;
+  let translations: JFrogMessages;
 
-  test.beforeAll(async ({ browser }) => {
-    const context = await browser.newContext();
-    page = await context.newPage();
+  test.beforeEach(async ({ page }) => {
     common = new Common(page);
-    await common.loginAsGuest();
+    await page.goto('/catalog/default/component/backstage/jfrog-artifactory');
+
     const currentLocale = await page.evaluate(
       () => globalThis.navigator.language,
     );
@@ -38,16 +36,18 @@ test.describe('JFrog Artifactory plugin', () => {
     await common.switchToLocale(currentLocale);
   });
 
-  test('Heading is visible', async ({ browser }, testInfo) => {
-    const headingText = replaceTemplate(translations.page.title, {
+  test('Heading is visible', async ({ page }, testInfo) => {
+    const headingText = replaceTemplate(translations.table.title, {
       image: 'backstage',
     });
 
-    await expect(page.getByRole('heading')).toHaveText(headingText);
+    await expect(
+      page.getByRole('heading', { name: headingText }),
+    ).toBeVisible();
     await common.a11yCheck(testInfo);
   });
 
-  test('Table columns check out', async () => {
+  test('Table columns check out', async ({ page }) => {
     const header = page.locator('thead');
     for (const column of Object.values(translations.table.columns)) {
       await expect(
@@ -56,13 +56,14 @@ test.describe('JFrog Artifactory plugin', () => {
     }
   });
 
-  test('Filters work', async () => {
-    const table = page.getByTestId('jfrog-artifactory-table');
-    const filter = table.getByPlaceholder(translations.table.searchPlaceholder);
-    const tableRow = table.locator('tbody tr').filter({ hasText: 'sha256' });
+  test('Filters work', async ({ page }) => {
+    const filter = page.getByPlaceholder(translations.table.searchPlaceholder);
+    await expect(filter).toBeVisible();
+
+    const tableRow = page.locator('tbody tr').filter({ hasText: 'sha256' });
 
     await expect(tableRow).toHaveCount(6);
-    await filter.fill('1.0');
+    await filter.fill('4.1');
     await expect(tableRow).toHaveCount(1);
     await filter.fill('');
     await expect(tableRow).toHaveCount(6);

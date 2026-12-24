@@ -1,5 +1,71 @@
 # @backstage-community/plugin-announcements-react
 
+## 0.34.0
+
+### Minor Changes
+
+- bdde82b: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [bdde82b]
+  - @backstage-community/plugin-announcements-common@0.28.0
+
+## 0.33.1
+
+### Patch Changes
+
+- 81a9b9f: Translation APIs are now imported from `@backstage/frontend-plugin-api`, and `announcementsTranslationRef` now has an explicit type.
+
+## 0.33.0
+
+### Minor Changes
+
+- bc254a1: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [bc254a1]
+  - @backstage-community/plugin-announcements-common@0.27.0
+
+## 0.32.0
+
+### Minor Changes
+
+- 86c85af: Announcement banners can now be dismissed individually. Previously, dismissing one banner could also hide older announcements the user had not yet seen; each announcement is now tracked separately so dismissing one no longer affects the others.
+
+  **BREAKING**: The `AnnouncementsApi` interface now requires two additional methods for tracking dismissed announcements. Consumers that provide their own implementation of `AnnouncementsApi` (for example, custom clients or test mocks) must implement these new methods. Consumers that use the built-in client require no changes. Previously seen announcements continue to be respected through the existing last-seen fallback.
+
+- b24724d: Announcement dismiss state is now stored through the Backstage storage API instead of browser storage directly. On Backstage instances with a user-settings backend, dismiss state is persisted per user and stays consistent across browsers and devices.
+
+  **BREAKING**: The built-in announcements client now requires a storage API to be provided and no longer accepts an unused `errorApi`. Consumers that construct the client directly must supply `storageApi`; consumers using the standard plugin wiring require no changes.
+
+### Patch Changes
+
+- adae1c4: Dropped React 17 from the supported peer dependency range. React 18 is now required.
+
+## 0.31.0
+
+### Minor Changes
+
+- 7f450a0: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [7f450a0]
+  - @backstage-community/plugin-announcements-common@0.26.0
+
+## 0.30.0
+
+### Minor Changes
+
+- 215ed63: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [215ed63]
+  - @backstage-community/plugin-announcements-common@0.25.0
+
 ## 0.29.0
 
 ### Minor Changes

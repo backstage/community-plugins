@@ -21,10 +21,11 @@ import { getPermissionsNumber } from '../../utils/create-role-utils';
 import { getMembers } from '../../utils/rbac-utils';
 import { reviewStepMemebersTableColumns } from './AddedMembersTableColumn';
 import { ReviewStepTable } from './ReviewStepTable';
+import { RoleChangesSummary } from './RoleChangesSummary';
 import { selectedPermissionPoliciesColumn } from './SelectedPermissionPoliciesColumn';
 import { RoleFormValues } from './types';
 import { useTranslation } from '../../hooks/useTranslation';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from '../../alpha/translations';
 
 const tableMetadata = (
@@ -36,8 +37,8 @@ const tableMetadata = (
       ? `${t('table.headers.usersAndGroups')} (${getMembers(values.selectedMembers, t)})`
       : t('table.headers.usersAndGroups');
   const permissionPoliciesKey = t(
-    'roleForm.review.permissionPoliciesWithCount' as any,
-    { count: String(getPermissionsNumber(values)) },
+    'roleForm.review.permissionPoliciesWithCount',
+    { count: getPermissionsNumber(values) },
   );
   return {
     [t('roleForm.review.nameDescriptionOwner')]: (
@@ -70,9 +71,11 @@ const tableMetadata = (
 
 export const ReviewStep = ({
   values,
+  initialValues,
   isEditing,
 }: {
   values: RoleFormValues;
+  initialValues: RoleFormValues;
   isEditing: boolean;
 }) => {
   const { t } = useTranslation();
@@ -84,6 +87,9 @@ export const ReviewStep = ({
           ? t('roleForm.review.reviewAndSave')
           : t('roleForm.review.reviewAndCreate')}
       </Typography>
+      {isEditing && (
+        <RoleChangesSummary initialValues={initialValues} values={values} />
+      )}
       <StructuredMetadataTable
         dense
         metadata={tableMetadata(values, t)}

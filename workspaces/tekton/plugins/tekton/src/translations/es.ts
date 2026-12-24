@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationEs = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title':
       'Ocurrió un problema al recuperar objetos de Kubernetes',
     'errorPanel.description':
@@ -59,6 +61,7 @@ const tektonTranslationEs = createTranslationMessages({
     'pipelineRunList.vulnerabilitySeverityTitle.high': 'Alta',
     'pipelineRunList.vulnerabilitySeverityTitle.medium': 'Media',
     'pipelineRunList.vulnerabilitySeverityTitle.low': 'Baja',
+    'pipelineRunList.vulnerabilitySeverityTitle.unknown': 'Desconocida',
     'pipelineRunList.tableHeaderTitle.name': 'NOMBRE',
     'pipelineRunList.tableHeaderTitle.vulnerabilities': 'VULNERABILIDADES',
     'pipelineRunList.tableHeaderTitle.status': 'ESTADO',
@@ -83,6 +86,7 @@ const tektonTranslationEs = createTranslationMessages({
     'pipelineRunStatus.Succeeded': 'Ejecución exitosa',
     'pipelineRunStatus.Failed': 'Fallida',
     'pipelineRunStatus.Running': 'En ejecución',
+    'pipelineRunStatus.In Progress': 'En curso',
     'pipelineRunStatus.FailedToStart': 'Error al iniciar',
     'pipelineRunStatus.PipelineNotStarted': 'Pipeline no iniciado',
     'pipelineRunStatus.Skipped': 'Omitida',

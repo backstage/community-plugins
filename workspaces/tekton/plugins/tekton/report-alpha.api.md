@@ -4,13 +4,14 @@
 
 ```ts
 import { FrontendModule } from '@backstage/frontend-plugin-api';
-import { TranslationRef } from '@backstage/core-plugin-api/alpha';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 import { TranslationResource } from '@backstage/frontend-plugin-api';
 
 // @public
 export const tektonTranslationRef: TranslationRef<
   'tekton',
   {
+    readonly 'tab.title': 'Tekton';
     readonly 'errorPanel.title': 'There was a problem retrieving Kubernetes objects';
     readonly 'errorPanel.description': 'There was a problem retrieving some Kubernetes resources for the entity: {{entityName}}. This could mean that the Error Reporting card is not completely accurate.';
     readonly 'permissionAlert.title': 'Permission required';
@@ -36,6 +37,7 @@ export const tektonTranslationRef: TranslationRef<
     readonly 'pipelineRunList.vulnerabilitySeverityTitle.high': 'High';
     readonly 'pipelineRunList.vulnerabilitySeverityTitle.medium': 'Medium';
     readonly 'pipelineRunList.vulnerabilitySeverityTitle.low': 'Low';
+    readonly 'pipelineRunList.vulnerabilitySeverityTitle.unknown': 'Unknown';
     readonly 'pipelineRunList.tableHeaderTitle.name': 'NAME';
     readonly 'pipelineRunList.tableHeaderTitle.vulnerabilities': 'VULNERABILITIES';
     readonly 'pipelineRunList.tableHeaderTitle.status': 'STATUS';

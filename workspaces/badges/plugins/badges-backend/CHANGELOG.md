@@ -1,5 +1,29 @@
 # @backstage-community/plugin-badges-backend
 
+## 0.31.0
+
+### Minor Changes
+
+- 651a4d0: Backstage version bump to v1.58.0
+
+## 0.30.0
+
+### Minor Changes
+
+- 7998f9b: Backstage version bump to v1.57.1
+
+## 0.29.0
+
+### Minor Changes
+
+- 9617b0d: Backstage version bump to v1.56.2
+
+## 0.28.0
+
+### Minor Changes
+
+- 8822578: Backstage version bump to v1.55.1
+
 ## 0.27.0
 
 ### Minor Changes

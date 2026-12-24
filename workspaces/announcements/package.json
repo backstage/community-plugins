@@ -3,11 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "engines": {
-    "node": "22 || 24"
+    "node": "24 || 26"
   },
   "scripts": {
     "start": "backstage-cli repo start",
-    "start:next": "yarn start app-next backend",
     "build:backend": "yarn workspace backend build",
     "build:all": "backstage-cli repo build --all",
     "build:api-reports": "yarn build:api-reports:only --tsc",
@@ -49,7 +48,7 @@
     "@playwright/test": "^1.32.3",
     "knip": "^5.27.4",
     "prettier": "^2.3.2",
-    "typescript": "~5.4.0"
+    "typescript": "~5.9.0"
   },
   "resolutions": {
     "@types/react": "^18",

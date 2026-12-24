@@ -1,5 +1,41 @@
 ## @backstage-community/plugin-rbac-common [1.8.2](https://github.com/janus-idp/backstage-plugins/compare/@backstage-community/plugin-rbac-common@1.8.1...@backstage-community/plugin-rbac-common@1.8.2) (2024-08-06)
 
+## 2.5.0
+
+### Minor Changes
+
+- b1b9191: Backstage version bump to v1.58.0
+
+## 2.4.0
+
+### Minor Changes
+
+- 1334a14: Backstage version bump to v1.57.4
+
+## 2.3.0
+
+### Minor Changes
+
+- a455e15: Added the access check response types describing the decisions the permission policy makes for one user.
+
+## 2.2.0
+
+### Minor Changes
+
+- 18e546f: Backstage version bump to v1.56.5
+
+## 2.1.1
+
+### Patch Changes
+
+- 2501a41: Backstage version bump to v1.54.7
+
+## 2.1.0
+
+### Minor Changes
+
+- 23625ae: Backstage version bump to v1.54.5
+
 ## 2.0.0
 
 ### Major Changes

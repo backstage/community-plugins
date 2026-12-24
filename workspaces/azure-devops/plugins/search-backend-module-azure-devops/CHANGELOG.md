@@ -1,5 +1,35 @@
 # @backstage-community/plugin-search-backend-module-azure-devops
 
+## 0.14.0
+
+### Minor Changes
+
+- f38e4ee: Backstage version bump to v1.58.0
+
+## 0.13.0
+
+### Minor Changes
+
+- b508921: Backstage version bump to v1.57.1
+
+## 0.12.0
+
+### Minor Changes
+
+- 3e68cd4: Backstage version bump to v1.56.2
+
+## 0.11.0
+
+### Minor Changes
+
+- 9af3130: Backstage version bump to v1.55.1
+
+## 0.10.0
+
+### Minor Changes
+
+- 4fcd1ca: Added support for non-PAT credentials (service principals, managed identities) via `DefaultAzureDevOpsCredentialsProvider` from `@backstage/integration`. The `token` config field is now deprecated in favor of `integrations.azure`. The `baseUrl` config field is now optional, defaulting to `https://dev.azure.com`.
+
 ## 0.9.0
 
 ### Minor Changes

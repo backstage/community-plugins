@@ -1,5 +1,48 @@
 # @backstage-community/plugin-catalog-backend-module-keycloak
 
+## 3.25.1
+
+### Patch Changes
+
+- 07dc58d: Updated dependency `@keycloak/keycloak-admin-client` to `26.8.2`.
+  Updated dependency `@types/lodash` to `4.17.28`.
+
+## 3.25.0
+
+### Minor Changes
+
+- f70e3d2: Backstage version bump to v1.57.1
+
+## 3.24.0
+
+### Minor Changes
+
+- dacb77c: Add independent user and group namespace configuration under `userNamespace` and `groupNamespace`.
+
+### Patch Changes
+
+- a25958d: Rename the Keycloak auth module source folder so it matches the published package name. Update the catalog module contributor docs that link to that folder.
+- 6641b9c: Updated dependency `@keycloak/keycloak-admin-client` to `26.8.1`.
+  Updated dependency `@types/lodash` to `4.17.26`.
+- c165f5b: Updated dependency `@keycloak/keycloak-admin-client` to `26.7.4`.
+
+## 3.23.1
+
+### Patch Changes
+
+- c527604: Bumps `@keycloak/keycloak-admin-client` to `26.7.3`
+
+## 3.23.0
+
+### Minor Changes
+
+- e227b30: Backstage version bump to v1.54.5
+
+### Patch Changes
+
+- d987b27: Updated dependency `@keycloak/keycloak-admin-client` to `26.7.2`.
+  Updated dependency `@types/lodash` to `4.17.25`.
+
 ## 3.22.1
 
 ### Patch Changes

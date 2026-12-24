@@ -1,5 +1,45 @@
 # @backstage-community/plugin-microsoft-calendar
 
+## 0.26.0
+
+### Minor Changes
+
+- d66122d: Backstage version bump to v1.58.0
+
+## 0.25.2
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.25.1
+
+### Patch Changes
+
+- 2f20415: Removed unused `@testing-library/dom`, `@testing-library/react` and `@types/dompurify` dependencies.
+
+## 0.25.0
+
+### Minor Changes
+
+- cef5b67: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- cef5b67: The calendar and online meeting links now use the Backstage UI `Link` component and open in a new tab.
+
+## 0.24.0
+
+### Minor Changes
+
+- 9ba1758: Backstage version bump to v1.56.2
+
+## 0.23.0
+
+### Minor Changes
+
+- 2791989: Backstage version bump to v1.55.1
+
 ## 0.22.0
 
 ### Minor Changes

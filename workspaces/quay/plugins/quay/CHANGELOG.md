@@ -1,5 +1,83 @@
 # @backstage-community/plugin-quay
 
+## 1.41.0
+
+### Minor Changes
+
+- de66383: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- f37f3e0: Updated dependency `@playwright/test` to `1.66.0`.
+- dafba62: Updated dependency `@playwright/test` to `1.66.1`.
+- Updated dependencies [de66383]
+  - @backstage-community/plugin-quay-common@1.26.0
+
+## 1.40.0
+
+### Minor Changes
+
+- fa14d51: Migrate repository and tag detail tables from the Material UI-based Table in `@backstage/core-components` to the Backstage UI `Table` component, and wrap the views in `EntityInfoCard` so they align with Backstage UI Cards.
+- fa14d51: Backstage version bump to v1.57.4
+
+### Patch Changes
+
+- 534f42d: Declared `@types/react` as an optional peer dependency because the published types use React types, and added the missing `@backstage/plugin-permission-common` dependency that `@backstage-community/plugin-quay-common` requires as a peer. Removed the unused `@backstage/theme` dependency, which required `@material-ui/core` as a peer. This fixes type errors and missing peer dependencies with package managers that don't hoist dependencies, such as pnpm.
+- Updated dependencies [534f42d]
+- Updated dependencies [fa14d51]
+  - @backstage-community/plugin-quay-common@1.25.0
+
+## 1.39.0
+
+### Minor Changes
+
+- c5dc2b0: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- 37d664e: Updated dependency `@playwright/test` to `1.65.0`.
+- 028bee3: Updated dependency `@playwright/test` to `1.64.0`.
+  Updated dependency `start-server-and-test` to `3.0.13`.
+- 5ad0a7c: Updated dependency `@playwright/test` to `1.65.1`.
+- 86762ee: Updated dependency `@playwright/test` to `1.64.1`.
+- Updated dependencies [c5dc2b0]
+  - @backstage-community/plugin-quay-common@1.24.0
+
+## 1.38.3
+
+### Patch Changes
+
+- 986f0d0: Limited `@remixicon/react` dependency to versions below 4.9.0 due to a license change in that release.
+
+## 1.38.2
+
+### Patch Changes
+
+- cc80d00: Assign the Quay entity content to the development group.
+
+## 1.38.1
+
+### Patch Changes
+
+- 20e651a: Updated dependency `@playwright/test` to `1.63.0`.
+- de33bfd: Backstage version bump to v1.54.7
+- Updated dependencies [de33bfd]
+  - @backstage-community/plugin-quay-common@1.23.1
+
+## 1.38.0
+
+### Minor Changes
+
+- 2f52648: Backstage version bump to v1.54.6
+
+### Patch Changes
+
+- d68f5f9: Updated dependency `start-server-and-test` to `3.0.12`.
+- 7eee6b2: Updated dependency `@remixicon/react` to `<4.10.0`.
+  Updated dependency `@playwright/test` to `1.62.1`.
+- Updated dependencies [2f52648]
+  - @backstage-community/plugin-quay-common@1.23.0
+
 ## 1.37.2
 
 ### Patch Changes

@@ -1,13 +1,28 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
 import { useAsync } from 'react-use';
 
 import { Progress } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 
 import { NexusRepositoryManagerApiRef } from '../../api';
 import { useNexusRepositoryManagerAppData } from '../../hooks';
 import { ComponentXO } from '../../types';
-import { getFileSize, getHash, isPrimaryAsset, formatDate } from '../../utils';
+import { getFileSize, getHash, isPrimaryAsset } from '../../utils';
 import { ArtifactTable } from '../ArtifactTable';
 
 // Artifact types that we want to display: either classifiers (e.g. javadoc) or extensions (e.g. zip)
@@ -73,7 +88,7 @@ export const NexusRepositoryManager = () => {
       assetVariants: getAssetVariants(component),
       repositoryType: component.repository,
       hash: getHash(firstAsset),
-      lastModified: formatDate(firstAsset?.lastModified),
+      lastModified: firstAsset?.lastModified,
       // TODO for a maven component that uploads e.g. a protobuf, jar, and zip,
       // this will combine all of their sizes.
       sizeBytes: getFileSize(v),

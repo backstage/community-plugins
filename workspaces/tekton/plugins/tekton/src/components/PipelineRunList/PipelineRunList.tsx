@@ -25,7 +25,9 @@ import {
   memo,
 } from 'react';
 
-import { InfoCard, Progress } from '@backstage/core-components';
+import { Progress } from '@backstage/core-components';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
@@ -54,7 +56,6 @@ import { PipelineRunListSearchBar } from './PipelineRunListSearchBar';
 import { PipelineRunTableBody } from './PipelineRunTableBody';
 import { EnhancedTableHead } from './PipelineTableHeader';
 import { pipelineRunTableSx } from './pipelineRunTableColumns';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type WrapperInfoCardProps = {
@@ -75,7 +76,7 @@ const WrapperInfoCard = ({
 }: PropsWithChildren<WrapperInfoCardProps>) => (
   <>
     {allErrors && allErrors.length > 0 && <ErrorPanel allErrors={allErrors} />}
-    <InfoCard
+    <EntityInfoCard
       {...(showClusterSelector && {
         title: (
           <Box sx={titleSx}>
@@ -87,7 +88,7 @@ const WrapperInfoCard = ({
       })}
     >
       {children}
-    </InfoCard>
+    </EntityInfoCard>
   </>
 );
 

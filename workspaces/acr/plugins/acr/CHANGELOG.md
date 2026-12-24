@@ -1,5 +1,44 @@
 # @backstage-community/plugin-acr
 
+## 1.31.0
+
+### Minor Changes
+
+- 044292f: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 0a09876: Updated dependency `@playwright/test` to `1.66.1`.
+- 45bc836: The entity tab title in the new frontend system can now be translated.
+
+## 1.30.1
+
+### Patch Changes
+
+- b768625: Updated imports to use `@backstage/frontend-plugin-api` instead of `@backstage/core-plugin-api`.
+
+## 1.30.0
+
+### Minor Changes
+
+- 8eefe42: Backstage version bump to v1.57.1
+
+## 1.29.0
+
+### Minor Changes
+
+- 1702c7b: Backstage version bump to v1.56.3
+
+## 1.28.1
+
+### Patch Changes
+
+- 1b9042b: Assign the ACR images entity content to the development group.
+- 2d1cab2: Updated dependency `@playwright/test` to `1.63.0`.
+- 6b9f630: Updated dependency `@playwright/test` to `1.62.1`.
+  Updated dependency `@testing-library/react` to `16.3.3`.
+- bb86d61: Backstage version bump to v1.54.7
+
 ## 1.28.0
 
 ### Minor Changes

@@ -1,5 +1,48 @@
 # @backstage-community/plugin-npm-common
 
+## 1.31.0
+
+### Minor Changes
+
+- bc68489: Backstage version bump to v1.58.0
+
+## 1.30.1
+
+### Patch Changes
+
+- 5f685f1: - Updated Backstage to v1.57.4
+  - Updated also `express`, `express-promise-router`, `luxon` and `react-use` to their latest versions.
+
+## 1.30.0
+
+### Minor Changes
+
+- aa1848f: Backstage version bump to v1.57.1
+
+## 1.29.0
+
+## 1.28.0
+
+## 1.27.0
+
+### Minor Changes
+
+- 6927980: Backstage version bump to v1.56.2
+
+## 1.26.0
+
+### Minor Changes
+
+- 6c24111: Backstage version bump to v1.55.1
+
+## 1.25.3
+
+## 1.25.2
+
+### Patch Changes
+
+- a6f14c0: Backstage version bump to v1.54.7
+
 ## 1.25.1
 
 ### Patch Changes

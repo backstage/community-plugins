@@ -1,5 +1,43 @@
 # @backstage-community/plugin-gcp-projects
 
+## 0.24.0
+
+### Minor Changes
+
+- 5ada8f2: Backstage version bump to v1.58.0
+
+## 0.23.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.23.0
+
+### Minor Changes
+
+- a0e73a9: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- a0e73a9: Replaced deprecated Backstage core components on the GCP Projects pages with their Backstage UI equivalents. The page headers, labels, layout and project links now use Backstage UI styling.
+
+## 0.22.0
+
+### Minor Changes
+
+- 7a9aa51: Backstage version bump to v1.56.2
+
+## 0.21.0
+
+### Minor Changes
+
+- fd3da9a: Backstage version bump to v1.51.0
+- 65100de: Backstage version bump to v1.52.0
+- 00c4356: Backstage version bump to v1.53.0
+- d7a3162: Backstage version bump to v1.54.5
+- 2b956f5: Backstage version bump to v1.55.1
+
 ## 0.20.0
 
 ### Minor Changes

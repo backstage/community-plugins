@@ -1,5 +1,39 @@
 # @backstage-community/plugin-code-climate
 
+## 0.26.0
+
+### Minor Changes
+
+- 7ad6453: Backstage version bump to v1.58.0
+
+## 0.25.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.25.0
+
+### Minor Changes
+
+- b0f8bac: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- b0f8bac: Replaced deprecated Backstage core links with Backstage UI links.
+
+## 0.24.0
+
+### Minor Changes
+
+- 77a8e9f: Backstage version bump to v1.56.2
+
+## 0.23.0
+
+### Minor Changes
+
+- da0e904: Backstage version bump to v1.55.1
+
 ## 0.22.0
 
 ### Minor Changes

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { tektonTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationIt = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title':
       'Si è verificato un problema durante il recupero degli oggetti Kubernetes',
     'errorPanel.description':
@@ -58,6 +60,7 @@ const tektonTranslationIt = createTranslationMessages({
     'pipelineRunList.vulnerabilitySeverityTitle.high': 'Alta',
     'pipelineRunList.vulnerabilitySeverityTitle.medium': 'Media',
     'pipelineRunList.vulnerabilitySeverityTitle.low': 'Bassa',
+    'pipelineRunList.vulnerabilitySeverityTitle.unknown': 'Sconosciuta',
     'pipelineRunList.tableHeaderTitle.name': 'NOME',
     'pipelineRunList.tableHeaderTitle.vulnerabilities': 'VULNERABILITÀ',
     'pipelineRunList.tableHeaderTitle.status': 'STATO',

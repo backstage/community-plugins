@@ -20,12 +20,12 @@ import {
 } from '@backstage-community/plugin-github-actions';
 import { MssvApi, MssvApiResponse } from './mssv';
 import { Entity } from '@backstage/catalog-model';
-import { createApiRef } from '@backstage/core-plugin-api';
+import { createApiRef } from '@backstage/frontend-plugin-api';
 import { PipelineRunResult } from '../models/pipelineRunResult';
 import { RunStatus } from '../types/pipelinerun';
 
 // Apiref to map with client
-export const mssvGithubActionsApiRef = createApiRef<MssvApi>({
+export const mssvGithubActionsApiRef = createApiRef<MssvApi>().with({
   id: 'plugin.mssv-api-githubactions.service',
 });
 

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-feedback-common
 
+## 1.0.2
+
+### Patch Changes
+
+- 754eab7: Update Backstage dependencies to the versions shipped with Backstage 1.57.4.
+
 ## 1.0.1
 
 ### Patch Changes

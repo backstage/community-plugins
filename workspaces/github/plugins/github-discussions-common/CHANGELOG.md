@@ -1,5 +1,35 @@
 # @backstage-community/plugin-github-discussions-common
 
+## 0.20.0
+
+### Minor Changes
+
+- 9ea5937: Backstage version bump to v1.58.0
+
+## 0.19.0
+
+### Minor Changes
+
+- 3605ff9: Backstage version bump to v1.57.1
+
+## 0.18.0
+
+### Minor Changes
+
+- ac2847a: Backstage version bump to v1.56.2
+
+## 0.17.0
+
+### Minor Changes
+
+- 5956bca: Backstage version bump to v1.55.1
+
+## 0.16.0
+
+### Minor Changes
+
+- 00f747c: Backstage version bump to v1.54.5
+
 ## 0.15.0
 
 ### Minor Changes

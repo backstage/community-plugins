@@ -1,5 +1,39 @@
 # @backstage-community/plugin-stackstorm
 
+## 0.26.0
+
+### Minor Changes
+
+- 0c239e3: Backstage version bump to v1.58.0
+
+## 0.25.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 and React Router versions before 6.30.2 from the supported peer dependency ranges. React 18 and React Router 6.30.2 or later are now required.
+
+## 0.25.0
+
+### Minor Changes
+
+- 7be4b01: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 7be4b01: The StackStorm page header and tabs now use Backstage UI components, and links to StackStorm executions and actions open in a new tab.
+
+## 0.24.0
+
+### Minor Changes
+
+- 24e8332: Backstage version bump to v1.56.2
+
+## 0.23.0
+
+### Minor Changes
+
+- abc2371: Backstage version bump to v1.55.1
+
 ## 0.22.0
 
 ### Minor Changes

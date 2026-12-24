@@ -1,5 +1,56 @@
 # @backstage-community/plugin-entity-feedback
 
+## 0.26.0
+
+### Minor Changes
+
+- 699b9e7: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [699b9e7]
+  - @backstage-community/plugin-entity-feedback-common@0.23.0
+
+## 0.25.1
+
+### Patch Changes
+
+- b563723: Screen readers can now tell which star rating is selected in the entity feedback plugin.
+
+## 0.25.0
+
+### Minor Changes
+
+- a95d956: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [a95d956]
+  - @backstage-community/plugin-entity-feedback-common@0.22.0
+
+## 0.24.1
+
+### Patch Changes
+
+- 4511548: Limit the Remix Icon dependency to versions below 4.9.0 due to a license change.
+
+## 0.24.0
+
+### Minor Changes
+
+- f041935: Updated entity feedback controls, dialogs, and tables to use Backstage UI instead of Material UI. To upgrade, use React 18 and React Router 6.30.2 or later, install `@backstage/ui` in the app, and import `@backstage/ui/css/styles.css` in the app entry point.
+
+## 0.23.0
+
+### Minor Changes
+
+- 0a3382f: Backstage version bump to v1.55.1
+
+### Patch Changes
+
+- Updated dependencies [0a3382f]
+  - @backstage-community/plugin-entity-feedback-common@0.21.0
+
 ## 0.22.0
 
 ### Minor Changes
