@@ -23,6 +23,8 @@ It needs [`@backstage-community/plugin-agentgateway-backend`](../agentgateway-ba
   - For gateways: listeners and every backend routed through them.
 - **Entity overview card** that summarizes health, paths and the tools named in access rules.
 
+Both the tab and the card link back to the overview page.
+
 The access section shows what policies **declare**: the tools they name and their CEL expressions. It does not check access for a particular caller. Users without the `agentgateway.policy.read` permission see the tool names but not the expressions.
 
 ## Installation
