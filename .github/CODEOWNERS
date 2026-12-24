@@ -14,6 +14,7 @@ yarn.lock                                                               @backsta
 /workspaces/acs                                                         @backstage/community-plugins-maintainers  @sachaudh @dvail @maknop
 /workspaces/adr                                                         @backstage/community-plugins-maintainers  @kuangp
 /workspaces/agent-forge                                                 @backstage/community-plugins-maintainers  @sriaradhyula @subbaksh
+/workspaces/agentgateway                                                @backstage/community-plugins-maintainers  @MahalParida
 /workspaces/airbrake                                                    @backstage/community-plugins-maintainers
 /workspaces/allure                                                      @backstage/community-plugins-maintainers
 /workspaces/amplication                                                 @backstage/community-plugins-maintainers  @itainathaniel

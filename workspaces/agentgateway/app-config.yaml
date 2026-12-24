@@ -1,0 +1,54 @@
+app:
+  title: agentgateway dev
+  baseUrl: http://localhost:3000
+  # Discover frontend features from packages/app/package.json
+  packages: all
+  extensions:
+    - page:catalog:
+        config:
+          path: /
+
+organization:
+  name: agentgateway dev
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  csp:
+    connect-src: ["'self'", 'http:', 'https:']
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+auth:
+  providers:
+    guest: {}
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, User, Group]
+  locations:
+    # File locations are relative to the backend process (packages/backend)
+    - type: file
+      target: ../../examples/org.yaml
+  providers:
+    agentgateway:
+      schedule:
+        frequency: { seconds: 30 }
+        timeout: { seconds: 30 }
+        initialDelay: { seconds: 5 }
+      defaultOwner: platform-team
+
+permission:
+  enabled: true
+
+agentgateway:
+  # Uses the current kubeconfig context. Apply examples/kubernetes/demo.yaml for sample data.
+  clusters:
+    - name: local
+  cacheTtlSeconds: 10
