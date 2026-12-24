@@ -16,7 +16,10 @@
 import { render, screen } from '@testing-library/react';
 
 import { mockApplication } from '../../../../dev/__data__';
-import { Application } from '@backstage-community/plugin-argocd-common';
+import {
+  Application,
+  Destination,
+} from '@backstage-community/plugin-argocd-common';
 import AppServerLink from '../AppServerLink';
 import { mockUseTranslation } from '../../../test-utils/mockTranslations';
 
@@ -59,5 +62,24 @@ describe('AppServerLink', () => {
     ).not.toBeInTheDocument();
 
     screen.getByText('https://remote-url.com');
+  });
+
+  test('should render the cluster name when the destination has no server', () => {
+    const namedApplication: Application = {
+      ...mockApplication,
+      spec: {
+        ...mockApplication.spec,
+        destination: {
+          name: 'remote-cluster',
+          namespace: 'remote-ns',
+        } as Destination,
+      },
+    };
+    render(<AppServerLink application={namedApplication} />);
+
+    expect(screen.getByText('remote-cluster')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('local-cluster-tooltip'),
+    ).not.toBeInTheDocument();
   });
 });

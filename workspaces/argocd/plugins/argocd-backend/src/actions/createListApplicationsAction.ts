@@ -79,6 +79,7 @@ export function createListApplicationsAction(options: {
               destination: z.object({
                 server: z.string().optional(),
                 namespace: z.string().optional(),
+                name: z.string().optional(),
               }),
             }),
           ),
@@ -120,6 +121,7 @@ export function createListApplicationsAction(options: {
             destination: {
               server: app.spec?.destination?.server,
               namespace: app.spec?.destination?.namespace,
+              name: app.spec?.destination?.name,
             },
           })),
         },

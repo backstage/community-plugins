@@ -100,6 +100,32 @@ describe('createListApplicationsAction', () => {
     expect(app.destination.namespace).toBe('production');
   });
 
+  it('returns the destination cluster name when the destination has no server', async () => {
+    mockArgoCDService.listArgoApps.mockResolvedValue({
+      items: [
+        {
+          ...mockApp,
+          spec: {
+            ...mockApp.spec,
+            destination: { name: 'remote-cluster', namespace: 'production' },
+          },
+        },
+      ],
+    } as any);
+    const reg = mockActionsRegistry.register.mock.calls[0][0];
+    const credentials = mockCredentials.user();
+
+    const result = await reg.action({
+      input: { instanceName: 'prod' },
+      credentials,
+      logger: mockServices.logger.mock(),
+    });
+
+    const app = result.output.applications[0];
+    expect(app.destination.name).toBe('remote-cluster');
+    expect(app.destination.server).toBeUndefined();
+  });
+
   it('passes optional filters to listArgoApps', async () => {
     const reg = mockActionsRegistry.register.mock.calls[0][0];
     const credentials = mockCredentials.user();
