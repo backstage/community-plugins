@@ -18,9 +18,19 @@
   "publishConfig": {
     "access": "public"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/agentgateway/plugins/agentgateway"
+  },
   "backstage": {
     "role": "frontend-plugin",
-    "pluginId": "agentgateway"
+    "pluginId": "agentgateway",
+    "pluginPackages": [
+      "@backstage-community/plugin-agentgateway",
+      "@backstage-community/plugin-agentgateway-backend",
+      "@backstage-community/plugin-agentgateway-common"
+    ]
   },
   "sideEffects": false,
   "scripts": {

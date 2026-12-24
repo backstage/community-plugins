@@ -30,7 +30,10 @@ yarn tsc:full
 yarn lint:all
 yarn prettier:check
 yarn build:api-reports                   # commit changes to report.api.md
+yarn fix --publish --check               # package metadata that a release needs
 ```
+
+On Windows, `yarn fix --publish` writes backslashes into `repository.directory`, and the check only accepts those. Keep forward slashes, as CI on Linux expects, and ignore that one failure.
 
 To see changes in the browser, follow "Getting started" in the [README](./README.md). `yarn start` uses the **current kubeconfig context**. Check it with `kubectl config current-context`, and only apply the files in `examples/kubernetes` to a development cluster.
 

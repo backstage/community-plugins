@@ -9,9 +9,19 @@
     "main": "dist/index.cjs.js",
     "types": "dist/index.d.ts"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/agentgateway/plugins/agentgateway-backend"
+  },
   "backstage": {
     "role": "backend-plugin",
-    "pluginId": "agentgateway"
+    "pluginId": "agentgateway",
+    "pluginPackages": [
+      "@backstage-community/plugin-agentgateway",
+      "@backstage-community/plugin-agentgateway-backend",
+      "@backstage-community/plugin-agentgateway-common"
+    ]
   },
   "scripts": {
     "start": "backstage-cli package start",
