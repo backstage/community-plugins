@@ -1,16 +1,7 @@
-# [Backstage](https://backstage.io)
+# Bitbucket Pull Requests
 
-This is your newly scaffolded Backstage App, Good Luck!
+This workspace contains a Backstage plugin for viewing Bitbucket pull requests, with status filtering, search, and a homepage component for pull requests authored by or assigned to the current user.
 
-To start the app, run:
+## Plugins
 
-```sh
-yarn install
-yarn start
-```
-
-To generate knip reports for this app, run:
-
-```sh
-yarn backstage-repo-tools knip-reports
-```
+- [bitbucket-pull-requests](./plugins/bitbucket-pull-requests): Displays Bitbucket pull requests on catalog entity pages and Backstage homepages.
