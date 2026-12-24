@@ -35,10 +35,11 @@ n8n:
   apiKey: ${N8N_API_KEY}
 ```
 
-| Config Key    | Description                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| `n8n.baseUrl` | Base URL of your n8n instance                                                                               |
-| `n8n.apiKey`  | API key for authenticating with the n8n REST API. Generate one from your n8n instance under Settings > API. |
+| Config Key     | Description                                                                                                                                                                            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `n8n.baseUrl`  | Base URL of your n8n instance                                                                                                                                                          |
+| `n8n.apiKey`   | API key for authenticating with the n8n REST API. Generate one from your n8n instance under Settings > API.                                                                            |
+| `n8n.readOnly` | Optional, defaults to `false`. When `true`, the activate and deactivate routes are not registered and the frontend hides the matching controls. See [Read-only mode](#read-only-mode). |
 
 The `apiKey` should be provided via an environment variable for security.
 
@@ -54,6 +55,21 @@ The backend plugin exposes the following endpoints:
 | GET    | `/api/n8n/workflows/:workflowId/executions` | Get execution history |
 | POST   | `/api/n8n/workflows/:workflowId/activate`   | Activate a workflow   |
 | POST   | `/api/n8n/workflows/:workflowId/deactivate` | Deactivate a workflow |
+
+The activate and deactivate routes are not registered when `n8n.readOnly` is `true`.
+
+## Read-only mode
+
+Set `n8n.readOnly` to `true` if Backstage should only show workflows and executions:
+
+```yaml
+n8n:
+  baseUrl: https://your-n8n-instance.com
+  apiKey: ${N8N_API_KEY}
+  readOnly: true
+```
+
+The backend then does not register the `POST` routes that activate or deactivate workflows, and the frontend plugin hides the activate and deactivate column of the workflows table.
 
 ## n8n API Key
 

@@ -146,4 +146,41 @@ describe('createRouter', () => {
       expect(response.body).toEqual(workflow);
     });
   });
+
+  describe('in read-only mode', () => {
+    let readOnlyApp: express.Express;
+
+    beforeEach(async () => {
+      const router = await createRouter({
+        logger: mockServices.logger.mock(),
+        n8nApi,
+        readOnly: true,
+      });
+
+      readOnlyApp = express();
+      readOnlyApp.use(router);
+    });
+
+    it('should still serve workflows', async () => {
+      n8nApi.getWorkflows.mockResolvedValue([]);
+
+      const response = await request(readOnlyApp).get('/workflows');
+
+      expect(response.status).toBe(200);
+      expect(n8nApi.getWorkflows).toHaveBeenCalled();
+    });
+
+    it.each(['activate', 'deactivate'])(
+      'should not register POST /workflows/:workflowId/%s',
+      async action => {
+        const response = await request(readOnlyApp).post(
+          `/workflows/1/${action}`,
+        );
+
+        expect(response.status).toBe(404);
+        expect(n8nApi.activateWorkflow).not.toHaveBeenCalled();
+        expect(n8nApi.deactivateWorkflow).not.toHaveBeenCalled();
+      },
+    );
+  });
 });

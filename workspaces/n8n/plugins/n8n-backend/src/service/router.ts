@@ -24,13 +24,18 @@ import { N8nApi } from './n8nApi';
 export interface RouterOptions {
   logger: LoggerService;
   n8nApi: N8nApi;
+  /**
+   * When true, the routes that activate or deactivate workflows are not
+   * registered.
+   */
+  readOnly?: boolean;
 }
 
 /** @public */
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
-  const { logger, n8nApi } = options;
+  const { logger, n8nApi, readOnly = false } = options;
   const router = Router();
   router.use(express.json());
 
@@ -88,6 +93,10 @@ export async function createRouter(
       throw error;
     }
   });
+
+  if (readOnly) {
+    return router;
+  }
 
   router.post('/workflows/:workflowId/activate', async (req, res) => {
     try {
