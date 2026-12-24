@@ -1,5 +1,11 @@
 # @backstage-community/plugin-techdocs-backend-module-confluence
 
+## 0.4.0
+
+### Minor Changes
+
+- 4eb4c38: Backstage version bump to v1.57.1
+
 ## 0.3.0
 
 ### Minor Changes
