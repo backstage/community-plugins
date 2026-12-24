@@ -5,6 +5,7 @@
 .root:fullscreen {
   overflow-y: auto;
   background-color: var(--bui-bg-app); /* bg-background */
+  --bui-bg-inherit: var(--bui-bg-app);
   padding-left: 2.5rem; /* px-10 */
   padding-right: 2.5rem;
 }
@@ -17,7 +18,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--bui-bg-app); /* bg-background */
+  background-color: var(--bui-bg-inherit);
 }
 
 .searchField {
