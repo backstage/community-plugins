@@ -197,6 +197,8 @@ export const BuildTable = ({
     {
       id: 'buildId',
       label: 'ID',
+      width: 110,
+      minWidth: 110,
       isRowHeader: true,
       isSortable: true,
       cell: (row: BuildRunWithId) => (
@@ -206,6 +208,8 @@ export const BuildTable = ({
     {
       id: 'title',
       label: 'Build',
+      width: '2fr',
+      minWidth: 180,
       isSortable: true,
       cell: (row: BuildRunWithId) => (
         <Cell>
@@ -216,20 +220,26 @@ export const BuildTable = ({
     {
       id: 'source',
       label: 'Source',
+      minWidth: 140,
       isSortable: true,
       cell: (row: BuildRunWithId) => <CellText title={row.source ?? '-'} />,
     },
     {
       id: 'status',
       label: 'State',
+      width: 190,
+      minWidth: 190,
       isSortable: true,
       cell: (row: BuildRunWithId) => (
-        <Cell>{getBuildStateComponent(row.status, row.result)}</Cell>
+        <Cell style={{ whiteSpace: 'nowrap' }}>
+          {getBuildStateComponent(row.status, row.result)}
+        </Cell>
       ),
     },
     {
       id: 'duration',
       label: 'Duration',
+      minWidth: 110,
       isSortable: false,
       cell: (row: BuildRunWithId) => (
         <CellText title={getDurationFromDates(row.startTime, row.finishTime)} />
@@ -238,6 +248,7 @@ export const BuildTable = ({
     {
       id: 'queueTime',
       label: 'Age',
+      minWidth: 130,
       isSortable: true,
       cell: (row: BuildRunWithId) => (
         <CellText
@@ -253,6 +264,8 @@ export const BuildTable = ({
     {
       id: 'logs',
       label: 'Logs',
+      width: 120,
+      minWidth: 120,
       isSortable: false,
       cell: (row: BuildRunWithId) => (
         <Cell>
@@ -328,9 +341,14 @@ export const BuildTable = ({
     <>
       <Card>
         <CardHeader>
-          <Flex align="center" justify="between" gap="small">
+          <Flex
+            align="center"
+            justify="between"
+            gap="small"
+            style={{ flexWrap: 'wrap', rowGap: 'var(--bui-space-2)' }}
+          >
             <Flex align="center" gap="small">
-              <RiSpaceShip2Line style={{ fontSize: 30 }} />
+              <RiSpaceShip2Line style={{ fontSize: 30, flexShrink: 0 }} />
               <Text
                 variant="title-small"
                 weight="bold"
