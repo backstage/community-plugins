@@ -25,7 +25,10 @@ import {
 import { TechInsightJsonRuleCheck } from '../types';
 import { Operator } from 'json-rules-engine';
 import { mockServices } from '@backstage/backend-test-utils';
-import { FactSchema } from '@backstage-community/plugin-tech-insights-common';
+import {
+  CheckFilter,
+  FactSchema,
+} from '@backstage-community/plugin-tech-insights-common';
 import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
 
 const testChecks: Record<string, TechInsightJsonRuleCheck[]> = {
@@ -1482,6 +1485,91 @@ describe('JsonRulesEngineFactChecker', () => {
   describe('when filtering checks by entity criteria', () => {
     beforeEach(() => {
       jest.clearAllMocks();
+    });
+
+    it('combines alternatives with an exclusion and preserves missing-field semantics', async () => {
+      const check: TechInsightJsonRuleCheck = {
+        ...testChecks.simple[0],
+        filter: {
+          $all: [
+            { $any: [{ kind: 'component' }, { 'metadata.tags': 'internal' }] },
+            { $not: { 'spec.type': { $in: ['Library', 'website'] } } },
+          ],
+        },
+      };
+      const checker = new JsonRulesEngineFactCheckerFactory({
+        checks: [check],
+        logger: mockServices.logger.mock(),
+        catalog: mockCatalogService,
+        auth: mockServices.auth.mock(),
+      }).construct(mockRepository);
+
+      expect(await checker.validate(check)).toMatchObject({ valid: true });
+      await expect(
+        checker.runChecks('component:default/test-service'),
+      ).resolves.toHaveLength(1);
+      await expect(
+        checker.runChecks('component:default/test-library'),
+      ).resolves.toHaveLength(0);
+      await expect(
+        checker.runChecks('component:default/incomplete-entity'),
+      ).resolves.toHaveLength(1);
+      await expect(
+        checker.runChecks('api:default/test-api'),
+      ).resolves.toHaveLength(0);
+    });
+
+    it('skips invalid filters for known and unknown entities', async () => {
+      const invalid: TechInsightJsonRuleCheck = {
+        ...testChecks.simple[0],
+        filter: { $not: { $unknown: 'service' } } as unknown as CheckFilter,
+      };
+      const logger = mockServices.logger.mock();
+      const checker = new JsonRulesEngineFactCheckerFactory({
+        checks: [invalid, testChecks.simple2[0]],
+        logger,
+        catalog: mockCatalogService,
+        auth: mockServices.auth.mock(),
+      }).construct(mockRepository);
+
+      expect(await checker.validate(invalid)).toMatchObject({
+        valid: false,
+        message: expect.stringContaining('$unknown'),
+      });
+      for (const ref of [
+        'component:default/test-service',
+        'component:default/missing',
+      ]) {
+        const results = await checker.runChecks(ref);
+        expect(results.map(result => result.check.id)).toEqual([
+          testChecks.simple2[0].id,
+        ]);
+      }
+      const filterWarnings = logger.warn.mock.calls.filter(([message]) =>
+        String(message).includes('Unknown filter operator $unknown'),
+      );
+      // once at startup and once for the explicit validate call above
+      expect(filterWarnings).toHaveLength(2);
+    });
+
+    it('runs checks with boolean filter values', async () => {
+      const check: TechInsightJsonRuleCheck = {
+        ...testChecks.simple[0],
+        filter: {
+          $all: [{ kind: 'component' }, { $not: { 'spec.deprecated': true } }],
+        },
+      };
+      const checker = new JsonRulesEngineFactCheckerFactory({
+        checks: [check],
+        logger: mockServices.logger.mock(),
+        catalog: mockCatalogService,
+        auth: mockServices.auth.mock(),
+      }).construct(mockRepository);
+
+      expect(await checker.validate(check)).toMatchObject({ valid: true });
+      await expect(
+        checker.runChecks('component:default/test-service'),
+      ).resolves.toHaveLength(1);
     });
 
     describe('basic filtering', () => {
