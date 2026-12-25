@@ -18,7 +18,7 @@ import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import { LatestRunCard } from './Cards';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { JenkinsApi, jenkinsApiRef } from '../../api';
-import { Project } from '../../api/JenkinsApi';
+import { JenkinsClient, Project } from '../../api/JenkinsApi';
 
 describe('<LatestRunCard />', () => {
   const entity = {
@@ -86,6 +86,44 @@ describe('<LatestRunCard />', () => {
 
     expect(getByText("Error: Can't find Jenkins project")).toBeInTheDocument();
     expect(getByText('jenkins-project not found')).toBeInTheDocument();
+  });
+
+  it('should tell a missing project from an outage when using the default client', async () => {
+    const renderWithStatus = async (status: number, message: string) => {
+      const client = new JenkinsClient({
+        discoveryApi: { getBaseUrl: async () => 'http://localhost/jenkins' },
+        fetchApi: {
+          fetch: async () =>
+            new Response(
+              JSON.stringify({
+                error: { name: 'Error', message },
+                response: { statusCode: status },
+              }),
+              { status, headers: { 'content-type': 'application/json' } },
+            ),
+        },
+      });
+      return renderInTestApp(
+        <TestApiProvider apis={[[jenkinsApiRef, client]]}>
+          <EntityProvider entity={entity}>
+            <LatestRunCard branch="master" />
+          </EntityProvider>
+        </TestApiProvider>,
+      );
+    };
+
+    const missing = await renderWithStatus(404, 'no such job');
+    expect(
+      await missing.findByText("Error: Can't find Jenkins project"),
+    ).toBeInTheDocument();
+    expect(missing.getByText('no such job')).toBeInTheDocument();
+    missing.unmount();
+
+    const outage = await renderWithStatus(500, 'connect ECONNREFUSED');
+    expect(
+      await outage.findByText("Error: Can't connect to Jenkins"),
+    ).toBeInTheDocument();
+    expect(outage.getByText('connect ECONNREFUSED')).toBeInTheDocument();
   });
 
   describe('when title is undefined', () => {

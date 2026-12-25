@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import fetch from 'node-fetch';
+import { NotFoundError } from '@backstage/errors';
 import { createJobApi } from './client/jobApi';
 import { createBuildApi } from './client/buildApi';
 import { CrumbData, CrumbDataHeaderValues, HeaderValue } from './client/types';
@@ -184,9 +185,13 @@ export class Jenkins {
 
     if (!res.ok) {
       const text = await safeExtractText(res);
-      throw new Error(
-        `Jenkins API error ${res.status} ${method} ${url.toString()}: ${text}`,
-      );
+      const message = `Jenkins API error ${
+        res.status
+      } ${method} ${url.toString()}: ${text}`;
+      // Typed so that callers can tell a missing job or build from an outage.
+      throw res.status === 404
+        ? new NotFoundError(message)
+        : new Error(message);
     }
 
     if (opts?.rawText) {

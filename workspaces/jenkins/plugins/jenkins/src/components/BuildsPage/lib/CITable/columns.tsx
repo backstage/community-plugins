@@ -115,13 +115,16 @@ export const columnFactories = Object.freeze({
             );
           }
 
+          const buildLink = routeLink({
+            jobFullName: encodeURIComponent(row.fullName),
+            buildNumber: String(row.lastBuild?.number),
+          });
+          const instanceQuery = row.instanceName
+            ? `?instanceName=${encodeURIComponent(row.instanceName)}`
+            : '';
+
           return (
-            <Link
-              href={routeLink({
-                jobFullName: encodeURIComponent(row.fullName),
-                buildNumber: String(row.lastBuild?.number),
-              })}
-            >
+            <Link href={`${buildLink}${instanceQuery}`}>
               {row.fullDisplayName}
             </Link>
           );
@@ -129,6 +132,13 @@ export const columnFactories = Object.freeze({
 
         return <LinkWrapper />;
       },
+    };
+  },
+
+  createInstanceColumn(): TableColumn<Project> {
+    return {
+      title: 'Instance',
+      field: 'instanceName',
     };
   },
 
@@ -232,6 +242,12 @@ export const columnFactories = Object.freeze({
 
           const toastApi = useApi(coreApis.toast);
           const jobRunsLink = useRouteRef(jobRunsRouteRef);
+          const runsLink = jobRunsLink({
+            jobFullName: encodeURIComponent(row.fullName || ''),
+          });
+          const instanceQuery = row.instanceName
+            ? `?instanceName=${encodeURIComponent(row.instanceName)}`
+            : '';
 
           const onRebuild = async () => {
             if (row.onRestartClick) {
@@ -273,11 +289,7 @@ export const columnFactories = Object.freeze({
                   </IconButton>
                 </Tooltip>
               )}
-              <Link
-                href={jobRunsLink({
-                  jobFullName: encodeURIComponent(row.fullName || ''),
-                })}
-              >
+              <Link href={`${runsLink}${instanceQuery}`}>
                 <Tooltip title="View Runs">
                   <IconButton>
                     <HistoryIcon />
