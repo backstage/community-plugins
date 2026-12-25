@@ -15,6 +15,7 @@
  */
 import { ApacheAirflowApi, apacheAirflowApiRef } from '../../api';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
+import { ApacheAirflowDagTable } from '../../index';
 import { DagTableComponent } from './DagTableComponent';
 
 describe('DagTableComponent', () => {
@@ -51,9 +52,10 @@ describe('DagTableComponent', () => {
   it('should render only selected DAGs', async () => {
     const { getByText } = await renderInTestApp(
       <TestApiProvider apis={[[apacheAirflowApiRef, mockApi]]}>
-        <DagTableComponent dagIds={['mock_dag_1', 'a-random-id']} />
+        <ApacheAirflowDagTable dagIds={['mock_dag_1', 'a-random-id']} />
       </TestApiProvider>,
     );
+    expect(mockApi.getDags).toHaveBeenCalledWith(['mock_dag_1', 'a-random-id']);
     expect(getByText('mock_dag_1')).toBeInTheDocument();
     expect(getByText('Warning: 1 DAGs were not found')).toBeInTheDocument();
     expect(getByText('a-random-id')).toBeInTheDocument();
