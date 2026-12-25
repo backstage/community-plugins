@@ -44,15 +44,15 @@ const _default: OverridableFrontendPlugin<
       ) => ExtensionBlueprintParams<ApiFactory>;
     }>;
     'entity-card:grafana/alerts': OverridableExtensionDefinition<{
-      kind: 'entity-card';
-      name: 'alerts';
       config: {
+        showState: boolean;
         filter: string | FilterPredicate | undefined;
         type: 'content' | 'info' | undefined;
       };
       configInput: {
+        showState?: boolean | undefined;
         filter?: string | FilterPredicate | undefined;
-        type?: 'content' | 'info' | undefined;
+        type?: 'content' | 'info' | undefined | undefined;
       };
       output:
         | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
@@ -78,6 +78,8 @@ const _default: OverridableFrontendPlugin<
             }
           >;
       inputs: {};
+      kind: 'entity-card';
+      name: 'alerts';
       params: {
         loader: () => Promise<JSX.Element>;
         filter?: string | FilterPredicate | ((entity: Entity) => boolean);

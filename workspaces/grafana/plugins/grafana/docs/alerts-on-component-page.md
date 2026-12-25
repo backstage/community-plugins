@@ -100,3 +100,13 @@ app:
         config:
           filter: kind:component,api,group
 ```
+
+3. The alerts card only shows the alert names by default. To also show the `State` column, set `showState` in the card's config:
+
+```yaml
+app:
+  extensions:
+    - entity-card:grafana/alerts:
+        config:
+          showState: true
+```
