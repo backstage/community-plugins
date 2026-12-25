@@ -1,0 +1,234 @@
+# Demo fixtures for developing the Backstage agentgateway plugin.
+# Covers: static MCP target, selector-discovered MCP target, A2A agent,
+# LLM providers, HTTPRoutes, and an MCP tool-level authorization policy.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-demo
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agentgateway-proxy
+  namespace: agentgateway-system
+  labels:
+    backstage.io/owner: platform-team
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+# --- MCP server workload (discovered via appProtocol) ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-website-fetcher
+  namespace: ai-demo
+spec:
+  selector:
+    matchLabels:
+      app: mcp-website-fetcher
+  template:
+    metadata:
+      labels:
+        app: mcp-website-fetcher
+    spec:
+      containers:
+        - name: mcp-website-fetcher
+          image: ghcr.io/peterj/mcp-website-fetcher:main
+          ports:
+            - containerPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-website-fetcher
+  namespace: ai-demo
+  labels:
+    app: mcp-website-fetcher
+    mcp: enabled
+  annotations:
+    backstage.io/owner: web-team
+spec:
+  selector:
+    app: mcp-website-fetcher
+  ports:
+    - port: 80
+      targetPort: 8000
+      appProtocol: agentgateway.dev/mcp-sse
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: tools-mcp
+  namespace: ai-demo
+  labels:
+    backstage.io/owner: platform-team
+  annotations:
+    backstage.io/description: Federated MCP backend exposing internal tools
+spec:
+  mcp:
+    # Skip unreachable targets instead of failing the whole session.
+    failureMode: FailOpen
+    targets:
+      - name: fetcher
+        selector:
+          services:
+            matchLabels:
+              mcp: enabled
+      - name: github
+        static:
+          host: github-mcp.ai-demo.svc.cluster.local
+          port: 80
+          path: /mcp
+          protocol: StreamableHTTP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tools-mcp
+  namespace: ai-demo
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      namespace: agentgateway-system
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mcp
+      backendRefs:
+        - name: tools-mcp
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+---
+# Tool-level access: only the read-only fetch tool is allowed,
+# and only for callers whose JWT carries the "sre" group.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: tools-mcp-authz
+  namespace: ai-demo
+  labels:
+    backstage.io/owner: security-team
+spec:
+  targetRefs:
+    - group: agentgateway.dev
+      kind: AgentgatewayBackend
+      name: tools-mcp
+  backend:
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - 'mcp.tool.name == "fetch"'
+            - 'mcp.tool.name.startsWith("get_") && "sre" in jwt.groups'
+---
+# --- A2A agent ---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: incident-agent
+  namespace: ai-demo
+  labels:
+    backstage.io/owner: sre-team
+  annotations:
+    backstage.io/description: Incident resolution agent (A2A)
+spec:
+  a2a:
+    host: incident-agent.ai-demo.svc.cluster.local
+    port: 9000
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: incident-agent
+  namespace: ai-demo
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      namespace: agentgateway-system
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /agents/incident
+      # The agent serves its card at /.well-known, without the prefix.
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: incident-agent
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+---
+# --- LLM providers ---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: openai
+  namespace: ai-demo
+  labels:
+    backstage.io/owner: platform-team
+spec:
+  ai:
+    provider:
+      openai:
+        model: gpt-4o-mini
+  policies:
+    auth:
+      secretRef:
+        name: openai-secret
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: anthropic
+  namespace: ai-demo
+  labels:
+    backstage.io/owner: platform-team
+spec:
+  ai:
+    provider:
+      anthropic:
+        model: claude-sonnet-4-5
+  policies:
+    auth:
+      secretRef:
+        name: anthropic-secret
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: llm
+  namespace: ai-demo
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      namespace: agentgateway-system
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /llm/openai
+      backendRefs:
+        - name: openai
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /llm/anthropic
+      backendRefs:
+        - name: anthropic
+          group: agentgateway.dev
+          kind: AgentgatewayBackend

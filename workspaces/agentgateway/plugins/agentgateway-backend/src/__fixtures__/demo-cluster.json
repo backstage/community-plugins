@@ -1,0 +1,550 @@
+{
+  "gatewayClasses": [
+    {
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "name": "agentgateway"
+      },
+      "spec": {
+        "controllerName": "agentgateway.dev/agentgateway",
+        "description": "Specialized class for agentgateway."
+      }
+    }
+  ],
+  "gateways": [
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "Gateway",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "backstage.io/owner": "platform-team"
+        },
+        "name": "agentgateway-proxy",
+        "namespace": "agentgateway-system"
+      },
+      "spec": {
+        "gatewayClassName": "agentgateway",
+        "listeners": [
+          {
+            "allowedRoutes": {
+              "namespaces": {
+                "from": "All"
+              }
+            },
+            "name": "http",
+            "port": 80,
+            "protocol": "HTTP"
+          }
+        ]
+      },
+      "status": {
+        "addresses": [
+          {
+            "type": "IPAddress",
+            "value": "172.19.0.7"
+          }
+        ],
+        "attachedListenerSets": 0,
+        "conditions": [
+          {
+            "lastTransitionTime": "2026-12-24T00:00:00Z",
+            "message": "",
+            "reason": "Accepted",
+            "status": "True",
+            "type": "Accepted"
+          },
+          {
+            "lastTransitionTime": "2026-12-24T00:00:00Z",
+            "message": "Successfully programmed Gateway",
+            "reason": "Programmed",
+            "status": "True",
+            "type": "Programmed"
+          }
+        ]
+      }
+    }
+  ],
+  "httpRoutes": [
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "name": "incident-agent",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "Gateway",
+            "name": "agentgateway-proxy",
+            "namespace": "agentgateway-system"
+          }
+        ],
+        "rules": [
+          {
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "incident-agent",
+                "weight": 1
+              }
+            ],
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/agents/incident"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "parents": [
+          {
+            "conditions": [
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "",
+                "reason": "Accepted",
+                "status": "True",
+                "type": "Accepted"
+              },
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "",
+                "reason": "ResolvedRefs",
+                "status": "True",
+                "type": "ResolvedRefs"
+              }
+            ],
+            "controllerName": "agentgateway.dev/agentgateway",
+            "parentRef": {
+              "group": "gateway.networking.k8s.io",
+              "kind": "Gateway",
+              "name": "agentgateway-proxy",
+              "namespace": "agentgateway-system"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "name": "llm",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "Gateway",
+            "name": "agentgateway-proxy",
+            "namespace": "agentgateway-system"
+          }
+        ],
+        "rules": [
+          {
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "openai",
+                "weight": 1
+              }
+            ],
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/llm/openai"
+                }
+              }
+            ]
+          },
+          {
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "anthropic",
+                "weight": 1
+              }
+            ],
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/llm/anthropic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "parents": [
+          {
+            "conditions": [
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "",
+                "reason": "Accepted",
+                "status": "True",
+                "type": "Accepted"
+              },
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "",
+                "reason": "ResolvedRefs",
+                "status": "True",
+                "type": "ResolvedRefs"
+              }
+            ],
+            "controllerName": "agentgateway.dev/agentgateway",
+            "parentRef": {
+              "group": "gateway.networking.k8s.io",
+              "kind": "Gateway",
+              "name": "agentgateway-proxy",
+              "namespace": "agentgateway-system"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "gateway.networking.k8s.io/v1",
+      "kind": "HTTPRoute",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "name": "tools-mcp",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "parentRefs": [
+          {
+            "group": "gateway.networking.k8s.io",
+            "kind": "Gateway",
+            "name": "agentgateway-proxy",
+            "namespace": "agentgateway-system"
+          }
+        ],
+        "rules": [
+          {
+            "backendRefs": [
+              {
+                "group": "agentgateway.dev",
+                "kind": "AgentgatewayBackend",
+                "name": "tools-mcp",
+                "weight": 1
+              }
+            ],
+            "matches": [
+              {
+                "path": {
+                  "type": "PathPrefix",
+                  "value": "/mcp"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "parents": [
+          {
+            "conditions": [
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "",
+                "reason": "Accepted",
+                "status": "True",
+                "type": "Accepted"
+              },
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "",
+                "reason": "ResolvedRefs",
+                "status": "True",
+                "type": "ResolvedRefs"
+              }
+            ],
+            "controllerName": "agentgateway.dev/agentgateway",
+            "parentRef": {
+              "group": "gateway.networking.k8s.io",
+              "kind": "Gateway",
+              "name": "agentgateway-proxy",
+              "namespace": "agentgateway-system"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "backends": [
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayBackend",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "backstage.io/owner": "platform-team"
+        },
+        "name": "anthropic",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "ai": {
+          "provider": {
+            "anthropic": {
+              "model": "claude-sonnet-4-5"
+            }
+          }
+        },
+        "policies": {
+          "auth": {
+            "secretRef": {
+              "name": "anthropic-secret"
+            }
+          }
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastTransitionTime": "2026-12-24T00:00:00Z",
+            "message": "failed to translate backend: secret ai-demo/anthropic-secret not found",
+            "reason": "PartiallyValid",
+            "status": "True",
+            "type": "Accepted"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayBackend",
+      "metadata": {
+        "annotations": {
+          "backstage.io/description": "Incident resolution agent (A2A)"
+        },
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "backstage.io/owner": "sre-team"
+        },
+        "name": "incident-agent",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "a2a": {
+          "host": "incident-agent.ai-demo.svc.cluster.local",
+          "port": 9000
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastTransitionTime": "2026-12-24T00:00:00Z",
+            "message": "Backend successfully accepted",
+            "reason": "Accepted",
+            "status": "True",
+            "type": "Accepted"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayBackend",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "backstage.io/owner": "platform-team"
+        },
+        "name": "openai",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "ai": {
+          "provider": {
+            "openai": {
+              "model": "gpt-4o-mini"
+            }
+          }
+        },
+        "policies": {
+          "auth": {
+            "secretRef": {
+              "name": "openai-secret"
+            }
+          }
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastTransitionTime": "2026-12-24T00:00:00Z",
+            "message": "failed to translate backend: secret ai-demo/openai-secret not found",
+            "reason": "PartiallyValid",
+            "status": "True",
+            "type": "Accepted"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayBackend",
+      "metadata": {
+        "annotations": {
+          "backstage.io/description": "Federated MCP backend exposing internal tools"
+        },
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "backstage.io/owner": "platform-team"
+        },
+        "name": "tools-mcp",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "mcp": {
+          "failureMode": "FailOpen",
+          "targets": [
+            {
+              "name": "fetcher",
+              "selector": {
+                "services": {
+                  "matchLabels": {
+                    "mcp": "enabled"
+                  }
+                }
+              }
+            },
+            {
+              "name": "github",
+              "static": {
+                "host": "github-mcp.ai-demo.svc.cluster.local",
+                "path": "/mcp",
+                "port": 80,
+                "protocol": "StreamableHTTP"
+              }
+            }
+          ]
+        }
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastTransitionTime": "2026-12-24T00:00:00Z",
+            "message": "Backend successfully accepted",
+            "reason": "Accepted",
+            "status": "True",
+            "type": "Accepted"
+          }
+        ]
+      }
+    }
+  ],
+  "policies": [
+    {
+      "apiVersion": "agentgateway.dev/v1alpha1",
+      "kind": "AgentgatewayPolicy",
+      "metadata": {
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "backstage.io/owner": "security-team"
+        },
+        "name": "tools-mcp-authz",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "backend": {
+          "mcp": {
+            "authorization": {
+              "action": "Allow",
+              "policy": {
+                "matchExpressions": [
+                  "mcp.tool.name == \"fetch\"",
+                  "mcp.tool.name.startsWith(\"get_\") && \"sre\" in jwt.groups"
+                ]
+              }
+            }
+          }
+        },
+        "targetRefs": [
+          {
+            "group": "agentgateway.dev",
+            "kind": "AgentgatewayBackend",
+            "name": "tools-mcp"
+          }
+        ]
+      },
+      "status": {
+        "ancestors": [
+          {
+            "ancestorRef": {
+              "group": "gateway.networking.k8s.io",
+              "kind": "Gateway",
+              "name": "agentgateway-proxy",
+              "namespace": "agentgateway-system"
+            },
+            "conditions": [
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "Policy accepted",
+                "reason": "Valid",
+                "status": "True",
+                "type": "Accepted"
+              },
+              {
+                "lastTransitionTime": "2026-12-24T00:00:00Z",
+                "message": "Attached to all targets",
+                "reason": "Attached",
+                "status": "True",
+                "type": "Attached"
+              }
+            ],
+            "controllerName": "agentgateway.dev/agentgateway"
+          }
+        ]
+      }
+    }
+  ],
+  "mcpServices": [
+    {
+      "metadata": {
+        "annotations": {
+          "backstage.io/owner": "web-team"
+        },
+        "creationTimestamp": "2026-12-24T00:00:00Z",
+        "labels": {
+          "app": "mcp-website-fetcher",
+          "mcp": "enabled"
+        },
+        "name": "mcp-website-fetcher",
+        "namespace": "ai-demo"
+      },
+      "spec": {
+        "selector": {
+          "app": "mcp-website-fetcher"
+        },
+        "ports": [
+          {
+            "appProtocol": "agentgateway.dev/mcp-sse",
+            "port": 80,
+            "protocol": "TCP",
+            "targetPort": 8000
+          }
+        ]
+      }
+    }
+  ]
+}

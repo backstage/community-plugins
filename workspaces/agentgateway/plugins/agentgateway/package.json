@@ -1,0 +1,87 @@
+{
+  "name": "@backstage-community/plugin-agentgateway",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/agentgateway/plugins/agentgateway"
+  },
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "agentgateway",
+    "pluginPackages": [
+      "@backstage-community/plugin-agentgateway",
+      "@backstage-community/plugin-agentgateway-backend",
+      "@backstage-community/plugin-agentgateway-common"
+    ]
+  },
+  "sideEffects": false,
+  "scripts": {
+    "start": "backstage-cli package start",
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage-community/plugin-agentgateway-common": "workspace:^",
+    "@backstage/catalog-model": "^1.10.4",
+    "@backstage/core-components": "^0.18.17",
+    "@backstage/errors": "^1.4.1",
+    "@backstage/frontend-adapter-react-router-v6": "^0.2.1",
+    "@backstage/frontend-plugin-api": "^1.1.0",
+    "@backstage/plugin-catalog-react": "^4.1.0",
+    "@backstage/theme": "^0.7.5",
+    "@backstage/ui": "^0.20.1",
+    "@remixicon/react": "^4.8.0",
+    "react-use": "^17.2.4"
+  },
+  "peerDependencies": {
+    "@types/react": "^17.0.0 || ^18.0.0",
+    "react": "^17.0.0 || ^18.0.0",
+    "react-dom": "^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.3.0"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.37.0",
+    "@backstage/frontend-defaults": "^0.5.9",
+    "@backstage/frontend-dev-utils": "^1.0.1",
+    "@backstage/frontend-test-utils": "^1.0.1",
+    "@backstage/plugin-api-docs": "^0.14.10",
+    "@backstage/plugin-catalog": "^2.2.0",
+    "@backstage/plugin-catalog-graph": "^0.7.0",
+    "@backstage/plugin-org": "^0.8.2",
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.0.0",
+    "@types/react": "^17.0.0 || ^18.0.0",
+    "@types/react-dom": "^18",
+    "msw": "^2.0.0",
+    "react": "^17.0.0 || ^18.0.0",
+    "react-dom": "^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.3.0"
+  },
+  "files": [
+    "dist"
+  ]
+}
