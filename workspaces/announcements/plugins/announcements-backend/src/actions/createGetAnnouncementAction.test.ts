@@ -38,6 +38,7 @@ const mockAnnouncementModel = {
   on_behalf_of: undefined,
   tags: undefined,
   sendNotification: false,
+  views: 4,
 };
 
 describe('createGetAnnouncementAction', () => {
@@ -50,6 +51,7 @@ describe('createGetAnnouncementAction', () => {
 
     mockStore = {
       announcementByID: jest.fn().mockResolvedValue(mockAnnouncementModel),
+      recordView: jest.fn().mockResolvedValue(undefined),
     } as any;
 
     mockPersistenceContext = {
@@ -71,7 +73,7 @@ describe('createGetAnnouncementAction', () => {
     expect(reg.attributes.idempotent).toBe(true);
   });
 
-  it('returns announcement with serialized dates', async () => {
+  it('records a view and returns announcement with serialized dates', async () => {
     const reg = mockActionsRegistry.register.mock.calls[0][0];
     const credentials = mockCredentials.user();
 
@@ -81,11 +83,34 @@ describe('createGetAnnouncementAction', () => {
       logger: mockServices.logger.mock(),
     });
 
+    expect(mockStore.recordView).toHaveBeenCalledWith('ann-1');
     expect(mockStore.announcementByID).toHaveBeenCalledWith('ann-1');
     expect(result.output.id).toBe('ann-1');
     expect(result.output.title).toBe('Test Announcement');
     expect(result.output.created_at).toBe(nowIso);
     expect(result.output.start_at).toBe(nowIso);
+    expect(result.output.views).toBe(4);
+  });
+
+  it('still returns the announcement when recording the view fails', async () => {
+    mockStore.recordView.mockRejectedValue(new Error('database is locked'));
+    const reg = mockActionsRegistry.register.mock.calls[0][0];
+    const logger = mockServices.logger.mock();
+
+    const result = await reg.action({
+      input: { id: 'ann-1' },
+      credentials: mockCredentials.user(),
+      logger,
+    });
+
+    expect(result.output.id).toBe('ann-1');
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Failed to record announcement view',
+      expect.objectContaining({
+        uid: 'ann-1',
+        error: expect.stringContaining('database is locked'),
+      }),
+    );
   });
 
   it('throws NotFoundError when announcement does not exist', async () => {

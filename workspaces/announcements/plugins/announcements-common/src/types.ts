@@ -72,6 +72,8 @@ export type Announcement = {
   sendNotification?: boolean;
   /** Timestamp when the announcement was last updated */
   updated_at: string;
+  /** Number of times the announcement was viewed. */
+  views?: number;
 };
 
 /**
@@ -104,8 +106,8 @@ export type AnnouncementsFilters = {
   page?: number;
   /** Filter by active status */
   active?: boolean;
-  /** Field to sort by (e.g., "created_at", "start_at", "updated_at") */
-  sortBy?: 'created_at' | 'start_at' | 'updated_at';
+  /** Field to sort by (e.g., "created_at", "start_at", "updated_at", "views") */
+  sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'views';
   /** Sorting order: "asc" for ascending or "desc" for descending */
   order?: 'asc' | 'desc';
   /** Filter by current status (current date falls between start and until) */

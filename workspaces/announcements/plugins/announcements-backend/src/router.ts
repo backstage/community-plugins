@@ -19,7 +19,12 @@ import { DateTime } from 'luxon';
 import slugify from 'slugify';
 import { v4 as uuid } from 'uuid';
 import { MiddlewareFactory } from '@backstage/backend-defaults/rootHttpRouter';
-import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
+import {
+  InputError,
+  NotAllowedError,
+  NotFoundError,
+  stringifyError,
+} from '@backstage/errors';
 import {
   AuthorizeResult,
   BasicPermission,
@@ -72,7 +77,7 @@ type GetAnnouncementsQueryParams = {
   page?: number;
   max?: number;
   active?: string;
-  sortby?: 'created_at' | 'start_at' | 'updated_at';
+  sortby?: 'created_at' | 'start_at' | 'updated_at' | 'views';
   order?: 'asc' | 'desc';
   current?: boolean;
   tags?: string[];
@@ -154,7 +159,9 @@ export async function createRouter(
           max,
           offset: page ? (page - 1) * (max ?? 10) : undefined,
           active: active === 'true',
-          sortBy: ['created_at', 'start_at', 'updated_at'].includes(sortby)
+          sortBy: ['created_at', 'start_at', 'updated_at', 'views'].includes(
+            sortby,
+          )
             ? sortby
             : 'created_at',
           order: ['asc', 'desc'].includes(order) ? order : 'desc',
@@ -180,6 +187,14 @@ export async function createRouter(
         },
       });
       try {
+        try {
+          await persistenceContext.announcementsStore.recordView(req.params.id);
+        } catch (err) {
+          logger.warn('Failed to record announcement view', {
+            uid: req.params.id,
+            error: stringifyError(err),
+          });
+        }
         const result =
           await persistenceContext.announcementsStore.announcementByID(
             req.params.id,

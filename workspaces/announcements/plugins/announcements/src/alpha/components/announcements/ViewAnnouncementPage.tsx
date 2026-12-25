@@ -20,6 +20,7 @@ import {
   Alert,
   Card,
   CardBody,
+  CardFooter,
   CardHeader,
   Container,
   Flex,
@@ -55,7 +56,7 @@ import {
   MarkdownRenderer,
   MarkdownRendererTypeProps,
 } from '../../../components';
-import { BackToAnnouncementsButton } from '../shared';
+import { AnnouncementViewsCounter, BackToAnnouncementsButton } from '../shared';
 
 const AnnouncementCategoryBadge = (props: {
   category: Category | undefined;
@@ -101,12 +102,21 @@ const AnnouncementTagsTagGroup = (props: { tags: AnnouncementTag[] }) => {
 type AnnouncementDetailsCardProps = {
   announcement: Announcement;
   markdownRenderer?: MarkdownRendererTypeProps;
+  hideViewCount?: boolean;
 };
 
 const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
-  const { announcement, markdownRenderer } = props;
-  const { title, category, body, created_at, on_behalf_of, publisher, tags } =
-    announcement;
+  const { announcement, markdownRenderer, hideViewCount } = props;
+  const {
+    title,
+    category,
+    body,
+    created_at,
+    on_behalf_of,
+    publisher,
+    tags,
+    views,
+  } = announcement;
 
   const announcementsApi = useApi(announcementsApiRef);
   const analytics = useAnalytics();
@@ -164,6 +174,14 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
         <AnnouncementTagsTagGroup tags={tags ?? []} />
         <MarkdownRenderer content={body} rendererType={markdownRenderer} />
       </CardBody>
+
+      {!hideViewCount && views !== undefined && (
+        <CardFooter>
+          <Flex justify="end">
+            <AnnouncementViewsCounter views={views} />
+          </Flex>
+        </CardFooter>
+      )}
     </Card>
   );
 };
@@ -171,6 +189,7 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
 type ViewAnnouncementPageProps = {
   title: string;
   markdownRenderer?: MarkdownRendererTypeProps;
+  hideViewCount?: boolean;
 };
 
 export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
@@ -204,6 +223,7 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
             <AnnouncementDetailsCard
               announcement={announcement}
               markdownRenderer={props.markdownRenderer}
+              hideViewCount={props.hideViewCount}
             />
           </Grid.Item>
 

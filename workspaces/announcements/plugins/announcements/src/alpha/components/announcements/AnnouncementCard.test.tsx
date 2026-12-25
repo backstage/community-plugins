@@ -30,10 +30,15 @@ import { rootRouteRef } from '../../../routes';
 const renderAnnouncementCard = (
   announcement: Announcement,
   hideStartAt?: boolean,
-) => {
+  hideViewCount?: boolean,
+) =>
   renderInTestApp(
     <TestApiProvider apis={[[catalogApiRef, catalogApiMock()]]}>
-      <AnnouncementCard announcement={announcement} hideStartAt={hideStartAt} />
+      <AnnouncementCard
+        announcement={announcement}
+        hideStartAt={hideStartAt}
+        hideViewCount={hideViewCount}
+      />
     </TestApiProvider>,
     {
       mountedRoutes: {
@@ -42,7 +47,6 @@ const renderAnnouncementCard = (
       },
     },
   );
-};
 
 const mockAnnouncement: Announcement = {
   id: '1',
@@ -170,6 +174,31 @@ describe('AnnouncementCard', () => {
 
     expect(screen.queryByText(/Scheduled/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Occurred/i)).not.toBeInTheDocument();
+  });
+
+  it('renders the view count unless it is hidden or missing', async () => {
+    const many = await renderAnnouncementCard({
+      ...mockAnnouncement,
+      views: 42,
+    });
+    expect(screen.getByText('42')).toBeInTheDocument();
+    expect(screen.getByText('views')).toBeInTheDocument();
+    many.unmount();
+
+    const hidden = await renderAnnouncementCard(
+      { ...mockAnnouncement, views: 42 },
+      false,
+      true,
+    );
+    expect(screen.getByText('Test Announcement')).toBeInTheDocument();
+    expect(screen.queryByText('42')).not.toBeInTheDocument();
+    expect(screen.queryByText('views')).not.toBeInTheDocument();
+    hidden.unmount();
+
+    // Older backends don't return the count
+    await renderAnnouncementCard(mockAnnouncement);
+    expect(screen.getByText('Test Announcement')).toBeInTheDocument();
+    expect(screen.queryByText('views')).not.toBeInTheDocument();
   });
 
   it('renders with multiple tags', () => {

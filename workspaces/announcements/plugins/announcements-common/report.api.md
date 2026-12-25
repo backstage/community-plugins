@@ -21,6 +21,7 @@ export type Announcement = {
   tags?: Tag[];
   sendNotification?: boolean;
   updated_at: string;
+  views?: number;
 };
 
 // @public
@@ -44,7 +45,7 @@ export type AnnouncementsFilters = {
   tags?: string[];
   page?: number;
   active?: boolean;
-  sortBy?: 'created_at' | 'start_at' | 'updated_at';
+  sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'views';
   order?: 'asc' | 'desc';
   current?: boolean;
   sendNotification?: boolean;
