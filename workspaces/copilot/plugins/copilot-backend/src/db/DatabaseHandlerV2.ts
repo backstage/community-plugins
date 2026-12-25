@@ -1958,7 +1958,9 @@ export class DatabaseHandlerV2 {
       );
     }
 
-    return rows.map(row =>
+    const filledRows = this.fillMissingScopedDays(rows, from, to);
+
+    return filledRows.map(row =>
       this.enrichDailyTotalWithRollingUsers(row, {
         activeByDay,
         agentByDay,
@@ -1969,6 +1971,56 @@ export class DatabaseHandlerV2 {
         completeUnassignedDays,
       }),
     );
+  }
+
+  private fillMissingScopedDays(
+    rows: V2DailyTotal[],
+    from: string,
+    to: string,
+  ): V2DailyTotal[] {
+    const start = DateTime.fromISO(from, { zone: 'utc' }).startOf('day');
+    const end = DateTime.fromISO(to, { zone: 'utc' }).startOf('day');
+    if (!start.isValid || !end.isValid || start > end || rows.length === 0) {
+      return rows;
+    }
+
+    const byDay = new Map<string, V2DailyTotal>();
+    for (const row of rows) {
+      const normalized = this.normalizeDay(row.day) ?? row.day;
+      byDay.set(normalized, row);
+    }
+
+    const template = rows[0];
+    const result: V2DailyTotal[] = [];
+    for (let cursor = start; cursor <= end; cursor = cursor.plus({ days: 1 })) {
+      const day = cursor.toFormat('yyyy-MM-dd');
+      result.push(
+        byDay.get(day) ?? {
+          day,
+          metrics_type: template.metrics_type,
+          entity_id: template.entity_id,
+          team_slug: template.team_slug,
+          ...(template.cost_center_id !== undefined
+            ? { cost_center_id: template.cost_center_id }
+            : {}),
+          daily_active_users: 0,
+          daily_active_cli_users: 0,
+          daily_active_vscode_agent_users: 0,
+          monthly_active_agent_users: 0,
+          monthly_active_chat_users: 0,
+          code_acceptance_activity_count: 0,
+          code_generation_activity_count: 0,
+          loc_added_sum: 0,
+          loc_deleted_sum: 0,
+          loc_suggested_to_add_sum: 0,
+          loc_suggested_to_delete_sum: 0,
+          user_initiated_interaction_count: 0,
+          total_ai_credits_used: 0,
+        },
+      );
+    }
+
+    return result;
   }
 
   private async loadScopedActivityRows(
