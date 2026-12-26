@@ -40,11 +40,11 @@
 }
 
 .accordion[data-expanded='true'] {
-  background-color: color-mix(
-    in srgb,
-    var(--tech-radar-ring-color) 35%,
-    var(--bui-bg-app)
-  );
+  background-color: hsl(from var(--tech-radar-ring-color) h 100% 80%);
+}
+
+:global([data-theme-mode='dark']) .accordion[data-expanded='true'] {
+  background-color: hsl(from var(--tech-radar-ring-color) h 66.7% 24%);
 }
 
 .timelineInfo {
