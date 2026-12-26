@@ -42,7 +42,7 @@
 .accordion[data-expanded='true'] {
   background-color: color-mix(
     in srgb,
-    var(--tech-radar-ring-color) 40%,
+    var(--tech-radar-ring-color) 35%,
     var(--bui-bg-app)
   );
 }

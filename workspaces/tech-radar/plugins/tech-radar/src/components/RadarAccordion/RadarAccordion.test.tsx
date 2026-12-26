@@ -175,5 +175,6 @@ describe('RadarAccordion', () => {
     expect(expanded[0].style.getPropertyValue('--tech-radar-ring-color')).toBe(
       '#00ff00',
     );
+    expect(expanded[0].style.backgroundColor).toBe('');
   });
 });
