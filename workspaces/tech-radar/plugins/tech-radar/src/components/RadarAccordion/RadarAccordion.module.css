@@ -43,7 +43,7 @@
   background-color: hsl(from var(--tech-radar-ring-color) h 100% 80%);
 }
 
-:global([data-theme-mode='dark']) .accordion[data-expanded='true'] {
+:where(:global([data-theme-mode='dark'])) .accordion[data-expanded='true'] {
   background-color: hsl(from var(--tech-radar-ring-color) h 66.7% 24%);
 }
 
