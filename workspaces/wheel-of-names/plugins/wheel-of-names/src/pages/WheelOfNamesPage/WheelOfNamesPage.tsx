@@ -14,41 +14,13 @@
  * limitations under the License.
  */
 import { useState } from 'react';
-import { makeStyles } from '@material-ui/core/styles';
 import { Content, Page, ContentHeader } from '@backstage/core-components';
+import { Text } from '@backstage/ui';
 import { Wheel } from '../../components/Wheel';
 import { Participants } from '../../components/Participants';
-
-const useStyles = makeStyles(theme => ({
-  container: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: theme.spacing(4),
-  },
-  description: {
-    textAlign: 'center',
-    maxWidth: '600px',
-    marginBottom: theme.spacing(4),
-  },
-  leftColumn: {
-    flex: 1,
-    maxWidth: '33%',
-  },
-  rightColumn: {
-    flex: 2,
-    maxWidth: '67%',
-    display: 'flex',
-    justifyContent: 'center',
-  },
-  contentDescription: {
-    maxWidth: '600px',
-    marginBottom: theme.spacing(4),
-  },
-}));
+import styles from './WheelOfNamesPage.module.css';
 
 export const WheelOfNamesPage = () => {
-  const classes = useStyles();
   const [participants, setParticipants] = useState<
     Array<{ id: string; name: string }>
   >([]);
@@ -56,16 +28,20 @@ export const WheelOfNamesPage = () => {
     <Page themeId="tool">
       <Content>
         <ContentHeader title="Wheel of Names" />
-        <div className={classes.contentDescription}>
+        <Text
+          as="p"
+          variant="body-medium"
+          className={styles.contentDescription}
+        >
           Spin the wheel to randomly select a team member. Perfect for choosing
           who goes first in meetings, who brings snacks next time, or any other
           fun team decisions!
-        </div>
-        <div className={classes.container}>
-          <div className={classes.leftColumn}>
+        </Text>
+        <div className={styles.container}>
+          <div className={styles.leftColumn}>
             <Participants onParticipantsChange={setParticipants} />
           </div>
-          <div className={classes.rightColumn}>
+          <div className={styles.rightColumn}>
             {participants.length > 0 && <Wheel participants={participants} />}
           </div>
         </div>
