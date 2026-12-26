@@ -29,6 +29,7 @@ import {
 import { z } from 'zod/v4';
 import { rootRouteRef } from './routes';
 import { adrApiRef, AdrClient } from './api';
+import { adrTranslationRef } from './translations';
 
 export * from './translations';
 
@@ -63,7 +64,7 @@ export const adrSearchResultListItemExtension =
 export const adrEntityContentExtension = EntityContentBlueprint.make({
   params: {
     path: '/adrs',
-    title: 'ADRs',
+    title: adrTranslationRef('tab.title'),
     filter: isAdrAvailable,
     routeRef: rootRouteRef,
     loader: async () => {

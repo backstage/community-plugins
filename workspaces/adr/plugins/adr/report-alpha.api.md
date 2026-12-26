@@ -165,6 +165,7 @@ export const adrSearchResultListItemExtension: OverridableExtensionDefinition<{
 export const adrTranslationRef: TranslationRef<
   'adr',
   {
+    readonly 'tab.title': 'ADRs';
     readonly contentHeaderTitle: 'Architecture Decision Records';
     readonly failedToFetch: 'Failed to fetch ADRs';
     readonly notFound: 'No ADRs found';
