@@ -2197,44 +2197,44 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-azure-devops-common@npm:^0.29.0, @backstage-community/plugin-azure-devops-common@npm:^0.29.1":
-  version: 0.29.1
-  resolution: "@backstage-community/plugin-azure-devops-common@npm:0.29.1"
+"@backstage-community/plugin-azure-devops-common@npm:^0.30.0":
+  version: 0.30.0
+  resolution: "@backstage-community/plugin-azure-devops-common@npm:0.30.0"
   dependencies:
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/plugin-catalog-common": "npm:^1.2.2"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
-  checksum: 10/d32ff4267863bb069d5d165034f01c2f78796f8abd046588195a97bc6d8b98502e42d9a8ed27d106d1907078518cc66ef8940d01e6c556c080c426af55da5ab7
+    "@backstage/catalog-model": "npm:^1.10.4"
+    "@backstage/plugin-catalog-common": "npm:^1.2.3"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
+  checksum: 10/f706150fd61b4705cab7ae88c6ee6ad02f5407cebd127babd5a8dbb047b0fd3410b61d0b4514698e4f209e9985b0a0c1ce4a9f9744f317b200c45b8c7f46abd3
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-azure-devops@npm:^0.38.0":
-  version: 0.38.1
-  resolution: "@backstage-community/plugin-azure-devops@npm:0.38.1"
+"@backstage-community/plugin-azure-devops@npm:^0.39.0":
+  version: 0.39.0
+  resolution: "@backstage-community/plugin-azure-devops@npm:0.39.0"
   dependencies:
-    "@backstage-community/plugin-azure-devops-common": "npm:^0.29.1"
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/core-compat-api": "npm:^0.6.0"
-    "@backstage/core-components": "npm:^0.18.16"
-    "@backstage/core-plugin-api": "npm:^1.13.0"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/plugin-catalog-react": "npm:^4.0.0"
-    "@backstage/plugin-permission-react": "npm:^0.5.7"
-    "@backstage/plugin-search-common": "npm:^1.2.27"
-    "@backstage/plugin-search-react": "npm:^1.12.0"
-    "@backstage/ui": "npm:^0.20.0"
+    "@backstage-community/plugin-azure-devops-common": "npm:^0.30.0"
+    "@backstage/catalog-model": "npm:^1.10.4"
+    "@backstage/core-compat-api": "npm:^0.6.1"
+    "@backstage/core-components": "npm:^0.18.17"
+    "@backstage/core-plugin-api": "npm:^1.13.1"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/frontend-plugin-api": "npm:^1.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.1.0"
+    "@backstage/plugin-permission-react": "npm:^0.5.8"
+    "@backstage/plugin-search-common": "npm:^1.2.28"
+    "@backstage/plugin-search-react": "npm:^1.13.0"
+    "@backstage/ui": "npm:^0.20.1"
     "@material-ui/core": "npm:^4.12.2"
     "@remixicon/react": "npm:^4.9.0"
-    "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    "@types/react": "npm:^18.0.0"
     humanize-duration: "npm:^3.27.0"
     luxon: "npm:^3.0.0"
     react-use: "npm:^17.2.4"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/a021057ac1390b218063ee4e7516f6a1db0e5bd5b924bf42beb91feab100085cd6e7f66320a2b5ade2f0207dddefb169583ca6ba6eee9eaf08dbbe46481e7cfe
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10/b5c071441266ff61c3d123864b382f89074a64f4a66e476d0a5d30eb23c7e3068e44c8bfa7f9c9af0770def65e5cee35fe0b2f4ed0a9b3afe8529a5f13ca10ef
   languageName: node
   linkType: hard
 
@@ -2344,8 +2344,8 @@ __metadata:
   dependencies:
     "@aonic-ui/pipelines": "npm:^3.1.1"
     "@axe-core/playwright": "npm:^4.11.3"
-    "@backstage-community/plugin-azure-devops": "npm:^0.38.0"
-    "@backstage-community/plugin-azure-devops-common": "npm:^0.29.0"
+    "@backstage-community/plugin-azure-devops": "npm:^0.39.0"
+    "@backstage-community/plugin-azure-devops-common": "npm:^0.30.0"
     "@backstage-community/plugin-github-actions": "npm:^0.23.0"
     "@backstage-community/plugin-jenkins": "npm:^0.37.0"
     "@backstage-community/plugin-multi-source-security-viewer-common": "workspace:^"
@@ -4050,7 +4050,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-permission-react@npm:^0.5.0, @backstage/plugin-permission-react@npm:^0.5.6, @backstage/plugin-permission-react@npm:^0.5.7, @backstage/plugin-permission-react@npm:^0.5.8":
+"@backstage/plugin-permission-react@npm:^0.5.0, @backstage/plugin-permission-react@npm:^0.5.6, @backstage/plugin-permission-react@npm:^0.5.8":
   version: 0.5.8
   resolution: "@backstage/plugin-permission-react@npm:0.5.8"
   dependencies:
@@ -4090,7 +4090,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-search-common@npm:^1.2.27, @backstage/plugin-search-common@npm:^1.2.28":
+"@backstage/plugin-search-common@npm:^1.2.28":
   version: 1.2.28
   resolution: "@backstage/plugin-search-common@npm:1.2.28"
   dependencies:
@@ -4100,7 +4100,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-search-react@npm:^1.12.0, @backstage/plugin-search-react@npm:^1.13.0":
+"@backstage/plugin-search-react@npm:^1.13.0":
   version: 1.13.0
   resolution: "@backstage/plugin-search-react@npm:1.13.0"
   dependencies:
