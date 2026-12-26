@@ -2267,41 +2267,41 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-jenkins-common@npm:^0.25.0":
-  version: 0.25.0
-  resolution: "@backstage-community/plugin-jenkins-common@npm:0.25.0"
+"@backstage-community/plugin-jenkins-common@npm:^0.26.0":
+  version: 0.26.0
+  resolution: "@backstage-community/plugin-jenkins-common@npm:0.26.0"
   dependencies:
-    "@backstage/plugin-catalog-common": "npm:^1.2.2"
-    "@backstage/plugin-permission-common": "npm:^0.9.13"
+    "@backstage/plugin-catalog-common": "npm:^1.2.3"
+    "@backstage/plugin-permission-common": "npm:^0.9.14"
     node-fetch: "npm:^2.6.7"
-  checksum: 10/f7a8dba08d1877c753775ad624d5ee76a819b2bf81a23b0d5d8f53023b589e7b75789d5da59cd18272e7e514f4a27dbf584334392f1983be6c1ed36b4b1556de
+  checksum: 10/585aff1660cbe6a8b39c12d70dd0cd87e21ebb768b0702c6e2ba9d88bc56eb1c4ef502a1ade1dc8d0e00270cbfad092290d18192b18eafe57a0eb326bbf2b522
   languageName: node
   linkType: hard
 
-"@backstage-community/plugin-jenkins@npm:^0.37.0":
-  version: 0.37.0
-  resolution: "@backstage-community/plugin-jenkins@npm:0.37.0"
+"@backstage-community/plugin-jenkins@npm:^0.38.0":
+  version: 0.38.0
+  resolution: "@backstage-community/plugin-jenkins@npm:0.38.0"
   dependencies:
-    "@backstage-community/plugin-jenkins-common": "npm:^0.25.0"
-    "@backstage/catalog-model": "npm:^1.10.3"
-    "@backstage/core-compat-api": "npm:^0.6.0"
-    "@backstage/core-components": "npm:^0.18.16"
-    "@backstage/core-plugin-api": "npm:^1.13.0"
-    "@backstage/errors": "npm:^1.4.0"
-    "@backstage/frontend-plugin-api": "npm:^1.0.0"
-    "@backstage/plugin-catalog-react": "npm:^4.0.0"
-    "@backstage/ui": "npm:^0.20.0"
+    "@backstage-community/plugin-jenkins-common": "npm:^0.26.0"
+    "@backstage/catalog-model": "npm:^1.10.4"
+    "@backstage/core-compat-api": "npm:^0.6.1"
+    "@backstage/core-components": "npm:^0.18.17"
+    "@backstage/core-plugin-api": "npm:^1.13.1"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/frontend-plugin-api": "npm:^1.1.0"
+    "@backstage/plugin-catalog-react": "npm:^4.1.0"
+    "@backstage/ui": "npm:^0.20.1"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
-    "@types/react": "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    "@types/react": "npm:^18.0.0"
     luxon: "npm:^3.0.0"
     react-use: "npm:^17.2.4"
     zod: "npm:^4.0.0"
   peerDependencies:
-    react: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.13.1 || ^17.0.0 || ^18.0.0
-    react-router-dom: 6.0.0-beta.0 || ^6.3.0
-  checksum: 10/441deccfdbf322ca41abd32bd7eba63384afd716edda179db918e94fd3586e78f18fbe4359ae2b37eef16898d291aaff5361d813bf98fb9485e44ad1ec3b5f9c
+    react: ^18.0.0
+    react-dom: ^18.0.0
+    react-router-dom: ^6.30.2
+  checksum: 10/4b44bcfdc583387dfc5907f320a50a77492f6d66997552d32c06698c0eaf18fd320520882ef55915f56941fe6181152f2a59c71c2287c1378b03acbf5a3c93f2
   languageName: node
   linkType: hard
 
@@ -2347,7 +2347,7 @@ __metadata:
     "@backstage-community/plugin-azure-devops": "npm:^0.39.0"
     "@backstage-community/plugin-azure-devops-common": "npm:^0.30.0"
     "@backstage-community/plugin-github-actions": "npm:^0.23.0"
-    "@backstage-community/plugin-jenkins": "npm:^0.37.0"
+    "@backstage-community/plugin-jenkins": "npm:^0.38.0"
     "@backstage-community/plugin-multi-source-security-viewer-common": "workspace:^"
     "@backstage/catalog-model": "npm:^1.10.4"
     "@backstage/cli": "npm:^0.37.0"
@@ -2610,7 +2610,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/catalog-model@npm:^1.10.2, @backstage/catalog-model@npm:^1.10.3, @backstage/catalog-model@npm:^1.10.4, @backstage/catalog-model@npm:^1.8.0":
+"@backstage/catalog-model@npm:^1.10.2, @backstage/catalog-model@npm:^1.10.4, @backstage/catalog-model@npm:^1.8.0":
   version: 1.10.4
   resolution: "@backstage/catalog-model@npm:1.10.4"
   dependencies:
@@ -3224,7 +3224,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-compat-api@npm:^0.6.0, @backstage/core-compat-api@npm:^0.6.1":
+"@backstage/core-compat-api@npm:^0.6.1":
   version: 0.6.1
   resolution: "@backstage/core-compat-api@npm:0.6.1"
   dependencies:
@@ -3252,7 +3252,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-components@npm:^0.18.15, @backstage/core-components@npm:^0.18.16, @backstage/core-components@npm:^0.18.17, @backstage/core-components@npm:^0.18.8, @backstage/core-components@npm:^0.18.9":
+"@backstage/core-components@npm:^0.18.15, @backstage/core-components@npm:^0.18.17, @backstage/core-components@npm:^0.18.8, @backstage/core-components@npm:^0.18.9":
   version: 0.18.17
   resolution: "@backstage/core-components@npm:0.18.17"
   dependencies:
@@ -3312,7 +3312,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/core-plugin-api@npm:^1.12.11, @backstage/core-plugin-api@npm:^1.12.4, @backstage/core-plugin-api@npm:^1.12.5, @backstage/core-plugin-api@npm:^1.13.0, @backstage/core-plugin-api@npm:^1.13.1":
+"@backstage/core-plugin-api@npm:^1.12.11, @backstage/core-plugin-api@npm:^1.12.4, @backstage/core-plugin-api@npm:^1.12.5, @backstage/core-plugin-api@npm:^1.13.1":
   version: 1.13.1
   resolution: "@backstage/core-plugin-api@npm:1.13.1"
   dependencies:
@@ -3377,7 +3377,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/errors@npm:^1.3.0, @backstage/errors@npm:^1.3.1, @backstage/errors@npm:^1.3.2, @backstage/errors@npm:^1.4.0, @backstage/errors@npm:^1.4.1":
+"@backstage/errors@npm:^1.3.0, @backstage/errors@npm:^1.3.1, @backstage/errors@npm:^1.3.2, @backstage/errors@npm:^1.4.1":
   version: 1.4.1
   resolution: "@backstage/errors@npm:1.4.1"
   dependencies:
@@ -3539,7 +3539,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/frontend-plugin-api@npm:^1.0.0, @backstage/frontend-plugin-api@npm:^1.1.0":
+"@backstage/frontend-plugin-api@npm:^1.1.0":
   version: 1.1.0
   resolution: "@backstage/frontend-plugin-api@npm:1.1.0"
   dependencies:
@@ -3773,7 +3773,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-catalog-common@npm:^1.1.9, @backstage/plugin-catalog-common@npm:^1.2.2, @backstage/plugin-catalog-common@npm:^1.2.3":
+"@backstage/plugin-catalog-common@npm:^1.1.9, @backstage/plugin-catalog-common@npm:^1.2.3":
   version: 1.2.3
   resolution: "@backstage/plugin-catalog-common@npm:1.2.3"
   dependencies:
@@ -3903,7 +3903,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-catalog-react@npm:^4.0.0, @backstage/plugin-catalog-react@npm:^4.1.0":
+"@backstage/plugin-catalog-react@npm:^4.1.0":
   version: 4.1.0
   resolution: "@backstage/plugin-catalog-react@npm:4.1.0"
   dependencies:
@@ -4018,7 +4018,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/plugin-permission-common@npm:^0.9.12, @backstage/plugin-permission-common@npm:^0.9.13, @backstage/plugin-permission-common@npm:^0.9.14, @backstage/plugin-permission-common@npm:^0.9.8":
+"@backstage/plugin-permission-common@npm:^0.9.12, @backstage/plugin-permission-common@npm:^0.9.14, @backstage/plugin-permission-common@npm:^0.9.8":
   version: 0.9.14
   resolution: "@backstage/plugin-permission-common@npm:0.9.14"
   dependencies:
@@ -4413,7 +4413,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/ui@npm:^0.20.0, @backstage/ui@npm:^0.20.1":
+"@backstage/ui@npm:^0.20.1":
   version: 0.20.1
   resolution: "@backstage/ui@npm:0.20.1"
   dependencies:
