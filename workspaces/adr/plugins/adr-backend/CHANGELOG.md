@@ -1,5 +1,17 @@
 # @backstage-community/plugin-adr-backend
 
+## 0.29.0
+
+### Minor Changes
+
+- 699ecff: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [699ecff]
+  - @backstage-community/plugin-adr-common@0.28.0
+  - @backstage-community/search-backend-module-adr@0.26.0
+
 ## 0.28.0
 
 ### Minor Changes

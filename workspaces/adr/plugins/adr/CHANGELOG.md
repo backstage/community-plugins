@@ -1,5 +1,16 @@
 # @backstage-community/plugin-adr
 
+## 0.34.0
+
+### Minor Changes
+
+- 699ecff: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [699ecff]
+  - @backstage-community/plugin-adr-common@0.28.0
+
 ## 0.33.0
 
 ### Minor Changes
