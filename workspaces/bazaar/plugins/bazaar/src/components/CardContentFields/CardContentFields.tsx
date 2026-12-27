@@ -14,39 +14,34 @@
  * limitations under the License.
  */
 
-import Grid from '@material-ui/core/Grid';
-import Card from '@material-ui/core/Card';
-import CardContent from '@material-ui/core/CardContent';
-import Typography from '@material-ui/core/Typography';
-import makeStyles from '@material-ui/core/styles/makeStyles';
-
-import { GridSize } from '@material-ui/core/Grid';
 import { parseEntityRef } from '@backstage/catalog-model';
-import { Avatar, Link } from '@backstage/ui';
+import { Avatar, Flex, Grid, Link, Text } from '@backstage/ui';
 import { useRouteRef } from '@backstage/core-plugin-api';
-import { entityRouteRef } from '@backstage/plugin-catalog-react';
+import { entityRouteRef, EntityRefLink } from '@backstage/plugin-catalog-react';
 import { AboutField } from './AboutField';
 import { StatusTag } from '../StatusTag';
 import { Member, BazaarProject } from '../../types';
-import { EntityRefLink } from '@backstage/plugin-catalog-react';
 
 type Props = {
   bazaarProject: BazaarProject;
   members: Member[];
-  descriptionSize: GridSize;
-  membersSize: GridSize;
+  descriptionSize: '9' | '10';
+  membersSize: '2' | '3';
   isMember: boolean;
 };
 
-const useStyles = makeStyles(
-  {
-    avatar: {
-      float: 'left',
-      marginRight: '0.3rem',
-    },
-  },
-  { name: 'CardContentFields' },
-);
+const Responsible = ({ responsible }: { responsible: string }) => {
+  try {
+    parseEntityRef(responsible);
+  } catch {
+    return <Text>{responsible || ''}</Text>;
+  }
+  return (
+    <Text>
+      <EntityRefLink entityRef={responsible} />
+    </Text>
+  );
+};
 
 export const CardContentFields = ({
   bazaarProject,
@@ -58,135 +53,94 @@ export const CardContentFields = ({
   const catalogEntityRoute = useRouteRef(entityRouteRef);
   const currentPage = window.location.pathname;
   const isEntityPage = currentPage.includes('/catalog/');
-  const classes = useStyles();
+
   return (
-    <div>
-      <Card>
-        <CardContent>
-          <Grid container>
-            <Grid item xs={descriptionSize}>
-              <AboutField label="Description">
-                {bazaarProject.description
-                  .split('\n')
-                  .map((str: string, i: number) => (
-                    <Typography key={i} variant="body2" paragraph>
-                      {str}
-                    </Typography>
-                  ))}
-              </AboutField>
-            </Grid>
+    <Grid.Root columns="12" gap="4">
+      <Grid.Item colSpan={descriptionSize}>
+        <AboutField label="Description">
+          {bazaarProject.description
+            .split('\n')
+            .map((str: string, i: number) => (
+              <Text as="p" key={i}>
+                {str}
+              </Text>
+            ))}
+        </AboutField>
+      </Grid.Item>
 
-            <Grid
-              style={{
-                display: 'flex',
-                justifyContent: 'flex-end',
-              }}
-              item
-              xs={membersSize}
-            >
-              <AboutField label="Latest members">
-                {members.length ? (
-                  members.slice(0, 7).map((member: Member) => {
-                    return (
-                      <div
-                        style={{
-                          textAlign: 'left',
-                          backgroundColor: '',
-                          marginBottom: '0.3rem',
-                          marginTop: '0.3rem',
-                          display: 'block',
-                        }}
-                        key={member.userId}
-                      >
-                        <Avatar
-                          name={member.userId}
-                          src={member.picture ?? ''}
-                          size="x-small"
-                          purpose="decoration"
-                          className={classes.avatar}
-                        />
-                        <Link
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          href={
-                            member.userRef
-                              ? `${catalogEntityRoute(
-                                  parseEntityRef(member.userRef),
-                                )}`
-                              : `http://github.com/${member.userId}`
-                          }
-                        >
-                          {member?.userId}
-                        </Link>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div />
-                )}
-              </AboutField>
-            </Grid>
-
-            {!isEntityPage && isMember && (
-              <Grid item xs={12}>
-                <AboutField label="I've joined the project, what's next?">
-                  <Typography variant="body2" paragraph>
-                    To learn more about this project, click the "Entity Page"
-                    link, where you can view more information about the effort
-                    and navigate to the source code itself to begin
-                    collaborating.
-                  </Typography>
-                </AboutField>
-              </Grid>
-            )}
-
-            <Grid item xs={2}>
-              <AboutField label="Status">
-                <StatusTag status={bazaarProject.status} />
-              </AboutField>
-            </Grid>
-
-            <Grid item xs={2}>
-              <AboutField label="size">
-                <Typography variant="body2">{bazaarProject.size}</Typography>
-              </AboutField>
-            </Grid>
-
-            <Grid item xs={2}>
-              <AboutField label="Start date">
-                <Typography variant="body2">
-                  {bazaarProject.startDate?.substring(0, 10) || ''}
-                </Typography>
-              </AboutField>
-            </Grid>
-
-            <Grid item xs={2}>
-              <AboutField label="End date">
-                <Typography variant="body2">
-                  {bazaarProject.endDate?.substring(0, 10) || ''}
-                </Typography>
-              </AboutField>
-            </Grid>
-
-            <Grid item xs={4}>
-              <AboutField label="Responsible">
-                <Typography variant="body2">
-                  {(() => {
-                    try {
-                      parseEntityRef(bazaarProject.responsible);
-                      return (
-                        <EntityRefLink entityRef={bazaarProject.responsible} />
-                      );
-                    } catch {
-                      return bazaarProject.responsible || '';
+      <Grid.Item colSpan={membersSize}>
+        <Flex justify="end">
+          <AboutField label="Latest members">
+            {members.length ? (
+              members.slice(0, 7).map((member: Member) => (
+                <Flex key={member.userId} align="center" gap="1">
+                  <Avatar
+                    name={member.userId}
+                    src={member.picture ?? ''}
+                    size="x-small"
+                    purpose="decoration"
+                  />
+                  <Link
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={
+                      member.userRef
+                        ? catalogEntityRoute(parseEntityRef(member.userRef))
+                        : `http://github.com/${member.userId}`
                     }
-                  })()}{' '}
-                </Typography>
-              </AboutField>
-            </Grid>
-          </Grid>
-        </CardContent>
-      </Card>
-    </div>
+                  >
+                    {member.userId}
+                  </Link>
+                </Flex>
+              ))
+            ) : (
+              <Text> </Text>
+            )}
+          </AboutField>
+        </Flex>
+      </Grid.Item>
+
+      {!isEntityPage && isMember && (
+        <Grid.Item colSpan="12">
+          <AboutField label="I've joined the project, what's next?">
+            <Text as="p">
+              To learn more about this project, click the "Entity Page" link,
+              where you can view more information about the effort and navigate
+              to the source code itself to begin collaborating.
+            </Text>
+          </AboutField>
+        </Grid.Item>
+      )}
+
+      <Grid.Item colSpan="3">
+        <AboutField label="Status">
+          <StatusTag status={bazaarProject.status} />
+        </AboutField>
+      </Grid.Item>
+
+      <Grid.Item colSpan="2">
+        <AboutField label="Size">
+          <Text>{bazaarProject.size}</Text>
+        </AboutField>
+      </Grid.Item>
+
+      <Grid.Item colSpan="2">
+        <AboutField label="Start date">
+          <Text>{bazaarProject.startDate?.substring(0, 10) || ''}</Text>
+        </AboutField>
+      </Grid.Item>
+
+      <Grid.Item colSpan="2">
+        <AboutField label="End date">
+          <Text>{bazaarProject.endDate?.substring(0, 10) || ''}</Text>
+        </AboutField>
+      </Grid.Item>
+
+      <Grid.Item colSpan="3">
+        <AboutField label="Responsible">
+          <Responsible responsible={bazaarProject.responsible} />
+        </AboutField>
+      </Grid.Item>
+    </Grid.Root>
   );
 };

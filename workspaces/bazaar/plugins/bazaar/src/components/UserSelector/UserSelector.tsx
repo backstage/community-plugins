@@ -13,26 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useCallback } from 'react';
+
+import { ReactNode, useEffect, useMemo, useRef } from 'react';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
-import Autocomplete, {
-  createFilterOptions,
-} from '@material-ui/lab/Autocomplete';
-import TextField from '@material-ui/core/TextField';
-import { makeStyles } from '@material-ui/core/styles';
+import { Combobox } from '@backstage/ui';
 import { Controller, Control } from 'react-hook-form';
 import { FormValues } from '../../types';
 import { useApi } from '@backstage/core-plugin-api';
 import useAsync from 'react-use/esm/useAsync';
-import {
-  entityPresentationApiRef,
-  EntityDisplayName,
-} from '@backstage/plugin-catalog-react';
-import { VirtualizedListbox } from '../VirtualizedListbox';
+import { entityPresentationApiRef } from '@backstage/plugin-catalog-react';
 
 type Props = {
   users: Entity[];
-  disableClearable: boolean;
   defaultValue: string | null;
   label: string;
   name: 'responsible';
@@ -40,119 +32,130 @@ type Props = {
   rules?: Record<string, any>;
 };
 
-const useStyles = makeStyles({
-  container: { width: '100%', minWidth: '22rem' },
-  autocomplete: { overflow: 'hidden' },
-});
+type UserOption = { id: string; label: string; leadingIcon?: ReactNode };
+
+type UserComboboxProps = {
+  label: string;
+  options: UserOption[];
+  loading: boolean;
+  isRequired: boolean;
+  errorMessage?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur: () => void;
+};
+
+/**
+ * The value is either the entity ref of one of the options, or free text.
+ */
+const UserCombobox = ({
+  label,
+  options,
+  loading,
+  isRequired,
+  errorMessage,
+  value,
+  onChange,
+  onBlur,
+}: UserComboboxProps) => {
+  const selected = options.find(option => option.id === value);
+
+  // Selecting an option reports both its key and its label within the same
+  // event, so the latest value has to be available before the next render.
+  const latestValue = useRef(value);
+  useEffect(() => {
+    latestValue.current = value;
+  }, [value]);
+
+  const update = (newValue: string) => {
+    latestValue.current = newValue;
+    onChange(newValue);
+  };
+
+  return (
+    <Combobox
+      label={label}
+      options={options}
+      loading={{ state: loading ? 'loading' : 'idle' }}
+      allowsCustomValue
+      isRequired={isRequired}
+      validationBehavior="aria"
+      validate={() => errorMessage ?? null}
+      value={selected?.id ?? null}
+      onChange={key => {
+        if (key !== null) update(String(key));
+      }}
+      search={{
+        inputValue: selected?.label ?? value,
+        onInputChange: text => {
+          const current = options.find(({ id }) => id === latestValue.current);
+          if (current?.label === text) return;
+          update(options.find(option => option.label === text)?.id ?? text);
+        },
+      }}
+      onBlur={onBlur}
+    />
+  );
+};
 
 export const UserSelector = ({
   users,
-  disableClearable,
   defaultValue,
   label,
   name,
   control,
   rules,
 }: Props) => {
-  const classes = useStyles();
   const entityPresentationApi = useApi(entityPresentationApiRef);
 
-  const { value: entityData, loading } = useAsync(async () => {
-    const entityRefToPresentation = new Map(
-      await Promise.all(
+  const { value: presentedOptions, loading } = useAsync(
+    async () =>
+      Promise.all(
         users.map(async user => {
-          const presentation = await entityPresentationApi.forEntity(user)
-            .promise;
-          return [stringifyEntityRef(user), presentation] as const;
+          const { primaryTitle, Icon } = await entityPresentationApi.forEntity(
+            user,
+          ).promise;
+          return {
+            id: stringifyEntityRef(user),
+            label: primaryTitle,
+            leadingIcon: Icon ? <Icon fontSize="inherit" /> : undefined,
+          };
         }),
       ),
-    );
-
-    return { users, entityRefToPresentation };
-  }, [users]);
-
-  const getOptionLabel = useCallback(
-    (option: Entity | string) => {
-      // option can be a string due to freeSolo.
-      if (typeof option === 'string') return option;
-      const entityRef = stringifyEntityRef(option);
-      return (
-        entityData?.entityRefToPresentation.get(entityRef)?.primaryTitle ??
-        option.metadata.name
-      );
-    },
-    [entityData],
+    [users],
   );
 
-  const filterOptions = createFilterOptions<Entity | string>({
-    stringify: option => {
-      if (typeof option === 'string') return option;
-      const entityRef = stringifyEntityRef(option);
-      return (
-        entityData?.entityRefToPresentation.get(entityRef)?.primaryTitle ??
-        option.metadata.name
-      );
-    },
-  });
+  const options = useMemo(
+    (): UserOption[] =>
+      presentedOptions ??
+      users.map(user => ({
+        id: stringifyEntityRef(user),
+        label: user.metadata.name,
+      })),
+    [presentedOptions, users],
+  );
 
   return (
-    <div className={classes.container}>
-      <Controller
-        name={name}
-        control={control}
-        rules={rules}
-        defaultValue={defaultValue ?? ''}
-        render={({ field: { onChange, value }, fieldState: { error } }) => (
-          <Autocomplete
-            className={classes.autocomplete}
-            loading={loading}
-            fullWidth
-            freeSolo
-            disableClearable={disableClearable}
-            value={value}
-            options={users}
-            getOptionLabel={getOptionLabel}
-            renderOption={option =>
-              typeof option === 'string' ? (
-                option
-              ) : (
-                <EntityDisplayName entityRef={option} />
-              )
-            }
-            renderInput={params => (
-              <TextField
-                {...params}
-                label={label}
-                required={!!rules?.required}
-                error={!!error}
-                helperText={error?.message}
-              />
-            )}
-            onChange={(_, data) => {
-              if (typeof data === 'string') {
-                onChange(data);
-              } else if (data) {
-                onChange(stringifyEntityRef(data));
-              } else {
-                onChange('');
-              }
-            }}
-            filterOptions={(options, params) => {
-              const filtered = filterOptions(options, params);
-              if (
-                params.inputValue !== '' &&
-                !options.some(
-                  option => getOptionLabel(option) === params.inputValue,
-                )
-              ) {
-                filtered.push(params.inputValue);
-              }
-              return filtered;
-            }}
-            ListboxComponent={VirtualizedListbox}
-          />
-        )}
-      />
-    </div>
+    <Controller
+      name={name}
+      control={control}
+      rules={rules}
+      defaultValue={defaultValue ?? ''}
+      render={({
+        field: { onChange, onBlur, value },
+        fieldState: { error },
+      }) => (
+        <UserCombobox
+          label={label}
+          options={options}
+          loading={loading}
+          isRequired={!!rules?.required}
+          errorMessage={error?.message}
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+        />
+      )}
+    />
   );
 };

@@ -20,7 +20,7 @@ import {
   FieldError,
   ValidationRule,
 } from 'react-hook-form';
-import TextField from '@material-ui/core/TextField';
+import { TextAreaField, TextField } from '@backstage/ui';
 import { FormValues } from '../../types';
 
 type Rules = {
@@ -48,24 +48,22 @@ export const InputField = ({
   const label =
     inputType.charAt(0).toLocaleUpperCase('en-US') + inputType.slice(1);
 
+  const Field = inputType === 'description' ? TextAreaField : TextField;
+
   return (
     <Controller
       name={inputType}
       control={control}
       rules={rules}
-      render={({ field }) => (
-        <TextField
+      render={({ field: { value, ...field } }) => (
+        <Field
           {...field}
-          required={rules?.required}
-          margin="dense"
-          multiline
-          id="title"
-          type="text"
-          fullWidth
+          value={value ?? ''}
+          isRequired={rules?.required}
           label={label}
           placeholder={placeholder}
-          error={!!error}
-          helperText={error && helperText}
+          validationBehavior="aria"
+          validate={() => (error && helperText) || null}
         />
       )}
     />

@@ -14,48 +14,34 @@
  * limitations under the License.
  */
 
-import { ChangeEvent, ReactNode } from 'react';
-import FormControl from '@material-ui/core/FormControl';
-import MenuItem from '@material-ui/core/MenuItem';
-import Select from '@material-ui/core/Select';
-import { makeStyles } from '@material-ui/core/styles';
+import { Box, Select } from '@backstage/ui';
+import styles from './SortMethodSelector.module.css';
 
-const useStyles = makeStyles({
-  select: {
-    fontSize: 'xx-large',
-    fontWeight: 'bold',
-    width: '16rem',
-  },
-});
+const options = [
+  { id: '0', label: 'Latest updated' },
+  { id: '1', label: 'A-Z' },
+  { id: '2', label: 'Z-A' },
+  { id: '3', label: 'Most members' },
+];
 
 type Props = {
   sortMethodNbr: number;
-  handleSortMethodChange:
-    | ((
-        event: ChangeEvent<{ name?: string | undefined; value: unknown }>,
-        child: ReactNode,
-      ) => void)
-    | undefined;
+  handleSortMethodChange: (sortMethodNbr: number) => void;
 };
 
 export const SortMethodSelector = ({
   sortMethodNbr,
   handleSortMethodChange,
 }: Props) => {
-  const classes = useStyles();
   return (
-    <FormControl fullWidth>
+    <Box className={styles.container}>
       <Select
-        className={classes.select}
-        disableUnderline
-        value={sortMethodNbr}
-        onChange={handleSortMethodChange}
-      >
-        <MenuItem value={0}>Latest updated</MenuItem>
-        <MenuItem value={1}>A-Z</MenuItem>
-        <MenuItem value={2}>Z-A</MenuItem>
-        <MenuItem value={3}>Most members</MenuItem>
-      </Select>
-    </FormControl>
+        aria-label="Sort projects"
+        size="medium"
+        value={String(sortMethodNbr)}
+        onChange={key => handleSortMethodChange(Number(key ?? 0))}
+        options={options}
+      />
+    </Box>
   );
 };

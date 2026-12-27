@@ -14,53 +14,21 @@
  * limitations under the License.
  */
 
+import { Flex } from '@backstage/ui';
 import { Control, UseFormSetValue } from 'react-hook-form';
 import { FormValues } from '../../types';
 import { DateSelector } from '../DateSelector/DateSelector';
-import Typography from '@material-ui/core/Typography';
-import { makeStyles } from '@material-ui/core/styles';
 
 type Props = {
   control: Control<FormValues, object>;
   setValue: UseFormSetValue<FormValues>;
 };
 
-const useStyles = makeStyles({
-  container: {
-    marginTop: '0.25rem',
-    textAlign: 'center',
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  startDate: {
-    float: 'left',
-  },
-  endDate: {
-    float: 'right',
-  },
-  dash: {
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    fontSize: '1.5rem',
-    margin: '0 1rem',
-  },
-});
-
 export const DoubleDateSelector = ({ control, setValue }: Props) => {
-  const classes = useStyles();
-
   return (
-    <div className={classes.container}>
-      <div className={classes.startDate}>
-        <DateSelector name="startDate" control={control} setValue={setValue} />
-      </div>
-
-      <Typography className={classes.dash}>-</Typography>
-      <div className={classes.endDate}>
-        <DateSelector name="endDate" control={control} setValue={setValue} />
-      </div>
-    </div>
+    <Flex justify="between" gap="4">
+      <DateSelector name="startDate" control={control} setValue={setValue} />
+      <DateSelector name="endDate" control={control} setValue={setValue} />
+    </Flex>
   );
 };

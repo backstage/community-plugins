@@ -14,19 +14,21 @@
  * limitations under the License.
  */
 
-import { JSX } from 'react';
-import Button from '@material-ui/core/Button';
-import Dialog from '@material-ui/core/Dialog';
+import { ReactNode } from 'react';
 import {
-  CustomDialogTitle,
-  DialogActions,
-  DialogContent,
-} from '../CustomDialogTitle';
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+  Text,
+} from '@backstage/ui';
+import styles from './ConfirmationDialog.module.css';
 
 type Props = {
   open: boolean;
   handleClose: () => void;
-  message: (string | JSX.Element)[];
+  message: ReactNode;
   type: 'delete' | 'unlink';
   handleSubmit: () => void;
 };
@@ -38,25 +40,31 @@ export const ConfirmationDialog = ({
   type,
   handleSubmit,
 }: Props) => {
+  const action = type.charAt(0).toLocaleUpperCase('en-US') + type.slice(1);
+
   return (
     <Dialog
-      fullWidth
-      maxWidth="xs"
-      onClose={handleClose}
-      aria-labelledby="customized-dialog-title"
-      open={open}
+      width={444}
+      isOpen={open}
+      onOpenChange={isOpen => {
+        if (!isOpen) handleClose();
+      }}
     >
-      <CustomDialogTitle id="customized-dialog-title" onClose={handleClose}>
-        {type.charAt(0).toLocaleUpperCase('en-US') + type.slice(1)} project
-      </CustomDialogTitle>
-
-      <DialogContent dividers>{message}</DialogContent>
-
-      <DialogActions>
-        <Button onClick={handleSubmit} color="primary" type="submit">
-          {type}
+      <DialogHeader>{action} project</DialogHeader>
+      <DialogBody>
+        <Text as="p" className={styles.message}>
+          {message}
+        </Text>
+      </DialogBody>
+      <DialogFooter>
+        <Button
+          variant="primary"
+          destructive={type === 'delete'}
+          onPress={handleSubmit}
+        >
+          {action}
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </Dialog>
   );
 };

@@ -14,110 +14,76 @@
  * limitations under the License.
  */
 
-import { ChangeEvent, useState } from 'react';
+import { useState } from 'react';
 import { ProjectCard } from '../ProjectCard/ProjectCard';
-import Box from '@material-ui/core/Box';
-import Grid from '@material-ui/core/Grid';
-import TablePagination from '@material-ui/core/TablePagination';
-import { GridSize } from '@material-ui/core/Grid';
-import { makeStyles } from '@material-ui/core/styles';
+import { Flex, Grid, TablePagination, Text } from '@backstage/ui';
 import { BazaarProject } from '../../types';
 import { Entity } from '@backstage/catalog-model';
+import styles from './ProjectPreview.module.css';
 
 type Props = {
   bazaarProjects: BazaarProject[];
   fetchBazaarProjects: () => Promise<BazaarProject[]>;
   catalogEntities: Entity[];
   useTablePagination?: boolean;
-  gridSize?: GridSize;
+  gridSize?: '2' | '4';
   height: 'large' | 'small';
 };
-
-const useStyles = makeStyles({
-  content: {
-    width: '100%',
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-  },
-  empty: {
-    height: '10rem',
-    textAlign: 'center',
-    verticalAlign: 'middle',
-    lineHeight: '10rem',
-  },
-  pagination: {
-    marginTop: '1rem',
-    marginLeft: 'auto',
-    marginRight: '0',
-  },
-});
 
 export const ProjectPreview = ({
   bazaarProjects,
   fetchBazaarProjects,
   catalogEntities,
   useTablePagination = true,
-  gridSize = 2,
+  gridSize = '2',
   height = 'large',
 }: Props) => {
-  const classes = useStyles();
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState(12);
 
-  const handlePageChange = (_: any, newPage: number) => {
-    setPage(newPage + 1);
-  };
-
-  const handleRowChange = (
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    setRows(parseInt(event.target.value, 10));
-    setPage(1);
-  };
+  const offset = (page - 1) * rows;
 
   if (!bazaarProjects.length) {
     return (
-      <div className={classes.empty}>Please add projects to the Bazaar.</div>
+      <Flex align="center" justify="center" className={styles.empty}>
+        <Text>Please add projects to the Bazaar.</Text>
+      </Flex>
     );
   }
 
   return (
-    <Box className={classes.content}>
-      <Grid wrap="wrap" container spacing={3}>
+    <Flex direction="column" gap="4">
+      <Grid.Root columns="12" gap="6">
         {bazaarProjects
-          .slice((page - 1) * rows, rows * page)
-          .map((bazaarProject: BazaarProject, i: number) => {
-            return (
-              <Grid key={i} item xs={gridSize}>
-                <ProjectCard
-                  project={bazaarProject}
-                  key={i}
-                  fetchBazaarProjects={fetchBazaarProjects}
-                  catalogEntities={catalogEntities}
-                  height={height}
-                />
-              </Grid>
-            );
-          })}
-      </Grid>
+          .slice(offset, offset + rows)
+          .map((bazaarProject: BazaarProject) => (
+            <Grid.Item key={bazaarProject.id} colSpan={gridSize}>
+              <ProjectCard
+                project={bazaarProject}
+                fetchBazaarProjects={fetchBazaarProjects}
+                catalogEntities={catalogEntities}
+                height={height}
+              />
+            </Grid.Item>
+          ))}
+      </Grid.Root>
 
       {useTablePagination && (
         <TablePagination
-          component="div"
-          className={classes.pagination}
-          rowsPerPageOptions={[12, 24, 48, 96]}
-          count={bazaarProjects?.length}
-          page={page - 1}
-          onPageChange={handlePageChange}
-          rowsPerPage={rows}
-          onRowsPerPageChange={handleRowChange}
-          backIconButtonProps={{ disabled: page === 1 }}
-          nextIconButtonProps={{
-            disabled: rows * page >= bazaarProjects.length,
+          pageSize={rows}
+          pageSizeOptions={[12, 24, 48, 96]}
+          offset={offset}
+          totalCount={bazaarProjects.length}
+          hasNextPage={offset + rows < bazaarProjects.length}
+          hasPreviousPage={page > 1}
+          onNextPage={() => setPage(page + 1)}
+          onPreviousPage={() => setPage(page - 1)}
+          onPageSizeChange={size => {
+            setRows(size);
+            setPage(1);
           }}
         />
       )}
-    </Box>
+    </Flex>
   );
 };

@@ -15,13 +15,14 @@
  */
 
 import { useState } from 'react';
-import Dialog from '@material-ui/core/Dialog';
-import DialogActions from '@material-ui/core/DialogActions';
-import Button from '@material-ui/core/Button';
-import DialogContent from '@material-ui/core/DialogContent';
-import { makeStyles } from '@material-ui/core/styles';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from '@backstage/ui';
 import { ProjectSelector } from '../ProjectSelector';
-import { CustomDialogTitle } from '../CustomDialogTitle';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 
 import { bazaarApiRef } from '../../api';
@@ -39,10 +40,6 @@ type Props = {
   initEntity: Entity;
 };
 
-const useStyles = makeStyles({
-  content: { padding: '0 1rem' },
-});
-
 export const LinkProjectDialog = ({
   openProjectSelector,
   handleProjectSelectorClose,
@@ -51,12 +48,12 @@ export const LinkProjectDialog = ({
   fetchBazaarProject,
   initEntity,
 }: Props) => {
-  const classes = useStyles();
   const bazaarApi = useApi(bazaarApiRef);
   const alertApi = useApi(coreApis.toast);
   const [selectedEntity, setSelectedEntity] = useState(initEntity);
   const [selectedEntityName, setSelectedEntityName] = useState('');
-  const handleEntityClick = (entity: Entity) => {
+  const handleEntityClick = (entity: Entity | null) => {
+    if (!entity) return;
     setSelectedEntity(entity);
     setSelectedEntityName(entity.metadata.name);
   };
@@ -78,28 +75,27 @@ export const LinkProjectDialog = ({
   };
 
   return (
-    <Dialog onClose={handleProjectSelectorClose} open={openProjectSelector}>
-      <CustomDialogTitle
-        id="customized-dialog-title"
-        onClose={handleProjectSelectorClose}
-      >
-        Select entity
-      </CustomDialogTitle>
-      <DialogContent className={classes.content} dividers>
+    <Dialog
+      isOpen={openProjectSelector}
+      onOpenChange={isOpen => {
+        if (!isOpen) handleProjectSelectorClose();
+      }}
+    >
+      <DialogHeader>Select entity</DialogHeader>
+      <DialogBody>
         <ProjectSelector
-          label=""
+          aria-label="Select entity"
           onChange={handleEntityClick}
           catalogEntities={catalogEntities || []}
           disableClearable
           defaultValue={catalogEntities[0] || null}
         />
-      </DialogContent>
-
-      <DialogActions>
-        <Button onClick={handleSubmit} color="primary" type="submit">
+      </DialogBody>
+      <DialogFooter>
+        <Button variant="primary" onPress={handleSubmit}>
           OK
         </Button>
-      </DialogActions>
+      </DialogFooter>
     </Dialog>
   );
 };

@@ -41,14 +41,20 @@ const routes = (
 
 `BazaarPage` can be given the optional properties `fullHeight` and `fullWidth` which are used to adjust the cards styling to fit more or less on the page as required (both default to `true`).
 
-Add a **Bazaar icon** to the Sidebar to easily access the Bazaar. In `packages/app/src/components/Root.tsx` add:
+Add a **Bazaar icon** to the Sidebar to easily access the Bazaar. The example uses an icon from `@remixicon/react`, so add it to your app first:
+
+```bash
+yarn --cwd packages/app add @remixicon/react
+```
+
+Then in `packages/app/src/components/Root.tsx` add:
 
 ```diff
-+ import StorefrontIcon from '@material-ui/icons/Storefront';
++ import { RiStore2Line } from '@remixicon/react';
 
   <SidebarDivider />
   <SidebarScrollWrapper>
-+    <SidebarItem icon={StorefrontIcon} to="bazaar" text="Bazaar" />
++    <SidebarItem icon={RiStore2Line} to="bazaar" text="Bazaar" />
     {/* ...other sidebar-items */}
 ```
 
@@ -99,17 +105,29 @@ The property `title` is optional and can be used to customize the title in the c
 
 The properties `fullHeight` and `fullWidth` are also optional and can be used to adjust the cards styling.
 
+## Styling
+
+The Bazaar is built with [Backstage UI](https://ui.backstage.io), so your app needs to load its stylesheet. See the [installation documentation](https://ui.backstage.io/get-started/installation) for details.
+
+Themes made with `createUnifiedTheme` do not apply to the Bazaar cards and dialogs. Use CSS in your app instead, for example to change the header of all Backstage UI cards:
+
+```css
+.bui-CardHeader {
+  background: linear-gradient(90deg, #005b4b, #1f9e8a);
+}
+```
+
 # How does the Bazaar work?
 
 ### Layout
 
 The latest modified Bazaar projects are displayed in the Bazaar landing page, located at the Bazaar icon in the sidebar. Each project is represented as a card containing its most relevant data to give an overview of the project. It is also possible to sort in alphabetical order or on the number of members. Here you can also search or add project to the Bazaar.
 
-![home](media/layout.png)
+![Bazaar landing page](media/layout.png)
 
 The "BazaarOverviewCard" can be displayed in Backstage homepage.
 
-![home](media/overviewCard.png)
+![Bazaar overview card](media/overviewCard.png)
 
 ### Workflow
 
@@ -133,7 +151,7 @@ The other fields are:
 
 When clicking on a Bazaar project a card containing the Bazaar information will show up. If the Bazaar project is linked to an entity, the card is also visible on that entity's EntityPage. From that card it is possible to either link or unlink an entity to a project, edit or delete the project and join the project if it seems interesting to you. Once you have joined a project, you will get access to the community link if it exists.
 
-![home](media/demo.gif)
+![project details](media/project.png)
 
 ## Future work and ideas
 
