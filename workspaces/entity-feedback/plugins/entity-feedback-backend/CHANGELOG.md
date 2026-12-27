@@ -1,5 +1,16 @@
 # @backstage-community/plugin-entity-feedback-backend
 
+## 0.28.0
+
+### Minor Changes
+
+- 7d8b8ac: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [7d8b8ac]
+  - @backstage-community/plugin-entity-feedback-common@0.24.0
+
 ## 0.27.0
 
 ### Minor Changes
