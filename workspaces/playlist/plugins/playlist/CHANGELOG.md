@@ -1,5 +1,16 @@
 # @backstage-community/plugin-playlist
 
+## 0.27.0
+
+### Minor Changes
+
+- 6a15362: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [6a15362]
+  - @backstage-community/plugin-playlist-common@0.25.0
+
 ## 0.26.0
 
 ### Minor Changes
