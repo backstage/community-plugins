@@ -46,6 +46,7 @@
     "@backstage/repo-tools": "backstage:^",
     "@changesets/cli": "^2.27.1",
     "@playwright/test": "^1.32.3",
+    "embedded-postgres": "^18.3.0-beta.17",
     "knip": "^5.27.4",
     "prettier": "^2.3.2",
     "typescript": "~5.9.0"
@@ -65,6 +66,30 @@
     ]
   },
   "dependenciesMeta": {
+    "@embedded-postgres/darwin-arm64": {
+      "built": true
+    },
+    "@embedded-postgres/darwin-x64": {
+      "built": true
+    },
+    "@embedded-postgres/linux-arm": {
+      "built": true
+    },
+    "@embedded-postgres/linux-arm64": {
+      "built": true
+    },
+    "@embedded-postgres/linux-ia32": {
+      "built": true
+    },
+    "@embedded-postgres/linux-ppc64": {
+      "built": true
+    },
+    "@embedded-postgres/linux-x64": {
+      "built": true
+    },
+    "@embedded-postgres/windows-x64": {
+      "built": true
+    },
     "better-sqlite3": {
       "built": true
     }
