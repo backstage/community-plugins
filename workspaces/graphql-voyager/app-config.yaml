@@ -1,0 +1,6 @@
+app:
+  title: GraphQL Voyager
+  baseUrl: http://localhost:3000
+
+backend:
+  baseUrl: http://localhost:7007
