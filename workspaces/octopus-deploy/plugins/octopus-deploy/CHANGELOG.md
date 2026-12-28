@@ -1,5 +1,11 @@
 # @backstage-community/plugin-octopus-deploy
 
+## 0.17.0
+
+### Minor Changes
+
+- 141b131: Backstage version bump to v1.58.0
+
 ## 0.16.0
 
 ### Minor Changes
