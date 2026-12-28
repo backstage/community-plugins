@@ -117,24 +117,36 @@ techInsights:
 
 This check will only run on entities where `kind` is "component" **AND** `spec.lifecycle` is "production".
 
-#### Multiple Filter Objects (OR logic)
+#### Combining filters and excluding entities
 
-You can provide an array of filter objects. The check will run if the entity matches **ANY** of the filter objects:
+Check filters are
+[filter predicates](https://backstage.io/docs/features/software-catalog/catalog-customization#entity-predicate-queries),
+the same syntax Backstage uses elsewhere to select entities. Use `$all` to
+require every filter in a list, `$any` to require at least one, and `$not` to
+negate a single filter. Each operator must be the only key in its object, and
+operators can be nested. Property values can use matchers such as `$in` (any of
+several values), `$contains` (an entity list contains a value), `$exists` and
+`$hasPrefix`. String comparisons ignore case.
 
 ```yaml title="app-config.yaml"
 techInsights:
   factChecker:
     checks:
-      criticalEntitiesCheck:
+      productionServicesCheck:
         type: json-rules-engine
-        name: Critical Entities Check
-        description: Checks that apply to both APIs and production components
+        name: Production Services Check
+        description: Checks production services and websites, except generated ones
         factIds:
           - entityOwnershipFactRetriever
         filter:
-          - kind: api
-          - kind: component
-            spec.lifecycle: production
+          $all:
+            - kind: component
+              spec.lifecycle: production
+            - spec.type:
+                $in: [service, website]
+            - $not:
+                metadata.tags:
+                  $contains: generated
         rule:
           conditions:
             all:
@@ -143,66 +155,38 @@ techInsights:
                 value: true
 ```
 
-This check will run on entities that are either:
+A missing property does not match a field condition, so a production service
+without tags still qualifies here. `$all: []` matches every entity and
+`$any: []` matches none. Keys with dots, such as annotation names, are resolved
+as well, for example
+`metadata.annotations.github.com/project-slug: { $exists: true }`.
 
-- APIs (any lifecycle), OR
-- Components with production lifecycle
+#### Deprecated filter forms
 
-#### Array Values in Filter (OR logic for single field)
+Filters written before filter predicates were supported still work, but these
+forms are deprecated and will be removed in a future release:
 
-You can specify an array of values for a single field. The check will run if the entity's field matches **ANY** of the values:
+| Deprecated form                                             | Filter predicate                          |
+| ----------------------------------------------------------- | ----------------------------------------- |
+| A list of filters: `[{ kind: api }, { kind: system }]`      | `$any: [{ kind: api }, { kind: system }]` |
+| A list of values: `kind: [component, api]`                  | `kind: { $in: [component, api] }`         |
+| A value matched in an entity list: `metadata.tags: backend` | `metadata.tags: { $contains: backend }`   |
 
-```yaml title="app-config.yaml"
-techInsights:
-  factChecker:
-    checks:
-      multiKindCheck:
-        type: json-rules-engine
-        name: Multi-Kind Check
-        description: Checks that apply to multiple entity kinds
-        factIds:
-          - entityOwnershipFactRetriever
-        filter:
-          kind: [component, api, system]
-          spec.lifecycle: production
-        rule:
-          conditions:
-            all:
-              - fact: hasGroupOwner
-                operator: equal
-                value: true
-```
+#### Invalid filters
 
-This check will run on entities where `kind` is "component" **OR** "api" **OR** "system", **AND** `spec.lifecycle` is "production".
+Keys that contain dots can be written dotted or quoted, for example
+`metadata.annotations.backstage.io/techdocs-ref` or
+`metadata.annotations['backstage.io/techdocs-ref']`. A key must be quoted if a
+part of it is all digits, for example `metadata.labels['2024']` or
+`metadata.labels['v1.0']`, because a segment like `.2024`, `.0` or `[1]` reads
+as an array index. Array indexes are not supported.
 
-#### Matching Against Entity Arrays
+A check with an invalid filter, for example with an unknown operator, an array
+index, or a list value that is not a string, number or boolean, is skipped. The
+checker logs one warning per invalid filter at startup, naming the property or
+operator at fault.
 
-Filters can also match values within entity array properties (e.g., tags):
-
-```yaml title="app-config.yaml"
-techInsights:
-  factChecker:
-    checks:
-      backendServicesCheck:
-        type: json-rules-engine
-        name: Backend Services Check
-        description: Checks for entities tagged as backend services
-        factIds:
-          - entityOwnershipFactRetriever
-        filter:
-          metadata.tags: backend
-          spec.type: service
-        rule:
-          conditions:
-            all:
-              - fact: hasGroupOwner
-                operator: equal
-                value: true
-```
-
-This check will run on entities that have "backend" in their `metadata.tags` array **AND** `spec.type` is "service".
-
-> **Note**: If the catalog (or auth) service is unavailable, or if entity fetching fails, checks that are configured with filters will run against all entities as a fallback to ensure checks continue to function. In this scenario, no filtering is applied.
+> **Note**: If the catalog or auth service is unavailable or the entity lookup fails, the checker runs all checks with valid filters as well as unfiltered checks. Invalid filters are still skipped.
 
 ## Custom operators
 

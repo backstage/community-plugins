@@ -42,6 +42,13 @@
         "rule": {
           "$ref": "#/$defs/rule"
         },
+        "filter": {
+          "description": "A filter predicate on entity properties, for example using $all, $any, $not or $in. A top-level array (deprecated) matches any of its filters.",
+          "type": ["object", "array"],
+          "items": {
+            "type": "object"
+          }
+        },
         "metadata": {
           "type": "object",
           "additionalProperties": true

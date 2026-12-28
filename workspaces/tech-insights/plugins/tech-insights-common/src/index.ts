@@ -15,4 +15,6 @@
  */
 
 export * from './types';
+export { parseCheckFilter } from './parseCheckFilter';
+export type { CheckFilterParseResult } from './parseCheckFilter';
 export * from './permissions';

@@ -144,6 +144,11 @@ function readLinksForCheck(
   return checkLinks;
 }
 
+type FilterItem = Exclude<
+  NonNullable<TechInsightJsonRuleCheck['filter']>,
+  unknown[]
+>;
+
 function readCheckFromCheckConfig(
   id: string,
   config: Config,
@@ -165,12 +170,12 @@ function readCheckFromCheckConfig(
   const rule = readRuleFromRuleConfig(config.getConfig('rule'));
   const links = readLinksForCheck(config.getOptionalConfigArray('links'), opts);
 
-  const filter = config
-    .getOptionalConfig('filter')
-    ?.get<
-      | Record<string, string | symbol | (string | symbol)[]>[]
-      | Record<string, string | symbol | (string | symbol)[]>
-    >();
+  // Read through Config so that values that are not objects still fail at startup
+  const filter: TechInsightJsonRuleCheck['filter'] = Array.isArray(
+    config.getOptional('filter'),
+  )
+    ? config.getConfigArray('filter').map(item => item.get<FilterItem>())
+    : config.getOptionalConfig('filter')?.get<FilterItem>();
 
   return {
     description,

@@ -51,6 +51,12 @@ describe('config', () => {
               fooCheck: {
                 type: JSON_RULE_ENGINE_CHECK_TYPE,
                 name: 'Foo Check',
+                filter: {
+                  $all: [
+                    { kind: 'Component' },
+                    { $not: { 'spec.type': 'library' } },
+                  ],
+                },
                 description: 'Verifies foo',
                 factIds: ['fooFactRetriever'],
                 rule: {
@@ -79,6 +85,7 @@ describe('config', () => {
               barCheck: {
                 type: JSON_RULE_ENGINE_CHECK_TYPE,
                 name: 'Bar Check',
+                filter: [{ kind: 'API' }, { kind: 'Component' }],
                 description: 'Verifies bar',
                 factIds: ['barFactRetriever'],
                 rule: {
@@ -136,6 +143,9 @@ describe('config', () => {
 
       const fooCheck = checks.find(check => check.id === 'fooCheck')!;
       expect(fooCheck.name).toEqual('Foo Check');
+      expect(fooCheck.filter).toEqual({
+        $all: [{ kind: 'Component' }, { $not: { 'spec.type': 'library' } }],
+      });
       expect(fooCheck.rule.conditions).toEqual({
         all: [
           {
@@ -159,6 +169,7 @@ describe('config', () => {
 
       const barCheck = checks.find(check => check.id === 'barCheck')!;
       expect(barCheck.name).toEqual('Bar Check');
+      expect(barCheck.filter).toEqual([{ kind: 'API' }, { kind: 'Component' }]);
       expect(barCheck.rule.conditions).toEqual({
         any: [
           {
@@ -183,6 +194,38 @@ describe('config', () => {
           value: { invalid: true },
         },
       });
+    });
+
+    it.each([
+      [42, 'got number, wanted object'],
+      ['component', 'got string, wanted object'],
+      [true, 'got boolean, wanted object'],
+      [[42], 'filter[0]'],
+    ])('rejects the filter %j', (filter, message) => {
+      const config = new ConfigReader({
+        techInsights: {
+          factChecker: {
+            checks: {
+              fooCheck: {
+                type: JSON_RULE_ENGINE_CHECK_TYPE,
+                name: 'Foo Check',
+                description: 'Verifies foo',
+                factIds: ['fooFactRetriever'],
+                filter,
+                rule: {
+                  conditions: {
+                    all: [{ fact: 'foo', operator: 'equal', value: true }],
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      expect(() =>
+        readChecksFromConfig(config, { logger: mockServices.logger.mock() }),
+      ).toThrow(message);
     });
   });
 });
