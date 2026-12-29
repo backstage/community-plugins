@@ -18,7 +18,10 @@
  * @packageDocumentation
  */
 import { Entity, getEntitySourceLocation } from '@backstage/catalog-model';
-import { ScmIntegrationRegistry } from '@backstage/integration';
+import {
+  replaceGitLabUrlType,
+  ScmIntegrationRegistry,
+} from '@backstage/integration';
 import parseGitUrl from 'git-url-parse';
 
 export * from './search';
@@ -412,6 +415,10 @@ export const getAdrLocationUrl = (
     resolvedUrl = new URL(scmIntegration.resolveUrl({ url, base })).toString();
   } catch {
     throw new Error(`Invalid ${ANNOTATION_ADR_LOCATION} annotation`);
+  }
+  // The GitLab URL reader only reads files from `/-/blob/` URLs
+  if (adrFilePath && scmIntegration.byUrl(resolvedUrl)?.type === 'gitlab') {
+    resolvedUrl = replaceGitLabUrlType(resolvedUrl, 'blob');
   }
 
   if (!isUrlInEntityRepository(entity, scmIntegration, resolvedUrl)) {

@@ -45,7 +45,7 @@ import {
   parseEntityRef,
   stringifyEntityRef,
 } from '@backstage/catalog-model';
-import { ScmIntegrations } from '@backstage/integration';
+import { replaceGitLabUrlType, ScmIntegrations } from '@backstage/integration';
 
 /** @public */
 export type AdrRouterOptions = {
@@ -229,6 +229,10 @@ export async function createRouter(
     let urlToProcess: string;
     try {
       urlToProcess = new URL(getStringParam(req, 'url')).toString();
+      // The GitLab URL reader only reads files from `/-/blob/` URLs
+      if (scmIntegrations.byUrl(urlToProcess)?.type === 'gitlab') {
+        urlToProcess = replaceGitLabUrlType(urlToProcess, 'blob');
+      }
     } catch (error) {
       if (error instanceof InputError) {
         throw error;

@@ -227,6 +227,21 @@ describe('getAdrLocationUrl', () => {
     ).toBe('https://gitlab.com/org/sub/service/-/tree/main/docs/adrs');
   });
 
+  it('reads GitLab ADR files from blob URLs', () => {
+    const source = 'https://gitlab.com/org/service/-/tree/main/';
+    expect(resolve(source)).toBe(
+      'https://gitlab.com/org/service/-/tree/main/docs/adrs',
+    );
+    expect(resolve(source, '0001-decision.md')).toBe(
+      'https://gitlab.com/org/service/-/blob/main/docs/adrs/0001-decision.md',
+    );
+    expect(
+      resolve('https://github.com/org/service/tree/main/', '0001-decision.md'),
+    ).toBe(
+      'https://github.com/org/service/tree/main/docs/adrs/0001-decision.md',
+    );
+  });
+
   it('returns the normalized ADR location that is checked', () => {
     for (const [source, adrLocation, expected] of [
       [

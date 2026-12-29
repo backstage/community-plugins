@@ -75,6 +75,11 @@ const entities = [
     'https://dev.azure.com/organization/project/_git/my.beautiful.service',
     'documentation/adrs',
   ),
+  createEntity(
+    'gitlab',
+    'https://gitlab.com/org/service/-/tree/main/',
+    'docs/adrs',
+  ),
 ];
 
 const serviceRef = 'component:default/service';
@@ -416,6 +421,35 @@ describe('createRouter', () => {
       expect(response.status).toBe(500);
       expect(response.body).toEqual({ message });
     }
+  });
+
+  it('reads GitLab files and images from blob URLs', async () => {
+    const readUrlSpy = jest.spyOn(mockUrlReader, 'readUrl');
+    const gitlabRef = 'component:default/gitlab';
+
+    const file = await request(app).get(
+      `${fileEndpointName}${query({
+        entityRef: gitlabRef,
+        path: '0001-decision.md',
+      })}`,
+    );
+    expect(file.status).toBe(200);
+    expect(readUrlSpy).toHaveBeenLastCalledWith(
+      'https://gitlab.com/org/service/-/blob/main/docs/adrs/0001-decision.md',
+      expect.anything(),
+    );
+
+    const image = await request(app).get(
+      `${imageEndpointName}${query({
+        entityRef: gitlabRef,
+        url: 'https://gitlab.com/org/service/-/tree/main/docs/adrs/image.png',
+      })}`,
+    );
+    expect(image.status).toBe(200);
+    expect(readUrlSpy).toHaveBeenLastCalledWith(
+      'https://gitlab.com/org/service/-/blob/main/docs/adrs/image.png',
+      expect.anything(),
+    );
   });
 
   describe(`GET ${imageEndpointName}`, () => {
