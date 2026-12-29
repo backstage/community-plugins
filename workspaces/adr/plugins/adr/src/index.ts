@@ -28,7 +28,7 @@ export type {
   AdrListResult,
   AdrReadResult,
 } from './api';
-export { isAdrAvailable } from '@backstage-community/plugin-adr-common';
+export { isAdrAvailable } from './adrEntity';
 export * from './components/AdrReader';
 export type { EntityAdrListItemContextType } from './components/EntityAdrContent/EntityAdrListItemContext';
 export { EntityAdrListItemContext } from './components/EntityAdrContent/EntityAdrListItemContext';

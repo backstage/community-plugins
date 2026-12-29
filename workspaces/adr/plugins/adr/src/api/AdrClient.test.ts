@@ -16,12 +16,8 @@
 import { mockApis } from '@backstage/test-utils';
 import { AdrClient } from './AdrClient';
 
-const createClient = (response: { ok: boolean; body: unknown }) => {
-  const fetch = jest.fn(async () => ({
-    ok: response.ok,
-    statusText: 'Status text',
-    json: async () => response.body,
-  }));
+const createClient = (response: Response) => {
+  const fetch = jest.fn(async () => response.clone());
   const client = new AdrClient({
     discoveryApi: mockApis.discovery({ baseUrl: 'http://backend' }),
     fetchApi: { fetch } as any,
@@ -29,9 +25,15 @@ const createClient = (response: { ok: boolean; body: unknown }) => {
   return { client, fetch };
 };
 
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
 describe('AdrClient', () => {
   it('requests ADRs for an entity', async () => {
-    const { client, fetch } = createClient({ ok: true, body: { data: [] } });
+    const { client, fetch } = createClient(jsonResponse({ data: [] }));
 
     await expect(client.listAdrs('component:default/service')).resolves.toEqual(
       { data: [] },
@@ -48,21 +50,27 @@ describe('AdrClient', () => {
     );
   });
 
-  it('throws the error message returned by the backend', async () => {
-    const errorResponses: Array<[unknown, string]> = [
-      [{ error: { message: 'Entity not found' } }, 'Entity not found'],
-      [{ message: 'Unable to fetch ADRs' }, 'Unable to fetch ADRs'],
-      [{}, 'Status text'],
-    ];
+  it('throws response errors returned by the backend', async () => {
+    const { client } = createClient(
+      jsonResponse(
+        {
+          error: { name: 'NotFoundError', message: 'Entity not found' },
+          request: { method: 'GET', url: '/list' },
+          response: { statusCode: 404 },
+        },
+        404,
+      ),
+    );
 
-    for (const [body, message] of errorResponses) {
-      const { client } = createClient({ ok: false, body });
-      await expect(
-        client.listAdrs('component:default/service'),
-      ).rejects.toThrow(message);
-      await expect(
-        client.readAdr('component:default/service', '0001-adr.md'),
-      ).rejects.toThrow(message);
+    for (const request of [
+      () => client.listAdrs('component:default/service'),
+      () => client.readAdr('component:default/service', '0001-adr.md'),
+    ]) {
+      await expect(request()).rejects.toMatchObject({
+        name: 'ResponseError',
+        message: expect.stringContaining('Request failed with 404'),
+        cause: expect.objectContaining({ message: 'Entity not found' }),
+      });
     }
   });
 });

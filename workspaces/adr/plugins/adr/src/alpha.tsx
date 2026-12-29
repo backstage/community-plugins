@@ -22,10 +22,8 @@ import {
 } from '@backstage/frontend-plugin-api';
 import { SearchResultListItemBlueprint } from '@backstage/plugin-search-react/alpha';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
-import {
-  AdrDocument,
-  isAdrAvailable,
-} from '@backstage-community/plugin-adr-common';
+import { AdrDocument } from '@backstage-community/plugin-adr-common';
+import { isAdrAvailable } from './adrEntity';
 import { z } from 'zod/v4';
 import { rootRouteRef } from './routes';
 import { adrApiRef, AdrClient } from './api';

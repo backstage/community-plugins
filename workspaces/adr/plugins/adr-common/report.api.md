@@ -42,6 +42,9 @@ export type AdrParserContext = {
 };
 
 // @public
+export const ANNOTATION_ADR_ENTITY = 'backstage.io/adr-entity';
+
+// @public
 export const ANNOTATION_ADR_LOCATION = 'backstage.io/adr-location';
 
 // @public

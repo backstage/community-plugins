@@ -9,8 +9,8 @@ import { ApiRef } from '@backstage/frontend-plugin-api';
 import { BackstagePlugin } from '@backstage/core-plugin-api';
 import { Context } from 'react';
 import { DiscoveryApi } from '@backstage/core-plugin-api';
+import { Entity } from '@backstage/catalog-model';
 import { FetchApi } from '@backstage/core-plugin-api';
-import { isAdrAvailable } from '@backstage-community/plugin-adr-common';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { ReactNode } from 'react';
 import { ResultHighlight } from '@backstage/plugin-search-common';
@@ -123,5 +123,6 @@ export type EntityAdrListItemContextType = {
   adr: AdrFileInfo;
 };
 
-export { isAdrAvailable };
+// @public
+export const isAdrAvailable: (entity: Entity) => boolean;
 ```

@@ -25,7 +25,8 @@ import {
   ScmIntegrationsApi,
   scmIntegrationsApiRef,
 } from '@backstage/integration-react';
-import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
+import { catalogApiRef, EntityProvider } from '@backstage/plugin-catalog-react';
 import { adrApiRef } from '../../api';
 import { rootRouteRef } from '../../routes';
 import { EntityAdrContent } from './EntityAdrContent';
@@ -33,6 +34,78 @@ import { EntityAdrContent } from './EntityAdrContent';
 const entityRef = 'component:default/service';
 const firstAdr = '0001-first-decision.md';
 const secondAdr = '0002-second-decision.md';
+
+const serviceEntity: Entity = {
+  apiVersion: 'backstage.io/v1alpha1',
+  kind: 'Component',
+  metadata: {
+    name: 'service',
+    annotations: {
+      'backstage.io/source-location':
+        'url:https://gitlab.example.com/team/service/-/blob/main/catalog-info.yaml',
+      'backstage.io/adr-location': 'docs/adr',
+    },
+  },
+};
+
+const renderContent = async (options: {
+  entity: Entity;
+  catalogEntities?: Entity[];
+  query?: string;
+}) => {
+  const readAdr = jest.fn().mockResolvedValue({
+    data: '# Decision\n\nArchitecture decision content.',
+  });
+  const listAdrs = jest.fn().mockResolvedValue({
+    data: [
+      { type: 'file', name: firstAdr, path: firstAdr },
+      { type: 'file', name: secondAdr, path: secondAdr },
+    ],
+  });
+
+  await renderInTestApp(
+    <TestApiProvider
+      apis={[
+        [adrApiRef, { listAdrs, readAdr }],
+        [
+          catalogApiRef,
+          {
+            getEntityByRef: async (ref: string) =>
+              options.catalogEntities?.find(e => stringifyEntityRef(e) === ref),
+          },
+        ],
+        [discoveryApiRef, mockApis.discovery()],
+        [
+          scmIntegrationsApiRef,
+          ScmIntegrationsApi.fromConfig(
+            mockApis.config({
+              data: {
+                integrations: {
+                  gitlab: [
+                    {
+                      host: 'gitlab.example.com',
+                      apiBaseUrl: 'https://gitlab.example.com/api/v4',
+                    },
+                  ],
+                },
+              },
+            }),
+          ),
+        ],
+      ]}
+    >
+      <EntityProvider entity={options.entity}>
+        <EntityAdrContent />
+      </EntityProvider>
+    </TestApiProvider>,
+    {
+      routeEntries: [`/adrs${options.query ?? ''}`],
+      mountedRoutes: { '/adrs': rootRouteRef },
+    },
+  );
+
+  return { listAdrs, readAdr };
+};
 
 describe('EntityAdrContent', () => {
   it.each([
@@ -42,62 +115,10 @@ describe('EntityAdrContent', () => {
   ])(
     'reads only the selected markdown file when opening the tab with "%s"',
     async (query, selectedAdr) => {
-      const readAdr = jest.fn().mockResolvedValue({
-        data: '# Decision\n\nArchitecture decision content.',
+      const { listAdrs, readAdr } = await renderContent({
+        entity: serviceEntity,
+        query,
       });
-      const listAdrs = jest.fn().mockResolvedValue({
-        data: [
-          { type: 'file', name: firstAdr, path: firstAdr },
-          { type: 'file', name: secondAdr, path: secondAdr },
-        ],
-      });
-
-      await renderInTestApp(
-        <TestApiProvider
-          apis={[
-            [adrApiRef, { listAdrs, readAdr }],
-            [discoveryApiRef, mockApis.discovery()],
-            [
-              scmIntegrationsApiRef,
-              ScmIntegrationsApi.fromConfig(
-                mockApis.config({
-                  data: {
-                    integrations: {
-                      gitlab: [
-                        {
-                          host: 'gitlab.example.com',
-                          apiBaseUrl: 'https://gitlab.example.com/api/v4',
-                        },
-                      ],
-                    },
-                  },
-                }),
-              ),
-            ],
-          ]}
-        >
-          <EntityProvider
-            entity={{
-              apiVersion: 'backstage.io/v1alpha1',
-              kind: 'Component',
-              metadata: {
-                name: 'service',
-                annotations: {
-                  'backstage.io/source-location':
-                    'url:https://gitlab.example.com/team/service/-/blob/main/catalog-info.yaml',
-                  'backstage.io/adr-location': 'docs/adr',
-                },
-              },
-            }}
-          >
-            <EntityAdrContent />
-          </EntityProvider>
-        </TestApiProvider>,
-        {
-          routeEntries: [`/adrs${query}`],
-          mountedRoutes: { '/adrs': rootRouteRef },
-        },
-      );
 
       expect(
         await screen.findByText('Architecture decision content.'),
@@ -107,4 +128,44 @@ describe('EntityAdrContent', () => {
       expect(readAdr).toHaveBeenCalledWith(entityRef, selectedAdr);
     },
   );
+
+  it('shows the ADRs of the entity referenced by the adr-entity annotation', async () => {
+    const frontendEntity: Entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: {
+        name: 'frontend',
+        annotations: { 'backstage.io/adr-entity': entityRef },
+      },
+    };
+
+    const { listAdrs, readAdr } = await renderContent({
+      entity: frontendEntity,
+      catalogEntities: [serviceEntity],
+    });
+
+    expect(
+      await screen.findByText('Architecture decision content.'),
+    ).toBeInTheDocument();
+    expect(listAdrs).toHaveBeenCalledWith(entityRef);
+    expect(readAdr).toHaveBeenCalledWith(entityRef, firstAdr);
+  });
+
+  it('shows an error when the referenced entity is not found', async () => {
+    const { readAdr } = await renderContent({
+      entity: {
+        apiVersion: 'backstage.io/v1alpha1',
+        kind: 'Component',
+        metadata: {
+          name: 'frontend',
+          annotations: { 'backstage.io/adr-entity': 'system:default/missing' },
+        },
+      },
+    });
+
+    expect(
+      await screen.findByText(/Entity system:default\/missing not found/),
+    ).toBeInTheDocument();
+    expect(readAdr).not.toHaveBeenCalled();
+  });
 });

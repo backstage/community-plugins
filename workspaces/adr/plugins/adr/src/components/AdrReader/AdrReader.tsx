@@ -24,13 +24,14 @@ import {
 import { discoveryApiRef, useApi } from '@backstage/core-plugin-api';
 import { scmIntegrationsApiRef } from '@backstage/integration-react';
 import { getAdrLocationUrl } from '@backstage-community/plugin-adr-common';
-import { useEntity } from '@backstage/plugin-catalog-react';
+import { catalogApiRef, useEntity } from '@backstage/plugin-catalog-react';
 import { stringifyEntityRef } from '@backstage/catalog-model';
 import { CookieAuthRefreshProvider } from '@backstage/plugin-auth-react';
 
 import { adrDecoratorFactories } from './decorators';
 import { AdrContentDecorator } from './types';
 import { adrApiRef } from '../../api';
+import { getAdrEntityRef } from '../../adrEntity';
 import useAsync from 'react-use/esm/useAsync';
 
 /**
@@ -46,16 +47,30 @@ export const AdrReader = (props: {
   const { entity } = useEntity();
   const scmIntegrations = useApi(scmIntegrationsApiRef);
   const adrApi = useApi(adrApiRef);
-  const entityRef = stringifyEntityRef(entity);
+  const catalogApi = useApi(catalogApiRef);
   const discoveryApi = useApi(discoveryApiRef);
 
   const { value, loading, error } = useAsync(async () => {
-    const result = await adrApi.readAdr(entityRef, adr);
+    // The ADRs may belong to another entity referenced with the
+    // backstage.io/adr-entity annotation
+    const adrEntityRef = getAdrEntityRef(entity);
+    if (!adrEntityRef) {
+      throw new Error(`Entity ${stringifyEntityRef(entity)} has no ADRs`);
+    }
+    const adrEntity =
+      adrEntityRef === stringifyEntityRef(entity)
+        ? entity
+        : await catalogApi.getEntityByRef(adrEntityRef);
+    if (!adrEntity) {
+      throw new Error(`Entity ${adrEntityRef} not found`);
+    }
+    const result = await adrApi.readAdr(adrEntityRef, adr);
     return {
       ...result,
-      adrLocationUrl: getAdrLocationUrl(entity, scmIntegrations),
+      adrEntityRef,
+      adrLocationUrl: getAdrLocationUrl(adrEntity, scmIntegrations),
     };
-  }, [entity, scmIntegrations, entityRef, adr]);
+  }, [entity, scmIntegrations, catalogApi, adr]);
 
   const {
     value: backendUrl,
@@ -106,7 +121,7 @@ export const AdrReader = (props: {
               linkTarget="_blank"
               transformImageUri={href => {
                 return `${backendUrl}/image?${new URLSearchParams({
-                  entityRef,
+                  entityRef: value.adrEntityRef,
                   url: href,
                 }).toString()}`;
               }}

@@ -15,6 +15,7 @@
  */
 
 import { DiscoveryApi, FetchApi } from '@backstage/core-plugin-api';
+import { ResponseError } from '@backstage/errors';
 import { AdrApi, AdrListResult, AdrReadResult } from './types';
 
 /**
@@ -54,14 +55,10 @@ export class AdrClient implements AdrApi {
     ).toString()}`;
 
     const result = await this.fetchApi.fetch(targetUrl);
-    const data = await result.json();
-
     if (!result.ok) {
-      throw new Error(
-        data?.error?.message ?? data?.message ?? result.statusText,
-      );
+      throw await ResponseError.fromResponse(result);
     }
-    return data;
+    return await result.json();
   }
 
   async listAdrs(entityRef: string): Promise<AdrListResult> {

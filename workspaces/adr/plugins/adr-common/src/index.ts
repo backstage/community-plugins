@@ -30,6 +30,12 @@ export * from './search';
 export const ANNOTATION_ADR_LOCATION = 'backstage.io/adr-location';
 
 /**
+ * ADR plugin annotation to show the ADRs of another entity.
+ * @public
+ */
+export const ANNOTATION_ADR_ENTITY = 'backstage.io/adr-entity';
+
+/**
  * Utility function to get the value of an entity ADR annotation.
  * @public
  */

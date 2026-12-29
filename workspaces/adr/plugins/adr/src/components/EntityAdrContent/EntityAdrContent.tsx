@@ -30,11 +30,10 @@ import {
   SupportButton,
 } from '@backstage/core-components';
 import { configApiRef, useApi, useRouteRef } from '@backstage/core-plugin-api';
-import { stringifyEntityRef } from '@backstage/catalog-model';
 import {
   AdrFilePathFilterFn,
+  ANNOTATION_ADR_ENTITY,
   ANNOTATION_ADR_LOCATION,
-  isAdrAvailable,
   madrFilePathFilter,
 } from '@backstage-community/plugin-adr-common';
 import {
@@ -54,6 +53,7 @@ import {
 } from '@backstage/ui';
 
 import { adrApiRef, AdrFileInfo } from '../../api';
+import { getAdrEntityRef, isAdrAvailable } from '../../adrEntity';
 import { rootRouteRef } from '../../routes';
 import { AdrContentDecorator, AdrReader } from '../AdrReader';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
@@ -155,10 +155,10 @@ export const EntityAdrContent = (props: {
   const config = useApi(configApiRef);
   const appSupportConfigured = config?.getOptionalConfig('app.support');
 
-  const { value, loading, error } = useAsync(
-    async () => adrApi.listAdrs(stringifyEntityRef(entity)),
-    [entity],
-  );
+  const { value, loading, error } = useAsync(async () => {
+    const adrEntityRef = getAdrEntityRef(entity);
+    return adrEntityRef ? adrApi.listAdrs(adrEntityRef) : undefined;
+  }, [entity]);
 
   const selectedAdr =
     adrList.find(adr => adr.path === searchParams.get('record'))?.path ?? '';
@@ -201,10 +201,12 @@ export const EntityAdrContent = (props: {
       </ContentHeader>
 
       {!entityHasAdrs && (
-        <MissingAnnotationEmptyState annotation={ANNOTATION_ADR_LOCATION} />
+        <MissingAnnotationEmptyState
+          annotation={[ANNOTATION_ADR_LOCATION, ANNOTATION_ADR_ENTITY]}
+        />
       )}
 
-      {loading && <Progress />}
+      {entityHasAdrs && loading && <Progress />}
 
       {entityHasAdrs && !loading && error && (
         <ErrorPanel title={t('failedToFetch')} error={error} />
