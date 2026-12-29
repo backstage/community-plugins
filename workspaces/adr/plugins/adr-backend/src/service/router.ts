@@ -114,6 +114,9 @@ export async function createRouter(
     }
   };
 
+  // Only markdown files are listed and read as ADRs
+  const isMarkdownFile = (filePath: string) => /\.md$/i.test(filePath);
+
   router.get('/list', async (req, res) => {
     const urlToProcess = getAdrUrl(await getEntity(req));
 
@@ -130,6 +133,7 @@ export async function createRouter(
     try {
       const treeGetResponse = await reader.readTree(urlToProcess, {
         etag: cachedTree?.etag,
+        filter: isMarkdownFile,
       });
       const files = await treeGetResponse.files();
       const results = await Promise.all(
@@ -168,16 +172,21 @@ export async function createRouter(
         return;
       }
 
-      const message = stringifyError(error);
-      logger.error(`Unable to fetch ADRs from ${urlToProcess}: ${message}`);
+      logger.error(
+        `Unable to fetch ADRs from ${urlToProcess}: ${stringifyError(error)}`,
+      );
       res.statusCode = 500;
-      res.json({ message });
+      res.json({ message: 'Unable to fetch ADRs' });
     }
   });
 
   router.get('/file', async (req, res) => {
     const entity = await getEntity(req);
-    const urlToProcess = getAdrUrl(entity, getStringParam(req, 'path'));
+    const adrFilePath = getStringParam(req, 'path');
+    if (!isMarkdownFile(adrFilePath)) {
+      throw new InputError('Only markdown ADR files can be read');
+    }
+    const urlToProcess = getAdrUrl(entity, adrFilePath);
 
     const cachedFileContent = (await cacheClient.get(urlToProcess)) as {
       data: string;
@@ -203,10 +212,11 @@ export async function createRouter(
         return;
       }
 
-      const message = stringifyError(error);
-      logger.error(`Unable to fetch ADRs from ${urlToProcess}: ${message}`);
+      logger.error(
+        `Unable to fetch ADR from ${urlToProcess}: ${stringifyError(error)}`,
+      );
       res.statusCode = 500;
-      res.json({ message });
+      res.json({ message: 'Unable to fetch ADR' });
     }
   });
 
@@ -263,6 +273,13 @@ export async function createRouter(
       return;
     }
     const contentType = imageTypeMap[imageExtension];
+    const sendImage = (data: string) => {
+      res.setHeader('Content-Type', contentType);
+      // Images such as SVG must never run scripts or load other content
+      res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.end(data, 'base64');
+    };
 
     const cachedFileContent = (await cacheClient.get(urlToProcess)) as {
       data: string;
@@ -279,21 +296,20 @@ export async function createRouter(
         data,
         etag: fileGetResponse.etag,
       });
-      res.setHeader('Content-Type', contentType);
-      res.end(data, 'base64');
+      sendImage(data);
     } catch (error) {
       if (cachedFileContent && error.name === NotModifiedError.name) {
-        res.setHeader('Content-Type', contentType);
-        res.end(cachedFileContent.data, 'base64');
+        sendImage(cachedFileContent.data);
         return;
       }
 
-      const message = stringifyError(error);
       logger.error(
-        `Unable to fetch ADRs images from ${urlToProcess}: ${message}`,
+        `Unable to fetch ADR image from ${urlToProcess}: ${stringifyError(
+          error,
+        )}`,
       );
       res.statusCode = 500;
-      res.json({ message });
+      res.json({ message: 'Unable to fetch ADR image' });
     }
   });
 

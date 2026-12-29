@@ -267,7 +267,15 @@ describe('createRouter', () => {
 
       expect(error).toBeFalsy();
       expect(status).toBe(200);
-      expect(readTreeSpy).toHaveBeenCalledWith(adrsUrl, { etag: undefined });
+      expect(readTreeSpy).toHaveBeenCalledWith(adrsUrl, {
+        etag: undefined,
+        filter: expect.any(Function),
+      });
+      const { filter } = readTreeSpy.mock.calls[0][1]!;
+      expect(filter!('docs/0001-decision.md')).toBe(true);
+      expect(filter!('docs/0002-decision.MD')).toBe(true);
+      expect(filter!('terraform/prod.tfvars')).toBe(false);
+      expect(filter!('docs/image.png')).toBe(false);
       expect(body).toEqual({
         data: [
           {
@@ -306,6 +314,16 @@ describe('createRouter', () => {
         'Missing or invalid path parameter',
       );
 
+      for (const path of ['config.yaml', '0001-test.md.txt', 'README']) {
+        const notMarkdown = await request(app).get(
+          `${fileEndpointName}${query({ entityRef: serviceRef, path })}`,
+        );
+        expect(notMarkdown.status).toBe(400);
+        expect(notMarkdown.body.error.message).toBe(
+          'Only markdown ADR files can be read',
+        );
+      }
+
       for (const path of [
         '../README.md',
         '%2e%2e/README.md',
@@ -331,6 +349,47 @@ describe('createRouter', () => {
         etag: undefined,
       });
     });
+  });
+
+  it('does not return reader errors to the caller', async () => {
+    const reader: UrlReaderService = {
+      ...mockUrlReader,
+      readUrl: async () => {
+        throw new Error('Request to https://internal.example.com failed');
+      },
+      readTree: async () => {
+        throw new Error('Request to https://internal.example.com failed');
+      },
+    };
+    const failingApp = await createApp({
+      reader,
+      logger: mockServices.logger.mock(),
+    });
+
+    for (const [url, message] of [
+      [
+        `${listEndpointName}${query({ entityRef: serviceRef })}`,
+        'Unable to fetch ADRs',
+      ],
+      [
+        `${fileEndpointName}${query({
+          entityRef: serviceRef,
+          path: '0001-test.md',
+        })}`,
+        'Unable to fetch ADR',
+      ],
+      [
+        `${imageEndpointName}${query({
+          entityRef: serviceRef,
+          url: `${adrsUrl}/images/testImage.png`,
+        })}`,
+        'Unable to fetch ADR image',
+      ],
+    ]) {
+      const response = await request(failingApp).get(url);
+      expect(response.status).toBe(500);
+      expect(response.body).toEqual({ message });
+    }
   });
 
   describe(`GET ${imageEndpointName}`, () => {
@@ -385,6 +444,11 @@ describe('createRouter', () => {
       expect(imageResponse.body.toString('base64')).toBe(
         'aW1hZ2UgY29udGVudA==',
       );
+      expect(imageResponse.headers['content-type']).toBe('image/png');
+      expect(imageResponse.headers['content-security-policy']).toBe(
+        "sandbox; default-src 'none'",
+      );
+      expect(imageResponse.headers['x-content-type-options']).toBe('nosniff');
 
       const otherFolder = await request(app).get(
         `${imageEndpointName}${query({
