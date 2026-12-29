@@ -23,7 +23,10 @@ import {
   SchedulerServiceTaskScheduleDefinition,
   UrlReaderService,
 } from '@backstage/backend-plugin-api';
-import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
+import {
+  ActionsRegistryService,
+  MetricsService,
+} from '@backstage/backend-plugin-api/alpha';
 import express from 'express';
 import { createOpenApiRouter } from '../schema/openapi.generated';
 import { LinguistBackendApi } from '../api';
@@ -55,6 +58,7 @@ export interface RouterOptions {
   scheduler?: SchedulerService;
   actionsRegistry?: ActionsRegistryService;
   permissions?: PermissionsService;
+  metrics?: MetricsService;
 }
 
 /**
@@ -63,8 +67,16 @@ export interface RouterOptions {
 export async function createRouter(
   routerOptions: RouterOptions,
 ): Promise<express.Router> {
-  const { logger, reader, database, discovery, scheduler, auth, config } =
-    routerOptions;
+  const {
+    logger,
+    reader,
+    database,
+    discovery,
+    scheduler,
+    auth,
+    config,
+    metrics,
+  } = routerOptions;
 
   let schedule: SchedulerServiceTaskScheduleDefinition | undefined;
   if (config.has('linguist.schedule')) {
@@ -102,6 +114,7 @@ export async function createRouter(
       useSourceLocation,
       kind,
       linguistJsOptions,
+      metrics,
     );
 
   routerOptions.actionsRegistry?.register({

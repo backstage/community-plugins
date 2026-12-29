@@ -18,7 +18,10 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
-import { actionsRegistryServiceRef } from '@backstage/backend-plugin-api/alpha';
+import {
+  actionsRegistryServiceRef,
+  metricsServiceRef,
+} from '@backstage/backend-plugin-api/alpha';
 import { linguistPermissions } from '@backstage-community/plugin-linguist-common';
 
 import { createRouter } from './service/router';
@@ -44,6 +47,7 @@ export const linguistPlugin = createBackendPlugin({
         actionsRegistry: actionsRegistryServiceRef,
         permissions: coreServices.permissions,
         permissionsRegistry: coreServices.permissionsRegistry,
+        metrics: metricsServiceRef,
       },
       async init({
         auth,
@@ -57,6 +61,7 @@ export const linguistPlugin = createBackendPlugin({
         actionsRegistry,
         permissions,
         permissionsRegistry,
+        metrics,
       }) {
         permissionsRegistry.addPermissions(linguistPermissions);
         httpRouter.use(
@@ -70,6 +75,7 @@ export const linguistPlugin = createBackendPlugin({
             scheduler,
             actionsRegistry,
             permissions,
+            metrics,
           }),
         );
         httpRouter.addAuthPolicy({

@@ -26,6 +26,7 @@ import { kindOrDefault, LinguistBackendClient } from './LinguistBackendClient';
 import fs from 'fs-extra';
 import { LINGUIST_ANNOTATION } from '@backstage-community/plugin-linguist-common';
 import { mockServices } from '@backstage/backend-test-utils';
+import { MetricsService } from '@backstage/backend-plugin-api/alpha';
 
 const linguistResultMock = Promise.resolve({
   files: {
@@ -629,5 +630,100 @@ describe('Linguist backend API', () => {
     generateEntityLanguages.mockClear();
     resultsSpy.mockClear();
     fsSpy.mockClear();
+  });
+
+  it('should record processing metrics', async () => {
+    const instruments = new Map<
+      string,
+      { add: jest.Mock; record: jest.Mock }
+    >();
+    const instrument = (name: string) => {
+      const created = { add: jest.fn(), record: jest.fn() };
+      instruments.set(name, created);
+      return created;
+    };
+    const metrics = {
+      createCounter: instrument,
+      createGauge: instrument,
+      createHistogram: instrument,
+    } as unknown as MetricsService;
+
+    const apiWithMetrics = new LinguistBackendClient(
+      logger,
+      store,
+      urlReader,
+      mockServices.auth(),
+      catalogApi,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      metrics,
+    );
+
+    store.getProcessedEntities.mockResolvedValue([
+      {
+        entityRef: 'component:default/service-one',
+        processedDate: DateTime.now().toJSDate(),
+      },
+    ]);
+    store.getUnprocessedEntities.mockResolvedValue([
+      'component:default/flaky-service',
+      'component:default/broken-service',
+    ]);
+    catalogApi.getEntityByRef.mockResolvedValue({
+      apiVersion: 'backstage.io/v1beta1',
+      metadata: {
+        name: 'service',
+        annotations: { [LINGUIST_ANNOTATION]: 'https://some.fake/service/' },
+      },
+      kind: 'Component',
+    });
+    const resultsSpy = jest
+      .spyOn(apiWithMetrics, 'getLinguistResults')
+      .mockImplementation(() => linguistResultMock);
+    const fsSpy = jest.spyOn(fs, 'remove').mockImplementation(async () => {});
+
+    // The first entity succeeds after one retry, the second never succeeds
+    urlReader.readTree
+      .mockRejectedValueOnce(new Error('temporary failure'))
+      .mockResolvedValueOnce({
+        dir: async () => '/temp/my-code',
+      } as UrlReaderServiceReadTreeResponse)
+      .mockRejectedValue(new Error('read failed'));
+
+    await apiWithMetrics.generateEntitiesLanguages();
+
+    expect(
+      instruments.get('linguist.entities.total')!.record,
+    ).toHaveBeenCalledWith(3);
+    expect(
+      instruments.get('linguist.entities.pending')!.record,
+    ).toHaveBeenCalledWith(2);
+
+    const processed = instruments.get('linguist.entity.processed')!.add;
+    expect(processed).toHaveBeenCalledTimes(2);
+    expect(processed).toHaveBeenCalledWith(1, { result: 'success' });
+    expect(processed).toHaveBeenCalledWith(1, { result: 'failure' });
+
+    const duration = instruments.get(
+      'linguist.entity.processing.duration',
+    )!.record;
+    expect(duration).toHaveBeenCalledTimes(2);
+    expect(duration).toHaveBeenCalledWith(expect.any(Number), {
+      result: 'success',
+    });
+    expect(duration).toHaveBeenCalledWith(expect.any(Number), {
+      result: 'failure',
+    });
+
+    // One retry for the flaky entity, two for the broken one
+    expect(
+      instruments.get('linguist.source.fetch.retries')!.add,
+    ).toHaveBeenCalledTimes(3);
+
+    resultsSpy.mockRestore();
+    fsSpy.mockRestore();
   });
 });

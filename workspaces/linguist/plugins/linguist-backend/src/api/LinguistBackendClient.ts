@@ -29,6 +29,7 @@ import {
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 
 import { DateTime } from 'luxon';
+import { performance } from 'node:perf_hooks';
 import { LinguistBackendStore } from '../db';
 import fs from 'fs-extra';
 import linguist from 'linguist-js';
@@ -40,6 +41,12 @@ import { assertError } from '@backstage/errors';
 import { HumanDuration } from '@backstage/types';
 import { Results } from 'linguist-js/dist/types';
 import { type AuthService, LoggerService } from '@backstage/backend-plugin-api';
+import type {
+  MetricsService,
+  MetricsServiceCounter,
+  MetricsServiceGauge,
+  MetricsServiceHistogram,
+} from '@backstage/backend-plugin-api/alpha';
 
 const MAX_ATTEMPTS = 3;
 const RETRY_BASE_DELAY_MS = 1000;
@@ -55,6 +62,7 @@ async function withRetry<T>(
   entityRef: string,
   logger: LoggerService | undefined,
   operation: () => Promise<T>,
+  onRetry?: () => void,
 ): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -67,6 +75,7 @@ async function withRetry<T>(
       logger?.warn(
         `Attempt ${attempt} of ${MAX_ATTEMPTS} to process "${entityRef}" failed, retrying in ${delayMs}ms: ${error}`,
       );
+      onRetry?.();
       await delay(delayMs);
     }
   }
@@ -76,6 +85,49 @@ async function withRetry<T>(
 export interface LinguistBackendApi {
   getEntityLanguages(entityRef: string): Promise<Languages>;
   processEntities(): Promise<void>;
+}
+
+type ProcessingResult = { result: 'success' | 'failure' };
+
+type LinguistMetrics = {
+  entitiesTotal: MetricsServiceGauge;
+  entitiesPending: MetricsServiceGauge;
+  entitiesProcessed: MetricsServiceCounter<ProcessingResult>;
+  entityProcessingDuration: MetricsServiceHistogram<ProcessingResult>;
+  sourceFetchRetries: MetricsServiceCounter;
+};
+
+function createLinguistMetrics(metrics: MetricsService): LinguistMetrics {
+  return {
+    entitiesTotal: metrics.createGauge('linguist.entities.total', {
+      description: 'Number of entities tracked by Linguist',
+      unit: '{entity}',
+    }),
+    entitiesPending: metrics.createGauge('linguist.entities.pending', {
+      description:
+        'Number of entities waiting to be processed, including stale entities',
+      unit: '{entity}',
+    }),
+    entitiesProcessed: metrics.createCounter<ProcessingResult>(
+      'linguist.entity.processed',
+      {
+        description: 'Number of entities processed by Linguist',
+        unit: '{entity}',
+      },
+    ),
+    entityProcessingDuration: metrics.createHistogram<ProcessingResult>(
+      'linguist.entity.processing.duration',
+      {
+        description:
+          'Time taken to fetch and analyze the source of a single entity',
+        unit: 's',
+      },
+    ),
+    sourceFetchRetries: metrics.createCounter('linguist.source.fetch.retries', {
+      description: 'Number of retried attempts to fetch entity source',
+      unit: '{retry}',
+    }),
+  };
 }
 
 /** @public */
@@ -91,6 +143,7 @@ export class LinguistBackendClient implements LinguistBackendApi {
   private readonly useSourceLocation?: boolean;
   private readonly kind: string[];
   private readonly linguistJsOptions?: Record<string, unknown>;
+  private readonly metrics?: LinguistMetrics;
   public constructor(
     logger: LoggerService,
     store: LinguistBackendStore,
@@ -102,6 +155,7 @@ export class LinguistBackendClient implements LinguistBackendApi {
     useSourceLocation?: boolean,
     kind?: string[],
     linguistJsOptions?: Record<string, unknown>,
+    metrics?: MetricsService,
   ) {
     this.logger = logger;
     this.store = store;
@@ -113,6 +167,7 @@ export class LinguistBackendClient implements LinguistBackendApi {
     this.useSourceLocation = useSourceLocation;
     this.kind = kindOrDefault(kind);
     this.linguistJsOptions = linguistJsOptions;
+    this.metrics = metrics ? createLinguistMetrics(metrics) : undefined;
   }
 
   async getEntityLanguages(entityRef: string): Promise<Languages> {
@@ -195,6 +250,8 @@ export class LinguistBackendClient implements LinguistBackendApi {
     this.logger?.info(
       `Entities overview: Entity: ${entitiesOverview.entityCount}, Processed: ${entitiesOverview.processedCount}, Pending: ${entitiesOverview.pendingCount}, Stale ${entitiesOverview.staleCount}`,
     );
+    this.metrics?.entitiesTotal.record(entitiesOverview.entityCount);
+    this.metrics?.entitiesPending.record(entitiesOverview.pendingCount);
 
     const entities = entitiesOverview.filteredEntities.slice(
       0,
@@ -218,15 +275,29 @@ export class LinguistBackendClient implements LinguistBackendApi {
         url = url.slice(4);
       }
 
+      const startTime = performance.now();
       try {
         await this.generateEntityLanguages(entityRef, url);
+        this.recordEntityProcessed('success', startTime);
       } catch (error) {
+        this.recordEntityProcessed('failure', startTime);
         assertError(error);
         this.logger.error(
           `Unable to process "${entityRef}" using "${url}", message: ${error.message}, stack: ${error.stack}`,
         );
       }
     }
+  }
+
+  private recordEntityProcessed(
+    result: ProcessingResult['result'],
+    startTime: number,
+  ): void {
+    this.metrics?.entitiesProcessed.add(1, { result });
+    this.metrics?.entityProcessingDuration.record(
+      (performance.now() - startTime) / 1000,
+      { result },
+    );
   }
 
   /** @internal */
@@ -270,10 +341,15 @@ export class LinguistBackendClient implements LinguistBackendApi {
       // Only fetching the source is retried. The analysis runs on files that
       // are already on disk, so a failure there is unlikely to be transient
       // and retrying it would download the whole source tree again.
-      const dir = await withRetry(entityRef, this.logger, async () => {
-        const readTreeResponse = await this.urlReader.readTree(url);
-        return readTreeResponse.dir();
-      });
+      const dir = await withRetry(
+        entityRef,
+        this.logger,
+        async () => {
+          const readTreeResponse = await this.urlReader.readTree(url);
+          return readTreeResponse.dir();
+        },
+        () => this.metrics?.sourceFetchRetries.add(1),
+      );
       try {
         results = await this.getLinguistResults(dir);
       } finally {

@@ -159,6 +159,27 @@ backend:
       - linguist
 ```
 
+## Metrics
+
+The Linguist backend reports metrics about entity processing through the Backstage [Metrics service](https://backstage.io/docs/backend-system/core-services/metrics). They are collected with OpenTelemetry, so you need an exporter configured for your backend, such as Prometheus, to see them.
+
+### Available Metrics
+
+| Metric                                | Type      | Unit     | Attributes                    | Description                                                               |
+| ------------------------------------- | --------- | -------- | ----------------------------- | ------------------------------------------------------------------------- |
+| `linguist.entities.total`             | Gauge     | entities | —                             | Number of entities tracked by Linguist, recorded at the start of each run |
+| `linguist.entities.pending`           | Gauge     | entities | —                             | Number of entities waiting to be processed, including stale entities      |
+| `linguist.entity.processed`           | Counter   | entities | `result`: `success`/`failure` | Number of entities processed                                              |
+| `linguist.entity.processing.duration` | Histogram | seconds  | `result`: `success`/`failure` | Time taken to fetch and analyze the source of a single entity             |
+| `linguist.source.fetch.retries`       | Counter   | retries  | —                             | Number of times fetching an entity's source was retried after a failure   |
+
+### Using the Metrics
+
+- **Is processing keeping up?** If `linguist.entities.pending` keeps growing from run to run, entities are being added or going stale faster than they are processed. Increase the [batch size](#batch-size) or run the [schedule](#refresh) more often.
+- **Are entities failing?** Watch the rate of `linguist.entity.processed` with `result="failure"`. A failed entity is not retried until it goes stale again, so failures otherwise only show up in the logs. A sudden rise often points to a broken integration or expired credentials.
+- **Is processing slow?** Use `linguist.entity.processing.duration` to see how long entities take. Long times usually mean very large repositories, and they tell you how long a batch will take so you can set the schedule's timeout.
+- **Is your source host struggling?** A rising `linguist.source.fetch.retries` means downloads are failing and being retried, often because of rate limiting or network problems. It can warn you before entities start failing outright.
+
 ## Links
 
 - [Frontend part of the plugin](https://github.com/backstage/community-plugins/tree/main/workspaces/linguist/plugins/linguist)
