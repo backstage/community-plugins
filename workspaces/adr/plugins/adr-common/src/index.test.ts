@@ -262,6 +262,9 @@ describe('getAdrLocationUrl', () => {
     expect(resolve(source, '/0001-adr.md')).toBe(
       'https://github.com/org/repo/tree/main/docs/adrs/0001-adr.md',
     );
+    expect(resolve(source, '0001-%25252525a.md')).toBe(
+      'https://github.com/org/repo/tree/main/docs/adrs/0001-%25252525a.md',
+    );
     expect(resolve(source, '0001-50%-done.md')).toBe(
       'https://github.com/org/repo/tree/main/docs/adrs/0001-50%-done.md',
     );
@@ -271,6 +274,8 @@ describe('getAdrLocationUrl', () => {
       'sub/../../README.md',
       '%2e%2e/README.md',
       '%252e%252e/README.md',
+      `%${'25'.repeat(7000)}2e/0001-adr.md`,
+      '%25252525252e/0001-adr.md',
       '.\t./README.md',
       '.%09./README.md',
       'sub/.\n./../README.md',

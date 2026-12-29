@@ -293,17 +293,25 @@ export const isUrlInEntityRepository = (
   );
 };
 
+/** File paths still encoded after this many decoding passes are refused */
+const MAX_DECODING_PASSES = 5;
+
 const isSafeRelativePath = (filePath: string) => {
   // Decode every percent-encoded byte, leaving a literal `%` that does not
   // start an escape sequence untouched, until nothing is left to decode
   let decoded = filePath;
-  let previous;
-  do {
-    previous = decoded;
-    decoded = decoded.replace(/%([\da-f]{2})/gi, (_, hex) =>
+  for (let pass = 0; ; pass++) {
+    const next = decoded.replace(/%([\da-f]{2})/gi, (_, hex) =>
       String.fromCharCode(parseInt(hex, 16)),
     );
-  } while (decoded !== previous);
+    if (next === decoded) {
+      break;
+    }
+    if (pass === MAX_DECODING_PASSES) {
+      return false;
+    }
+    decoded = next;
+  }
 
   if (
     /^[a-z][a-z\d+.-]*:/i.test(decoded) ||
