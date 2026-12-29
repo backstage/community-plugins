@@ -1,5 +1,11 @@
 # @backstage-community/plugin-airbrake
 
+## 1.4.1
+
+### Patch Changes
+
+- 2cf9d5e: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+
 ## 1.4.0
 
 ### Minor Changes
