@@ -1,5 +1,11 @@
 # @backstage-community/plugin-graphql-voyager
 
+## 0.24.1
+
+### Patch Changes
+
+- 6cd0411: Added a local development setup, so the plugin can be run in isolation with `yarn start`. (See the plugin's [README.md](https://github.com/backstage/community-plugins/blob/main/workspaces/graphql-voyager/plugins/graphql-voyager/README.md) for details)
+
 ## 0.24.0
 
 ### Minor Changes
