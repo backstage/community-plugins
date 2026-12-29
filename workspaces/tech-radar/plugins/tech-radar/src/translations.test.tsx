@@ -19,7 +19,7 @@ import {
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/frontend-test-utils';
-import { translationApiRef } from '@backstage/frontend-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { MovedState } from '@backstage-community/plugin-tech-radar-common';
 import { techRadarApiRef } from './api';
 import { TechRadarPage } from './components/TechRadarPage';
@@ -91,7 +91,7 @@ describe('techRadarTranslationRef', () => {
       <TestApiProvider
         apis={[
           [techRadarApiRef, { load: async () => radar }],
-          [translationApiRef, keyTranslationApi],
+          [coreApis.translation, keyTranslationApi],
         ]}
       >
         <div data-testid="page">

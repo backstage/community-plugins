@@ -17,11 +17,7 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { mockApis, TestApiProvider } from '@backstage/frontend-test-utils';
-import {
-  errorApiRef,
-  translationApiRef,
-  type TranslationApi,
-} from '@backstage/frontend-plugin-api';
+import { coreApis, type TranslationApi } from '@backstage/frontend-plugin-api';
 
 /**
  * A translation API that returns `[key]` for every message, which makes texts
@@ -43,8 +39,8 @@ export const renderWithTranslations = (
     wrapper: ({ children }) => (
       <TestApiProvider
         apis={[
-          [errorApiRef, mockApis.error()],
-          [translationApiRef, translationApi],
+          [coreApis.error, mockApis.error()],
+          [coreApis.translation, translationApi],
         ]}
       >
         {children}
