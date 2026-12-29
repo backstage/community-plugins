@@ -80,7 +80,9 @@ describe('DefaultAdrCollatorFactory', () => {
       expect.objectContaining({
         title: 'Use ADRs',
         entityRef: 'component:default/service',
+        authorization: { resourceRef: 'component:default/service' },
       }),
     ]);
+    expect(factory.visibilityPermission.name).toBe('catalog.entity.read');
   });
 });

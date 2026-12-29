@@ -14,6 +14,7 @@ import { DocumentCollatorFactory } from '@backstage/plugin-search-common';
 import { ExtensionPoint } from '@backstage/backend-plugin-api';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Readable } from 'stream';
+import { ResourcePermission } from '@backstage/plugin-permission-common';
 import { RootConfigService } from '@backstage/backend-plugin-api';
 import { UrlReaderService } from '@backstage/backend-plugin-api';
 
@@ -54,5 +55,7 @@ export class DefaultAdrCollatorFactory implements DocumentCollatorFactory {
   getCollator(): Promise<Readable>;
   // (undocumented)
   readonly type: string;
+  // (undocumented)
+  readonly visibilityPermission: ResourcePermission<'catalog-entity'>;
 }
 ```

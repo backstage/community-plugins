@@ -12,3 +12,4 @@
 - `AdrApi.listAdrs` now takes an entity ref, and `AdrApi.readAdr` takes an entity ref and the ADR path. Update any custom `AdrApi` implementations to match.
 - `createRouter` now also requires the `config`, `catalog` and `httpAuth` options. If you install the plugin with `backend.add(import('@backstage-community/plugin-adr-backend'))` no change is needed.
 - `getAdrLocationUrl` throws when the ADR location is in a different repository or when the ADR file path points outside the ADR location. The new `isUrlInEntityRepository` helper checks whether a URL is in the same repository as an entity.
+- ADR search results are now only shown to users who are allowed to read the entity the ADR belongs to, when the permission framework is enabled.

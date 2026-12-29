@@ -30,6 +30,7 @@ import {
   madrFilePathFilter,
 } from '@backstage-community/plugin-adr-common';
 import { DocumentCollatorFactory } from '@backstage/plugin-search-common';
+import { catalogEntityReadPermission } from '@backstage/plugin-catalog-common/alpha';
 
 import {
   AdrParser,
@@ -90,6 +91,8 @@ export type AdrCollatorFactoryOptions = {
  */
 export class DefaultAdrCollatorFactory implements DocumentCollatorFactory {
   public readonly type: string = 'adr';
+  // Search results are only shown to users who can read the entity
+  public readonly visibilityPermission = catalogEntityReadPermission;
   private readonly adrFilePathFilterFn: AdrFilePathFilterFn;
   private readonly cacheClient: CacheService;
   private readonly catalogClient: CatalogService;
@@ -199,7 +202,10 @@ export class DefaultAdrCollatorFactory implements DocumentCollatorFactory {
             content,
           });
           indexedCount++;
-          yield adrDoc;
+          yield {
+            ...adrDoc,
+            authorization: { resourceRef: stringifyEntityRef(ent) },
+          };
         } catch (e: any) {
           this.logger.error(
             `Unable to parse ADR ${path}: ${stringifyError(e)}`,
