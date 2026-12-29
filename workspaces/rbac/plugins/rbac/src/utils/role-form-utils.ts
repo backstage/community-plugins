@@ -136,21 +136,25 @@ export const createConditions = async (
   }
 };
 
+const SUCCESS_TOAST_KEYS = {
+  created: 'common.roleCreatedSuccessfully',
+  updated: 'common.roleUpdatedSuccessfully',
+} as const;
+
 export const navigateTo = (
   navigate: NavigateFunction,
   t: TranslationFunction<typeof rbacTranslationRef.T>,
   roleName?: string,
   rName?: string,
-  action?: string,
+  action?: keyof typeof SUCCESS_TOAST_KEYS,
   step?: number,
 ) => {
   const currentRoleName = rName || roleName;
   const targetRouteState =
     currentRoleName && action
       ? {
-          toastMessage: t('common.roleActionSuccessfully', {
+          toastMessage: t(SUCCESS_TOAST_KEYS[action], {
             roleName: currentRoleName,
-            action,
           }),
         }
       : undefined;

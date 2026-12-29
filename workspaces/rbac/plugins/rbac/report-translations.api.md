@@ -163,6 +163,7 @@ export const rbacTranslationRef: TranslationRef<
     readonly 'common.noMembers': 'No members';
     readonly 'common.refresh': 'Refresh';
     readonly 'common.unauthorizedToEdit': 'Unauthorized to edit';
+    readonly 'common.unauthorizedToDelete': 'Unauthorized to delete';
     readonly 'common.noRecordsFound': 'No records found';
     readonly 'common.selectUsersAndGroups': 'Select users and groups';
     readonly 'common.addMembersAndGroups': 'Add members and groups';
@@ -187,17 +188,15 @@ export const rbacTranslationRef: TranslationRef<
     readonly 'common.members': 'Members';
     readonly 'common.removeMember': 'Remove member';
     readonly 'common.checkingPermissions': 'Checking permissions…';
-    readonly 'common.unauthorizedTo': 'Unauthorized to {{action}}';
-    readonly 'common.performThisAction': 'perform this action';
     readonly 'common.unableToCreatePermissionPolicies': 'Unable to create the permission policies.';
     readonly 'common.unableToDeletePermissionPolicies': 'Unable to delete the permission policies.';
     readonly 'common.unableToRemoveConditions': 'Unable to remove conditions from the role.';
     readonly 'common.unableToUpdateConditions': 'Unable to update conditions.';
     readonly 'common.unableToAddConditions': 'Unable to add conditions to the role.';
-    readonly 'common.roleActionSuccessfully': 'Role {{roleName}} {{action}} successfully';
+    readonly 'common.roleCreatedSuccessfully': 'Role {{roleName}} created successfully';
+    readonly 'common.roleUpdatedSuccessfully': 'Role {{roleName}} updated successfully';
     readonly 'common.unableToFetchRole': 'Unable to fetch role: {{error}}';
     readonly 'common.unableToFetchMembers': 'Unable to fetch members: {{error}}';
-    readonly 'common.roleAction': '{{action}} role';
     readonly 'common.membersCount': '{{count}} members';
     readonly 'common.parentGroupCount': '{{count}} parent group';
     readonly 'common.childGroupsCount': '{{count}} child groups';
