@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { RESOURCE_TYPE_CATALOG_ENTITY } from '@backstage/plugin-catalog-common/alpha';
 import { createPermission } from '@backstage/plugin-permission-common';
 
 /**
@@ -38,10 +39,33 @@ export const linguistProcessPermission = createPermission({
 });
 
 /**
+ * Permission to view the Linguist admin page: configuration, schedule
+ * status, processing counts and the list of tracked entity refs.
+ * Grant to platform admins only.
+ * @public
+ */
+export const linguistAdminReadPermission = createPermission({
+  name: 'linguist.admin.read',
+  attributes: { action: 'read' },
+});
+
+/**
+ * Permission to request that Linguist reprocesses a single entity.
+ * @public
+ */
+export const linguistEntityRefreshPermission = createPermission({
+  name: 'linguist.entity.refresh',
+  attributes: { action: 'update' },
+  resourceType: RESOURCE_TYPE_CATALOG_ENTITY,
+});
+
+/**
  * List of all Linguist permissions.
  * @public
  */
 export const linguistPermissions = [
   linguistReadPermission,
   linguistProcessPermission,
+  linguistAdminReadPermission,
+  linguistEntityRefreshPermission,
 ];

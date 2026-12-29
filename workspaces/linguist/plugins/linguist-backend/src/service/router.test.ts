@@ -15,6 +15,9 @@
  */
 
 import express from 'express';
+import { Knex } from 'knex';
+import { v4 as uuid } from 'uuid';
+import { LinguistBackendDatabase } from '../db';
 import request from 'supertest';
 import { Server } from 'http';
 import { createRouter } from './router';
@@ -28,6 +31,8 @@ import {
 import {
   linguistReadPermission,
   linguistProcessPermission,
+  linguistAdminReadPermission,
+  linguistEntityRefreshPermission,
 } from '@backstage-community/plugin-linguist-common';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import {
@@ -238,6 +243,246 @@ describe('createRouter', () => {
           logger: mockServices.logger.mock(),
         }),
       ).rejects.toThrow('Unauthorized');
+    });
+  });
+  describe('admin endpoints', () => {
+    let knex: Knex;
+    const authorize = jest.fn();
+    const permissions = {
+      authorize,
+      authorizeConditional: jest.fn(),
+    } as unknown as PermissionsService;
+    const allow = () =>
+      authorize.mockResolvedValue([{ result: AuthorizeResult.ALLOW }]);
+    const deny = () =>
+      authorize.mockResolvedValue([{ result: AuthorizeResult.DENY }]);
+
+    const build = async (
+      opts: { withPermissions?: boolean; withHttpAuth?: boolean } = {},
+    ) => {
+      const router = await createRouter({
+        linguistBackendApi,
+        discovery: mockServices.discovery.mock(),
+        database: mockServices.database.mock({ getClient: async () => knex }),
+        reader: mockUrlReader,
+        logger: mockServices.logger.mock(),
+        config: mockServices.rootConfig({
+          data: { linguist: { age: { days: 30 }, batchSize: 5 } },
+        }),
+        auth: mockServices.auth(),
+        httpAuth:
+          opts.withHttpAuth === false ? undefined : mockServices.httpAuth(),
+        permissions: opts.withPermissions === false ? undefined : permissions,
+      });
+      return wrapServer(express().use(router));
+    };
+
+    beforeAll(async () => {
+      knex = await databases.init('SQLITE_3');
+      // Ensure the schema exists before seeding
+      await LinguistBackendDatabase.create(knex);
+    });
+
+    beforeEach(async () => {
+      authorize.mockReset();
+      await knex('entity_result').delete();
+      await knex('entity_result').insert([
+        {
+          id: uuid(),
+          entity_ref: 'component:default/a',
+          languages: JSON.stringify({
+            languageCount: 1,
+            totalBytes: 10,
+            processedDate: new Date().toISOString(),
+            breakdown: [
+              {
+                name: 'TypeScript',
+                percentage: 100,
+                bytes: 10,
+                type: 'programming',
+              },
+            ],
+          }),
+          processed_date: new Date(),
+        },
+        { id: uuid(), entity_ref: 'component:default/b' },
+      ]);
+    });
+
+    it('GET /admin/status returns allowlisted config, task and counts', async () => {
+      allow();
+      const adminApp = await build();
+      const res = await request(adminApp)
+        .get('/admin/status')
+        .set('Authorization', mockCredentials.user.header());
+      expect(res.status).toBe(200);
+      expect(Object.keys(res.body).sort()).toEqual([
+        'config',
+        'counts',
+        'task',
+      ]);
+      expect(res.body.config).toMatchObject({
+        batchSize: 5,
+        age: { days: 30 },
+      });
+      expect(res.body.task).toMatchObject({ scheduled: false, status: null });
+      expect(res.body.counts).toEqual({
+        total: 2,
+        processed: 1,
+        pending: 1,
+        stale: 0,
+      });
+      expect(authorize).toHaveBeenCalledWith(
+        [{ permission: linguistAdminReadPermission }],
+        expect.anything(),
+      );
+    });
+
+    it('GET /admin/entities pages and only returns DTO fields', async () => {
+      allow();
+      const adminApp = await build();
+      const res = await request(adminApp)
+        .get('/admin/entities?offset=0&limit=1&state=pending')
+        .set('Authorization', mockCredentials.user.header());
+      expect(res.status).toBe(200);
+      expect(res.body.totalCount).toBe(1);
+      expect(res.body.items).toEqual([
+        {
+          entityRef: 'component:default/b',
+          state: 'pending',
+          processedDate: null,
+          languages: [],
+        },
+      ]);
+    });
+
+    it('rejects invalid query input with 400', async () => {
+      allow();
+      const adminApp = await build();
+      for (const q of [
+        'limit=101',
+        'limit=abc',
+        'offset=-1',
+        'state=bogus',
+        `search=${'x'.repeat(201)}`,
+      ]) {
+        const res = await request(adminApp)
+          .get(`/admin/entities?${q}`)
+          .set('Authorization', mockCredentials.user.header());
+        expect(res.status).toBe(400);
+      }
+    });
+
+    it('denies admin reads when not allowed or when permissions are absent', async () => {
+      deny();
+      const adminApp = await build();
+      for (const path of ['/admin/status', '/admin/entities']) {
+        const res = await request(adminApp)
+          .get(path)
+          .set('Authorization', mockCredentials.user.header());
+        expect(res.status).toBe(403);
+      }
+      const noPerms = await build({ withPermissions: false });
+      const res = await request(noPerms)
+        .get('/admin/status')
+        .set('Authorization', mockCredentials.user.header());
+      expect(res.status).toBe(403);
+    });
+
+    it('fails closed when wiring is absent or the caller is unauthenticated', async () => {
+      allow();
+      const routes = [
+        ['get', '/admin/status'],
+        ['get', '/admin/entities'],
+        ['post', '/admin/entities/refresh'],
+      ] as const;
+      const body = { entityRef: 'component:default/a' };
+
+      for (const opts of [
+        { withPermissions: false },
+        { withHttpAuth: false },
+      ]) {
+        const adminApp = await build(opts);
+        for (const [method, path] of routes) {
+          const res = await request(adminApp)
+            [method](path)
+            .set('Authorization', mockCredentials.user.header())
+            .send(method === 'post' ? body : undefined);
+          expect(res.status).toBe(403);
+        }
+      }
+
+      const adminApp = await build();
+      authorize.mockClear();
+      for (const [method, path] of routes) {
+        const res = await request(adminApp)
+          [method](path)
+          .send(method === 'post' ? body : undefined);
+        // real httpAuth answers 401; the mock throws InputError (400)
+        expect([400, 401]).toContain(res.status);
+      }
+      expect(authorize).not.toHaveBeenCalled();
+      const row = await knex('entity_result')
+        .where({ entity_ref: 'component:default/a' })
+        .first();
+      expect(row.processed_date).not.toBeNull();
+    });
+
+    it('allows a service principal that is permitted to read status', async () => {
+      allow();
+      const adminApp = await build();
+      const res = await request(adminApp)
+        .get('/admin/status')
+        .set('Authorization', mockCredentials.service.header());
+      expect(res.status).toBe(200);
+    });
+
+    it('POST /admin/entities/refresh authorizes per entity before lookup', async () => {
+      const adminApp = await build();
+
+      deny();
+      const unknownDenied = await request(adminApp)
+        .post('/admin/entities/refresh')
+        .set('Authorization', mockCredentials.user.header())
+        .send({ entityRef: 'component:default/does-not-exist' });
+      expect(unknownDenied.status).toBe(403);
+      expect(authorize).toHaveBeenCalledWith(
+        [
+          {
+            permission: linguistEntityRefreshPermission,
+            resourceRef: 'component:default/does-not-exist',
+          },
+        ],
+        expect.anything(),
+      );
+
+      allow();
+      const unknown = await request(adminApp)
+        .post('/admin/entities/refresh')
+        .set('Authorization', mockCredentials.user.header())
+        .send({ entityRef: 'component:default/does-not-exist' });
+      expect(unknown.status).toBe(404);
+
+      const malformed = await request(adminApp)
+        .post('/admin/entities/refresh')
+        .set('Authorization', mockCredentials.user.header())
+        .send({ entityRef: 'not a ref' });
+      expect(malformed.status).toBe(400);
+
+      const ok = await request(adminApp)
+        .post('/admin/entities/refresh')
+        .set('Authorization', mockCredentials.user.header())
+        .send({ entityRef: 'Component:default/a' });
+      expect(ok.status).toBe(202);
+      expect(ok.body).toEqual({
+        entityRef: 'component:default/a',
+        state: 'pending',
+      });
+      const row = await knex('entity_result')
+        .where({ entity_ref: 'component:default/a' })
+        .first();
+      expect(row.processed_date).toBeNull();
+      expect(row.languages).not.toBeNull();
     });
   });
 });

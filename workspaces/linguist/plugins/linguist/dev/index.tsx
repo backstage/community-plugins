@@ -29,7 +29,20 @@ import {
   EntityLayout,
   EntitySwitch,
 } from '@backstage/plugin-catalog';
-import { Grid } from '@backstage/ui';
+import { Grid, PluginHeader } from '@backstage/ui';
+import { LinguistAdminPage } from '../src/components/LinguistAdminPage';
+
+// DevTools renders its own plugin header with a tab per sub-page, so the
+// admin page has no title of its own. This frame mimics that locally.
+const DevToolsFrame = ({ children }: PropsWithChildren<{}>) => (
+  <>
+    <PluginHeader
+      title="DevTools"
+      tabs={[{ id: 'linguist', label: 'Linguist', href: '/linguist-admin' }]}
+    />
+    {children}
+  </>
+);
 
 const SampleEntityPage = ({ children }: PropsWithChildren<{}>) => (
   <EntityLayout>
@@ -69,6 +82,15 @@ createDevApp()
           </EntitySwitch.Case>
         </EntitySwitch>
       </SampleEntityPage>
+    ),
+  })
+  .addPage({
+    path: '/linguist-admin',
+    title: 'Linguist Admin',
+    element: (
+      <DevToolsFrame>
+        <LinguistAdminPage />
+      </DevToolsFrame>
     ),
   })
   .registerPlugin(linguistPlugin)

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "kind": "server",
+  "spec": {
+    "path": "../../openapi.yaml",
+    "sha256": "7e5c3f520228a3387a152f0b061876d4abaf5a653b08a8a3f09be7633c868534"
+  },
+  "generator": {
+    "openapiGenerator": "7.18.0",
+    "templateSha256": "814d20f564aa3eec55604f4d153bc112cd72d18662d0749e727145b29e0be8bc"
+  },
+  "additionalProperties": null,
+  "filesSha256": "bc5b0e8b21fedf0d092694fe7f52d94dd5289d7b5f8c1da932526155e29a0449"
+}

@@ -39,6 +39,7 @@
     "test": "backstage-cli package test"
   },
   "dependencies": {
+    "@backstage/plugin-catalog-common": "backstage:^",
     "@backstage/plugin-permission-common": "backstage:^"
   },
   "devDependencies": {
