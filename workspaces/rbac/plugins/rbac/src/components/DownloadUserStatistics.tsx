@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { MouseEvent } from 'react';
+import { MouseEvent, useState } from 'react';
 
 import { useApi } from '@backstage/frontend-plugin-api';
 
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 
 import { licensedUsersApiRef } from '../api/LicensedUsersClient';
 import { useTranslation } from '../hooks/useTranslation';
@@ -25,10 +26,18 @@ import { useTranslation } from '../hooks/useTranslation';
 function DownloadCSVLink() {
   const licensedUsersClient = useApi(licensedUsersApiRef);
   const { t } = useTranslation();
+  const [isDownloading, setIsDownloading] = useState(false);
+
   const handleDownload = async (
     event: MouseEvent<HTMLAnchorElement, globalThis.MouseEvent>,
   ) => {
     event.preventDefault(); // Prevent the default link behavior
+
+    if (isDownloading) {
+      return;
+    }
+
+    setIsDownloading(true);
 
     try {
       const response = await licensedUsersClient.downloadStatistics();
@@ -56,8 +65,11 @@ function DownloadCSVLink() {
           `Failed to download the csv file with list licensed users  ${response.statusText}`,
         );
       }
-    } catch (error) {
-      throw new Error(`Error during the download: ${error}`);
+    } catch {
+      // Avoid unhandled rejections from the click handler; loading state is
+      // cleared in finally so the button can be retried.
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -65,6 +77,12 @@ function DownloadCSVLink() {
     <Button
       href="/download-csv"
       onClick={handleDownload}
+      disabled={isDownloading}
+      startIcon={
+        isDownloading ? (
+          <CircularProgress size={14} color="inherit" />
+        ) : undefined
+      }
       sx={{
         color: theme => theme.palette.link,
         textDecoration: 'underline',
