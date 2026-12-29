@@ -1,5 +1,11 @@
 # @backstage-community/plugin-nexus-repository-manager
 
+## 1.30.0
+
+### Minor Changes
+
+- 3469f33: Backstage version bump to v1.58.0
+
 ## 1.29.1
 
 ### Patch Changes

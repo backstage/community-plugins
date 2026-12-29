@@ -1,6 +1,6 @@
 {
   "name": "@backstage-community/plugin-stack-overflow",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "backstage": {
     "role": "frontend-plugin",
     "pluginId": "stack-overflow",

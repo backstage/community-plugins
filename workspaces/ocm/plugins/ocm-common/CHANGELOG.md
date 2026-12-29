@@ -1,5 +1,11 @@
 ## @backstage-community/plugin-ocm-common [3.3.0](https://github.com/janus-idp/backstage-plugins/compare/@backstage-community/plugin-ocm-common@3.2.0...@backstage-community/plugin-ocm-common@3.3.0) (2024-07-26)
 
+## 5.24.0
+
+### Minor Changes
+
+- 6926744: Backstage version bump to v1.58.0
+
 ## 5.23.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-quay-common
 
+## 1.26.0
+
+### Minor Changes
+
+- de66383: Backstage version bump to v1.58.0
+
 ## 1.25.0
 
 ### Minor Changes

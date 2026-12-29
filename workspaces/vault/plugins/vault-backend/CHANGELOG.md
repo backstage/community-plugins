@@ -1,5 +1,16 @@
 # @backstage-community/plugin-vault-backend
 
+## 0.30.0
+
+### Minor Changes
+
+- 352349c: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [352349c]
+  - @backstage-community/plugin-vault-node@0.27.0
+
 ## 0.29.0
 
 ### Minor Changes

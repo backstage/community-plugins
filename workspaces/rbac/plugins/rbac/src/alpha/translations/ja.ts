@@ -23,6 +23,7 @@ import { rbacTranslationRef } from './ref';
  */
 const rbacTranslationJa = createTranslationMessages({
   ref: rbacTranslationRef,
+  full: true,
   messages: {
     'page.title': 'RBAC',
     'page.createRole': 'ロールの作成',
@@ -167,6 +168,8 @@ const rbacTranslationJa = createTranslationMessages({
       'リソースタイプ: {{resourceType}}',
     'permissionPolicies.advancedPermissionsTooltip':
       '詳細にカスタマイズした権限を使用して、選択したリソースタイプの特定の部分へのアクセスを許可します。',
+    'permissionPolicies.noAdvancedPermissionsTooltip':
+      'このリソースタイプでは、詳細なカスタマイズはサポートされていません。',
     'permissionPolicies.pluginsSelected': '{{count}} 個のプラグイン',
     'permissionPolicies.noPluginsSelected': 'プラグインが選択されていません',
     'permissionPolicies.search': '検索',

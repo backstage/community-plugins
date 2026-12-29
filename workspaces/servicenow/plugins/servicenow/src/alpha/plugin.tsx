@@ -28,6 +28,7 @@ import {
 } from '../api/ServiceNowBackendClient';
 
 import { isServicenowAvailable } from '@backstage-community/plugin-servicenow-common';
+import { servicenowTranslationRef } from '../translations/ref';
 
 /** @alpha */
 export const servicenowApi = ApiBlueprint.make({
@@ -53,7 +54,7 @@ export const entityServicenowContent = EntityContentBlueprint.make({
   name: 'EntityServicenowContent',
   params: {
     path: 'servicenow',
-    title: 'ServiceNow',
+    title: servicenowTranslationRef('tab.title'),
     filter: isServicenowAvailable,
     loader: () =>
       import('../components/Servicenow').then(m => (

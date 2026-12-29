@@ -1,5 +1,11 @@
 # @backstage-community/plugin-vault
 
+## 0.28.0
+
+### Minor Changes
+
+- 352349c: Backstage version bump to v1.58.0
+
 ## 0.27.1
 
 ### Patch Changes

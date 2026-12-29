@@ -1,5 +1,22 @@
 # @backstage-community/plugin-adr
 
+## 0.34.1
+
+### Patch Changes
+
+- e5d0737: The entity tab title in the new frontend system can now be translated.
+
+## 0.34.0
+
+### Minor Changes
+
+- 699ecff: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [699ecff]
+  - @backstage-community/plugin-adr-common@0.28.0
+
 ## 0.33.0
 
 ### Minor Changes

@@ -13,12 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { createTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
 /** @alpha */
 export const adrTranslationRef = createTranslationRef({
   id: 'adr',
   messages: {
+    tab: {
+      title: 'ADRs',
+    },
     contentHeaderTitle: 'Architecture Decision Records',
     failedToFetch: 'Failed to fetch ADRs',
     notFound: 'No ADRs found',

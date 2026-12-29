@@ -63,6 +63,7 @@ createDevApp()
   })
   .addPage({
     title: 'GraphiQL',
+    path: '/graphiql',
     icon: GraphiQLIcon,
     element: <GraphiQLPage />,
   })

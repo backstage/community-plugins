@@ -14,11 +14,35 @@
  * limitations under the License.
  */
 
+import { useState } from 'react';
 import { renderInTestApp } from '@backstage/test-utils';
 import { GraphiQLBrowser } from './GraphiQLBrowser';
 import { GraphiQLIcon } from '../../GraphiQLIcon';
+import { GraphQLEndpoint } from '../../lib/api';
 import userEvent from '@testing-library/user-event';
 import { screen } from '@testing-library/react';
+
+// Monaco worker setup relies on bundler-only features
+jest.mock('./setupMonacoWorkers', () => ({}));
+
+// GraphiQL v5 renders Monaco, which does not run in jsdom
+jest.mock('graphiql', () => ({
+  HISTORY_PLUGIN: { title: 'History', content: () => null, icon: () => null },
+  GraphiQL: ({ plugins }: Pick<GraphQLEndpoint, 'plugins'>) => {
+    const [visible, setVisible] = useState<string>();
+    const active = plugins?.find(plugin => plugin.title === visible);
+    return (
+      <div data-testid="graphiql-container">
+        {plugins?.map(plugin => (
+          <button key={plugin.title} onClick={() => setVisible(plugin.title)}>
+            Show {plugin.title}
+          </button>
+        ))}
+        {active && <active.content />}
+      </div>
+    );
+  },
+}));
 
 describe('GraphiQLBrowser', () => {
   it('should render error text if there are no endpoints', async () => {
@@ -48,6 +72,9 @@ describe('GraphiQLBrowser', () => {
     rendered.getByText('Endpoint A');
     rendered.getByText('Endpoint B');
     expect(rendered.getByTestId('graphiql-container')).not.toBeNull();
+    expect(
+      rendered.getByRole('button', { name: 'Show History' }),
+    ).toBeInTheDocument();
   });
 
   it('should render the selected endpoint plugins when switching tabs', async () => {

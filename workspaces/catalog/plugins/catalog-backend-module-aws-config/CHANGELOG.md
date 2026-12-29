@@ -1,5 +1,11 @@
 # @backstage-community/plugin-catalog-backend-module-aws-config
 
+## 0.6.0
+
+### Minor Changes
+
+- e0fe55d: Backstage version bump to v1.58.0
+
 ## 0.5.0
 
 ### Minor Changes

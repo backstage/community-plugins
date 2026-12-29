@@ -154,7 +154,7 @@ export const ArtifactTable = ({
 
   return (
     <Table
-      title={t('table.title', { title } as Record<string, string>)}
+      title={t('table.title', { title })}
       options={{
         paging: true,
         padding: 'dense',

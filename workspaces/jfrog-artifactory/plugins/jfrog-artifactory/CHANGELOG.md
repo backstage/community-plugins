@@ -1,5 +1,16 @@
 # @backstage-community/plugin-jfrog-artifactory
 
+## 2.3.0
+
+### Minor Changes
+
+- 4ae5761: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- a263454: Updated dependency `@playwright/test` to `1.66.0`.
+- 4ed9c3b: Updated dependency `@playwright/test` to `1.66.1`.
+
 ## 2.2.1
 
 ### Patch Changes

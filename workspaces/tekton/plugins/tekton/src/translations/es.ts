@@ -23,7 +23,9 @@ import { tektonTranslationRef } from './ref';
  */
 const tektonTranslationEs = createTranslationMessages({
   ref: tektonTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Tekton',
     'errorPanel.title':
       'Ocurrió un problema al recuperar objetos de Kubernetes',
     'errorPanel.description':
@@ -84,6 +86,7 @@ const tektonTranslationEs = createTranslationMessages({
     'pipelineRunStatus.Succeeded': 'Ejecución exitosa',
     'pipelineRunStatus.Failed': 'Fallida',
     'pipelineRunStatus.Running': 'En ejecución',
+    'pipelineRunStatus.In Progress': 'En curso',
     'pipelineRunStatus.FailedToStart': 'Error al iniciar',
     'pipelineRunStatus.PipelineNotStarted': 'Pipeline no iniciado',
     'pipelineRunStatus.Skipped': 'Omitida',

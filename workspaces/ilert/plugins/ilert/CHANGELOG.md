@@ -1,5 +1,11 @@
 # @backstage-community/plugin-ilert
 
+## 0.27.0
+
+### Minor Changes
+
+- c05da87: Backstage version bump to v1.58.0
+
 ## 0.26.1
 
 ### Patch Changes

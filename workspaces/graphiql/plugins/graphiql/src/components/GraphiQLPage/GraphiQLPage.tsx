@@ -16,11 +16,12 @@
 import { JSX } from 'react';
 import { useApi } from '@backstage/core-plugin-api';
 import useAsync from 'react-use/esm/useAsync';
-import 'graphiql/graphiql.css';
+import 'graphiql/style.css';
 import { graphQlBrowseApiRef } from '../../lib/api';
 import { GraphiQLBrowser } from '../GraphiQLBrowser';
 import { Container, Header, Text } from '@backstage/ui';
 import { Progress } from '@backstage/core-components';
+import styles from './GraphiQLPage.module.css';
 
 /** @public */
 export const GraphiQLPage = () => {
@@ -49,7 +50,7 @@ export const GraphiQLPage = () => {
   }
 
   return (
-    <>
+    <div className={styles.root}>
       <Header
         title="GraphiQL"
         metadata={[
@@ -57,7 +58,7 @@ export const GraphiQLPage = () => {
           { label: 'Lifecycle', value: 'Alpha' },
         ]}
       />
-      {content}
-    </>
+      <div className={styles.content}>{content}</div>
+    </div>
   );
 };

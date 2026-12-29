@@ -1,5 +1,11 @@
 # @backstage-community/plugin-scaffolder-backend-module-quay
 
+## 2.25.0
+
+### Minor Changes
+
+- de66383: Backstage version bump to v1.58.0
+
 ## 2.24.0
 
 ### Minor Changes

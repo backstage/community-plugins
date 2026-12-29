@@ -4,6 +4,6 @@
 
 | Name           | Location          | Severity |
 | :------------- | :---------------- | :------- |
-| graphql-config | package.json:66:6 | error    |
-| graphql-ws     | package.json:67:6 | error    |
+| graphql-config | package.json:65:6 | error    |
+| graphql-ws     | package.json:66:6 | error    |
 

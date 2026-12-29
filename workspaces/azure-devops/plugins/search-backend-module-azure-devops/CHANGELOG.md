@@ -1,5 +1,11 @@
 # @backstage-community/plugin-search-backend-module-azure-devops
 
+## 0.14.0
+
+### Minor Changes
+
+- f38e4ee: Backstage version bump to v1.58.0
+
 ## 0.13.0
 
 ### Minor Changes

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-sonarqube-backend
 
+## 1.7.0
+
+### Minor Changes
+
+- 0287b18: Backstage version bump to v1.58.0
+
 ## 1.6.0
 
 ### Minor Changes

@@ -23,7 +23,9 @@ import { nexusRepositoryManagerTranslationRef } from './ref';
  */
 const nexusRepositoryManagerTranslationFr = createTranslationMessages({
   ref: nexusRepositoryManagerTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'Artefacts de build',
     'table.title': 'Gestionnaire de référentiel Nexus : {{title}}',
     'table.labelRowsSelect': 'Rangées',
     'table.columns.version': 'Version',
@@ -34,7 +36,6 @@ const nexusRepositoryManagerTranslationFr = createTranslationMessages({
     'table.columns.size': 'Taille',
     'table.emptyValue': 'N/A',
     'table.emptyContent.message': "Aucune donnée n'a encore été ajoutée.",
-    'entityContent.title': 'Créer des artefacts',
     'table.searchPlaceholder': 'Filtre',
     'table.emptyContent.linkText': 'apprendre à ajouter des données',
   },

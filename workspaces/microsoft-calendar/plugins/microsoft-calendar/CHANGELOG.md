@@ -1,5 +1,11 @@
 # @backstage-community/plugin-microsoft-calendar
 
+## 0.26.0
+
+### Minor Changes
+
+- d66122d: Backstage version bump to v1.58.0
+
 ## 0.25.2
 
 ### Patch Changes

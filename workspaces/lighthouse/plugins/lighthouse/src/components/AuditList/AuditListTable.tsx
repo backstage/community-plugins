@@ -26,7 +26,8 @@ import {
 import { generatePath, resolvePath, useResolvedPath } from 'react-router-dom';
 import AuditStatusIcon from '../AuditStatusIcon';
 
-import { Table, TableColumn, TrendLine } from '@backstage/core-components';
+import { Table, TableColumn } from '@backstage/core-components';
+import { ScoreTrendLine } from './ScoreTrendLine';
 import { useApi } from '@backstage/core-plugin-api';
 import { Flex, Link, Text } from '@backstage/ui';
 
@@ -93,7 +94,7 @@ export const AuditListTable = ({ items }: { items: Website[] }) => {
     const trendlines: any = {};
     CATEGORIES.forEach(category => {
       trendlines[category] = (
-        <TrendLine
+        <ScoreTrendLine
           title={`trendline for ${CATEGORY_LABELS[category]} category of ${website.url}`}
           data={trendlineData[category] || []}
         />

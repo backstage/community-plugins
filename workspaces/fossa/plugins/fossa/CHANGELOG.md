@@ -1,5 +1,11 @@
 # @backstage-community/plugin-fossa
 
+## 0.15.0
+
+### Minor Changes
+
+- 9185e4c: Backstage version bump to v1.58.0
+
 ## 0.14.1
 
 ### Patch Changes

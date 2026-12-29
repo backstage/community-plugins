@@ -1,5 +1,17 @@
 # @backstage-community/plugin-analytics-provider-segment
 
+## 2.3.0
+
+### Minor Changes
+
+- c5959db: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 7e9b807: Updated dependency `@types/react` to `18.3.33`.
+- a4c412a: Updated dependency `@testing-library/user-event` to `14.6.15`.
+- 6c7ebf0: Updated dependency `@types/react` to `18.3.32`.
+
 ## 2.2.0
 
 ### Minor Changes

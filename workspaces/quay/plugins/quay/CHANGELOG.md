@@ -1,5 +1,18 @@
 # @backstage-community/plugin-quay
 
+## 1.41.0
+
+### Minor Changes
+
+- de66383: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- f37f3e0: Updated dependency `@playwright/test` to `1.66.0`.
+- dafba62: Updated dependency `@playwright/test` to `1.66.1`.
+- Updated dependencies [de66383]
+  - @backstage-community/plugin-quay-common@1.26.0
+
 ## 1.40.0
 
 ### Minor Changes

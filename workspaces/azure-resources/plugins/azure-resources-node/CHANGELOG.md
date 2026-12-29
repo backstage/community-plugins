@@ -1,5 +1,11 @@
 # @backstage-community/plugin-azure-resources-node
 
+## 0.17.0
+
+### Minor Changes
+
+- 9ea3af0: Backstage version bump to v1.58.0
+
 ## 0.16.0
 
 ### Minor Changes

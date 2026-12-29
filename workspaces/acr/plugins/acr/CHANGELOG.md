@@ -1,5 +1,16 @@
 # @backstage-community/plugin-acr
 
+## 1.31.0
+
+### Minor Changes
+
+- 044292f: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 0a09876: Updated dependency `@playwright/test` to `1.66.1`.
+- 45bc836: The entity tab title in the new frontend system can now be translated.
+
 ## 1.30.1
 
 ### Patch Changes

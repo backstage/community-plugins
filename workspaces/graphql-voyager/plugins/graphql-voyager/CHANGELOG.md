@@ -1,5 +1,11 @@
 # @backstage-community/plugin-graphql-voyager
 
+## 0.24.0
+
+### Minor Changes
+
+- 26ff1cd: Backstage version bump to v1.58.0
+
 ## 0.23.1
 
 ### Patch Changes

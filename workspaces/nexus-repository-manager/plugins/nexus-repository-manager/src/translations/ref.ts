@@ -16,6 +16,9 @@
 import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
 export const nexusRepositoryManagerMessages = {
+  tab: {
+    title: 'Build Artifacts',
+  },
   table: {
     title: 'Nexus Repository Manager: {{title}}',
     searchPlaceholder: 'Filter',
@@ -34,10 +37,7 @@ export const nexusRepositoryManagerMessages = {
       linkText: 'learn how to add data',
     },
   },
-  entityContent: {
-    title: 'Build Artifacts',
-  },
-};
+} as const;
 
 /**
  * Translation reference for Nexus Repository Manager plugin

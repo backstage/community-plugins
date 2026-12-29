@@ -16,6 +16,9 @@
 import { createTranslationRef } from '@backstage/frontend-plugin-api';
 
 export const servicenowMessages = {
+  tab: {
+    title: 'ServiceNow',
+  },
   page: {
     title: 'ServiceNow tickets',
     titleWithCount: 'ServiceNow tickets ({{count}})',
@@ -59,7 +62,7 @@ export const servicenowMessages = {
   actions: {
     openInServicenow: 'Open in ServiceNow',
   },
-};
+} as const;
 
 /**
  * Translation reference for the ServiceNow plugin.

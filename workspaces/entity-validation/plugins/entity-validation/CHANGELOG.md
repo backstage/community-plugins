@@ -1,5 +1,11 @@
 # @backstage-community/plugin-entity-validation
 
+## 1.1.0
+
+### Minor Changes
+
+- 2da232a: Backstage version bump to v1.58.0
+
 ## 1.0.0
 
 ### Major Changes

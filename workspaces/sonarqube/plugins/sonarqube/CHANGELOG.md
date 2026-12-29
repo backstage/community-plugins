@@ -1,5 +1,16 @@
 # @backstage-community/plugin-sonarqube
 
+## 1.6.0
+
+### Minor Changes
+
+- 0287b18: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [0287b18]
+  - @backstage-community/plugin-sonarqube-react@1.6.0
+
 ## 1.5.1
 
 ### Patch Changes

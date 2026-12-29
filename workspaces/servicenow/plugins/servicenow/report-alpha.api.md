@@ -258,33 +258,34 @@ export const servicenowApi: OverridableExtensionDefinition<{
 export const servicenowTranslationRef: TranslationRef<
   'plugin.servicenow',
   {
-    readonly 'table.searchPlaceholder': string;
-    readonly 'table.labelRowsSelect': string;
-    readonly 'table.columns.description': string;
-    readonly 'table.columns.priority': string;
-    readonly 'table.columns.incidentNumber': string;
-    readonly 'table.columns.created': string;
-    readonly 'table.columns.state': string;
-    readonly 'table.columns.actions': string;
-    readonly 'table.emptyContent': string;
-    readonly 'table.rowsPerPage': string;
-    readonly 'filter.priority': string;
-    readonly 'filter.state': string;
-    readonly 'priority.critical': string;
-    readonly 'priority.high': string;
-    readonly 'priority.moderate': string;
-    readonly 'priority.low': string;
-    readonly 'priority.planning': string;
-    readonly 'page.title': string;
-    readonly 'page.titleWithCount': string;
-    readonly 'actions.openInServicenow': string;
-    readonly 'incidentState.new': string;
-    readonly 'incidentState.inProgress': string;
-    readonly 'incidentState.onHold': string;
-    readonly 'incidentState.resolved': string;
-    readonly 'incidentState.closed': string;
-    readonly 'incidentState.cancelled': string;
-    readonly 'errors.loadingIncidents': string;
+    readonly 'table.searchPlaceholder': 'Search';
+    readonly 'table.labelRowsSelect': '{{count}} rows';
+    readonly 'table.columns.description': 'Description';
+    readonly 'table.columns.priority': 'Priority';
+    readonly 'table.columns.incidentNumber': 'Incident Number';
+    readonly 'table.columns.created': 'Created';
+    readonly 'table.columns.state': 'State';
+    readonly 'table.columns.actions': 'Actions';
+    readonly 'table.emptyContent': 'No records found';
+    readonly 'table.rowsPerPage': 'Rows per page';
+    readonly 'filter.priority': 'Priority';
+    readonly 'filter.state': 'State';
+    readonly 'priority.critical': 'Critical';
+    readonly 'priority.high': 'High';
+    readonly 'priority.moderate': 'Moderate';
+    readonly 'priority.low': 'Low';
+    readonly 'priority.planning': 'Planning';
+    readonly 'tab.title': 'ServiceNow';
+    readonly 'page.title': 'ServiceNow tickets';
+    readonly 'page.titleWithCount': 'ServiceNow tickets ({{count}})';
+    readonly 'actions.openInServicenow': 'Open in ServiceNow';
+    readonly 'incidentState.new': 'New';
+    readonly 'incidentState.inProgress': 'In Progress';
+    readonly 'incidentState.onHold': 'On Hold';
+    readonly 'incidentState.resolved': 'Resolved';
+    readonly 'incidentState.closed': 'Closed';
+    readonly 'incidentState.cancelled': 'Cancelled';
+    readonly 'errors.loadingIncidents': 'Error loading incidents: {{error}}';
   }
 >;
 

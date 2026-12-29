@@ -208,9 +208,6 @@ workspace/mend:
 workspace/microsoft-calendar:
   - "Workspace\\s*microsoft-calendar(?![\\w-])"
 
-workspace/mta:
-  - "Workspace\\s*mta(?![\\w-])"
-
 workspace/multi-source-security-viewer:
   - "Workspace\\s*multi-source-security-viewer(?![\\w-])"
 

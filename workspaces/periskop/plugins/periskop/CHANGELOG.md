@@ -1,5 +1,11 @@
 # @backstage-community/plugin-periskop
 
+## 0.25.0
+
+### Minor Changes
+
+- 320529d: Backstage version bump to v1.58.0
+
 ## 0.24.1
 
 ### Patch Changes

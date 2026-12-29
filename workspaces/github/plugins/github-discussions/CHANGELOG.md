@@ -1,5 +1,16 @@
 # @backstage-community/plugin-github-discussions
 
+## 1.8.0
+
+### Minor Changes
+
+- 9ea5937: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [9ea5937]
+  - @backstage-community/plugin-github-discussions-common@0.20.0
+
 ## 1.7.1
 
 ### Patch Changes

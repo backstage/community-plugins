@@ -1,5 +1,11 @@
 # @backstage-community/plugin-grafana
 
+## 1.4.0
+
+### Minor Changes
+
+- 76894a6: Backstage version bump to v1.58.0
+
 ## 1.3.1
 
 ### Patch Changes

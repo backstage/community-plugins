@@ -1,5 +1,17 @@
 # @backstage-community/plugin-search-backend-module-announcements
 
+## 0.26.0
+
+### Minor Changes
+
+- bdde82b: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [bdde82b]
+  - @backstage-community/plugin-announcements-common@0.28.0
+  - @backstage-community/plugin-announcements-node@0.26.0
+
 ## 0.25.0
 
 ### Minor Changes

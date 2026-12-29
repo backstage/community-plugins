@@ -1,5 +1,11 @@
 # @backstage-community/plugin-airbrake
 
+## 1.4.0
+
+### Minor Changes
+
+- 08b8b22: Backstage version bump to v1.58.0
+
 ## 1.3.1
 
 ### Patch Changes

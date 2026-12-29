@@ -83,7 +83,6 @@ body:
         - mcp-chat
         - mend
         - microsoft-calendar
-        - mta
         - multi-source-security-viewer
         - n8n
         - newrelic

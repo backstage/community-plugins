@@ -1,5 +1,11 @@
 # @backstage-community/plugin-bazaar-backend
 
+## 0.31.0
+
+### Minor Changes
+
+- 9dd2ab2: Backstage version bump to v1.58.0
+
 ## 0.30.0
 
 ### Minor Changes

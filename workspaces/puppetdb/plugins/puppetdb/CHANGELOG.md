@@ -1,5 +1,11 @@
 # @backstage-community/plugin-puppetdb
 
+## 0.26.0
+
+### Minor Changes
+
+- ee4c1cb: Backstage version bump to v1.58.0
+
 ## 0.25.1
 
 ### Patch Changes

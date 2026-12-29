@@ -1,5 +1,15 @@
 # @backstage-community/plugin-topology
 
+## 3.3.0
+
+### Minor Changes
+
+- 1bdadfb: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- a83e02b: The entity tab title in the new frontend system can now be translated.
+
 ## 3.2.0
 
 ### Minor Changes

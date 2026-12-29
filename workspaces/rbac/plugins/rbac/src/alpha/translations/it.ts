@@ -23,6 +23,7 @@ import { rbacTranslationRef } from './ref';
  */
 const rbacTranslationIt = createTranslationMessages({
   ref: rbacTranslationRef,
+  full: true,
   messages: {
     'page.title': 'RBAC',
     'page.createRole': 'Crea ruolo',
@@ -173,6 +174,8 @@ const rbacTranslationIt = createTranslationMessages({
       'tipo di risorsa: {{resourceType}}',
     'permissionPolicies.advancedPermissionsTooltip':
       "Utilizza autorizzazioni personalizzate avanzate per consentire l'accesso a parti specifiche del tipo di risorsa selezionato.",
+    'permissionPolicies.noAdvancedPermissionsTooltip':
+      'La personalizzazione avanzata non è supportata per questo tipo di risorsa.',
     'permissionPolicies.pluginsSelected': '{{count}} plugin',
     'permissionPolicies.noPluginsSelected': 'Nessun plugin selezionato',
     'permissionPolicies.search': 'Ricerca',

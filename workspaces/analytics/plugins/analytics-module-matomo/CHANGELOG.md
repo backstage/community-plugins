@@ -1,5 +1,11 @@
 # @backstage-community/plugin-analytics-module-matomo
 
+## 1.34.0
+
+### Minor Changes
+
+- c5959db: Backstage version bump to v1.58.0
+
 ## 1.33.0
 
 ### Minor Changes

@@ -5,8 +5,8 @@
 ```ts
 import { ApiFactory } from '@backstage/frontend-plugin-api';
 import { Entity } from '@backstage/catalog-model';
-import { EntityContextMenuItemData } from '@backstage/plugin-catalog-react/alpha';
-import { EntityContextMenuItemParams } from '@backstage/plugin-catalog-react/alpha';
+import { EntityContextMenuItemData } from '@backstage/plugin-catalog-react';
+import { EntityContextMenuItemParams } from '@backstage/plugin-catalog-react';
 import { ExtensionBlueprintParams } from '@backstage/frontend-plugin-api';
 import { ExtensionDataRef } from '@backstage/frontend-plugin-api';
 import { FilterPredicate } from '@backstage/filter-predicates';
@@ -52,16 +52,16 @@ export const badgesEntityContextMenuItem: OverridableExtensionDefinition<{
   };
   output:
     | ExtensionDataRef<
+        EntityContextMenuItemData,
+        'catalog.entity-context-menu-item-data',
+        {}
+      >
+    | ExtensionDataRef<
         (entity: Entity) => boolean,
         'catalog.entity-filter-function',
         {
           optional: true;
         }
-      >
-    | ExtensionDataRef<
-        EntityContextMenuItemData,
-        'catalog.entity-context-menu-item-data',
-        {}
       >;
   inputs: {};
   params: EntityContextMenuItemParams;
@@ -108,16 +108,16 @@ const _default: OverridableFrontendPlugin<
       };
       output:
         | ExtensionDataRef<
+            EntityContextMenuItemData,
+            'catalog.entity-context-menu-item-data',
+            {}
+          >
+        | ExtensionDataRef<
             (entity: Entity) => boolean,
             'catalog.entity-filter-function',
             {
               optional: true;
             }
-          >
-        | ExtensionDataRef<
-            EntityContextMenuItemData,
-            'catalog.entity-context-menu-item-data',
-            {}
           >;
       inputs: {};
       params: EntityContextMenuItemParams;

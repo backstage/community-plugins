@@ -1,5 +1,11 @@
 # @backstage-community/plugin-shortcuts
 
+## 0.28.0
+
+### Minor Changes
+
+- 92111b3: Backstage version bump to v1.58.0
+
 ## 0.27.3
 
 ### Patch Changes

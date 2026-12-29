@@ -16,7 +16,7 @@
 
 import { GraphQLBrowseApi, GraphQLEndpoint } from './types';
 import { ErrorApi, FetchApi, OAuthApi } from '@backstage/core-plugin-api';
-import type { GraphiQLPlugin } from '@graphiql/react';
+import type { GraphiQLPlugin } from './types';
 
 /**
  * Helper for generic http endpoints

@@ -23,6 +23,7 @@ import { rbacTranslationRef } from './ref';
  */
 const rbacTranslationDe = createTranslationMessages({
   ref: rbacTranslationRef,
+  full: true,
   messages: {
     'page.title': 'RBAC',
     'page.createRole': 'Rolle erstellen',

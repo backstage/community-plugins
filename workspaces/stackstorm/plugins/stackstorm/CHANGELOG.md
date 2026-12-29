@@ -1,5 +1,11 @@
 # @backstage-community/plugin-stackstorm
 
+## 0.26.0
+
+### Minor Changes
+
+- 0c239e3: Backstage version bump to v1.58.0
+
 ## 0.25.1
 
 ### Patch Changes

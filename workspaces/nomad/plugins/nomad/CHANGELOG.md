@@ -1,5 +1,11 @@
 # @backstage-community/plugin-nomad
 
+## 1.4.0
+
+### Minor Changes
+
+- 3f44acb: Backstage version bump to v1.58.0
+
 ## 1.3.1
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @backstage-community/plugin-ocm-backend
 
+## 5.24.0
+
+### Minor Changes
+
+- 6926744: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 69442c1: Updated dependency `semver` to `^7.8.6`.
+- 79178dc: Updated dependency `@openapitools/openapi-generator-cli` to `2.44.1`.
+- Updated dependencies [6926744]
+  - @backstage-community/plugin-ocm-common@5.24.0
+
 ## 5.23.0
 
 ### Minor Changes

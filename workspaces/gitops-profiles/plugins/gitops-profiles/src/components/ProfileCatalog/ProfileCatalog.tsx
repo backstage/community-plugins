@@ -18,6 +18,11 @@ import { useEffect, useState, JSX } from 'react';
 import TextField from '@material-ui/core/TextField';
 import List from '@material-ui/core/List';
 import ListItem from '@material-ui/core/ListItem';
+import Button from '@material-ui/core/Button';
+import Step from '@material-ui/core/Step';
+import StepContent from '@material-ui/core/StepContent';
+import StepLabel from '@material-ui/core/StepLabel';
+import Stepper from '@material-ui/core/Stepper';
 
 import ClusterTemplateCardList from '../ClusterTemplateCardList';
 import ProfileCardList from '../ProfileCardList';
@@ -26,8 +31,6 @@ import { gitOpsApiRef, Status } from '../../api';
 
 import {
   SupportButton,
-  SimpleStepper,
-  SimpleStepperStep,
   InfoCard,
   Progress,
   Table,
@@ -256,6 +259,29 @@ const ProfileCatalog = () => {
     { field: 'message', title: 'Message' },
   ];
 
+  const [activeStep, setActiveStep] = useState(0);
+  const stepActions = (
+    index: number,
+    nextText = 'Next',
+    onNext?: () => void,
+  ) => (
+    <Flex mt="2">
+      <Button disabled={index === 0} onClick={() => setActiveStep(index - 1)}>
+        Back
+      </Button>
+      <Button
+        variant="contained"
+        color="primary"
+        onClick={() => {
+          onNext?.();
+          setActiveStep(index + 1);
+        }}
+      >
+        {nextText}
+      </Button>
+    </Flex>
+  );
+
   return (
     <>
       <Header
@@ -270,67 +296,76 @@ const ProfileCatalog = () => {
           </Text>
           <SupportButton>A description of your plugin goes here.</SupportButton>
         </Flex>
-        <SimpleStepper>
-          <SimpleStepperStep title="Choose Cluster Template">
-            <ClusterTemplateCardList template={clusterTemplates} />
-          </SimpleStepperStep>
-          <SimpleStepperStep title="Select GitOps Profile">
-            <ProfileCardList profileTemplates={profileTemplates} />
-          </SimpleStepperStep>
-          <SimpleStepperStep
-            title="Create Cluster"
-            actions={{ nextText: 'Create', onNext: () => doCreateCluster() }}
-          >
-            <InfoCard>
-              <List>
-                <ListItem>
-                  <TextField
-                    name="github-org-tf"
-                    label="GitHub Organization"
-                    defaultValue={gitHubOrg}
-                    required
-                    onChange={e => {
-                      setGitHubOrg(e.target.value);
-                    }}
-                  />
-                </ListItem>
-                <ListItem>
-                  <TextField
-                    name="github-repo-tf"
-                    label="New Repository"
-                    defaultValue={gitHubRepo}
-                    required
-                    onChange={e => {
-                      setGitHubRepo(e.target.value);
-                    }}
-                  />
-                </ListItem>
-                <ListItem>
-                  <TextField
-                    name="aws-access-key-id-tf"
-                    label="Access Key ID"
-                    required
-                    type="password"
-                    onChange={e => {
-                      setAwsAccessKeyId(e.target.value);
-                    }}
-                  />
-                </ListItem>
-                <ListItem>
-                  <TextField
-                    name="aws-secret-access-key-tf"
-                    label="Secret Access Key"
-                    required
-                    type="password"
-                    onChange={e => {
-                      setAwsSecretAccessKey(e.target.value);
-                    }}
-                  />
-                </ListItem>
-              </List>
-            </InfoCard>
-          </SimpleStepperStep>
-        </SimpleStepper>
+        <Stepper activeStep={activeStep} orientation="vertical">
+          <Step>
+            <StepLabel>Choose Cluster Template</StepLabel>
+            <StepContent>
+              <ClusterTemplateCardList template={clusterTemplates} />
+              {stepActions(0)}
+            </StepContent>
+          </Step>
+          <Step>
+            <StepLabel>Select GitOps Profile</StepLabel>
+            <StepContent>
+              <ProfileCardList profileTemplates={profileTemplates} />
+              {stepActions(1)}
+            </StepContent>
+          </Step>
+          <Step>
+            <StepLabel>Create Cluster</StepLabel>
+            <StepContent>
+              <InfoCard>
+                <List>
+                  <ListItem>
+                    <TextField
+                      name="github-org-tf"
+                      label="GitHub Organization"
+                      defaultValue={gitHubOrg}
+                      required
+                      onChange={e => {
+                        setGitHubOrg(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                  <ListItem>
+                    <TextField
+                      name="github-repo-tf"
+                      label="New Repository"
+                      defaultValue={gitHubRepo}
+                      required
+                      onChange={e => {
+                        setGitHubRepo(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                  <ListItem>
+                    <TextField
+                      name="aws-access-key-id-tf"
+                      label="Access Key ID"
+                      required
+                      type="password"
+                      onChange={e => {
+                        setAwsAccessKeyId(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                  <ListItem>
+                    <TextField
+                      name="aws-secret-access-key-tf"
+                      label="Secret Access Key"
+                      required
+                      type="password"
+                      onChange={e => {
+                        setAwsSecretAccessKey(e.target.value);
+                      }}
+                    />
+                  </ListItem>
+                </List>
+              </InfoCard>
+              {stepActions(2, 'Create', () => doCreateCluster())}
+            </StepContent>
+          </Step>
+        </Stepper>
         <div>
           <Progress hidden={!showProgress} />
           <Table

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-dynatrace
 
+## 11.1.0
+
+### Minor Changes
+
+- 4b44951: Backstage version bump to v1.58.0
+
 ## 11.0.0
 
 ### Major Changes

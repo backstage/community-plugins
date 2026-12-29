@@ -5,9 +5,9 @@
 ```ts
 import { ApiRef } from '@backstage/frontend-plugin-api';
 import { BackstagePlugin } from '@backstage/core-plugin-api';
+import type { ComponentType } from 'react';
 import { ErrorApi } from '@backstage/core-plugin-api';
 import { FetchApi } from '@backstage/core-plugin-api';
-import type { GraphiQLPlugin } from '@graphiql/react';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { OAuthApi } from '@backstage/core-plugin-api';
 import { RouteRef } from '@backstage/core-plugin-api';
@@ -42,6 +42,13 @@ export const GraphiQLIcon: (props: SvgIconProps) => JSX_2.Element;
 
 // @public (undocumented)
 export const GraphiQLPage: () => JSX_2.Element;
+
+// @public
+export interface GraphiQLPlugin {
+  content: ComponentType;
+  icon: ComponentType;
+  title: string;
+}
 
 // @public (undocumented)
 const graphiqlPlugin: BackstagePlugin<{}, {}, {}>;

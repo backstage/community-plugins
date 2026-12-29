@@ -1,5 +1,11 @@
 # @backstage-community/plugin-firehydrant
 
+## 1.1.0
+
+### Minor Changes
+
+- 1188a84: Backstage version bump to v1.58.0
+
 ## 1.0.0
 
 ### Major Changes

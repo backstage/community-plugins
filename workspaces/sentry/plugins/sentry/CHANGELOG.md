@@ -1,5 +1,11 @@
 # @backstage-community/plugin-sentry
 
+## 1.25.0
+
+### Minor Changes
+
+- 2d3c264: Backstage version bump to v1.58.0
+
 ## 1.24.1
 
 ### Patch Changes

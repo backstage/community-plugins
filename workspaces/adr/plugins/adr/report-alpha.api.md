@@ -121,10 +121,10 @@ export const adrEntityContentExtension: OverridableExtensionDefinition<{
     defaultGroup?: [Error: `Use the 'group' param instead`];
     group?:
       | (
-          | 'development'
-          | 'deployment'
           | 'overview'
           | 'documentation'
+          | 'development'
+          | 'deployment'
           | 'operation'
           | 'observability'
         )
@@ -165,6 +165,7 @@ export const adrSearchResultListItemExtension: OverridableExtensionDefinition<{
 export const adrTranslationRef: TranslationRef<
   'adr',
   {
+    readonly 'tab.title': 'ADRs';
     readonly contentHeaderTitle: 'Architecture Decision Records';
     readonly failedToFetch: 'Failed to fetch ADRs';
     readonly notFound: 'No ADRs found';
@@ -273,10 +274,10 @@ const _default: OverridableFrontendPlugin<
         defaultGroup?: [Error: `Use the 'group' param instead`];
         group?:
           | (
-              | 'development'
-              | 'deployment'
               | 'overview'
               | 'documentation'
+              | 'development'
+              | 'deployment'
               | 'operation'
               | 'observability'
             )

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-apollo-explorer
 
+## 0.28.0
+
+### Minor Changes
+
+- 9ba42ff: Backstage version bump to v1.58.0
+
 ## 0.27.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @backstage-community/plugin-scaffolder-backend-module-azure-devops
 
+## 0.31.0
+
+### Minor Changes
+
+- f38e4ee: Backstage version bump to v1.58.0
+
 ## 0.30.1
 
 ### Patch Changes
