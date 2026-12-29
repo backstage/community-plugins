@@ -227,6 +227,23 @@ describe('getAdrLocationUrl', () => {
     ).toBe('https://gitlab.com/org/sub/service/-/tree/main/docs/adrs');
   });
 
+  it('returns the normalized ADR location that is checked', () => {
+    for (const [source, adrLocation, expected] of [
+      [
+        'https://gitea.example.com/org/service/src/branch/main/',
+        'https://gitea.example.com/org/private/../service/src/branch/main/docs/adrs',
+        'https://gitea.example.com/org/service/src/branch/main/docs/adrs',
+      ],
+      [
+        'https://github.com/org/service/tree/main/',
+        'https://github.com/org/private/%2e%2e/service/tree/main/docs/adrs',
+        'https://github.com/org/service/tree/main/docs/adrs',
+      ],
+    ]) {
+      expect(resolve(source, undefined, adrLocation)).toBe(expected);
+    }
+  });
+
   it('rejects source locations that identify more than one repository', () => {
     for (const source of [
       'https://gitlab.com/org/service/-/tree/main/projects/private/repos/secret/browse/',

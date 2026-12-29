@@ -378,7 +378,14 @@ export const getAdrLocationUrl = (
   }
 
   const base = getSourceLocationBase(entity, scmIntegration);
-  const resolvedUrl = scmIntegration.resolveUrl({ url, base });
+  // Return the same normalized URL that is checked, so that URL readers never
+  // see segments such as `..` that the check has already resolved
+  let resolvedUrl: string;
+  try {
+    resolvedUrl = new URL(scmIntegration.resolveUrl({ url, base })).toString();
+  } catch {
+    throw new Error(`Invalid ${ANNOTATION_ADR_LOCATION} annotation`);
+  }
 
   if (!isUrlInEntityRepository(entity, scmIntegration, resolvedUrl)) {
     if (isRelativeLocation(url) && isGitlabRootUrl(base, scmIntegration)) {
