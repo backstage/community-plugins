@@ -113,6 +113,32 @@ describe('getAdrLocationUrl', () => {
     expect(resolve(`${repo}/`, undefined, './docs/adrs')).toBe(
       `${repo}/browse/docs/adrs`,
     );
+
+    // Clone URLs
+    const bitbucket = 'https://bitbucket.example.com';
+    expect(resolve(`${bitbucket}/scm/proj/repo.git`)).toBe(
+      `${bitbucket}/projects/proj/repos/repo/browse/docs/adrs`,
+    );
+    expect(
+      resolve(`${bitbucket}/scm/proj/repo.git`, undefined, '/docs/adrs'),
+    ).toBe(`${bitbucket}/projects/proj/repos/repo/browse/docs/adrs`);
+    expect(
+      resolve(
+        `${bitbucket}/scm/proj/repo.git`,
+        undefined,
+        `${repo}/browse/docs/adrs`,
+      ),
+    ).toBe(`${repo}/browse/docs/adrs`);
+    expect(resolve(`${bitbucket}/scm/~jdoe/repo`, '0001-adr.md')).toBe(
+      `${bitbucket}/users/jdoe/repos/repo/browse/docs/adrs/0001-adr.md`,
+    );
+    expect(() =>
+      resolve(
+        `${bitbucket}/scm/proj/repo.git`,
+        undefined,
+        `${bitbucket}/projects/PROJ/repos/other/browse/docs/adrs`,
+      ),
+    ).toThrow(ANNOTATION_ADR_LOCATION);
   });
 
   it('leaves source locations for other providers unchanged', () => {
@@ -408,6 +434,35 @@ describe('isUrlInEntityRepository', () => {
           ],
           [
             'https://bitbucket.example.com/projects/%50ROJ/repos/other/browse/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/scm/proj/service.git',
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/service/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/other/browse/image.png',
+            'https://bitbucket.example.com/projects/OTHER/repos/service/browse/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/scm/~jdoe/service.git',
+          [
+            'https://bitbucket.example.com/users/jdoe/repos/service/browse/image.png',
+            'https://bitbucket.example.com/projects/~JDOE/repos/service/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/JDOE/repos/service/browse/image.png',
+          ],
+        ],
+        [
+          'https://bitbucket.example.com/bitbucket/scm/proj/service.git',
+          [
+            'https://bitbucket.example.com/bitbucket/projects/PROJ/repos/service/browse/image.png',
+          ],
+          [
+            'https://bitbucket.example.com/projects/PROJ/repos/service/browse/image.png',
           ],
         ],
         [
