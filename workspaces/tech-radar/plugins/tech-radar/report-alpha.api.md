@@ -63,6 +63,7 @@ const _default: OverridableFrontendPlugin<
         title?: string | undefined | undefined;
       };
       output:
+        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<string, 'core.routing.path', {}>
         | ExtensionDataRef<
             RouteRef<AnyRouteRefParams>,
@@ -71,7 +72,6 @@ const _default: OverridableFrontendPlugin<
               optional: true;
             }
           >
-        | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
         | ExtensionDataRef<
             string,
             'core.title',
@@ -189,6 +189,7 @@ export const techRadarPage: OverridableExtensionDefinition<{
     title?: string | undefined | undefined;
   };
   output:
+    | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
     | ExtensionDataRef<string, 'core.routing.path', {}>
     | ExtensionDataRef<
         RouteRef<AnyRouteRefParams>,
@@ -197,7 +198,6 @@ export const techRadarPage: OverridableExtensionDefinition<{
           optional: true;
         }
       >
-    | ExtensionDataRef<JSX_2.Element, 'core.reactElement', {}>
     | ExtensionDataRef<
         string,
         'core.title',
@@ -276,16 +276,16 @@ export const techRadarTranslationRef: TranslationRef<
   {
     readonly 'search.placeholder': 'Search';
     readonly 'filter.label': 'Filter';
-    readonly 'filter.quadrant': 'Quadrant';
-    readonly 'filter.ring': 'Ring';
     readonly 'filter.placeholder': 'Select filter';
     readonly 'filter.searchPlaceholder': 'Search...';
+    readonly 'filter.quadrant': 'Quadrant';
+    readonly 'filter.ring': 'Ring';
     readonly 'filter.selected_one': '{{count}} selected';
     readonly 'filter.selected_other': '{{count}} selected';
     readonly 'filter.quadrantButtons': 'Radar quadrant filter';
     readonly 'entries.details': 'Details';
-    readonly 'entries.moved': 'Moved:';
     readonly 'entries.empty': 'No entries found';
+    readonly 'entries.moved': 'Moved:';
     readonly 'entries.since': 'SINCE:';
     readonly 'page.title': 'Tech Radar';
     readonly 'page.subtitle': 'Pick the recommended technologies for your projects';
@@ -302,8 +302,8 @@ export const techRadarTranslationRef: TranslationRef<
     readonly 'ringLegend.close': 'Close';
     readonly 'ringLegend.missingDescription': 'You add a description to this ring by modifying the tech radar file.';
     readonly 'ringLegend.schemaHelp': 'Schema help.';
-    readonly 'entryDetails.description': 'Description';
     readonly 'entryDetails.close': 'Close';
+    readonly 'entryDetails.description': 'Description';
     readonly 'entryDetails.movedInDirection': 'Moved in direction';
     readonly 'entryDetails.movedToRing': 'Moved to ring';
     readonly 'entryDetails.movedOnDate': 'Moved on date';
