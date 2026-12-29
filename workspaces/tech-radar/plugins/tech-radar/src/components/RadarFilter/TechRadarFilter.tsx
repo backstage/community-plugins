@@ -20,6 +20,8 @@ import { useComponents } from './../hooks/useComponents';
 import { RiArrowDownSLine } from '@remixicon/react';
 import { RadarFilterContext } from '../RadarFilterContext';
 import { Quadrant, Ring } from '../../types';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../../translations';
 
 import styles from './TechRadarFilter.module.css';
 
@@ -30,6 +32,7 @@ type Props = Readonly<{
 }>;
 
 export const TechRadarFilter = ({ className, quadrants, rings }: Props) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const { MenuAutocompleteListbox, MenuListBoxItem, MenuTrigger } =
     useComponents();
 
@@ -38,25 +41,25 @@ export const TechRadarFilter = ({ className, quadrants, rings }: Props) => {
 
   const options = useMemo(() => {
     const ringOptions = rings.map(item => ({
-      category: 'Ring',
+      category: t('filter.ring'),
       label: item.name,
       value: `ring:${item.id}`,
     }));
 
     const quadrantsOptions = quadrants.map(item => ({
-      category: 'Quadrant',
+      category: t('filter.quadrant'),
       label: item.name,
       value: `quadrant:${item.id}`,
     }));
 
     return [...ringOptions, ...quadrantsOptions];
-  }, [rings, quadrants]);
+  }, [rings, quadrants, t]);
 
   const triggerLabel = useMemo(() => {
     if (selectedFilters.length === 0) {
       return (
         <Text as="span" className={styles.triggerLabelEmpty}>
-          Select filter
+          {t('filter.placeholder')}
         </Text>
       );
     }
@@ -65,14 +68,14 @@ export const TechRadarFilter = ({ className, quadrants, rings }: Props) => {
       return options.find(option => option.value === selectedFilters[0])?.label;
     }
 
-    return `${selectedFilters.length} selected`;
-  }, [options, selectedFilters]);
+    return t('filter.selected', { count: selectedFilters.length });
+  }, [options, selectedFilters, t]);
 
   return (
     <div className={className}>
       <MenuTrigger>
         <Button
-          aria-label="Filter"
+          aria-label={t('filter.label')}
           variant="tertiary"
           className={styles.filterButton}
         >
@@ -80,6 +83,7 @@ export const TechRadarFilter = ({ className, quadrants, rings }: Props) => {
           <RiArrowDownSLine size={12} className={styles.triggerLabelEmpty} />
         </Button>
         <MenuAutocompleteListbox
+          placeholder={t('filter.searchPlaceholder')}
           onSelectionChange={keys => {
             handleSelectedBlip(undefined);
             setSelectedFilters(Array.from(keys).map(key => String(key)));

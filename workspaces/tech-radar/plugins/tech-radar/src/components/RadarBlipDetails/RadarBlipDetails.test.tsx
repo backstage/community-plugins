@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderWithTranslations } from '../../__testUtils__/renderWithTranslations';
 import { MemoryRouter } from 'react-router-dom';
 import { RadarBlipDetails } from './RadarBlipDetails';
 import { MovedState } from '@backstage-community/plugin-tech-radar-common';
@@ -51,14 +52,14 @@ describe('RadarBlipDetails', () => {
   });
 
   it('should not render the dialog when entry is not provided', () => {
-    const { container } = render(
+    const { container } = renderWithTranslations(
       <RadarBlipDetails onOpenChange={onOpenChange} />,
     );
     expect(container.firstChild).toBeNull();
   });
 
   it('should render the dialog when entry is provided', () => {
-    render(
+    renderWithTranslations(
       <MemoryRouter>
         <RadarBlipDetails onOpenChange={onOpenChange} blip={mockBlip} />
       </MemoryRouter>,
@@ -67,7 +68,7 @@ describe('RadarBlipDetails', () => {
   });
 
   it('should display the correct title, description, and timeline information', () => {
-    render(
+    renderWithTranslations(
       <MemoryRouter>
         <RadarBlipDetails onOpenChange={onOpenChange} blip={mockBlip} />
       </MemoryRouter>,
@@ -86,7 +87,7 @@ describe('RadarBlipDetails', () => {
   });
 
   it('should display the "Learn more" link when the entry has a URL', () => {
-    render(
+    renderWithTranslations(
       <MemoryRouter>
         <RadarBlipDetails onOpenChange={onOpenChange} blip={mockBlip} />
       </MemoryRouter>,
@@ -96,14 +97,14 @@ describe('RadarBlipDetails', () => {
 
   it('should not display the "Learn more" link when the entry does not have a URL', () => {
     const entryWithoutUrl = { ...mockBlip, url: undefined };
-    render(
+    renderWithTranslations(
       <RadarBlipDetails onOpenChange={onOpenChange} blip={entryWithoutUrl} />,
     );
     expect(screen.queryByText('Learn more')).not.toBeInTheDocument();
   });
 
   it('should call onOpenChange when the dialog is closed', () => {
-    render(
+    renderWithTranslations(
       <MemoryRouter>
         <RadarBlipDetails onOpenChange={onOpenChange} blip={mockBlip} />
       </MemoryRouter>,

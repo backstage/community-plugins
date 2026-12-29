@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithTranslations } from '../../__testUtils__/renderWithTranslations';
 import { TrendLegend } from './TrendLegend';
 
 describe('TrendLegend', () => {
   it('renders each legend item as a named, focusable image', () => {
-    render(<TrendLegend />);
+    renderWithTranslations(<TrendLegend />);
 
     for (const name of ['New', 'Trend up', 'Trend down']) {
       expect(screen.getByRole('img', { name })).toHaveAttribute(

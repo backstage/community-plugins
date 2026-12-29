@@ -27,6 +27,8 @@ import { TechRadarFilter } from './RadarFilter/TechRadarFilter';
 import { TrendLegend } from './Legend/TrendLegend';
 import { cn } from '../util/cn';
 import { Box, Button, Flex } from '@backstage/ui';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../translations';
 import { useComponents } from './hooks/useComponents';
 
 import styles from './TechRadarContent.module.css';
@@ -40,6 +42,7 @@ type Props = Readonly<{
 }>;
 
 export const TechRadarContent = ({ loading, quadrants, rings }: Props) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const { SearchField } = useComponents();
   const { handleSelectedBlip, searchTerm, setSearchTerm } =
     useContext(RadarFilterContext);
@@ -97,7 +100,7 @@ export const TechRadarContent = ({ loading, quadrants, rings }: Props) => {
             className={styles.searchField}
             onChange={value => onSearch(value)}
             value={searchTerm}
-            placeholder="Search"
+            placeholder={t('search.placeholder')}
             type="text"
           />
           <Flex gap="2" align="center">
@@ -110,7 +113,7 @@ export const TechRadarContent = ({ loading, quadrants, rings }: Props) => {
               className={styles.fullscreenButton}
               variant="tertiary"
               aria-label={
-                isFullscreen ? 'Exit fullscreen mode' : 'Enter fullscreen mode'
+                isFullscreen ? t('fullscreen.exit') : t('fullscreen.enter')
               }
               onClick={toggleFullscreen}
             >

@@ -20,6 +20,8 @@ import type { Quadrant } from '../../types';
 import { RadarFilterContext } from '../RadarFilterContext';
 import { cn } from '../../util/cn';
 import { Button } from '@backstage/ui';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../../translations';
 
 import styles from './QuadrantFilterButtons.module.css';
 
@@ -28,6 +30,7 @@ type Props = Readonly<{
 }>;
 
 export const QuadrantFilterButtons = ({ quadrants }: Props) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const { focusedQuadrant, handleSelectedBlip, setFocusedQuadrant } =
     useContext(RadarFilterContext);
 
@@ -38,7 +41,7 @@ export const QuadrantFilterButtons = ({ quadrants }: Props) => {
 
   return (
     <div
-      aria-label="Radar quadrant filter"
+      aria-label={t('filter.quadrantButtons')}
       className={styles.root}
       role="group"
     >

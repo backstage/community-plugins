@@ -20,6 +20,8 @@ import { cn } from '../../util/cn';
 
 import color from 'color';
 import { Box, Flex, Link, Text } from '@backstage/ui';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../../translations';
 
 import styles from './RingLegend.module.css';
 
@@ -30,6 +32,7 @@ type Props = Readonly<{
 }>;
 
 export const RingLegend = (props: Props) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const { highlighted, quadrants, rings } = props;
 
   return (
@@ -68,14 +71,12 @@ export const RingLegend = (props: Props) => {
                   description
                 ) : (
                   <>
-                    {
-                      'You add a description to this ring by modifying the tech radar file. '
-                    }
+                    {t('ringLegend.missingDescription')}{' '}
                     <Link
                       target="_blank"
                       href="https://github.com/backstage/community-plugins/blob/main/workspaces/tech-radar/plugins/tech-radar/README.md#ring"
                     >
-                      Schema help.
+                      {t('ringLegend.schemaHelp')}
                     </Link>
                   </>
                 )}

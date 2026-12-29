@@ -19,6 +19,8 @@ import { MarkdownContent } from '@backstage/core-components';
 import { useComponents } from './../hooks/useComponents';
 import { RiRecordCircleLine, RiTriangleFill } from '@remixicon/react';
 import { formatDate } from '../../util/formatDate';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../../translations';
 
 import type { Blip } from '../../types';
 import styles from './RadarBlipDetails.module.css';
@@ -29,6 +31,7 @@ type Props = Readonly<{
 }>;
 
 export const RadarBlipDetails = (props: Props) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const { Dialog, DialogBody, DialogFooter, DialogHeader } = useComponents();
 
   const { blip, onOpenChange } = props;
@@ -67,10 +70,18 @@ export const RadarBlipDetails = (props: Props) => {
         <table>
           <thead>
             <tr className={styles.tableRow}>
-              <th className={styles.tableHeader}>Moved in direction</th>
-              <th className={styles.tableHeader}>Moved to ring</th>
-              <th className={styles.tableHeader}>Moved on date</th>
-              <th className={styles.tableHeader}>Description</th>
+              <th className={styles.tableHeader}>
+                {t('entryDetails.movedInDirection')}
+              </th>
+              <th className={styles.tableHeader}>
+                {t('entryDetails.movedToRing')}
+              </th>
+              <th className={styles.tableHeader}>
+                {t('entryDetails.movedOnDate')}
+              </th>
+              <th className={styles.tableHeader}>
+                {t('entryDetails.description')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -116,12 +127,12 @@ export const RadarBlipDetails = (props: Props) => {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Learn more
+            {t('entryDetails.learnMore')}
           </Link>
         ) : null}
 
         <Button variant="secondary" slot="close">
-          Close
+          {t('entryDetails.close')}
         </Button>
       </DialogFooter>
     </Dialog>

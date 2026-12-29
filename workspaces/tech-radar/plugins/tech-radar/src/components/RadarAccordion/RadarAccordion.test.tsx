@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderWithTranslations } from '../../__testUtils__/renderWithTranslations';
 import { MemoryRouter } from 'react-router-dom';
 import { RadarAccordion } from './RadarAccordion';
 
@@ -103,7 +104,7 @@ describe('RadarAccordion', () => {
   });
 
   it('should render the accordion with the correct number of rings and entries', () => {
-    render(
+    renderWithTranslations(
       <MemoryRouter>
         <RadarFilterContext.Provider value={mockRadarContext}>
           <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />
@@ -119,7 +120,7 @@ describe('RadarAccordion', () => {
   });
 
   it('should call onValueChange when an accordion is expanded', () => {
-    render(
+    renderWithTranslations(
       <MemoryRouter>
         <RadarFilterContext.Provider value={mockRadarContext}>
           <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />
@@ -135,7 +136,7 @@ describe('RadarAccordion', () => {
     const scrollIntoView = jest.fn();
     window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 
-    const { rerender } = render(
+    const { rerender } = renderWithTranslations(
       <MemoryRouter>
         <RadarFilterContext.Provider value={mockRadarContext}>
           <RadarAccordion quadrants={mockQuadrants} rings={mockRings} />

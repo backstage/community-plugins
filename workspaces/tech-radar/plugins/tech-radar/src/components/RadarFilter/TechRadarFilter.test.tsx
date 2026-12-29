@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderWithTranslations } from '../../__testUtils__/renderWithTranslations';
 import { TechRadarFilter } from './TechRadarFilter';
 import { Quadrant, Ring } from '../../types';
 import {
@@ -46,7 +47,7 @@ describe('TechRadarFilter', () => {
   });
 
   it('should render the placeholder text when no filter is selected', () => {
-    render(
+    renderWithTranslations(
       <RadarFilterContext.Provider value={mockContext}>
         <TechRadarFilter quadrants={mockQuadrants} rings={mockRings} />
       </RadarFilterContext.Provider>,
@@ -55,7 +56,7 @@ describe('TechRadarFilter', () => {
   });
 
   it('should render the label of the selected option when one filter is selected', () => {
-    render(
+    renderWithTranslations(
       <RadarFilterContext.Provider
         value={{ ...mockContext, selectedFilters: ['ring:ring-1'] }}
       >
@@ -66,7 +67,7 @@ describe('TechRadarFilter', () => {
   });
 
   it('should render the number of selected options when multiple filters are selected', () => {
-    render(
+    renderWithTranslations(
       <RadarFilterContext.Provider
         value={{
           ...mockContext,
@@ -80,7 +81,7 @@ describe('TechRadarFilter', () => {
   });
 
   it('should call setSelectedFilters with the correct values when an option is selected', () => {
-    render(
+    renderWithTranslations(
       <RadarFilterContext.Provider value={mockContext}>
         <TechRadarFilter quadrants={mockQuadrants} rings={mockRings} />
       </RadarFilterContext.Provider>,

@@ -19,6 +19,8 @@ import { Focusable } from 'react-aria-components';
 import { RiRecordCircleLine, RiTriangleFill } from '@remixicon/react';
 import { useComponents } from './../hooks/useComponents';
 import { Flex, Text } from '@backstage/ui';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../../translations';
 
 import styles from './TrendLegend.module.css';
 
@@ -54,17 +56,19 @@ const Item = (props: ItemProps) => {
 };
 
 export const TrendLegend = () => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
+
   return (
     <Flex align="center" justify="end" gap="5" py="2" className={styles.legend}>
       <Item
         icon={<RiRecordCircleLine size={12} />}
-        text="New"
-        tooltipText="New or unchanged"
+        text={t('trendLegend.new.label')}
+        tooltipText={t('trendLegend.new.tooltip')}
       />
       <Item
         icon={<RiTriangleFill className={styles.triangleIcon} size={12} />}
-        text="Trend up"
-        tooltipText="The recommendation has strengthened"
+        text={t('trendLegend.up.label')}
+        tooltipText={t('trendLegend.up.tooltip')}
       />
       <Item
         icon={
@@ -73,8 +77,8 @@ export const TrendLegend = () => {
             size={12}
           />
         }
-        text="Trend down"
-        tooltipText="The recommendation has weakened"
+        text={t('trendLegend.down.label')}
+        tooltipText={t('trendLegend.down.tooltip')}
       />
     </Flex>
   );

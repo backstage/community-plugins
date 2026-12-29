@@ -16,10 +16,12 @@
 
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/frontend-test-utils';
 import { screen } from '@testing-library/react';
+import { translationApiRef } from '@backstage/frontend-plugin-api';
 import { techRadarPage } from './alpha';
 import { techRadarApiRef } from './api';
 import { DefaultTechRadarApi } from './defaultApi';
@@ -59,7 +61,9 @@ describe('TechRadarPage', () => {
           ] as const,
         ]}
       >
-        {createExtensionTester(techRadarPage).reactElement()}
+        {createExtensionTester(techRadarPage, {
+          apis: [[translationApiRef, mockApis.translation()]],
+        }).reactElement()}
       </TestApiProvider>,
     );
 
