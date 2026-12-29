@@ -357,14 +357,30 @@ describe('isUrlInEntityRepository', () => {
           ],
         ],
         [
+          // GitLab reads files of projects in a group named `blob` from the
+          // wrong project, so only folders can be listed
           'https://gitlab.com/org/blob/service',
-          ['https://gitlab.com/org/blob/service/-/blob/main/image.png'],
-          ['https://gitlab.com/org/blob/other/-/blob/main/image.png'],
+          ['https://gitlab.com/org/blob/service/-/tree/main/docs/adrs'],
+          [
+            'https://gitlab.com/org/blob/service/-/blob/main/image.png',
+            'https://gitlab.com/org/blob/other/-/tree/main/docs/adrs',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/team/blob/main/-/tree/main/',
+          ['https://gitlab.com/org/team/blob/main/-/tree/main/docs/adrs'],
+          [
+            'https://gitlab.com/org/team/blob/main/-/blob/main/image.png',
+            'https://gitlab.com/org/team/-/blob/main/image.png',
+          ],
         ],
         [
           'https://gitlab.com/org/blob/service/-/tree/main/',
-          ['https://gitlab.com/org/blob/service/-/blob/main/image.png'],
-          ['https://gitlab.com/org/blob/other/-/blob/main/image.png'],
+          ['https://gitlab.com/org/blob/service/-/tree/main/docs/adrs'],
+          [
+            'https://gitlab.com/org/blob/service/-/blob/main/image.png',
+            'https://gitlab.com/org/blob/other/-/tree/main/docs/adrs',
+          ],
         ],
         [
           'https://gitlab.com/org/sub/service',

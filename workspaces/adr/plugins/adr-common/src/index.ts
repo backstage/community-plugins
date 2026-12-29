@@ -169,17 +169,36 @@ const getIntegrationRepository = (
       // project itself. As groups and projects may be named `blob` or `tree`,
       // the generic Git URL parser used by the GitLab URL reader tells them
       // apart, and must still agree on the project of legacy URLs.
-      let separator = url.pathname.match(/\/-\//);
+      const dashSeparator = url.pathname.match(/\/-\//);
+      let separator = dashSeparator;
       if (!separator) {
         const { ref, filepath } = parseGitUrlLiterally(url.href);
         separator =
           ref || filepath ? url.pathname.match(/\/(?:blob|tree)\//) : null;
       }
-      let path =
+      let path = (
         separator?.index !== undefined
           ? url.pathname.slice(0, separator.index)
-          : url.pathname;
-      path = stripGitSuffix(path.replace(/^\/+|\/+$/g, ''));
+          : url.pathname
+      ).replace(/^\/+|\/+$/g, '');
+      // The GitLab URL reader reads files from the project before the first
+      // `/blob/` of the URL, which must be the same project
+      let isFileUrl = false;
+      if (dashSeparator) {
+        isFileUrl = url.pathname.startsWith('/-/blob/', dashSeparator.index);
+      } else if (separator) {
+        isFileUrl = url.pathname.includes('/blob/');
+      }
+      if (isFileUrl) {
+        const readerPath = url.pathname
+          .split('/-/blob/')[0]
+          .split('/blob/')[0]
+          .replace(/^\/+|\/+$/g, '');
+        if (readerPath !== path) {
+          return undefined;
+        }
+      }
+      path = stripGitSuffix(path);
       return path ? { path, ownerAndName: path } : undefined;
     }
     case 'gitea': {

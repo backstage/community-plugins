@@ -168,7 +168,10 @@ export async function createRouter(
       res.json({ data });
     } catch (error: any) {
       if (cachedData && error.name === NotModifiedError.name) {
-        res.json({ data: cachedData });
+        // Listings cached by earlier versions may include other files
+        res.json({
+          data: cachedData.filter(file => isMarkdownFile(file.path)),
+        });
         return;
       }
 

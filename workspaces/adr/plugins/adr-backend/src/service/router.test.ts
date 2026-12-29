@@ -302,6 +302,32 @@ describe('createRouter', () => {
     });
   });
 
+  it('only returns markdown files from listings cached by earlier versions', async () => {
+    jest
+      .spyOn(MockCacheClient.prototype, 'get')
+      .mockImplementation(async () => ({
+        data: [
+          { type: 'file', name: '0001-decision.md', path: '0001-decision.md' },
+          { type: 'file', name: 'prod.tfvars', path: 'terraform/prod.tfvars' },
+        ],
+        etag: 'etag',
+      }));
+    jest.spyOn(mockUrlReader, 'readTree').mockImplementation(() => {
+      throw new NotModifiedError();
+    });
+
+    const response = await request(app).get(
+      `${listEndpointName}${query({ entityRef: serviceRef })}`,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      data: [
+        { type: 'file', name: '0001-decision.md', path: '0001-decision.md' },
+      ],
+    });
+  });
+
   describe(`GET ${fileEndpointName}`, () => {
     it('returns the contents of files inside the entity ADR location', async () => {
       const readUrlSpy = jest.spyOn(mockUrlReader, 'readUrl');
