@@ -17,6 +17,8 @@ declare module 'git-url-parse' {
   function parseGitUrl(url: string): {
     owner: string;
     name: string;
+    ref: string;
+    filepath: string;
   };
   export default parseGitUrl;
 }

@@ -179,6 +179,8 @@ describe('getAdrLocationUrl', () => {
     for (const source of [
       'https://gitlab.com/org/sub/service/',
       'https://gitlab.com/org/sub/service',
+      'https://gitlab.com/org/tree/service/',
+      'https://gitlab.com/org/blob/service',
     ]) {
       for (const relativeLocation of [
         'docs/adrs',
@@ -296,6 +298,22 @@ describe('isUrlInEntityRepository', () => {
           ],
         ],
         [
+          'https://gitlab.com/org/tree/service/',
+          [
+            'https://gitlab.com/org/tree/service/-/tree/main/docs/adrs',
+            'https://gitlab.com/org/tree/service/-/blob/main/image.png',
+          ],
+          [
+            'https://gitlab.com/org/-/blob/main/image.png',
+            'https://gitlab.com/org/tree/main/image.png',
+          ],
+        ],
+        [
+          'https://gitlab.com/org/blob/service',
+          ['https://gitlab.com/org/blob/service/-/blob/main/image.png'],
+          ['https://gitlab.com/org/blob/other/-/blob/main/image.png'],
+        ],
+        [
           'https://gitlab.com/org/blob/service/-/tree/main/',
           ['https://gitlab.com/org/blob/service/-/blob/main/image.png'],
           ['https://gitlab.com/org/blob/other/-/blob/main/image.png'],
@@ -320,6 +338,11 @@ describe('isUrlInEntityRepository', () => {
           [
             'https://gitea.example.com/org/other/src/branch/main/projects/org/repos/service/image.png',
           ],
+        ],
+        [
+          'https://gitea.example.com/org/service.git',
+          ['https://gitea.example.com/org/service/src/branch/main/docs/adrs'],
+          ['https://gitea.example.com/org/other/src/branch/main/docs/adrs'],
         ],
         [
           'https://gitea.subpath.example.com/git/org/service/src/branch/main/',

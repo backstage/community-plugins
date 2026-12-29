@@ -95,6 +95,14 @@ const decodeSegment = (segment: string) => {
   }
 };
 
+/**
+ * Parses a URL with the generic Git URL parser used by URL readers. The
+ * parser cannot decode a literal `%` that does not start an escape sequence,
+ * as in file names such as `0001-50%-done.md`, so those are escaped first.
+ */
+const parseGitUrlLiterally = (href: string) =>
+  parseGitUrl(href.replace(/%(?![\da-f]{2})/gi, '%25'));
+
 /** Clone URLs end the repository name with `.git` */
 const stripGitSuffix = (name: string) => name.replace(/\.git$/i, '');
 
@@ -143,17 +151,22 @@ const getIntegrationRepository = (
       };
     }
     case 'gitlab': {
-      // Repository URLs either separate the project path with `/-/`, use the
-      // legacy `/blob/` or `/tree/` format, or point at the project itself.
-      // Groups and projects may be named `blob` or `tree`, so `/-/` wins.
-      const separator =
-        url.pathname.match(/\/-\//) ?? url.pathname.match(/\/(?:blob|tree)\//);
-      const path = stripGitSuffix(
-        (separator?.index !== undefined
+      // Repository URLs separate the project path with `/-/`. Other URLs
+      // either use the legacy `/blob/` or `/tree/` format or point at the
+      // project itself. As groups and projects may be named `blob` or `tree`,
+      // the generic Git URL parser used by the GitLab URL reader tells them
+      // apart, and must still agree on the project of legacy URLs.
+      let separator = url.pathname.match(/\/-\//);
+      if (!separator) {
+        const { ref, filepath } = parseGitUrlLiterally(url.href);
+        separator =
+          ref || filepath ? url.pathname.match(/\/(?:blob|tree)\//) : null;
+      }
+      let path =
+        separator?.index !== undefined
           ? url.pathname.slice(0, separator.index)
-          : url.pathname
-        ).replace(/^\/+|\/+$/g, ''),
-      );
+          : url.pathname;
+      path = stripGitSuffix(path.replace(/^\/+|\/+$/g, ''));
       return path ? { path, ownerAndName: path } : undefined;
     }
     case 'gitea': {
@@ -169,7 +182,9 @@ const getIntegrationRepository = (
       );
       // Gitea URL readers only use the Gitea URL format, which takes the
       // owner and name right after the base path of the Gitea instance
-      return owner && name ? { path: `${owner}/${name}` } : undefined;
+      return owner && name
+        ? { path: `${owner}/${stripGitSuffix(name)}` }
+        : undefined;
     }
     case 'azure': {
       // Azure DevOps URL readers only use the Azure URL format, which also
@@ -227,11 +242,7 @@ const getRepositoryKey = (
       return undefined;
     }
     if (repository.ownerAndName !== undefined) {
-      // The parser cannot decode a literal `%` that does not start an escape
-      // sequence, as in file names such as `0001-50%-done.md`
-      const { owner, name } = parseGitUrl(
-        parsedUrl.href.replace(/%(?![\da-f]{2})/gi, '%25'),
-      );
+      const { owner, name } = parseGitUrlLiterally(parsedUrl.href);
       if (
         !owner ||
         !name ||
@@ -304,13 +315,26 @@ const isRelativeLocation = (location: string) => {
 };
 
 /**
- * GitLab URLs without a `/-/`, `/blob/` or `/tree/` segment point at the
- * project itself and do not name a branch, so relative locations cannot be
- * resolved against them.
+ * GitLab URLs that point at the project itself do not name a branch, so
+ * relative locations cannot be resolved against them.
  */
-const isGitlabRootUrl = (url: string, scmIntegration: ScmIntegrationRegistry) =>
-  scmIntegration.byUrl(url)?.type === 'gitlab' &&
-  !/\/(?:-|blob|tree)\//.test(new URL(url).pathname);
+const isGitlabRootUrl = (
+  url: string,
+  scmIntegration: ScmIntegrationRegistry,
+) => {
+  if (
+    scmIntegration.byUrl(url)?.type !== 'gitlab' ||
+    /\/-\//.test(new URL(url).pathname)
+  ) {
+    return false;
+  }
+  try {
+    const { ref, filepath } = parseGitUrlLiterally(url);
+    return !ref && !filepath;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Utility function to extract the ADR location URL from an entity based off
