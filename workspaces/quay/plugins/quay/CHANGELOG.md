@@ -1,5 +1,12 @@
 # @backstage-community/plugin-quay
 
+## 1.41.1
+
+### Patch Changes
+
+- 2c3d50a: Add German, Spanish, French, Italian, and Japanese translations.
+- 2c3d50a: The entity tab title in the new frontend system can now be translated. A new translation ref is exported for this.
+
 ## 1.41.0
 
 ### Minor Changes
