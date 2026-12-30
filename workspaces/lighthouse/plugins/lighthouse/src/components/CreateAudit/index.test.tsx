@@ -40,7 +40,8 @@ import * as data from '../../__fixtures__/create-audit-response.json';
 import CreateAudit from './index';
 
 import { ApiProvider } from '@backstage/core-app-api';
-import { ErrorApi, errorApiRef } from '@backstage/core-plugin-api';
+import { ErrorApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 const { useNavigate }: { useNavigate: jest.Mock } =
   jest.requireMock('react-router-dom');
@@ -57,7 +58,7 @@ describe('CreateAudit', () => {
     errorApi = { post: jest.fn(), error$: jest.fn() };
     apis = TestApiRegistry.from(
       [lighthouseApiRef, new LighthouseRestApi('http://lighthouse')],
-      [errorApiRef, errorApi],
+      [coreApis.error, errorApi],
     );
   });
 
@@ -103,7 +104,9 @@ describe('CreateAudit', () => {
       fireEvent.click(screen.getByText(/Create Audit/));
 
       expect(screen.getByLabelText(/URL/)).toBeDisabled();
-      expect(screen.getByText(/Create Audit/).parentElement).toBeDisabled();
+      expect(
+        screen.getByRole('button', { name: /Create Audit/ }),
+      ).toBeDisabled();
     });
   });
 
@@ -158,8 +161,10 @@ describe('CreateAudit', () => {
       fireEvent.change(screen.getByLabelText(/URL/), {
         target: { value: 'https://spotify.com' },
       });
-      fireEvent.mouseDown(screen.getByText(/Mobile/));
-      fireEvent.click(screen.getByText(/Desktop/));
+      fireEvent.click(
+        screen.getByRole('button', { name: /Emulated Form Factor/i }),
+      );
+      fireEvent.click(await screen.findByRole('option', { name: 'Desktop' }));
       fireEvent.click(screen.getByText(/Create Audit/));
 
       await waitFor(() =>

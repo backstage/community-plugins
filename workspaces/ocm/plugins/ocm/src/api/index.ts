@@ -13,12 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { ErrorResponseBody } from '@backstage/errors';
 import {
   ConfigApi,
   createApiRef,
   IdentityApi,
-} from '@backstage/core-plugin-api';
-import { ErrorResponseBody } from '@backstage/errors';
+} from '@backstage/frontend-plugin-api';
 
 import { Cluster } from '@backstage-community/plugin-ocm-common';
 
@@ -35,7 +35,7 @@ export type Options = {
   identityApi: IdentityApi;
 };
 
-export const OcmApiRef = createApiRef<OcmApiV1>({
+export const OcmApiRef = createApiRef<OcmApiV1>().with({
   id: 'plugin.ocm.service',
 });
 

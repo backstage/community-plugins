@@ -116,6 +116,22 @@ const expectedConditions: RoleConditionalPolicyDecision[] = [
   },
 ];
 
+const catalogMetadata: MetadataResponse = {
+  permissions: [],
+  rules: [
+    {
+      name: 'IS_ENTITY_OWNER',
+      description: 'Allow entities owned by a specified claim',
+      resourceType: 'catalog-entity',
+    },
+    {
+      name: 'IS_ENTITY_OWNER',
+      description: 'Allow locations owned by a specified claim',
+      resourceType: 'catalog-location',
+    },
+  ],
+};
+
 const modifiedBy = 'user:default/some-admin';
 
 describe('REST policies API', () => {
@@ -239,6 +255,10 @@ describe('REST policies API', () => {
         }
         return undefined;
       });
+
+    pluginMetadataCollectorMock.getMetadataByPluginId = jest
+      .fn()
+      .mockImplementation(async () => catalogMetadata);
 
     mockHttpAuth.credentials = jest.fn().mockImplementation(() => credentials);
 
@@ -838,31 +858,37 @@ describe('REST policies API', () => {
       enforcerDelegateMock.getFilteredPolicy = jest
         .fn()
         .mockImplementation(
-          async (_fieldIndex: number, ...fieldValues: string[]) => {
-            if (fieldValues[0] === 'role:default/permission_admin') {
-              return [
-                [
+          async (
+            _fieldIndex: number,
+            ...fieldValues: Array<string | string[]>
+          ) => {
+            const filters: string[][] =
+              fieldValues.length > 0 && Array.isArray(fieldValues[0])
+                ? (fieldValues as string[][])
+                : [fieldValues as string[]];
+            const policies: string[][] = [];
+            for (const filter of filters) {
+              if (filter[0] === 'role:default/permission_admin') {
+                policies.push([
                   'role:default/permission_admin',
                   'policy.entity.create',
                   'create',
                   'allow',
-                ],
-              ];
-            }
+                ]);
+              }
 
-            if (fieldValues[0] === 'role:default/guest') {
-              return [
-                [
+              if (filter[0] === 'role:default/guest') {
+                policies.push([
                   'role:default/guest',
                   'policy-entity',
                   'read',
                   'allow',
                   'rest',
-                ],
-              ];
+                ]);
+              }
             }
 
-            return [];
+            return policies;
           },
         );
       const result = await request(app).get('/policies').send();
@@ -887,6 +913,13 @@ describe('REST policies API', () => {
           },
         },
       ]);
+      expect(enforcerDelegateMock.getFilteredPolicy).toHaveBeenCalledTimes(1);
+      expect(enforcerDelegateMock.getFilteredPolicy).toHaveBeenCalledWith(
+        0,
+        ['role:default/permission_admin'],
+        ['role:default/guest'],
+        ['role:default/test'],
+      );
     });
 
     // TODO:
@@ -900,38 +933,46 @@ describe('REST policies API', () => {
       enforcerDelegateMock.getFilteredPolicy = jest
         .fn()
         .mockImplementation(
-          async (_fieldIndex: number, ...fieldValues: string[]) => {
-            if (fieldValues[0] === 'role:default/permission_admin') {
-              return [
-                [
+          async (
+            _fieldIndex: number,
+            ...fieldValues: Array<string | string[]>
+          ) => {
+            const filters: string[][] =
+              fieldValues.length > 0 && Array.isArray(fieldValues[0])
+                ? (fieldValues as string[][])
+                : [fieldValues as string[]];
+            const policies: string[][] = [];
+            for (const filter of filters) {
+              if (filter[0] === 'role:default/permission_admin') {
+                policies.push([
                   'role:default/permission_admin',
                   'policy.entity.create',
                   'create',
                   'allow',
-                ],
-              ];
+                ]);
+              }
+
+              if (filter[0] === 'role:default/guest') {
+                policies.push(
+                  [
+                    'role:default/guest',
+                    'policy-entity',
+                    'read',
+                    'allow',
+                    'rest',
+                  ],
+                  [
+                    'role:default/guest',
+                    'policy-entity',
+                    'create',
+                    'allow',
+                    'rest',
+                  ],
+                );
+              }
             }
 
-            if (fieldValues[0] === 'role:default/guest') {
-              return [
-                [
-                  'role:default/guest',
-                  'policy-entity',
-                  'read',
-                  'allow',
-                  'rest',
-                ],
-                [
-                  'role:default/guest',
-                  'policy-entity',
-                  'create',
-                  'allow',
-                  'rest',
-                ],
-              ];
-            }
-
-            return [];
+            return policies;
           },
         );
       const result = await request(app).get('/policies').send();
@@ -2761,6 +2802,55 @@ describe('REST policies API', () => {
       );
     });
 
+    it('should update an owner-only change, but not an unchanged or omitted owner', async () => {
+      enforcerDelegateMock.hasGroupingPolicy = jest
+        .fn()
+        .mockImplementation(async (..._param: string[]): Promise<boolean> => {
+          return true;
+        });
+      roleMetadataStorageMock.findRoleMetadata = jest.fn().mockImplementation(
+        async (roleEntityRef: string): Promise<RoleMetadataDao> => ({
+          source: 'rest',
+          roleEntityRef,
+          modifiedBy: 'user:default/some-user',
+          owner: 'user:default/old-owner',
+        }),
+      );
+      const sendRole = (metadata: Record<string, string>) =>
+        request(app)
+          .put('/roles/role/default/rbac_admin')
+          .send({
+            oldRole: { memberReferences: ['user:default/permission_admin'] },
+            newRole: {
+              memberReferences: ['user:default/permission_admin'],
+              name: 'role:default/rbac_admin',
+              metadata: { source: 'rest', ...metadata },
+            },
+          });
+
+      expect((await sendRole({})).statusCode).toEqual(204);
+      expect(
+        (await sendRole({ owner: 'user:default/old-owner' })).statusCode,
+      ).toEqual(204);
+      expect(
+        enforcerDelegateMock.updateGroupingPolicies,
+      ).not.toHaveBeenCalled();
+
+      const result = await sendRole({ owner: 'user:default/new-owner' });
+
+      expect(result.statusCode).toEqual(200);
+      expect(enforcerDelegateMock.updateGroupingPolicies).toHaveBeenCalledWith(
+        [['user:default/permission_admin', 'role:default/rbac_admin']],
+        [['user:default/permission_admin', 'role:default/rbac_admin']],
+        {
+          modifiedBy: 'user:default/mock',
+          roleEntityRef: 'role:default/rbac_admin',
+          source: 'rest',
+          owner: 'user:default/new-owner',
+        },
+      );
+    });
+
     it('should update role and role description', async () => {
       enforcerDelegateMock.hasGroupingPolicy = jest
         .fn()
@@ -3542,6 +3632,41 @@ describe('REST policies API', () => {
       expect(conditionalStorageMock.deleteCondition).toHaveBeenCalled();
     });
 
+    it('should delete condition decision whose rule the plugin does not declare', async () => {
+      conditionalStorageMock.getCondition = jest
+        .fn()
+        .mockImplementation(
+          async (): Promise<RoleConditionalPolicyDecision> => {
+            return {
+              id: 1,
+              pluginId: 'catalog',
+              roleEntityRef: 'role:default/test',
+              resourceType: 'catalog-entity',
+              permissionMapping: ['read'],
+              result: AuthorizeResult.CONDITIONAL,
+              conditions: {
+                rule: 'NOT_A_RULE',
+                resourceType: 'catalog-entity',
+                params: {},
+              },
+            };
+          },
+        );
+      pluginMetadataCollectorMock.getMetadataByPluginId = jest
+        .fn()
+        .mockImplementation(() => {
+          return undefined;
+        });
+
+      const result = await request(app).delete('/roles/conditions/1').send();
+
+      expect(result.statusCode).toEqual(204);
+      expect(conditionalStorageMock.deleteCondition).toHaveBeenCalledWith(1);
+      expect(
+        pluginMetadataCollectorMock.getMetadataByPluginId,
+      ).not.toHaveBeenCalled();
+    });
+
     it('should fail to delete condition decision by id', async () => {
       conditionalStorageMock.deleteCondition = jest.fn(() => {
         throw new Error('Failed to delete condition decision by id');
@@ -3678,7 +3803,7 @@ describe('REST policies API', () => {
                 resourceType: 'catalog-entity',
               },
             ],
-            rules: [],
+            rules: catalogMetadata.rules,
           };
           return response;
         });
@@ -3778,7 +3903,7 @@ describe('REST policies API', () => {
                 resourceType: 'catalog-entity',
               },
             ],
-            rules: [],
+            rules: catalogMetadata.rules,
           };
           return response;
         });
@@ -3851,7 +3976,7 @@ describe('REST policies API', () => {
                 resourceType: 'catalog-entity',
               },
             ],
-            rules: [],
+            rules: catalogMetadata.rules,
           };
           return response;
         });
@@ -3896,6 +4021,176 @@ describe('REST policies API', () => {
       expect(conditionalStorageMock.createCondition).toHaveBeenCalledWith(
         roleConditionToBeSaved,
       );
+    });
+
+    it('should return 400 when the rule is not declared by the plugin', async () => {
+      const roleCondition: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'NOT_A_RULE',
+          resourceType: 'catalog-entity',
+          params: {},
+        },
+      };
+      const result = await request(app)
+        .post('/roles/conditions')
+        .send(roleCondition);
+
+      expect(result.statusCode).toBe(400);
+      expect(result.body.error).toEqual({
+        name: 'InputError',
+        message: `Rule 'NOT_A_RULE' with resource type 'catalog-entity' is not declared by plugin 'catalog'`,
+      });
+      expect(
+        pluginMetadataCollectorMock.getMetadataByPluginId,
+      ).toHaveBeenCalledWith(
+        'catalog',
+        mockCredentials.service.token({
+          onBehalfOf: mockCredentials.service('plugin:test'),
+          targetPluginId: 'catalog',
+        }),
+      );
+      expect(conditionalStorageMock.createCondition).not.toHaveBeenCalled();
+    });
+
+    it('should return 400 when the rule is declared for another resource type', async () => {
+      const roleCondition: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'IS_ENTITY_OWNER',
+          resourceType: 'scaffolder-template',
+          params: {},
+        },
+      };
+      const result = await request(app)
+        .post('/roles/conditions')
+        .send(roleCondition);
+
+      expect(result.statusCode).toBe(400);
+      expect(result.body.error).toEqual({
+        name: 'InputError',
+        message: `Rule 'IS_ENTITY_OWNER' with resource type 'scaffolder-template' is not declared by plugin 'catalog'`,
+      });
+      expect(conditionalStorageMock.createCondition).not.toHaveBeenCalled();
+    });
+
+    it('should return 400 when a nested rule is not declared by the plugin', async () => {
+      const roleCondition: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          allOf: [
+            {
+              rule: 'IS_ENTITY_OWNER',
+              resourceType: 'catalog-entity',
+              params: { claims: ['group:default/team-a'] },
+            },
+            {
+              not: {
+                anyOf: [
+                  {
+                    rule: 'NESTED_NOT_A_RULE',
+                    resourceType: 'catalog-entity',
+                    params: {},
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      };
+      const result = await request(app)
+        .post('/roles/conditions')
+        .send(roleCondition);
+
+      expect(result.statusCode).toBe(400);
+      expect(result.body.error).toEqual({
+        name: 'InputError',
+        message: `Rule 'NESTED_NOT_A_RULE' with resource type 'catalog-entity' is not declared by plugin 'catalog'`,
+      });
+      expect(conditionalStorageMock.createCondition).not.toHaveBeenCalled();
+    });
+
+    it('should return 400 when the plugin declares no rules', async () => {
+      pluginMetadataCollectorMock.getMetadataByPluginId = jest
+        .fn()
+        .mockImplementation(() => {
+          const response: MetadataResponse = {
+            permissions: [],
+            rules: [],
+          };
+          return response;
+        });
+
+      const roleCondition: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'IS_ENTITY_OWNER',
+          resourceType: 'catalog-entity',
+          params: { claims: ['group:default/team-a'] },
+        },
+      };
+      const result = await request(app)
+        .post('/roles/conditions')
+        .send(roleCondition);
+
+      expect(result.statusCode).toBe(400);
+      expect(result.body.error).toEqual({
+        name: 'InputError',
+        message: `Rule 'IS_ENTITY_OWNER' with resource type 'catalog-entity' is not declared by plugin 'catalog'`,
+      });
+      expect(conditionalStorageMock.createCondition).not.toHaveBeenCalled();
+    });
+
+    it('should return 503 when the plugin metadata cannot be retrieved', async () => {
+      pluginMetadataCollectorMock.getMetadataByPluginId = jest
+        .fn()
+        .mockImplementation(() => {
+          return undefined;
+        });
+
+      const roleCondition: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'IS_ENTITY_OWNER',
+          resourceType: 'catalog-entity',
+          params: { claims: ['group:default/team-a'] },
+        },
+      };
+      const result = await request(app)
+        .post('/roles/conditions')
+        .send(roleCondition);
+
+      expect(result.statusCode).toBe(503);
+      expect(result.body.error).toEqual({
+        name: 'ServiceUnavailableError',
+        message: `Unable to verify the condition rules: permission metadata of plugin 'catalog' could not be retrieved`,
+      });
+      expect(conditionalStorageMock.createCondition).not.toHaveBeenCalled();
     });
   });
 
@@ -4030,6 +4325,118 @@ describe('REST policies API', () => {
         name: 'InputError',
         message: 'Invalid condition payload',
       });
+    });
+
+    it('should return 400 on update when a rule is not declared by the plugin', async () => {
+      const conditionDecision: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          anyOf: [
+            {
+              rule: 'IS_ENTITY_OWNER',
+              resourceType: 'catalog-entity',
+              params: { claims: ['group:default/team-a'] },
+            },
+            {
+              rule: 'NOT_A_RULE',
+              resourceType: 'catalog-entity',
+              params: {},
+            },
+          ],
+        },
+      };
+      const result = await request(app)
+        .put('/roles/conditions/1')
+        .send(conditionDecision);
+
+      expect(result.statusCode).toBe(400);
+      expect(result.body.error).toEqual({
+        name: 'InputError',
+        message: `Rule 'NOT_A_RULE' with resource type 'catalog-entity' is not declared by plugin 'catalog'`,
+      });
+      expect(
+        pluginMetadataCollectorMock.getMetadataByPluginId,
+      ).toHaveBeenCalledWith(
+        'catalog',
+        mockCredentials.service.token({
+          onBehalfOf: mockCredentials.service('plugin:test'),
+          targetPluginId: 'catalog',
+        }),
+      );
+      expect(conditionalStorageMock.updateCondition).not.toHaveBeenCalled();
+    });
+
+    it('should return 400 on update when the plugin declares no rules', async () => {
+      pluginMetadataCollectorMock.getMetadataByPluginId = jest
+        .fn()
+        .mockImplementation(() => {
+          const response: MetadataResponse = {
+            permissions: [],
+            rules: [],
+          };
+          return response;
+        });
+
+      const conditionDecision: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'IS_ENTITY_OWNER',
+          resourceType: 'catalog-entity',
+          params: { claims: ['group:default/team-a'] },
+        },
+      };
+      const result = await request(app)
+        .put('/roles/conditions/1')
+        .send(conditionDecision);
+
+      expect(result.statusCode).toBe(400);
+      expect(result.body.error).toEqual({
+        name: 'InputError',
+        message: `Rule 'IS_ENTITY_OWNER' with resource type 'catalog-entity' is not declared by plugin 'catalog'`,
+      });
+      expect(conditionalStorageMock.updateCondition).not.toHaveBeenCalled();
+    });
+
+    it('should return 503 on update when the plugin metadata cannot be retrieved', async () => {
+      pluginMetadataCollectorMock.getMetadataByPluginId = jest
+        .fn()
+        .mockImplementation(() => {
+          return undefined;
+        });
+
+      const conditionDecision: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'IS_ENTITY_OWNER',
+          resourceType: 'catalog-entity',
+          params: { claims: ['group:default/team-a'] },
+        },
+      };
+      const result = await request(app)
+        .put('/roles/conditions/1')
+        .send(conditionDecision);
+
+      expect(result.statusCode).toBe(503);
+      expect(result.body.error).toEqual({
+        name: 'ServiceUnavailableError',
+        message: `Unable to verify the condition rules: permission metadata of plugin 'catalog' could not be retrieved`,
+      });
+      expect(conditionalStorageMock.updateCondition).not.toHaveBeenCalled();
     });
 
     it('should return 400 on update when permissionMapping contains action-only entries', async () => {

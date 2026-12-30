@@ -16,7 +16,7 @@
 import { useMemo } from 'react';
 import { useAsync } from 'react-use';
 
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 
 import { Role } from '@backstage-community/plugin-rbac-common';
 

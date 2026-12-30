@@ -1,5 +1,23 @@
 # @backstage-community/plugin-jenkins-common
 
+## 0.26.0
+
+### Minor Changes
+
+- ddb9aa6: Backstage version bump to v1.58.0
+
+## 0.25.0
+
+### Minor Changes
+
+- 6081244: Backstage version bump to v1.57.1
+
+## 0.24.0
+
+### Minor Changes
+
+- bacbeba: Backstage version bump to v1.56.2
+
 ## 0.23.0
 
 ### Minor Changes

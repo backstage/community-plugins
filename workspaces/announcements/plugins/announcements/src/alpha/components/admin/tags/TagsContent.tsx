@@ -22,8 +22,9 @@ import {
   useAnnouncementsPermissions,
 } from '@backstage-community/plugin-announcements-react';
 import { Tag } from '@backstage-community/plugin-announcements-common';
-import { toastApiRef, useApi } from '@backstage/frontend-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { ResponseError } from '@backstage/errors';
+import { Box } from '@backstage/ui';
 
 import {
   useDeleteConfirmationDialogState,
@@ -39,7 +40,7 @@ export const TagsContent = () => {
   const [showNewTagForm, setShowNewTagForm] = useState(false);
   const { tags, retry: refresh } = useTags();
   const announcementsApi = useApi(announcementsApiRef);
-  const toastApi = useApi(toastApiRef);
+  const toastApi = useApi(coreApis.toast);
   const { t } = useAnnouncementsTranslation();
   const permissions = useAnnouncementsPermissions();
 
@@ -119,7 +120,7 @@ export const TagsContent = () => {
   const canDelete = !permissions.delete.loading && permissions.delete.allowed;
 
   return (
-    <>
+    <Box>
       <TagsTableCard
         tags={tags ?? []}
         onCreateClick={onCreateButtonClick}
@@ -143,6 +144,6 @@ export const TagsContent = () => {
         onConfirm={onConfirmDelete}
         canDelete={canDelete}
       />
-    </>
+    </Box>
   );
 };

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { createApiRef } from '@backstage/core-plugin-api';
+import { createApiRef } from '@backstage/frontend-plugin-api';
 import { AzureDevOpsApi } from '@backstage-community/plugin-azure-devops';
 import { getAnnotationValuesFromEntity } from '@backstage-community/plugin-azure-devops-common';
 import {
@@ -26,7 +26,7 @@ import { PipelineRunResult } from '../models/pipelineRunResult';
 import { RunStatus } from '../types/pipelinerun';
 
 // Apiref to map with client
-export const mssvAzureDevopsApiRef = createApiRef<MssvApi>({
+export const mssvAzureDevopsApiRef = createApiRef<MssvApi>().with({
   id: 'plugin.mssv-api-azuredevops.service',
 });
 

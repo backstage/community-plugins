@@ -32,16 +32,8 @@ import { rootRouteRef } from '../routes';
  */
 export const announcementsPage = PageBlueprint.makeWithOverrides({
   configSchema: {
-    /**
-     * @deprecated Filter by category using URL state (e.g. ?category=...). This option will be removed.
-     */
-    category: z.string().optional(),
     hideStartAt: z.boolean().optional(),
     markdownRenderer: z.enum(['backstage', 'md-editor']).optional(),
-    /**
-     * @deprecated Inactive announcement are hidden by default. This option will be removed.
-     */
-    defaultInactive: z.boolean().optional(),
   },
   factory: (originalFactory, { config }) =>
     originalFactory({
@@ -54,10 +46,8 @@ export const announcementsPage = PageBlueprint.makeWithOverrides({
           compatWrapper(
             <m.Router
               title={config.title}
-              category={config.category}
               hideStartAt={config.hideStartAt}
               markdownRenderer={config.markdownRenderer}
-              defaultInactive={config.defaultInactive}
             />,
           ),
         ),

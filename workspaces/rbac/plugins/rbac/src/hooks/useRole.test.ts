@@ -23,8 +23,8 @@ const apiMock = {
   getMembers: jest.fn().mockImplementation(),
 };
 
-jest.mock('@backstage/core-plugin-api', () => {
-  const actualApi = jest.requireActual('@backstage/core-plugin-api');
+jest.mock('@backstage/frontend-plugin-api', () => {
+  const actualApi = jest.requireActual('@backstage/frontend-plugin-api');
   return {
     ...actualApi,
     useApi: jest.fn().mockImplementation(() => {

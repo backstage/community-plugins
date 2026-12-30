@@ -254,11 +254,12 @@ export class DefaultFactRetrieverEngine implements FactRetrieverEngine {
     factRetriever: FactRetriever,
     lifecycle?: FactLifecycle,
   ) {
-    return async () => {
+    return async (signal: AbortSignal) => {
       await this.retrieveFacts(
         factRetriever,
         factRetriever.entityFilter,
         lifecycle,
+        signal,
       );
     };
   }
@@ -271,6 +272,7 @@ export class DefaultFactRetrieverEngine implements FactRetrieverEngine {
     factRetriever: FactRetriever,
     entityFilter: FactRetriever['entityFilter'],
     lifecycle?: FactLifecycle,
+    signal?: AbortSignal,
   ): Promise<{ factRetrieverId: string; facts: number; error?: Error }> {
     const startTimestamp = process.hrtime();
     this.logger.info(`Retrieving facts for fact retriever ${factRetriever.id}`);
@@ -282,6 +284,7 @@ export class DefaultFactRetrieverEngine implements FactRetrieverEngine {
         ...this.factRetrieverContext,
         logger: this.logger.child({ factRetrieverId: factRetriever.id }),
         entityFilter,
+        signal,
       });
       this.logger.debug(
         `Retrieved ${facts.length} facts for fact retriever ${

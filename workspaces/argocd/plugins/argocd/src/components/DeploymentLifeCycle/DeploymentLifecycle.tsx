@@ -16,7 +16,7 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
 
 import { Progress, ResponseErrorPanel } from '@backstage/core-components';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 
 import Typography from '@mui/material/Typography';
@@ -68,7 +68,7 @@ const DeploymentLifecycle = ({
   const { entity } = useEntity();
 
   const api = useApi(argoCDApiRef);
-  const configApi = useApi(configApiRef);
+  const configApi = useApi(coreApis.config);
 
   const instanceNames = useMemo(() => getInstanceNames(entity), [entity]);
   const { appSelector, appName, projectName, appNamespace } =

@@ -18,7 +18,7 @@ import {
   createApiRef,
   DiscoveryApi,
   IdentityApi,
-} from '@backstage/core-plugin-api';
+} from '@backstage/frontend-plugin-api';
 
 import { TagsResponse } from '../types';
 
@@ -29,7 +29,7 @@ export interface AzureContainerRegistryApiV1 {
 }
 
 export const AzureContainerRegistryApiRef =
-  createApiRef<AzureContainerRegistryApiV1>({
+  createApiRef<AzureContainerRegistryApiV1>().with({
     id: 'plugin.acr.service',
   });
 

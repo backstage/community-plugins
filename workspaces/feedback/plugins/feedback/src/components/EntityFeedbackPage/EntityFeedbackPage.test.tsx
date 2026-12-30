@@ -20,6 +20,7 @@ import {
   IdentityApi,
   identityApiRef,
 } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import {
   EntityProvider,
   entityRouteRef,
@@ -65,6 +66,10 @@ describe('Entity Feedback Page', () => {
       }),
   };
 
+  const mockToastApi = {
+    post: jest.fn().mockReturnValue({ close: jest.fn() }),
+  };
+
   const mockConfigApi = new MockConfigApi({
     feedback: { integrations: { jira: [{ host: 'https://jira-server-url' }] } },
   });
@@ -76,6 +81,7 @@ describe('Entity Feedback Page', () => {
           [feedbackApiRef, feedbackApi],
           [identityApiRef, mockIdentityApi],
           [configApiRef, mockConfigApi],
+          [coreApis.toast, mockToastApi],
         ]}
       >
         <EntityProvider entity={mockEntity}>
@@ -98,7 +104,7 @@ describe('Entity Feedback Page', () => {
     const rendered = await render();
     expect(
       rendered.getByRole('button', {
-        name: 'Give a feedback / Report a issue',
+        name: 'Submit Feedback',
       }),
     ).toBeInTheDocument();
     expect(

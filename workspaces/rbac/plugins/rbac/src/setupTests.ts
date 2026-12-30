@@ -21,3 +21,17 @@ import { mockUseTranslation } from './test-utils/mockTranslations';
 jest.mock('./hooks/useTranslation', () => ({
   useTranslation: mockUseTranslation,
 }));
+
+// Default to permission-enabled + authorized so component tests exercise the
+// happy path. Suites that cover gating override these mocks locally.
+jest.mock('./hooks/useIsPermissionEnabled', () => ({
+  useIsPermissionEnabled: jest.fn(() => true),
+}));
+
+jest.mock('./hooks/useIsUserAuthorized', () => ({
+  useIsUserAuthorized: jest.fn(() => ({
+    loading: false,
+    authorized: true,
+    error: undefined,
+  })),
+}));

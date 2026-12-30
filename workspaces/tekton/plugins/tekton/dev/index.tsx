@@ -27,11 +27,8 @@ import { createApp } from '@backstage/frontend-defaults';
 import { SignInPage } from '@backstage/core-components';
 import {
   ApiBlueprint,
-  configApiRef,
+  coreApis,
   createFrontendModule,
-  discoveryApiRef,
-  identityApiRef,
-  pluginHeaderActionsApiRef,
 } from '@backstage/frontend-plugin-api';
 import { SignInPageBlueprint } from '@backstage/plugin-app-react';
 import catalogPlugin from '@backstage/plugin-catalog/alpha';
@@ -68,9 +65,9 @@ const appDevModule = createFrontendModule({
         defineParams({
           api: permissionApiRef,
           deps: {
-            config: configApiRef,
-            discovery: discoveryApiRef,
-            identity: identityApiRef,
+            config: coreApis.config,
+            discovery: coreApis.discovery,
+            identity: coreApis.identity,
           },
           factory: ({ config, discovery, identity }) =>
             IdentityPermissionApi.create({ config, discovery, identity }),
@@ -80,7 +77,7 @@ const appDevModule = createFrontendModule({
       name: 'plugin-header-actions',
       params: defineParams =>
         defineParams({
-          api: pluginHeaderActionsApiRef,
+          api: coreApis.internal.pluginHeaderActions,
           deps: {},
           factory: () => ({
             getPluginHeaderActions: () => [],

@@ -14,10 +14,10 @@ backend:
   listen:
     port: 7007
   database:
-    client: better-sqlite3
-    connection: ':memory:'
+    # Started by `yarn start`; data is discarded when the backend stops.
+    client: embedded-postgres
 
-    # duplicate this block in app-config.local.yaml for postgres
+    # duplicate this block in app-config.local.yaml for a persistent postgres
     # client: pg
     # connection:
     #   host: ${POSTGRES_HOST}

@@ -71,6 +71,7 @@ export const makeRouter = (
         title: `Found no configured provider "${providerName}", candidates are ${candidates}`,
         message: `Found no configured provider "${providerName}", candidates are ${candidates}`,
       });
+      return;
     }
     logger.info(`[${providerName}] Call to ${endpoint}`);
 
@@ -99,6 +100,7 @@ export const makeRouter = (
         title: `Found no configured provider "${providerName}", candidates are ${candidates}`,
         message: `Found no configured provider "${providerName}", candidates are ${candidates}`,
       });
+      return;
     }
     logger.info(`Call to Kiali Status`);
     const response = await kialiApi.api.status();

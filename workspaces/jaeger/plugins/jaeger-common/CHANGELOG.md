@@ -1,5 +1,23 @@
 # @backstage-community/plugin-jaeger-common
 
+## 0.22.0
+
+### Minor Changes
+
+- 1da292e: Backstage version bump to v1.58.0
+
+## 0.21.0
+
+### Minor Changes
+
+- 1125929: Backstage version bump to v1.57.1
+
+## 0.20.0
+
+### Minor Changes
+
+- 1b1cb35: Backstage version bump to v1.56.2
+
 ## 0.19.0
 
 ### Minor Changes

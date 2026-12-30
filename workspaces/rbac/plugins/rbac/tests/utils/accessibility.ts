@@ -37,10 +37,27 @@ export async function runAccessibilityTests(
     });
   }
 
+  const filteredViolations = accessibilityScanResults.violations.filter(
+    violation => {
+      // Only skip really specific issues!
+      //
+      // All NFS/BUI Tabs added via SubPageBlueprint automatically
+      // adds a `aria-controls` attribute for the first tag with an
+      // ID that doesn't exist in the dom.
+      if (
+        violation.id === 'aria-valid-attr-value' &&
+        violation.nodes.every(node =>
+          node.html.startsWith('<a class="bui-Tab Tabs_bui-Tab'),
+        )
+      ) {
+        return false;
+      }
+      // take all others
+      return true;
+    },
+  );
+
   if (!options?.skipViolationsAssert) {
-    expect(
-      accessibilityScanResults.violations,
-      'Accessibility violations found',
-    ).toEqual([]);
+    expect(filteredViolations, 'Accessibility violations found').toEqual([]);
   }
 }

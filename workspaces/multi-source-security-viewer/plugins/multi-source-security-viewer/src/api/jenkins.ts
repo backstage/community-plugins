@@ -15,13 +15,13 @@
  */
 import { JenkinsApi } from '@backstage-community/plugin-jenkins';
 import { Entity, getCompoundEntityRef } from '@backstage/catalog-model';
-import { createApiRef } from '@backstage/core-plugin-api';
+import { createApiRef } from '@backstage/frontend-plugin-api';
 import { MssvApi, MssvApiResponse } from './mssv';
 import { PipelineRunResult } from '../models/pipelineRunResult';
 import { JenkinsRunStatus, RunStatus } from '../types/pipelinerun';
 
 // Apiref to map with client
-export const mssvJenkinsApiRef = createApiRef<MssvApi>({
+export const mssvJenkinsApiRef = createApiRef<MssvApi>().with({
   id: 'plugin.mssv-api-jenkins.service',
 });
 

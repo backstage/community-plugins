@@ -15,10 +15,15 @@
  */
 
 /**
- * Legacy frontend system dev mode for the Topology plugin.
+ * Legacy frontend system — full-stack (real catalog/kubernetes APIs → backend).
+ * For UI-only mocks use `yarn start:legacy:mock`.
  */
+// eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
+import '@backstage/ui/css/styles.css';
 
+import { Container, Header, PluginHeader } from '@backstage/ui';
 import { createDevApp } from '@backstage/dev-utils';
+import { EntityProvider } from '@backstage/plugin-catalog-react';
 import {
   CatalogEntityPage,
   CatalogIndexPage,
@@ -28,11 +33,15 @@ import {
 import {
   EntityKubernetesContent,
   isKubernetesAvailable,
+  kubernetesPlugin,
 } from '@backstage/plugin-kubernetes';
-import { kubernetesPlugin } from '@backstage/plugin-kubernetes';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { permissionApiRef } from '@backstage/plugin-permission-react';
+import { mockApis, TestApiProvider } from '@backstage/test-utils';
 
 import { topologyPlugin, TopologyPage } from '../src/legacy';
 import { topologyTranslations } from '../src/translations';
+import { mockEntity, permissionDeniedMockEntity } from './mocks';
 
 createDevApp()
   .registerPlugin(kubernetesPlugin)
@@ -63,5 +72,76 @@ createDevApp()
         </EntityLayout.Route>
       </EntityLayout>
     ),
+  })
+  .addPage({
+    element: (
+      <EntityProvider entity={mockEntity}>
+        <>
+          <PluginHeader title="Catalog" />
+          <Header
+            title={mockEntity.metadata.name}
+            tags={[{ label: 'Component' }, { label: 'service' }]}
+            metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+            tabs={[
+              { id: 'overview', label: 'Overview', href: '/topology' },
+              {
+                id: 'topology',
+                label: 'Topology',
+                href: '/topology',
+              },
+            ]}
+            activeTabId="topology"
+          />
+          <Container>
+            <TopologyPage />
+          </Container>
+        </>
+      </EntityProvider>
+    ),
+    title: 'Topology',
+    path: '/topology',
+  })
+  .addPage({
+    // Justified remaining mock: allow-all backend cannot deny kubernetes
+    // permissions; this page only covers the permission alert UI.
+    element: (
+      <TestApiProvider
+        apis={[
+          [
+            permissionApiRef,
+            mockApis.permission({ authorize: AuthorizeResult.DENY }),
+          ],
+        ]}
+      >
+        <EntityProvider entity={permissionDeniedMockEntity}>
+          <>
+            <PluginHeader title="Catalog" />
+            <Header
+              title={permissionDeniedMockEntity.metadata.name}
+              tags={[{ label: 'Component' }, { label: 'service' }]}
+              metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+              tabs={[
+                {
+                  id: 'overview',
+                  label: 'Overview',
+                  href: '/missing-permissions',
+                },
+                {
+                  id: 'topology',
+                  label: 'Topology',
+                  href: '/missing-permissions',
+                },
+              ]}
+              activeTabId="topology"
+            />
+            <Container>
+              <TopologyPage />
+            </Container>
+          </>
+        </EntityProvider>
+      </TestApiProvider>
+    ),
+    title: 'Missing permissions',
+    path: '/missing-permissions',
   })
   .render();

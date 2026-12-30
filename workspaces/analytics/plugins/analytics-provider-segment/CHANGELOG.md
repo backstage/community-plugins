@@ -1,5 +1,42 @@
 # @backstage-community/plugin-analytics-provider-segment
 
+## 2.3.0
+
+### Minor Changes
+
+- c5959db: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 7e9b807: Updated dependency `@types/react` to `18.3.33`.
+- a4c412a: Updated dependency `@testing-library/user-event` to `14.6.15`.
+- 6c7ebf0: Updated dependency `@types/react` to `18.3.32`.
+
+## 2.2.0
+
+### Minor Changes
+
+- 3e2acc3: Backstage version bump to v1.57.1
+
+## 2.1.1
+
+### Patch Changes
+
+- 9bea4a2: Updated dependency `@testing-library/user-event` to `14.6.12`.
+- 89eebc1: Updated dependency `@testing-library/user-event` to `14.6.13`.
+- 8bd5d75: Updated dependency `@testing-library/user-event` to `14.6.10`.
+- 78d782d: Updated dependency `@testing-library/user-event` to `14.6.9`.
+
+## 2.1.0
+
+### Minor Changes
+
+- c15dbc0: Backstage version bump to v1.56.3
+
+### Patch Changes
+
+- 15fe557: Updated dependency `@testing-library/user-event` to `14.6.8`.
+
 ## 2.0.0
 
 ### Major Changes

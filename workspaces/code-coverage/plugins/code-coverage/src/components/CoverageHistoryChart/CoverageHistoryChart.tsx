@@ -38,13 +38,14 @@ import {
   YAxis,
 } from 'recharts';
 import { codeCoverageApiRef } from '../../api';
+import { AggregateCoverage } from '../../types';
 
 import { Progress, ResponseErrorPanel } from '@backstage/core-components';
 import { useApi } from '@backstage/core-plugin-api';
 
 import { DateTime } from 'luxon';
 
-type Coverage = 'line' | 'branch';
+type Coverage = 'line' | 'branch' | 'function';
 
 const useStyles = makeStyles(theme => ({
   trendDown: {
@@ -66,6 +67,36 @@ const getTrendIcon = (trend: number, classes: ClassNameMap) => {
       return <TrendingFlatIcon />;
   }
 };
+
+export const getTrendForCoverage = (
+  history: AggregateCoverage[],
+  type: Coverage,
+) =>
+  (history[0][type]?.percentage ?? 0) -
+  (history[history.length - 1][type]?.percentage ?? 0);
+
+const hasFunctionData = (h: AggregateCoverage) => !!h.function?.available;
+
+/**
+ * Function coverage of the builds that report it. `current` is undefined when
+ * the latest build has no function data.
+ */
+export const getFunctionCoverage = (history: AggregateCoverage[]) => {
+  const functionHistory = history.filter(hasFunctionData);
+  return {
+    history: functionHistory,
+    current:
+      history.length && hasFunctionData(history[0])
+        ? history[0].function?.percentage
+        : undefined,
+    trend: functionHistory.length
+      ? getTrendForCoverage(functionHistory, 'function')
+      : 0,
+  };
+};
+
+export const formatTrend = (trend: number) =>
+  `${trend > 0 ? '+' : ''}${trend.toFixed(2)}%`;
 
 // convert timestamp to human friendly form
 function formatDateToHuman(timeStamp: string | number) {
@@ -109,22 +140,11 @@ export const CoverageHistoryChart = () => {
     );
   }
 
-  const [oldestCoverage] = valueHistory.history.slice(-1);
   const latestCoverage = valueHistory.history[0];
-
-  const getTrendForCoverage = (type: Coverage) => {
-    if (!oldestCoverage[type].percentage) {
-      return 0;
-    }
-    return (
-      ((latestCoverage[type].percentage - oldestCoverage[type].percentage) /
-        oldestCoverage[type].percentage) *
-      100
-    );
-  };
-
-  const lineTrend = getTrendForCoverage('line');
-  const branchTrend = getTrendForCoverage('branch');
+  const lineTrend = getTrendForCoverage(valueHistory.history, 'line');
+  const branchTrend = getTrendForCoverage(valueHistory.history, 'branch');
+  const functionCoverage = getFunctionCoverage(valueHistory.history);
+  const hasFunctionHistory = functionCoverage.history.length > 0;
 
   return (
     <Card>
@@ -135,18 +155,41 @@ export const CoverageHistoryChart = () => {
             {getTrendIcon(lineTrend, classes)}
             <Typography>
               Current line: {latestCoverage.line.percentage}%<br />(
-              {Math.floor(lineTrend)}% change over {valueHistory.history.length}{' '}
+              {formatTrend(lineTrend)} over {valueHistory.history.length}{' '}
               builds)
             </Typography>
           </Box>
-          <Box display="flex">
+          <Box display="flex" mr={4}>
             {getTrendIcon(branchTrend, classes)}
             <Typography>
               Current branch: {latestCoverage.branch.percentage}%<br />(
-              {Math.floor(branchTrend)}% change over{' '}
-              {valueHistory.history.length} builds)
+              {formatTrend(branchTrend)} over {valueHistory.history.length}{' '}
+              builds)
             </Typography>
           </Box>
+          {hasFunctionHistory && (
+            <Box display="flex">
+              {functionCoverage.current === undefined ? (
+                <>
+                  <TrendingFlatIcon />
+                  <Typography>
+                    Current function: n/a
+                    <br />
+                    (no function data in the latest build)
+                  </Typography>
+                </>
+              ) : (
+                <>
+                  {getTrendIcon(functionCoverage.trend, classes)}
+                  <Typography>
+                    Current function: {functionCoverage.current}%<br />(
+                    {formatTrend(functionCoverage.trend)} over{' '}
+                    {functionCoverage.history.length} builds)
+                  </Typography>
+                </>
+              )}
+            </Box>
+          )}
         </Box>
         <ResponsiveContainer width="100%" height={300}>
           <LineChart
@@ -159,16 +202,34 @@ export const CoverageHistoryChart = () => {
               tickFormatter={formatDateToHuman}
               reversed
             />
-            <YAxis dataKey="line.percentage" />
-            <YAxis dataKey="branch.percentage" />
-            <Tooltip labelFormatter={formatDateToHuman} />
+            <YAxis domain={[0, 100]} unit="%" />
+            <Tooltip
+              labelFormatter={formatDateToHuman}
+              formatter={value => `${value}%`}
+            />
             <Legend />
             <Line
               type="monotone"
               dataKey="branch.percentage"
+              name="Branch"
               stroke="#8884d8"
             />
-            <Line type="monotone" dataKey="line.percentage" stroke="#82ca9d" />
+            <Line
+              type="monotone"
+              dataKey="line.percentage"
+              name="Line"
+              stroke="#82ca9d"
+            />
+            {hasFunctionHistory && (
+              <Line
+                type="monotone"
+                dataKey={(h: AggregateCoverage) =>
+                  h.function?.available ? h.function.percentage : null
+                }
+                name="Function"
+                stroke="#7cb5ec"
+              />
+            )}
           </LineChart>
         </ResponsiveContainer>
       </CardContent>

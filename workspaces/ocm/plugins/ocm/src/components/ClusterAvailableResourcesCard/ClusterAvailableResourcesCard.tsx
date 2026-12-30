@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { ErrorPanel, Progress, WarningPanel } from '@backstage/core-components';
+import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { RequirePermission } from '@backstage/plugin-permission-react';
 
 import { ocmEntityReadPermission } from '@backstage-community/plugin-ocm-common';
@@ -21,10 +22,7 @@ import { ocmEntityReadPermission } from '@backstage-community/plugin-ocm-common'
 import { useCluster } from '../ClusterContext';
 import { TableCardFromData } from '../TableCardFromData';
 
-/**
- * @public
- */
-export const ClusterAvailableResourceCard = () => {
+const ClusterAvailableResourceCardContent = () => {
   const { loading, data, error } = useCluster();
 
   if (loading) {
@@ -45,11 +43,18 @@ export const ClusterAvailableResourceCard = () => {
   ]);
   return (
     <RequirePermission permission={ocmEntityReadPermission}>
-      <TableCardFromData
-        data={data.availableResources}
-        title="Available"
-        nameMap={nameMap}
-      />
+      <TableCardFromData data={data.availableResources} nameMap={nameMap} />
     </RequirePermission>
+  );
+};
+
+/**
+ * @public
+ */
+export const ClusterAvailableResourceCard = () => {
+  return (
+    <EntityInfoCard title="Available">
+      <ClusterAvailableResourceCardContent />
+    </EntityInfoCard>
   );
 };

@@ -15,17 +15,15 @@
  */
 import {
   ApiBlueprint,
-  configApiRef,
+  coreApis,
   createFrontendPlugin,
-  discoveryApiRef,
-  identityApiRef,
   type FrontendPlugin,
 } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
-import { JfrogArtifactoryApiClient, jfrogArtifactoryApiRef } from './api';
-import { isJfrogArtifactoryAvailable } from './isJfrogArtifactoryAvailable';
-import { rootRouteRef } from './routes';
+import { JFrogArtifactoryApiClient, jfrogArtifactoryApiRef } from './api';
+import { isJFrogArtifactoryAvailable } from './isJFrogArtifactoryAvailable';
+import { jfrogArtifactoryTranslationRef } from './translations';
 
 const jfrogArtifactoryApi = ApiBlueprint.make({
   name: 'jfrog-artifactory',
@@ -33,12 +31,12 @@ const jfrogArtifactoryApi = ApiBlueprint.make({
     defineParams({
       api: jfrogArtifactoryApiRef,
       deps: {
-        discoveryApi: discoveryApiRef,
-        configApi: configApiRef,
-        identityApi: identityApiRef,
+        discoveryApi: coreApis.discovery,
+        configApi: coreApis.config,
+        identityApi: coreApis.identity,
       },
       factory: ({ discoveryApi, configApi, identityApi }) =>
-        new JfrogArtifactoryApiClient({ discoveryApi, configApi, identityApi }),
+        new JFrogArtifactoryApiClient({ discoveryApi, configApi, identityApi }),
     }),
 });
 
@@ -46,13 +44,12 @@ const jfrogArtifactoryEntityContent = EntityContentBlueprint.make({
   name: 'jfrog-artifactory',
   params: {
     path: '/jfrog-artifactory',
-    title: 'Jfrog Artifactory',
+    title: jfrogArtifactoryTranslationRef('tab.title'),
     group: 'development',
-    routeRef: rootRouteRef,
-    filter: isJfrogArtifactoryAvailable,
+    filter: isJFrogArtifactoryAvailable,
     loader: () =>
-      import('./components/JfrogArtifactoryDashboardPage').then(m => (
-        <m.JfrogArtifactoryDashboardPage />
+      import('./components/JFrogArtifactoryEntityTab').then(m => (
+        <m.JFrogArtifactoryEntityTab />
       )),
   },
 });
@@ -66,9 +63,6 @@ const jfrogArtifactoryPlugin: FrontendPlugin = createFrontendPlugin({
   pluginId: 'jfrog-artifactory',
   info: { packageJson: () => import('../package.json') },
   extensions: [jfrogArtifactoryApi, jfrogArtifactoryEntityContent],
-  routes: {
-    root: rootRouteRef,
-  },
 });
 
 export default jfrogArtifactoryPlugin;

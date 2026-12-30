@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { KIALI_PROVIDER } from '@backstage-community/plugin-kiali-common';
+import { setPFColorVals } from '@backstage-community/plugin-kiali-common/styles';
 import {
   AuthInfo,
   MessageType,
@@ -93,6 +94,12 @@ export const KialiProvider: React.FC<Props> = ({
   entity,
 }): JSX.Element => {
   useSyncPatternFlyTheme();
+  // Resolve PF CSS vars to hex for graph/SVG consumers (same as Kiali startup).
+  React.useEffect(() => {
+    if (typeof document !== 'undefined') {
+      setPFColorVals(document.documentElement);
+    }
+  }, []);
   const promises = new PromisesRegistry();
   const [kialiCheck, setKialiCheck] =
     React.useState<KialiChecker>(initialChecker);

@@ -13,13 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 import Tooltip from '@mui/material/Tooltip';
 import HelpOutline from '@mui/icons-material/HelpOutline';
 
 export const MaturityHelp = () => (
   <Tooltip title="Click here to learn more about Maturity!">
-    <Link to="https://github.com/backstage/community-plugins/blob/main/workspaces/tech-insights/plugins/tech-insights-maturity/README.md">
+    <Link
+      href="https://github.com/backstage/community-plugins/blob/main/workspaces/tech-insights/plugins/tech-insights-maturity/README.md"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Learn more about Maturity"
+    >
       <HelpOutline color="info" style={{ paddingLeft: '0.2rem' }} />
     </Link>
   </Tooltip>

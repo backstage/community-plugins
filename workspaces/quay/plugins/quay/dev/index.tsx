@@ -22,6 +22,7 @@ import '@backstage/ui/css/styles.css';
 import { createApp } from '@backstage/frontend-defaults';
 import {
   ApiBlueprint,
+  coreApis,
   createFrontendModule,
 } from '@backstage/frontend-plugin-api';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
@@ -31,6 +32,7 @@ import userSettingsPlugin from '@backstage/plugin-user-settings/alpha';
 
 import { quayApiRef, QuayApiV1, QuayInstanceConfig } from '../src/api';
 import quayPlugin from '../src/plugin';
+import quayTranslationsModule from '../src/translations';
 import { mockQuayEntity, mockQuayInstanceDevelEntity } from './__data__/entity';
 import { labels } from './__data__/labels';
 import { manifestDigest } from './__data__/manifest_digest';
@@ -40,6 +42,7 @@ import {
   v1securityDetails,
 } from './__data__/security_vulnerabilities';
 import { tags } from './__data__/tags';
+import { createDevAppLanguageApi, devSidebarContent } from './shared';
 
 class MockQuayApiClient implements QuayApiV1 {
   getQuayInstance(instanceName?: string): QuayInstanceConfig | undefined {
@@ -114,6 +117,26 @@ const catalogDevModule = createFrontendModule({
   ],
 });
 
+const appDevModule = createFrontendModule({
+  pluginId: 'app',
+  extensions: [
+    ApiBlueprint.make({
+      name: 'app-language',
+      params: defineParams =>
+        defineParams({
+          api: coreApis.appLanguage,
+          deps: {},
+          factory: () => createDevAppLanguageApi(),
+        }),
+    }),
+  ],
+});
+
+const devNavModule = createFrontendModule({
+  pluginId: 'app',
+  extensions: [devSidebarContent],
+});
+
 const app = createApp({
   features: [
     catalogPlugin,
@@ -121,6 +144,9 @@ const app = createApp({
     quayPlugin,
     quayDevModule,
     catalogDevModule,
+    quayTranslationsModule,
+    appDevModule,
+    devNavModule,
   ],
 });
 

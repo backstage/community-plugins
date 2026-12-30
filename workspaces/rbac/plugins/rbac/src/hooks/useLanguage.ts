@@ -13,8 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useApi } from '@backstage/core-plugin-api';
-import { appLanguageApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 
 export const useLanguage = (): string =>
-  useApi(appLanguageApiRef).getLanguage().language;
+  useApi(coreApis.appLanguage).getLanguage().language;

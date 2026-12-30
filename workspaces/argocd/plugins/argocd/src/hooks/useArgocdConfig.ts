@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import type { Config } from '@backstage/config';
 
 import { Instance } from '@backstage-community/plugin-argocd-common';
@@ -35,7 +35,7 @@ export const useArgocdConfig = (): {
   intervalMs: number;
   baseUrl: string | undefined;
 } => {
-  const configApi = useApi(configApiRef);
+  const configApi = useApi(coreApis.config);
 
   const instances = getArgocdInstances(configApi);
   const intervalMs =

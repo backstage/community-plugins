@@ -11,18 +11,19 @@ import { TranslationResource } from '@backstage/frontend-plugin-api';
 export const jfrogArtifactoryTranslationRef: TranslationRef<
   'plugin.jfrog-artifactory',
   {
-    readonly 'page.title': string;
-    readonly 'table.searchPlaceholder': string;
-    readonly 'table.pagination.showResults': string;
-    readonly 'table.pagination.rangeLabel': string;
-    readonly 'table.columns.version': string;
-    readonly 'table.columns.repositories': string;
-    readonly 'table.columns.manifest': string;
-    readonly 'table.columns.modified': string;
-    readonly 'table.columns.size': string;
-    readonly 'table.emptyContent.message': string;
-    readonly 'table.emptyContent.learnMore': string;
-    readonly 'manifest.sha256': string;
+    readonly 'tab.title': 'JFrog Artifactory';
+    readonly 'table.title': 'JFrog Artifactory repository: {{image}}';
+    readonly 'table.searchPlaceholder': 'Filter';
+    readonly 'table.pagination.showResults': 'Show {{total}} results';
+    readonly 'table.pagination.rangeLabel': '{{start}} - {{end}} of {{total}}';
+    readonly 'table.columns.version': 'Version';
+    readonly 'table.columns.repositories': 'Repositories';
+    readonly 'table.columns.manifest': 'Manifest';
+    readonly 'table.columns.modified': 'Modified';
+    readonly 'table.columns.size': 'Size';
+    readonly 'table.emptyContent.message': 'No data was added yet,';
+    readonly 'table.emptyContent.learnMore': 'learn how to add data.';
+    readonly 'manifest.sha256': 'sha256';
   }
 >;
 

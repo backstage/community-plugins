@@ -1,0 +1,33 @@
+name: Validate Renovate Config
+
+on:
+  pull_request:
+    paths:
+      - '.github/renovate.json'
+      - '.github/workflows/validate-renovate-config.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Renovate config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@63c24ba6bd7ba022e95695ff85de572c04a18142 # v2.7.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.x
+
+      # Keep this version in line with the Renovate release the hosted bot runs, so
+      # the check reports the same errors and warnings as the bot. Without a path, the
+      # validator checks the repository config (.github/renovate.json) the bot reads.
+      - name: Validate config
+        run: npx --yes --package renovate@45.4.0 -- renovate-config-validator --strict

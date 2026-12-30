@@ -143,6 +143,36 @@ permission:
 If configured, the RBAC backend will automatically include the default role in each authenticated user's roles and evaluate the configured `basicPermissions` for that role.
 When `defaultPermissions.defaultRole` is set, `defaultPermissions.basicPermissions` must contain at least one permission entry.
 
+#### Configure conditional permissions for the default role
+
+You can also define [conditional permission policies](./docs/conditions.md) for the default role using `defaultPermissions.conditionalPermissions`.
+Each entry uses the same fields as a conditional policy object, except `result` and `roleEntityRef`, which are always set to `CONDITIONAL` and the configured `defaultRole`.
+
+```YAML
+permission:
+  rbac:
+    defaultPermissions:
+      defaultRole: role:default/my-default-role
+      basicPermissions:
+        - permission: catalog.entity.create
+          action: create
+      conditionalPermissions:
+        - pluginId: catalog
+          resourceType: catalog-entity
+          permissionMapping:
+            - read
+          conditions:
+            rule: HAS_SPEC
+            resourceType: catalog-entity
+            params:
+              key: lifecycle
+              value: production
+```
+
+Conditional permissions are validated when the backend starts, using the same rules and limits as other conditional policies, and the backend fails to start if an entry is invalid.
+
+> **Note:** Conditional permissions for the default role are validated but not yet applied when evaluating permissions. Applying them is planned for an upcoming release.
+
 ### Configure plugins with permission
 
 In order for the RBAC UI to display the available permissions provided by installed plugins, you must supply the corresponding list of plugin IDs. There are two ways to achieve this:
@@ -260,6 +290,7 @@ Recent releases tighten validation so malformed or unsafe policy data cannot poi
 - **CSV policy files** (`policies-csv-file`) are parsed **line by line**. Lines that are syntactically invalid for CSV parsing are **skipped with a warning** so the rest of the file can still be applied; fix or remove bad lines in the file for a fully consistent load. Semantic validation (invalid entity refs, duplicates, source mismatches) continues to skip individual rows with warnings, as before.
 
 - **Conditional policies**: `permissionMapping` must list **distinct** Backstage permission actions only (no duplicates), with at most one entry per supported action (`create`, `read`, `update`, `delete`, `use`). Criteria trees and YAML conditional files still support optional `permission.rbac.validation.*` limits described below.
+- **Conditional policy rules**: `POST`/`PUT` `/roles/conditions` check every rule in `conditions` against the rules the plugin `pluginId` declares for that `resourceType`; an unknown rule is rejected with `400`. If the plugin's permission metadata cannot be retrieved (mistyped `pluginId`, plugin not started yet, metadata endpoint unreachable) the request fails with `503` rather than storing an unverified condition. Conditions from the YAML file and from providers are not checked this way, so an unknown rule there, or one renamed by its plugin after it was stored, still fails at evaluation time with a `500`.
 
 ### Configuring conditional policies via file
 

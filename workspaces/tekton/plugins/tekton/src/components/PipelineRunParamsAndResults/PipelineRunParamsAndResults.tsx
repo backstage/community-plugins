@@ -15,9 +15,10 @@
  */
 
 import { PipelineRunKind } from '@backstage-community/plugin-tekton-react';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
-import { tektonTranslationRef } from '../../translations';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import Typography from '@mui/material/Typography';
+
+import { tektonTranslationRef } from '../../translations';
 import { PipelineRunParams } from './PipelineRunParams';
 import { PipelineRunResults } from './PipelineRunResults';
 

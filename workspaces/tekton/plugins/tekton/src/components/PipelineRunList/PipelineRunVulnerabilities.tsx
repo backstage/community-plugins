@@ -15,6 +15,8 @@
  */
 import type { FC } from 'react';
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import Box from '@mui/material/Box';
 import AngleDoubleDownIcon from '@mui/icons-material/KeyboardDoubleArrowDownOutlined';
 import AngleDoubleUpIcon from '@mui/icons-material/KeyboardDoubleArrowUpOutlined';
@@ -28,7 +30,6 @@ import { usePipelineRunScanResults } from '../../hooks/usePipelineRunScanResults
 import CriticalRiskIcon from '../Icons/CriticalRiskIcon';
 import EqualsIcon from '../Icons/EqualsIcon';
 import { tektonTranslationRef } from '../../translations/index.ts';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 
 type PipelineRunVulnerabilitiesProps = {
   pipelineRun: PipelineRunKind;

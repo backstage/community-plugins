@@ -1,5 +1,25 @@
 # @backstage-community/plugin-feedback-backend
 
+## 3.0.0
+
+### Major Changes
+
+- 754eab7: The Jira ticket endpoint now looks up the issue linked to the stored feedback record. This limits lookups to tickets associated with feedback and returns the ticket status, assignee display name, and a single avatar URL.
+
+  When calling `GET /:feedbackId/ticket` directly, pass the ID of an existing feedback record with a linked Jira ticket and omit the `ticketId` and `projectId` query parameters. Read `data.avatarUrl` in place of `data.avatarUrls`. The avatar URL and assignee name can be null. Upgrade the Feedback frontend and backend together.
+
+  Update Backstage dependencies to the versions shipped with Backstage 1.57.4.
+
+### Patch Changes
+
+- d0d446d: Preserve feedback authorship and linked Jira tickets when editing feedback.
+- 8307bf5: Updated dependency `@types/nodemailer` to `^8.0.1`.
+  Updated dependency `@types/supertest` to `^7.2.1`.
+  Updated dependency `@testing-library/user-event` to `^14.6.6`.
+- 878d65e: Updated dependency `supertest` to `7.3.0`.
+- Updated dependencies [754eab7]
+  - @backstage-community/plugin-feedback-common@1.0.2
+
 ## 2.2.3
 
 ### Patch Changes

@@ -17,7 +17,7 @@
 import {
   createTranslationRef,
   createTranslationResource,
-} from '@backstage/core-plugin-api/alpha';
+} from '@backstage/frontend-plugin-api';
 
 /**
  * Bookmarks plugin translation ref
@@ -27,14 +27,15 @@ import {
 export const bookmarksTranslationRef = createTranslationRef({
   id: 'bookmarks',
   messages: {
+    tab: {
+      title: 'Bookmarks',
+    },
     bookmarkViewer: {
+      tableOfContents: 'Table of Contents',
       newTab: 'Open in new tab',
       navButton: {
         next: 'Next',
         previous: 'Previous',
-      },
-      mobileView: {
-        toc: 'Table of Contents',
       },
     },
     bookmarkViewerFrame: {

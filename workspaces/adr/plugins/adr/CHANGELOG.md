@@ -1,5 +1,50 @@
 # @backstage-community/plugin-adr
 
+## 0.34.1
+
+### Patch Changes
+
+- e5d0737: The entity tab title in the new frontend system can now be translated.
+
+## 0.34.0
+
+### Minor Changes
+
+- 699ecff: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [699ecff]
+  - @backstage-community/plugin-adr-common@0.28.0
+
+## 0.33.0
+
+### Minor Changes
+
+- dd56d2f: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [dd56d2f]
+  - @backstage-community/plugin-adr-common@0.27.0
+
+## 0.32.1
+
+### Patch Changes
+
+- e496cc4: Fixed unnecessary directory requests and resulting errors when opening the ADR tab before an ADR is selected.
+
+## 0.32.0
+
+### Minor Changes
+
+- 919cb7d: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [919cb7d]
+  - @backstage-community/plugin-adr-common@0.26.0
+
 ## 0.31.0
 
 ### Minor Changes

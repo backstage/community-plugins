@@ -17,9 +17,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAsync } from 'react-use';
 
 import { Entity } from '@backstage/catalog-model';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
-import { Flex, Tag, TagGroup, Text } from '@backstage/ui';
+import { Badge, Flex, Text } from '@backstage/ui';
 
 import { quayApiRef } from '../api';
 import { Layer, Tag as QuayTag, QuayTagData } from '../types';
@@ -108,9 +108,7 @@ export const useTags = (
         rawSize: tag.size,
         manifest_digest: (
           <Flex align="center" gap="1">
-            <TagGroup>
-              <Tag size="small">{hashFunc}</Tag>
-            </TagGroup>
+            <Badge size="small">{hashFunc}</Badge>
             <Text variant="body-x-small">{shortHash}</Text>
           </Flex>
         ),

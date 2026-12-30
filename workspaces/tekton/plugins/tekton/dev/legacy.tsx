@@ -13,57 +13,124 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/**
+ * Legacy frontend system — full-stack (real catalog/kubernetes APIs → backend).
+ * For UI-only mocks use `yarn start:legacy:mock`.
+ */
 // eslint-disable-next-line @backstage/no-ui-css-imports-in-non-frontend
 import '@backstage/ui/css/styles.css';
-import { Page, Header, TabbedLayout } from '@backstage/core-components';
+
+import { Container, Header, PluginHeader } from '@backstage/ui';
 import { createDevApp } from '@backstage/dev-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import {
-  kubernetesApiRef,
-  kubernetesProxyApiRef,
-  kubernetesAuthProvidersApiRef,
-} from '@backstage/plugin-kubernetes-react';
+  CatalogEntityPage,
+  CatalogIndexPage,
+  catalogPlugin,
+  EntityLayout,
+} from '@backstage/plugin-catalog';
+import { kubernetesPlugin } from '@backstage/plugin-kubernetes';
+import { AuthorizeResult } from '@backstage/plugin-permission-common';
 import { permissionApiRef } from '@backstage/plugin-permission-react';
 import { mockApis, TestApiProvider } from '@backstage/test-utils';
 
 import { tektonTranslations } from '../src/translations';
 import { TektonCI, tektonPlugin } from '../src/legacy';
-import {
-  mockEntity,
-  mockKubernetesAuthProviderApi,
-  mockKubernetesClient,
-  mockKubernetesProxyApi,
-} from './mocks';
-
-const mockPermissionApi = mockApis.permission({});
+import { mockEntity, permissionDeniedMockEntity } from './mocks';
 
 createDevApp()
+  .registerPlugin(kubernetesPlugin)
+  .registerPlugin(catalogPlugin)
+  .registerPlugin(tektonPlugin)
   .addTranslationResource(tektonTranslations)
   .setAvailableLanguages(['en', 'de', 'es', 'fr', 'it', 'ja'])
+  .setDefaultLanguage('en')
+  .addPage({
+    path: '/catalog',
+    title: 'Catalog',
+    element: <CatalogIndexPage />,
+  })
+  .addPage({
+    path: '/catalog/:namespace/:kind/:name',
+    element: <CatalogEntityPage />,
+    children: (
+      <EntityLayout>
+        <EntityLayout.Route path="/tekton" title="CI/CD">
+          <TektonCI />
+        </EntityLayout.Route>
+      </EntityLayout>
+    ),
+  })
   .addPage({
     element: (
-      <TestApiProvider
-        apis={[
-          [kubernetesApiRef, mockKubernetesClient],
-          [kubernetesProxyApiRef, mockKubernetesProxyApi],
-          [permissionApiRef, mockPermissionApi],
-          [kubernetesAuthProvidersApiRef, mockKubernetesAuthProviderApi],
-        ]}
-      >
-        <EntityProvider entity={mockEntity}>
-          <Page themeId="service">
-            <Header type="component — service" title="demo-sevice" />
-            <TabbedLayout>
-              <TabbedLayout.Route path="/" title="CI/CD">
-                <TektonCI />
-              </TabbedLayout.Route>
-            </TabbedLayout>
-          </Page>
-        </EntityProvider>
-      </TestApiProvider>
+      <EntityProvider entity={mockEntity}>
+        <>
+          <PluginHeader title="Catalog" />
+          <Header
+            title={mockEntity.metadata.name}
+            tags={[{ label: 'Component' }, { label: 'service' }]}
+            metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+            tabs={[
+              { id: 'overview', label: 'Overview', href: '/tekton' },
+              {
+                id: 'cicd',
+                label: 'CI/CD',
+                href: '/tekton',
+              },
+            ]}
+            activeTabId="cicd"
+          />
+          <Container>
+            <TektonCI />
+          </Container>
+        </>
+      </EntityProvider>
     ),
     title: 'Tekton CI',
     path: '/tekton',
   })
-  .registerPlugin(tektonPlugin)
+  .addPage({
+    // Justified remaining mock: allow-all backend cannot deny kubernetes
+    // permissions; this page only covers the permission alert UI.
+    element: (
+      <TestApiProvider
+        apis={[
+          [
+            permissionApiRef,
+            mockApis.permission({ authorize: AuthorizeResult.DENY }),
+          ],
+        ]}
+      >
+        <EntityProvider entity={permissionDeniedMockEntity}>
+          <>
+            <PluginHeader title="Catalog" />
+            <Header
+              title={permissionDeniedMockEntity.metadata.name}
+              tags={[{ label: 'Component' }, { label: 'service' }]}
+              metadata={[{ label: 'Lifecycle', value: 'experimental' }]}
+              tabs={[
+                {
+                  id: 'overview',
+                  label: 'Overview',
+                  href: '/missing-permissions',
+                },
+                {
+                  id: 'cicd',
+                  label: 'CI/CD',
+                  href: '/missing-permissions',
+                },
+              ]}
+              activeTabId="cicd"
+            />
+            <Container>
+              <TektonCI />
+            </Container>
+          </>
+        </EntityProvider>
+      </TestApiProvider>
+    ),
+    title: 'Missing permissions',
+    path: '/missing-permissions',
+  })
   .render();

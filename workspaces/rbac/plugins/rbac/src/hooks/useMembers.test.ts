@@ -19,7 +19,7 @@ jest.mock('./useLanguage', () => ({
   useLanguage: () => 'en',
 }));
 
-jest.mock('@backstage/core-plugin-api', () => {
+jest.mock('@backstage/frontend-plugin-api', () => {
   const { mockMembers } = require('../__fixtures__/mockMembers');
 
   const memberRefs = [
@@ -31,7 +31,7 @@ jest.mock('@backstage/core-plugin-api', () => {
   ];
 
   return {
-    ...jest.requireActual('@backstage/core-plugin-api'),
+    ...jest.requireActual('@backstage/frontend-plugin-api'),
     useApi: jest.fn().mockReturnValue({
       getRole: jest.fn().mockReturnValue([
         {

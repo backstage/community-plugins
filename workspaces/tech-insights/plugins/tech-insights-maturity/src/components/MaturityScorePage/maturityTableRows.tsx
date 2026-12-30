@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 import {
   MaturityCheckResult,
   MaturityRank,
@@ -139,7 +139,11 @@ const MaturityCheckTableRow = ({
                       {errorInfo.map((fact, index) => (
                         <Fragment key={fact.id}>
                           {index > 0 && <br />}
-                          {`${fact.description}: ${fact.value}`}
+                          {`${fact.description}: ${
+                            typeof fact.value === 'object'
+                              ? JSON.stringify(fact.value)
+                              : fact.value
+                          }`}
                         </Fragment>
                       ))}
                     </Typography>
@@ -155,7 +159,15 @@ const MaturityCheckTableRow = ({
                         {checkResult.check.links?.map((link, index) => (
                           <Fragment key={link.url}>
                             {index > 0 && ', '}
-                            <Link to={link.url}>{link.title}</Link>
+                            <Link
+                              href={link.url}
+                              {...(/^https?:/.test(link.url) && {
+                                target: '_blank',
+                                rel: 'noopener noreferrer',
+                              })}
+                            >
+                              {link.title}
+                            </Link>
                           </Fragment>
                         ))}
                       </Typography>

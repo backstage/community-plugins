@@ -15,6 +15,8 @@
  */
 import { useContext } from 'react';
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
@@ -22,7 +24,6 @@ import Collapse from '@mui/icons-material/UnfoldLess';
 import Expand from '@mui/icons-material/UnfoldMore';
 
 import { TektonResourcesContext } from '../../hooks/TektonResourcesContext';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 export const TableExpandCollapse = () => {

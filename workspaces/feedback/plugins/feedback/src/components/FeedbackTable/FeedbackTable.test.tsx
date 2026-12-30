@@ -16,7 +16,7 @@
 
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 
 import { ReactNode } from 'react';
 import { FeedbackAPI, feedbackApiRef } from '../../api';
@@ -91,32 +91,13 @@ describe('Feedback Table Component', () => {
   });
 
   it('should have pagination buttons', async () => {
-    const rendered = await render();
+    await render();
 
-    await waitFor(
-      () =>
-        expect(
-          rendered.getByRole('button', { name: 'First Page' }),
-        ).toBeInTheDocument(),
-      { timeout: 10000 },
-    );
-
-    await waitFor(() =>
-      expect(
-        rendered.getByRole('button', { name: 'Previous Page' }),
-      ).toBeInTheDocument(),
-    );
-
-    await waitFor(() =>
-      expect(
-        rendered.getByRole('button', { name: 'Next Page' }),
-      ).toBeInTheDocument(),
-    );
-
-    await waitFor(() =>
-      expect(
-        rendered.getByRole('button', { name: 'Last Page' }),
-      ).toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByRole('button', { name: 'Previous table page' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Next table page' }),
+    ).toBeInTheDocument();
   });
 });

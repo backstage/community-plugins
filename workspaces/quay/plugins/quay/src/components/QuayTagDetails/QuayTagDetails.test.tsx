@@ -17,7 +17,7 @@ import { renderInTestApp } from '@backstage/test-utils';
 
 import data from '../../api/fixtures/securityDetail/foo.json';
 import { Layer } from '../../types';
-import QuayTagDetails from './component';
+import QuayTagDetails from './QuayTagDetails';
 
 describe('QuayTagDetails', () => {
   it('should render tag details if vulnerabilities exists', async () => {

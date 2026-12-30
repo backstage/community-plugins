@@ -47,12 +47,11 @@ export function useActionPermissionTooltip({
     tooltipText = t('common.checkingPermissions');
   } else if (disable) {
     tooltipText =
-      fallbackTooltip ??
-      t('common.unauthorizedTo' as any, { action: actionText });
+      fallbackTooltip ?? t('common.unauthorizedTo', { action: actionText });
   } else {
     tooltipText =
       fallbackTooltip ??
-      t('common.roleAction' as any, {
+      t('common.roleAction', {
         action: capitalizeFirstLetter(actionText),
       });
   }

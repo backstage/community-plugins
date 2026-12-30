@@ -35,8 +35,8 @@ import {
   SidebarScrollWrapper,
   SidebarSpace,
   useSidebarOpenState,
-  Link,
 } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
 import { MyGroupsSidebarItem } from '@backstage/plugin-org';
@@ -58,8 +58,7 @@ const SidebarLogo = () => {
   return (
     <SidebarLogoRoot>
       <Link
-        to="/"
-        underline="none"
+        href="/"
         style={{ width: sidebarConfig.drawerWidthClosed, marginLeft: 24 }}
         aria-label="Home"
       >

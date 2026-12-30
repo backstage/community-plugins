@@ -26,6 +26,7 @@ import {
 } from 'react';
 
 import { Progress } from '@backstage/core-components';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 
 import Box from '@mui/material/Box';
@@ -55,7 +56,6 @@ import { PipelineRunListSearchBar } from './PipelineRunListSearchBar';
 import { PipelineRunTableBody } from './PipelineRunTableBody';
 import { EnhancedTableHead } from './PipelineTableHeader';
 import { pipelineRunTableSx } from './pipelineRunTableColumns';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type WrapperInfoCardProps = {

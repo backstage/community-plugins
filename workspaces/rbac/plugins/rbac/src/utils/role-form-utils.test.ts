@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { IdentityApi } from '@backstage/core-plugin-api';
+import { IdentityApi } from '@backstage/frontend-plugin-api';
 
 import { RoleBasedPolicy } from '@backstage-community/plugin-rbac-common';
 import { mockApis } from '@backstage/test-utils';

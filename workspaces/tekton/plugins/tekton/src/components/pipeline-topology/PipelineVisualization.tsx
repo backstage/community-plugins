@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import {
   PipelineRunKind,
   TaskRunKind,
@@ -23,7 +24,6 @@ import { getGraphDataModel } from '../../utils/pipeline-topology-utils';
 import { PipelineLayout } from './PipelineLayout';
 
 import './PipelineVisualization.css';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type PipelineVisualizationProps = {

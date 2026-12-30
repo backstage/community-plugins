@@ -13,22 +13,25 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import {
-  ConfigApi,
-  createApiRef,
-  DiscoveryApi,
-  FetchApi,
-  IdentityApi,
-} from '@backstage/core-plugin-api';
 
 import {
   DEFAULT_ERROR_LIST,
   DEFAULT_EXPERIENCE_LIST,
 } from '@backstage-community/plugin-feedback-common';
+import {
+  ConfigApi,
+  coreApis,
+  createApiFactory,
+  createApiRef,
+  DiscoveryApi,
+  FetchApi,
+  IdentityApi,
+} from '@backstage/frontend-plugin-api';
 import { FeedbackType } from '../models/feedback.model';
 
-export const feedbackApiRef = createApiRef<FeedbackAPI>({
+export const feedbackApiRef = createApiRef<FeedbackAPI>().with({
   id: 'plugin.feedback.service',
+  pluginId: 'feedback',
 });
 
 type Options = {
@@ -117,24 +120,31 @@ export class FeedbackAPI {
     }
   }
 
-  async getTicketDetails(
-    feedbackId: string,
-    ticketUrl: string,
-    projectId: string,
-  ): Promise<{ status: string; assignee: string; avatarUrls: any }> {
+  async getTicketDetails(feedbackId: string): Promise<{
+    status: string;
+    assignee: string | null;
+    avatarUrl: string | null;
+  }> {
     const baseUrl = await this.discoveryApi.getBaseUrl('feedback');
-    const ticketId = ticketUrl.split('/').at(-1);
     const resp = await this.fetchApi.fetch(
-      `${baseUrl}/${feedbackId}/ticket?ticketId=${ticketId}&projectId=${projectId}`,
-      {
-        method: 'GET',
-      },
+      `${baseUrl}/${encodeURIComponent(feedbackId)}/ticket`,
     );
-    const data = (await resp.json()).data;
-    return {
-      status: data.status,
-      assignee: data.assignee,
-      avatarUrls: data.avatarUrls,
-    };
+    if (!resp.ok) {
+      throw new Error(
+        `Unable to fetch Jira ticket details (HTTP ${resp.status})`,
+      );
+    }
+    return (await resp.json()).data;
   }
 }
+
+export const feedbackApiFactory = createApiFactory({
+  api: feedbackApiRef,
+  deps: {
+    discoveryApi: coreApis.discovery,
+    configApi: coreApis.config,
+    identityApi: coreApis.identity,
+    fetchApi: coreApis.fetch,
+  },
+  factory: options => new FeedbackAPI(options),
+});

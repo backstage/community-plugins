@@ -19,7 +19,8 @@ import {
   MaturitySummary,
   Rank,
 } from '@backstage-community/plugin-tech-insights-maturity-common';
-import { useApi, configApiRef } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { makeStyles } from '@mui/styles';
 import Typography from '@mui/material/Typography';
 import CardContent from '@mui/material/CardContent';
@@ -62,7 +63,7 @@ function getRankAvatarProgress(rank: Rank, value: MaturitySummary) {
 }
 
 export const MaturityRankInfoCard = ({ summary }: Props) => {
-  const configApi = useApi(configApiRef);
+  const configApi = useApi(coreApis.config);
   const { content } = useStyles();
 
   const rankInfo = useMemo(

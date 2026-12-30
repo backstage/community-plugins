@@ -16,7 +16,7 @@
 import { SecurityViewerPipelineDetailList } from './SecurityViewerPipelineDetailList';
 import { mssvJenkinsApiRef } from '../../api/jenkins';
 import { jenkinsJobRunRouteRef } from '../../routes';
-import { useRouteRefParams } from '@backstage/core-plugin-api';
+import { useRouteRefParams } from '@backstage/frontend-plugin-api';
 
 export const SecurityViewerJenkinsDetail = () => {
   const { jobFullName } = useRouteRefParams(jenkinsJobRunRouteRef);

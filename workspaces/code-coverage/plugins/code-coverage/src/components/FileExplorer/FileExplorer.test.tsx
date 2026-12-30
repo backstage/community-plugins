@@ -13,51 +13,59 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { fireEvent, screen } from '@testing-library/react';
+import { EntityProvider } from '@backstage/plugin-catalog-react';
+import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 import {
   groupByPath,
   buildFileStructure,
+  formatInitialData,
   getObjectsAtPath,
+  findFileCoverage,
+  FileExplorer,
 } from './FileExplorer';
+import { codeCoverageApiRef } from '../../api';
+import { FileEntry } from '../../types';
 
 const dummyFiles = [
   {
     filename: 'dir1/file1',
     files: [],
-    coverage: 1,
+    coverage: 75,
     missing: 1,
-    tracked: 1,
+    tracked: 4,
     path: '',
   },
   {
     filename: 'dir1/file2',
     files: [],
-    coverage: 1,
-    missing: 1,
-    tracked: 1,
+    coverage: 50,
+    missing: 3,
+    tracked: 6,
     path: '',
   },
   {
     filename: 'dir2/file3',
     files: [],
-    coverage: 1,
-    missing: 1,
-    tracked: 1,
+    coverage: 100,
+    missing: 0,
+    tracked: 2,
     path: '',
   },
   {
     filename: 'dir3/dir2/dir1/file4',
     files: [],
-    coverage: 1,
-    missing: 1,
-    tracked: 1,
+    coverage: 0,
+    missing: 5,
+    tracked: 5,
     path: '',
   },
   {
     filename: 'dir3/dir2/dir3/file4',
     files: [],
-    coverage: 1,
-    missing: 1,
-    tracked: 1,
+    coverage: 100,
+    missing: 0,
+    tracked: 5,
     path: '',
   },
 ];
@@ -67,17 +75,17 @@ const dummyDataGroupedByPath = {
     {
       filename: 'dir1/file1',
       files: [],
-      coverage: 1,
+      coverage: 75,
       missing: 1,
-      tracked: 1,
+      tracked: 4,
       path: '',
     },
     {
       filename: 'dir1/file2',
       files: [],
-      coverage: 1,
-      missing: 1,
-      tracked: 1,
+      coverage: 50,
+      missing: 3,
+      tracked: 6,
       path: '',
     },
   ],
@@ -85,9 +93,9 @@ const dummyDataGroupedByPath = {
     {
       filename: 'dir2/file3',
       files: [],
-      coverage: 1,
-      missing: 1,
-      tracked: 1,
+      coverage: 100,
+      missing: 0,
+      tracked: 2,
       path: '',
     },
   ],
@@ -95,17 +103,17 @@ const dummyDataGroupedByPath = {
     {
       filename: 'dir3/dir2/dir1/file4',
       files: [],
-      coverage: 1,
-      missing: 1,
-      tracked: 1,
+      coverage: 0,
+      missing: 5,
+      tracked: 5,
       path: '',
     },
     {
       filename: 'dir3/dir2/dir3/file4',
       files: [],
-      coverage: 1,
-      missing: 1,
-      tracked: 1,
+      coverage: 100,
+      missing: 0,
+      tracked: 5,
       path: '',
     },
   ],
@@ -113,9 +121,9 @@ const dummyDataGroupedByPath = {
 
 const coverageTableRow = {
   files: dummyFiles,
-  coverage: 1,
-  missing: 1,
-  tracked: 1,
+  coverage: (13 / 22) * 100,
+  missing: 9,
+  tracked: 22,
   path: '',
 };
 
@@ -127,21 +135,21 @@ const coverageTableRowResults = {
         {
           path: 'file1',
           files: [],
-          coverage: 1,
+          coverage: 75,
           missing: 1,
-          tracked: 1,
+          tracked: 4,
         },
         {
           path: 'file2',
           files: [],
-          coverage: 1,
-          missing: 1,
-          tracked: 1,
+          coverage: 50,
+          missing: 3,
+          tracked: 6,
         },
       ],
-      coverage: 1,
-      missing: 2,
-      tracked: 2,
+      coverage: 60,
+      missing: 4,
+      tracked: 10,
     },
     {
       path: 'dir2',
@@ -149,14 +157,14 @@ const coverageTableRowResults = {
         {
           path: 'file3',
           files: [],
-          coverage: 1,
-          missing: 1,
-          tracked: 1,
+          coverage: 100,
+          missing: 0,
+          tracked: 2,
         },
       ],
-      coverage: 1,
-      missing: 1,
-      tracked: 1,
+      coverage: 100,
+      missing: 0,
+      tracked: 2,
     },
     {
       path: 'dir3',
@@ -170,14 +178,14 @@ const coverageTableRowResults = {
                 {
                   path: 'file4',
                   files: [],
-                  coverage: 1,
-                  missing: 1,
-                  tracked: 1,
+                  coverage: 0,
+                  missing: 5,
+                  tracked: 5,
                 },
               ],
-              coverage: 1,
-              missing: 1,
-              tracked: 1,
+              coverage: 0,
+              missing: 5,
+              tracked: 5,
             },
             {
               path: 'dir3',
@@ -185,37 +193,37 @@ const coverageTableRowResults = {
                 {
                   path: 'file4',
                   files: [],
-                  coverage: 1,
-                  missing: 1,
-                  tracked: 1,
+                  coverage: 100,
+                  missing: 0,
+                  tracked: 5,
                 },
               ],
-              coverage: 1,
-              missing: 1,
-              tracked: 1,
+              coverage: 100,
+              missing: 0,
+              tracked: 5,
             },
           ],
-          coverage: 1,
-          missing: 2,
-          tracked: 2,
+          coverage: 50,
+          missing: 5,
+          tracked: 10,
         },
       ],
-      coverage: 1,
-      missing: 2,
-      tracked: 2,
+      coverage: 50,
+      missing: 5,
+      tracked: 10,
     },
   ],
-  coverage: 1,
-  missing: 1,
-  tracked: 1,
+  coverage: (13 / 22) * 100,
+  missing: 9,
+  tracked: 22,
   path: '',
 };
 
 const pathTestLeaf = {
   files: [],
-  coverage: 1,
-  missing: 3,
-  tracked: 2,
+  coverage: 75,
+  missing: 1,
+  tracked: 4,
   path: 'file5',
 };
 
@@ -227,9 +235,9 @@ const dummyFilesPathTest = {
       filename: 'dir3/dir7/file5',
     },
   ],
-  coverage: 1,
-  missing: 1,
-  tracked: 1,
+  coverage: (16 / 26) * 100,
+  missing: 10,
+  tracked: 26,
   path: '',
 };
 
@@ -244,6 +252,66 @@ describe('buildFileStructure function', () => {
     expect(buildFileStructure(coverageTableRow)).toStrictEqual(
       coverageTableRowResults,
     );
+  });
+
+  it('should compute folder coverage from line counts, not by averaging files', () => {
+    const structure = buildFileStructure({
+      files: [
+        {
+          filename: 'src/a.ts',
+          files: [],
+          coverage: 100,
+          missing: 0,
+          tracked: 5,
+          path: '',
+        },
+        {
+          filename: 'src/b.ts',
+          files: [],
+          coverage: 40,
+          missing: 1200,
+          tracked: 2000,
+          path: '',
+        },
+        {
+          filename: 'empty/c.ts',
+          files: [],
+          coverage: 0,
+          missing: 0,
+          tracked: 0,
+          path: '',
+        },
+      ],
+      coverage: (805 / 2005) * 100,
+      missing: 1200,
+      tracked: 2005,
+      path: '',
+    });
+
+    const [src, empty] = structure.files;
+    expect(src.missing).toBe(1200);
+    expect(src.tracked).toBe(2005);
+    expect(src.coverage).toBeCloseTo(40.15, 2);
+    expect(empty.coverage).toBe(0);
+  });
+});
+
+describe('formatInitialData function', () => {
+  it('should not round file coverage down', () => {
+    const structure = formatInitialData({
+      aggregate: { line: { percentage: 66.67, missed: 1, available: 3 } },
+      files: [
+        {
+          filename: 'src/a.ts',
+          lineHits: { 1: 1, 2: 4, 3: 0 },
+          branchHits: {},
+        },
+      ],
+    });
+
+    const [src] = structure.files;
+    expect(src.coverage).toBeCloseTo(66.67, 2);
+    expect(src.files[0].coverage).toBeCloseTo(66.67, 2);
   });
 });
 
@@ -260,5 +328,59 @@ describe('getObjectsAtPath function', () => {
     expect(
       getObjectsAtPath(structure, ['dir3', 'doesnt-exist']),
     ).toBeUndefined();
+  });
+});
+
+describe('root-level files', () => {
+  const files: FileEntry[] = [
+    { filename: 'bar/main.go', lineHits: { 1: 1 }, branchHits: {} },
+    { filename: 'main.go', lineHits: { 1: 1, 2: 0 }, branchHits: {} },
+  ];
+
+  it('should resolve a file by its exact path before falling back to a suffix', () => {
+    expect(findFileCoverage(files, 'main.go')?.filename).toBe('main.go');
+    expect(findFileCoverage(files, 'bar/main.go')?.filename).toBe(
+      'bar/main.go',
+    );
+    expect(findFileCoverage(files, 'ain.go')).toBeUndefined();
+    expect(
+      findFileCoverage(
+        [{ filename: '/src/a.go', lineHits: {}, branchHits: {} }],
+        'src/a.go',
+      )?.filename,
+    ).toBe('/src/a.go');
+  });
+
+  it('should open the coverage view when clicking a root-level file', async () => {
+    const api = {
+      getCoverageForEntity: jest.fn().mockResolvedValue({
+        aggregate: { line: { percentage: 66.67, missed: 1, available: 3 } },
+        files,
+      }),
+      getFileContentFromEntity: jest.fn().mockResolvedValue('root file body'),
+      getCoverageHistoryForEntity: jest.fn(),
+    };
+    const entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: { name: 'my-service' },
+    };
+
+    await renderInTestApp(
+      <TestApiProvider apis={[[codeCoverageApiRef, api]]}>
+        <EntityProvider entity={entity}>
+          <FileExplorer />
+        </EntityProvider>
+      </TestApiProvider>,
+    );
+
+    fireEvent.click(await screen.findByText('main.go'));
+
+    expect(await screen.findByText('root file body')).toBeInTheDocument();
+    expect(api.getFileContentFromEntity).toHaveBeenCalledWith(
+      { kind: 'Component', namespace: 'default', name: 'my-service' },
+      'main.go',
+    );
+    expect(screen.getByText('bar')).toBeInTheDocument();
   });
 });

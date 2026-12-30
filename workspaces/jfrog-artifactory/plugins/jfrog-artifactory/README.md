@@ -1,6 +1,6 @@
-# Jfrog Artifactory plugin for Backstage
+# JFrog Artifactory plugin for Backstage
 
-The Jfrog Artifactory plugin displays information about your container images within the Jfrog Artifactory registry.
+The JFrog Artifactory plugin displays information about your container images within the JFrog Artifactory registry.
 
 ## For administrators
 
@@ -8,7 +8,7 @@ The Jfrog Artifactory plugin displays information about your container images wi
 
 #### Procedure
 
-1. Run the following command to install the Jfrog Artifactory plugin:
+1. Run the following command to install the JFrog Artifactory plugin:
 
    ```console
    yarn workspace app add @backstage-community/plugin-jfrog-artifactory
@@ -87,8 +87,8 @@ proxy:
    ```ts title="packages/app/src/components/catalog/EntityPage.tsx"
    /* highlight-add-start */
    import {
-     isJfrogArtifactoryAvailable,
-     JfrogArtifactoryPage,
+     isJFrogArtifactoryAvailable,
+     JFrogArtifactoryPage,
    } from '@backstage-community/plugin-jfrog-artifactory/legacy';
 
    /* highlight-add-end */
@@ -98,11 +98,11 @@ proxy:
        // ...
        {/* highlight-add-start */}
        <EntityLayout.Route
-         if={isJfrogArtifactoryAvailable}
+         if={isJFrogArtifactoryAvailable}
          path="/jfrog-artifactory"
-         title="Jfrog Artifactory"
+         title="JFrog Artifactory"
        >
-         <JfrogArtifactoryPage />
+         <JFrogArtifactoryPage />
        </EntityLayout.Route>
        {/* highlight-add-end */}
      </EntityLayout>
@@ -151,14 +151,14 @@ proxy:
 
 ## For users
 
-### Using the Jfrog Artifactory plugin in Backstage
+### Using the JFrog Artifactory plugin in Backstage
 
-Jfrog Artifactory is a front-end plugin that enables you to view the information about the container images that are available in your Jfrog Artifactory registry.
+JFrog Artifactory is a front-end plugin that enables you to view the information about the container images that are available in your JFrog Artifactory registry.
 
 #### Prerequisites
 
 - Your Backstage application is installed and running.
-- You have installed the Jfrog Artifactory plugin. For installation and configuration steps, see [Installation and configuration](#installation-and-configuration).
+- You have installed the JFrog Artifactory plugin. For installation and configuration steps, see [Installation and configuration](#installation-and-configuration).
 
 #### Procedure
 

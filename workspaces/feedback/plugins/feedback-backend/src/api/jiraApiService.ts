@@ -126,25 +126,24 @@ export class JiraApiService {
 
   getTicketDetails = async (
     ticketId: string,
-  ): Promise<
-    { status: string; assignee: string; avatarUrls: {} } | undefined
-  > => {
+  ): Promise<{
+    status: string;
+    assignee: string | null;
+    avatarUrl: string | null;
+  }> => {
     const resp = await axios.get(
-      `${this.host}/rest/api/latest/issue/${ticketId}`,
+      `${this.host}/rest/api/latest/issue/${encodeURIComponent(ticketId)}`,
       {
         headers: {
           Authorization: this.authToken,
         },
+        params: { fields: 'status,assignee' },
       },
     );
     return {
       status: resp.data.fields.status.name,
-      assignee: resp.data.fields.assignee
-        ? resp.data.fields.assignee.displayName
-        : null,
-      avatarUrls: resp.data.fields.assignee
-        ? resp.data.fields.assignee.avatarUrls
-        : null,
+      assignee: resp.data.fields.assignee?.displayName ?? null,
+      avatarUrl: resp.data.fields.assignee?.avatarUrls?.['48x48'] ?? null,
     };
   };
 }

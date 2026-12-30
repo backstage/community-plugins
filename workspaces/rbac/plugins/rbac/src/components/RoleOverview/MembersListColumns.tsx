@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Link, TableColumn } from '@backstage/core-components';
+import { TableColumn } from '@backstage/core-components';
+import { Link } from '@backstage/ui';
 
 import { MembersData } from '../../types';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 import { rbacTranslationRef } from '../../alpha/translations';
 
 export const getColumns = (
@@ -30,7 +31,7 @@ export const getColumns = (
       render: props => {
         return (
           <Link
-            to={`/catalog/${props.ref.namespace}/${props.ref.kind}/${props.ref.name}`}
+            href={`/catalog/${props.ref.namespace}/${props.ref.kind}/${props.ref.name}`}
           >
             {props.name}
           </Link>

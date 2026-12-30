@@ -87,7 +87,7 @@ export class Common {
   async expectTagCells(table: Locator, tagNames: string[]) {
     for (const tag of tagNames) {
       await expect(
-        table.getByRole('cell', { name: tag, exact: true }),
+        table.getByRole('rowheader', { name: tag, exact: true }),
       ).toHaveCount(1);
     }
   }

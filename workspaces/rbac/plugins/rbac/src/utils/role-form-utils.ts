@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 import { RoleBasedPolicy } from '@backstage-community/plugin-rbac-common';
-import { parseEntityRef } from '@backstage/catalog-model';
-import { TranslationFunction } from '@backstage/core-plugin-api/alpha';
+import { TranslationFunction } from '@backstage/frontend-plugin-api';
 
 import { RBACAPI } from '../api/RBACBackendClient';
 import {
@@ -146,21 +145,29 @@ export const navigateTo = (
   step?: number,
 ) => {
   const currentRoleName = rName || roleName;
-  const stateProp =
+  const targetRouteState =
     currentRoleName && action
       ? {
-          state: {
-            toastMessage: t('common.roleActionSuccessfully' as any, {
-              roleName: currentRoleName,
-              action,
-            }),
-          },
+          toastMessage: t('common.roleActionSuccessfully', {
+            roleName: currentRoleName,
+            action,
+          }),
         }
       : undefined;
-  if (step && currentRoleName) {
-    const { kind, namespace, name } = parseEntityRef(currentRoleName);
-    navigate(`../roles/${kind}/${namespace}/${name}`, stateProp);
+
+  if (roleName && !step) {
+    // Edit was opened from the list view, so it navigates back
+    // to the list view again.
+    // From `/rbac/roles/role/:ns/:name/edit` to `/rbac/roles`.
+    const to = '../../../..';
+    navigate(to, { relative: 'path', state: targetRouteState });
   } else {
-    navigate('..', stateProp);
+    // All other cases goes just one up to navigate back.
+    // * Create Role goes from `/rbac/roles/new` to `/rbac/roles`
+    // * Edit that was opened from the detail view (with a step)
+    //   from `/rbac/roles/role/:ns/:name/edit`
+    //   to `/rbac/roles/role/:ns/:name`
+    const to = '..';
+    navigate(to, { relative: 'path', state: targetRouteState });
   }
 };

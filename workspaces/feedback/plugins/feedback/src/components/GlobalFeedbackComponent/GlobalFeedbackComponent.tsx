@@ -15,29 +15,23 @@
  */
 import { useEffect, useState } from 'react';
 
-import '@one-platform/opc-feedback';
-
-import {
-  alertApiRef,
-  configApiRef,
-  useAnalytics,
-  useApi,
-} from '@backstage/core-plugin-api';
+import { coreApis, useAnalytics, useApi } from '@backstage/frontend-plugin-api';
 
 import { Entity, parseEntityRef } from '@backstage/catalog-model';
 import { catalogApiRef } from '@backstage/plugin-catalog-react';
-import Fab from '@mui/material/Fab';
+import { Button } from '@backstage/ui';
+import { RiFeedbackLine } from '@remixicon/react';
 import { DateTime } from 'luxon';
 import useLocalStorage from 'react-use/lib/useLocalStorage';
-import { FeedbackIcon } from '../..';
 import { CreateFeedbackModal } from '../CreateFeedbackModal';
+import styles from './GlobalFeedbackComponent.module.css';
 
 const KEY = 'feedbackPlugin.globalComponent';
 
 export const GlobalFeedbackComponent = () => {
-  const appConfig = useApi(configApiRef);
+  const appConfig = useApi(coreApis.config);
 
-  const alertApi = useApi(alertApiRef);
+  const toastApi = useApi(coreApis.toast);
   const catalog = useApi(catalogApiRef);
   const analytics = useAnalytics();
 
@@ -50,21 +44,24 @@ export const GlobalFeedbackComponent = () => {
   }>(KEY, { projectId: projectId });
 
   const [modalOpen, setModalOpen] = useState(false);
-  const handleModalClose = (respObj: { [key: string]: string } | false) => {
+  const handleModalClose = (
+    respObj?: { message?: string; error?: string } | false,
+  ) => {
     setModalOpen(false);
     analytics.captureEvent('click', 'close - feedback modal');
     if (respObj) {
       if (respObj.error) {
-        alertApi.post({
-          message: respObj.error,
-          severity: 'error',
-          display: 'transient',
+        toastApi.post({
+          title: 'An error occurred',
+          description: respObj.error,
+          status: 'danger',
+          timeout: 5000,
         });
       } else if (respObj.message) {
-        alertApi.post({
-          message: respObj.message,
-          severity: 'success',
-          display: 'transient',
+        toastApi.post({
+          title: respObj.message,
+          status: 'success',
+          timeout: 5000,
         });
       }
     }
@@ -86,23 +83,24 @@ export const GlobalFeedbackComponent = () => {
               ttl: DateTime.now().toMillis(),
             });
             if (!resp) {
-              alertApi.post({
-                message: `Entity ${parseEntityRef(projectId).name} not found`,
-                display: 'transient',
-                severity: 'error',
+              toastApi.post({
+                title: `Entity ${parseEntityRef(projectId).name} not found`,
+                status: 'danger',
+                timeout: 5000,
               });
             }
           })
           .catch(err =>
-            alertApi.post({
-              message: err.message,
-              display: 'transient',
-              severity: 'error',
+            toastApi.post({
+              title: 'An error occurred',
+              description: err.message,
+              status: 'danger',
+              timeout: 5000,
             }),
           );
       }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alertApi, catalog, projectId]);
+  }, [toastApi, catalog, projectId]);
 
   return (
     <>
@@ -116,26 +114,16 @@ export const GlobalFeedbackComponent = () => {
           }
         />
       )}
-      <Fab
-        variant="extended"
-        color="primary"
-        sx={{
-          position: 'fixed',
-          right: '-3.1rem',
-          bottom: '8rem',
-          rotate: '270deg',
-          boxShadow: 3,
-          borderRadius: '0',
-          p: '0px 15px',
-          textTransform: 'none',
-          height: '35px',
-          fontSize: '1rem',
-        }}
-        onClick={() => setModalOpen(true)}
+      <Button
+        className={styles.feedback}
+        variant="primary"
+        size="medium"
+        iconStart={<RiFeedbackLine />}
+        isDisabled={!localConfig?.entity}
+        onPress={() => setModalOpen(true)}
       >
-        <FeedbackIcon fontSize="medium" sx={{ mr: 1 }} />
         Feedback
-      </Fab>
+      </Button>
     </>
   );
 };

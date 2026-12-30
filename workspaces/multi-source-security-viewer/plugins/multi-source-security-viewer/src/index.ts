@@ -21,3 +21,8 @@
  */
 
 export { default } from './plugin';
+export {
+  multiSourceSecurityViewerTranslationRef,
+  multiSourceSecurityViewerTranslations,
+  multiSourceSecurityViewerTranslationsModule,
+} from './translations';

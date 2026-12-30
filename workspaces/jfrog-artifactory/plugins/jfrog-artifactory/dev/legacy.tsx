@@ -25,9 +25,13 @@ import { Entity } from '@backstage/catalog-model';
 import { createDevApp } from '@backstage/dev-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
 import { TestApiProvider } from '@backstage/test-utils';
+import { Container } from '@backstage/ui';
 
-import { JfrogArtifactoryPage, jfrogArtifactoryPlugin } from '../src/legacy';
-import { jfrogArtifactoryApiRef, JfrogArtifactoryApiV1 } from '../src/api';
+import {
+  JFrogArtifactoryEntityTab,
+  jfrogArtifactoryPlugin,
+} from '../src/legacy';
+import { jfrogArtifactoryApiRef, JFrogArtifactoryApiV1 } from '../src/api';
 import { mockTags } from '../src/__fixtures__/mockTags';
 import { TagsResponse } from '../src/types';
 import { jfrogArtifactoryTranslations } from '../src/translations';
@@ -49,12 +53,12 @@ const mockEntity: Entity = {
   },
 };
 
-class MockJfrogArtifactoryApi implements JfrogArtifactoryApiV1 {
+class MockJFrogArtifactoryApi implements JFrogArtifactoryApiV1 {
   async getTags(_repo: string): Promise<TagsResponse> {
     return Promise.resolve(mockTags as TagsResponse);
   }
 }
-const mockJfrogArtifactoryApi = new MockJfrogArtifactoryApi();
+const mockJFrogArtifactoryApi = new MockJFrogArtifactoryApi();
 
 createDevApp()
   .registerPlugin(jfrogArtifactoryPlugin)
@@ -64,10 +68,12 @@ createDevApp()
   .addPage({
     element: (
       <TestApiProvider
-        apis={[[jfrogArtifactoryApiRef, mockJfrogArtifactoryApi]]}
+        apis={[[jfrogArtifactoryApiRef, mockJFrogArtifactoryApi]]}
       >
         <EntityProvider entity={mockEntity}>
-          <JfrogArtifactoryPage />
+          <Container pt="4">
+            <JFrogArtifactoryEntityTab />
+          </Container>
         </EntityProvider>
       </TestApiProvider>
     ),

@@ -15,7 +15,7 @@
  */
 import '@testing-library/jest-dom';
 
-import { LinkProps } from '@backstage/core-components';
+import { renderInTestApp } from '@backstage/test-utils';
 import { usePermission } from '@backstage/plugin-permission-react';
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -29,7 +29,6 @@ import { mockKubernetesPlrResponse } from '../../../__fixtures__/1-pipelinesData
 import { TektonResourcesContext } from '../../../hooks/TektonResourcesContext';
 import { TektonResourcesContextData } from '../../../types/types';
 import PipelineRunRowActions from '../PipelineRunRowActions';
-import { renderInTestApp } from '@backstage/test-utils';
 
 jest.mock('@backstage/plugin-permission-react', () => ({
   usePermission: jest.fn(),
@@ -47,18 +46,6 @@ jest.mock('@mui/material/Dialog', () => ({
     </div>
   ),
 }));
-
-jest.mock('react-router-dom', () => {
-  const actual = jest.requireActual('react-router-dom');
-  return {
-    ...actual,
-    Link: (props: LinkProps) => (
-      <a href={props.to} data-test={props.to}>
-        {props.children}
-      </a>
-    ),
-  };
-});
 
 const tektonResourceContextData: TektonResourcesContextData = {
   watchResourcesData: {

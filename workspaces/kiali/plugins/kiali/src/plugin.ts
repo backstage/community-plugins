@@ -24,7 +24,12 @@ import {
 import { overviewRouteRef, rootRouteRef, workloadsRouteRef } from './routes';
 import { KialiApiClient, kialiApiRef } from './services/Api';
 import '@patternfly/patternfly/patternfly.css';
+import '@patternfly/patternfly/patternfly-addons.css';
+import '@patternfly/patternfly/patternfly-charts.css';
+import { PATTERNFLY_CSS_LOADED } from './styles/patternflyImports';
 import { pluginId } from '@backstage-community/plugin-kiali-common';
+
+void PATTERNFLY_CSS_LOADED;
 
 /**
  * Kiali plugin

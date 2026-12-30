@@ -1,0 +1,24 @@
+@layer components {
+  .summary {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+
+    & > :global(.bui-TablePagination) {
+      flex-wrap: wrap;
+      gap: var(--bui-space-2);
+      padding-top: 0;
+    }
+  }
+
+  .search {
+    width: min(100%, 24rem);
+  }
+}

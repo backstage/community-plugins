@@ -1,10 +1,10 @@
-# [Backstage](https://backstage.io)
+# Feedback workspace
 
-This is your newly scaffolded Backstage App, Good Luck!
-
-To start the app, run:
+From this directory, install dependencies and start the Feedback dev app and backend.
 
 ```sh
 yarn install
-yarn dev
+yarn start
 ```
+
+Open the [Feedback page](http://localhost:3000/feedback) and sign in as a guest. Both dev servers use the workspace [app-config.yaml](./app-config.yaml).

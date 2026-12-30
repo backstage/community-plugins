@@ -1,0 +1,191 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { useEffect, useMemo } from 'react';
+
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+
+import { ErrorPage, Progress } from '@backstage/core-components';
+import {
+  Container,
+  HeaderTab,
+  PluginHeader,
+  PluginHeaderBreadcrumbEntry,
+} from '@backstage/ui';
+
+import { default as RbacIcon } from '@mui/icons-material/VpnKeyOutlined';
+
+import { DeleteDialogContextProvider } from '../../components/DeleteDialogContext';
+
+import { RolesList } from '../../components/RolesList/RolesList';
+import { CreateRolePage } from '../../components/CreateRole/CreateRolePage';
+import { EditRolePage } from '../../components/CreateRole/EditRolePage';
+import { RoleOverviewPage } from '../../components/RoleOverview/RoleOverviewPage';
+import { ToastContextProvider } from '../../components/ToastContext';
+import { PermissionsMatrix } from '../../components/PermissionsMatrix/PermissionsMatrix';
+import { AccessCheck } from '../../components/AccessCheck/AccessCheck';
+
+import { useTranslation } from '../../hooks/useTranslation';
+import { useIsPermissionEnabled } from '../../hooks/useIsPermissionEnabled';
+
+// unbounded routes from legacy just to get their path property
+import {
+  createRoleRouteRef,
+  editRoleRouteRef,
+  roleListRouteRef,
+  roleRouteRef,
+} from '../routes';
+import { useIsUserAuthorized } from '../../hooks/useIsUserAuthorized';
+
+export const RbacPage = () => {
+  const { t } = useTranslation();
+
+  const isPermissionEnabled = useIsPermissionEnabled();
+  const { loading: isUserLoading, authorized: isUserAuthorized } =
+    useIsUserAuthorized();
+
+  const tabs = useMemo<HeaderTab[]>(() => {
+    if (isUserLoading || !isUserAuthorized) {
+      return [];
+    }
+    return [
+      {
+        id: 'roles',
+        label: t('permissionsMatrix.tabs.roles'),
+        href: 'roles',
+        matchStrategy: 'prefix',
+      },
+      {
+        id: 'permissions',
+        label: t('permissionsMatrix.tabs.permissionsByPlugin'),
+        href: 'permissions',
+        matchStrategy: 'prefix',
+      },
+      {
+        id: 'access-check',
+        label: t('accessCheck.tab'),
+        href: 'access-check',
+        matchStrategy: 'prefix',
+      },
+    ];
+  }, [isUserLoading, isUserAuthorized, t]);
+
+  const currentPath = useLocation().pathname;
+  const nav = useNavigate();
+  useEffect(() => {
+    // Route is a root route like `/rbac`
+    if (currentPath.indexOf('/', 1) === -1 && tabs.length > 0) {
+      nav(tabs[0].href);
+    }
+  }, [currentPath, nav, tabs]);
+
+  // For the legacy system we hard coded here some breadcrumbs.
+  const breadcrumbs = useMemo<PluginHeaderBreadcrumbEntry[]>(() => {
+    const entries: PluginHeaderBreadcrumbEntry[] = [];
+    const pathParts = currentPath.replace(/^\//, '').split('/');
+
+    // RBAC root route
+    if (pathParts[0]) {
+      entries.push({
+        href: `/${pathParts[0]}`,
+        label: t('page.title'),
+      });
+    }
+
+    const currentTab = tabs.find(tab => tab.href === pathParts[1]);
+    if (currentTab) {
+      entries.push({
+        href: `/${pathParts.slice(0, 2).join('/')}`,
+        label: currentTab.label,
+      });
+
+      if (currentTab?.id === 'roles') {
+        if (pathParts[2] === 'new') {
+          entries.push({
+            href: `/${pathParts.slice(0, 3).join('/')}`,
+            label: t('page.createRole'),
+          });
+        }
+
+        if (pathParts[2] === 'role' && pathParts.length >= 5) {
+          entries.push({
+            href: `/${pathParts.slice(0, 5).join('/')}`,
+            label: `${pathParts[2]}:${pathParts[3]}/${pathParts[4]}`,
+          });
+        }
+
+        if (
+          pathParts[2] === 'role' &&
+          pathParts.length >= 6 &&
+          pathParts[5] === 'edit'
+        ) {
+          entries.push({
+            href: `/${pathParts.slice(0, 5).join('/')}`,
+            label: t('page.editRole'),
+          });
+        }
+      }
+    }
+
+    return entries;
+  }, [currentPath, tabs, t]);
+
+  return (
+    <>
+      <PluginHeader
+        title={t('page.title')}
+        icon={<RbacIcon />}
+        breadcrumbs={breadcrumbs}
+        tabs={tabs}
+      />
+
+      {!isPermissionEnabled ? (
+        <ErrorPage
+          status="404"
+          statusMessage={t('errors.rbacDisabled')}
+          additionalInfo={t('errors.rbacDisabledInfo')}
+        />
+      ) : null}
+
+      {isPermissionEnabled && isUserLoading ? (
+        <Container>
+          <Progress />
+        </Container>
+      ) : null}
+
+      {isPermissionEnabled && !isUserLoading && !isUserAuthorized ? (
+        <ErrorPage status="403" statusMessage={t('errors.notAllowed')} />
+      ) : null}
+
+      {isPermissionEnabled && !isUserLoading && isUserAuthorized ? (
+        <ToastContextProvider>
+          <DeleteDialogContextProvider>
+            <Routes>
+              <Route path={roleListRouteRef.path} Component={RolesList} />
+              <Route path={roleRouteRef.path} Component={RoleOverviewPage} />
+              <Route
+                path={createRoleRouteRef.path}
+                Component={CreateRolePage}
+              />
+              <Route path={editRoleRouteRef.path} Component={EditRolePage} />
+              <Route path="permissions" Component={PermissionsMatrix} />
+              <Route path="access-check" Component={AccessCheck} />
+            </Routes>
+          </DeleteDialogContextProvider>
+        </ToastContextProvider>
+      ) : null}
+    </>
+  );
+};

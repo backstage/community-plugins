@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import { RunStatus } from '@patternfly/react-topology';
 import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
@@ -28,7 +30,6 @@ import classNames from 'classnames';
 import { StepStatus } from '../../types/taskRun';
 
 import './PipelineVisualizationStepList.css';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 export type PipelineVisualizationStepListProps = {

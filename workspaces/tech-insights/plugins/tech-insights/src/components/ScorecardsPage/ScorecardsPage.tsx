@@ -16,15 +16,12 @@
 
 import { useMemo, useState } from 'react';
 import {
-  Content,
   ErrorPanel,
-  Header,
-  HeaderLabel,
-  Page,
   TableColumn,
   Table,
   TableOptions,
 } from '@backstage/core-components';
+import { Container, Header } from '@backstage/ui';
 import { useApi } from '@backstage/core-plugin-api';
 import {
   Check,
@@ -158,12 +155,15 @@ export const ScorecardsPage = (props: { badge?: boolean; dense?: boolean }) => {
   }
 
   return (
-    <Page themeId="tool">
-      <Header title="Tech insights">
-        <HeaderLabel label="Entities" value={value?.result.length ?? 0} />
-        <HeaderLabel label="Checks" value={value?.checks.length ?? 0} />
-      </Header>
-      <Content>
+    <>
+      <Header
+        title="Tech insights"
+        metadata={[
+          { label: 'Entities', value: value?.result.length ?? 0 },
+          { label: 'Checks', value: value?.checks.length ?? 0 },
+        ]}
+      />
+      <Container>
         <Grid container>
           <Grid item style={{ width: '300px' }}>
             <Filters
@@ -185,7 +185,7 @@ export const ScorecardsPage = (props: { badge?: boolean; dense?: boolean }) => {
             />
           </Grid>
         </Grid>
-      </Content>
-    </Page>
+      </Container>
+    </>
   );
 };

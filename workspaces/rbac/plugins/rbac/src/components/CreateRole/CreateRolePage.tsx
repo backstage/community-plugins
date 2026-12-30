@@ -15,23 +15,21 @@
  */
 import { useAsync } from 'react-use';
 
-import {
-  Content,
-  ErrorPage,
-  Header,
-  Page,
-  Progress,
-} from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { ErrorPage, Progress } from '@backstage/core-components';
+import { BreadcrumbEntry } from '@backstage/frontend-plugin-api';
+import { Container } from '@backstage/ui';
+import { RequirePermission } from '@backstage/plugin-permission-react';
 
-import { rbacApiRef } from '../../api/RBACBackendClient';
+import { policyEntityCreatePermission } from '@backstage-community/plugin-rbac-common';
+
+import { useRbacApi } from '../../hooks/useRbacApi';
 import { MemberEntity } from '../../types';
 import { RoleForm } from './RoleForm';
 import { RoleFormValues } from './types';
 import { useTranslation } from '../../hooks/useTranslation';
 
-export const CreateRolePage = () => {
-  const rbacApi = useApi(rbacApiRef);
+export const CreateRolePageContent = () => {
+  const rbacApi = useRbacApi();
   const { t } = useTranslation();
   const {
     loading: membersLoading,
@@ -61,30 +59,44 @@ export const CreateRolePage = () => {
     return <Progress />;
   }
 
-  return canReadUsersAndGroups ? (
-    <Page themeId="tool">
-      <Header title={t('page.createRole')} type="RBAC" typeLink=".." />
-      <Content>
-        <RoleForm
-          initialValues={initialValues}
-          titles={{
-            formTitle: t('roleForm.titles.createRole'),
-            nameAndDescriptionTitle: t('roleForm.titles.nameAndDescription'),
-            usersAndGroupsTitle: t('roleForm.titles.usersAndGroups'),
-            permissionPoliciesTitle: t('roleForm.titles.permissionPolicies'),
-          }}
-          membersData={{
-            members: [] as MemberEntity[],
-            loading: false,
-            error: (membersError as unknown as Error) || {
-              name: (members as unknown as Response)?.status,
-              message: (members as unknown as Response)?.statusText,
-            },
-          }}
-        />
-      </Content>
-    </Page>
-  ) : (
-    <ErrorPage statusMessage={t('errors.unauthorized')} />
+  if (!canReadUsersAndGroups) {
+    return <ErrorPage statusMessage={t('errors.unauthorized')} />;
+  }
+
+  return (
+    <RoleForm
+      initialValues={initialValues}
+      titles={{
+        formTitle: t('roleForm.titles.createRole'),
+        nameAndDescriptionTitle: t('roleForm.titles.nameAndDescription'),
+        usersAndGroupsTitle: t('roleForm.titles.usersAndGroups'),
+        permissionPoliciesTitle: t('roleForm.titles.permissionPolicies'),
+      }}
+      membersData={{
+        members: [] as MemberEntity[],
+        loading: false,
+        error: (membersError as unknown as Error) || {
+          name: (members as unknown as Response)?.status,
+          message: (members as unknown as Response)?.statusText,
+        },
+      }}
+    />
+  );
+};
+
+export const CreateRolePage = () => {
+  const { t } = useTranslation();
+
+  const title = t('page.createRole');
+
+  return (
+    <BreadcrumbEntry entry={{ href: 'new', label: title }}>
+      {/* <Header title={title} /> */}
+      <Container>
+        <RequirePermission permission={policyEntityCreatePermission}>
+          <CreateRolePageContent />
+        </RequirePermission>
+      </Container>
+    </BreadcrumbEntry>
   );
 };

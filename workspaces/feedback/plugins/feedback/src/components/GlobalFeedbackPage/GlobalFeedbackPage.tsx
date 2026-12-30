@@ -14,28 +14,47 @@
  * limitations under the License.
  */
 
-import { Content, Header, Page } from '@backstage/core-components';
-import { configApiRef, useApi } from '@backstage/core-plugin-api';
-
-import Grid from '@mui/material/Grid';
+import {
+  Content,
+  Header as LegacyHeader,
+  Page,
+} from '@backstage/core-components';
+import { coreApis, useApi } from '@backstage/frontend-plugin-api';
+import { Container, Header } from '@backstage/ui';
 
 import { FeedbackDetailsModal } from '../FeedbackDetailsModal';
 import { FeedbackTable } from '../FeedbackTable';
 
-export const GlobalFeedbackPage = (props: { themeId?: string }) => {
-  const app = useApi(configApiRef);
-  const appTitle = app.getString('app.title');
+function FeedbackPageContent() {
   return (
-    <Page themeId={props.themeId ? props.themeId : 'tool'}>
-      <Header title="Feedback" subtitle={`on ${appTitle}`} />
+    <>
+      <FeedbackDetailsModal />
+      <FeedbackTable />
+    </>
+  );
+}
+
+export const GlobalFeedbackPage = (props: { themeId?: string }) => {
+  const appTitle = useApi(coreApis.config).getString('app.title');
+  return (
+    <Page themeId={props.themeId || 'tool'}>
+      <LegacyHeader title="Feedback" subtitle={`on ${appTitle}`} />
       <Content>
-        <FeedbackDetailsModal />
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <FeedbackTable />
-          </Grid>
-        </Grid>
+        <FeedbackPageContent />
       </Content>
     </Page>
+  );
+};
+
+export const NewFrontendFeedbackPage = () => {
+  const appTitle = useApi(coreApis.config).getString('app.title');
+  return (
+    <>
+      <Header title="Feedback" description={`on ${appTitle}`} />
+
+      <Container>
+        <FeedbackPageContent />
+      </Container>
+    </>
   );
 };

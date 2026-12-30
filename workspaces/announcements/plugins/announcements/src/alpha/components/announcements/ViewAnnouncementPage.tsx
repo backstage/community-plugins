@@ -17,16 +17,18 @@ import { useEffect } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import { DateTime } from 'luxon';
 import {
+  Alert,
   Card,
   CardBody,
   CardHeader,
   Container,
   Flex,
-  HeaderPage,
+  Header,
   Link,
   Text,
   Grid,
   Box,
+  Separator,
   Skeleton,
   Tag,
   TagGroup,
@@ -37,7 +39,6 @@ import {
   useRouteRefParams,
   useAnalytics,
 } from '@backstage/core-plugin-api';
-import { Alert } from '@material-ui/lab';
 import { RiHashtag, RiPriceTag3Line } from '@remixicon/react';
 import { EntityRefLink } from '@backstage/plugin-catalog-react';
 import {
@@ -134,13 +135,7 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
 
   return (
     <Card>
-      <Box
-        style={{
-          borderBottom: 'solid 1px #e0e0e0',
-          paddingBottom: 16,
-          paddingRight: 8,
-        }}
-      >
+      <Box pb="4" pr="2">
         <CardHeader>
           <Flex justify="between" pb="3">
             <AnnouncementCategoryBadge category={category} />
@@ -159,6 +154,7 @@ const AnnouncementDetailsCard = (props: AnnouncementDetailsCardProps) => {
           </Text>
         </CardHeader>
       </Box>
+      <Separator />
 
       <CardBody>
         <AnnouncementTagsTagGroup tags={tags ?? []} />
@@ -178,8 +174,6 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
   const announcementsApi = useApi(announcementsApiRef);
   const { t } = useAnnouncementsTranslation();
 
-  const announcementsLink = useRouteRef(rootRouteRef);
-
   const {
     value: announcement,
     loading,
@@ -189,22 +183,16 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
   if (loading) {
     return <Skeleton />;
   } else if (error) {
-    return <Alert severity="error">{error.message}</Alert>;
+    return <Alert status="danger" icon title={error.message} />;
   } else if (!announcement) {
-    return <Alert severity="error">{t('viewAnnouncementPage.notFound')}</Alert>;
+    return (
+      <Alert status="danger" icon title={t('viewAnnouncementPage.notFound')} />
+    );
   }
 
   return (
-    <>
-      <HeaderPage
-        title={`${announcement.title ?? ''}`}
-        breadcrumbs={[
-          {
-            label: t('viewAnnouncementPage.announcements'),
-            href: announcementsLink(),
-          },
-        ]}
-      />
+    <Box>
+      <Header title={`${announcement.title ?? ''}`} />
 
       <Container>
         <Grid.Root columns="1">
@@ -222,6 +210,6 @@ export const ViewAnnouncementPage = (props: ViewAnnouncementPageProps) => {
           </Grid.Item>
         </Grid.Root>
       </Container>
-    </>
+    </Box>
   );
 };

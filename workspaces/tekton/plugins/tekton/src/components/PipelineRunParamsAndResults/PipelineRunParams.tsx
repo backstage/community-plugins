@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 import { PipelineRunKind } from '@backstage-community/plugin-tekton-react';
 import Typography from '@mui/material/Typography';
 import { tektonTranslationRef } from '../../translations';

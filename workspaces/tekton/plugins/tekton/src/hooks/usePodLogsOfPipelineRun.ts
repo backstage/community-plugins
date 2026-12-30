@@ -16,7 +16,7 @@
 import { useContext } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { kubernetesProxyApiRef } from '@backstage/plugin-kubernetes-react';
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { V1Container, V1Pod } from '@kubernetes/client-node';
 
 import { TektonResourcesContextData } from '../types/types';

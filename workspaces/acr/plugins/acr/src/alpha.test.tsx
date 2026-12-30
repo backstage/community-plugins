@@ -17,6 +17,7 @@ import { Entity } from '@backstage/catalog-model';
 import { coreExtensionData } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
 } from '@backstage/frontend-test-utils';
 import { EntityProvider } from '@backstage/plugin-catalog-react';
@@ -42,7 +43,9 @@ const tagsResponse: TagsResponse = {
 
 describe('alpha (new frontend system)', () => {
   it('declares the tab the catalog renders, and which entities get it', () => {
-    const tester = createExtensionTester(acrImagesEntityContent);
+    const tester = createExtensionTester(acrImagesEntityContent, {
+      apis: [mockApis.translation()],
+    });
 
     expect(tester.get(EntityContentBlueprint.dataRefs.title)).toBe(
       'ACR images',
@@ -74,7 +77,9 @@ describe('alpha (new frontend system)', () => {
     // reach - renaming the component leaves the assertions above green.
     renderInTestApp(
       <EntityProvider entity={mockEntity}>
-        {createExtensionTester(acrImagesEntityContent).reactElement()}
+        {createExtensionTester(acrImagesEntityContent, {
+          apis: [mockApis.translation()],
+        }).reactElement()}
       </EntityProvider>,
       {
         apis: [

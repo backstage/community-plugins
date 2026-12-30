@@ -17,6 +17,8 @@ import type { SetStateAction, Dispatch } from 'react';
 
 import { useState, useEffect } from 'react';
 
+import { Link } from '@backstage/ui';
+
 import IconButton from '@mui/material/IconButton';
 import { PermissionsData } from '../../types';
 import { getRulesNumber } from '../../utils/create-role-utils';
@@ -31,9 +33,7 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import ArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import ArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import PermissionPoliciesFormNestedRow from './PermissionPoliciesFormNestedRow';
-import Link from '@mui/material/Link';
 import { useTranslation } from '../../hooks/useTranslation';
-import { useLanguage } from '../../hooks/useLanguage';
 
 type PermissionPoliciesFormRowProps = {
   rowData: any;
@@ -70,7 +70,6 @@ const PermissionPoliciesFormRow = ({
   onAddConditions,
 }: PermissionPoliciesFormRowProps) => {
   const { t } = useTranslation();
-  const locale = useLanguage();
   const [currentOpen, setCurrentOpen] = useState<boolean>(false);
 
   useEffect(() => {
@@ -132,20 +131,14 @@ const PermissionPoliciesFormRow = ({
           {rowData.name}
         </TableCell>
         <TableCell align="left" sx={{ borderBottom: 'none' }}>
-          <Link
-            sx={{
-              cursor: 'pointer',
-              textDecoration: 'none',
-              color: theme => theme.palette.primary.main,
-            }}
-            onClick={() => setCurrentOpen(true)}
-          >
+          {/* TODO: This shouldn't be a button... */}
+          <Link onClick={() => setCurrentOpen(true)}>
             {getPermissionCellLabel(rowData.plugin)}
           </Link>
         </TableCell>
         <TableCell align="right" sx={{ borderBottom: 'none' }}>
           <IconButton
-            aria-label={t('common.remove').toLocaleLowerCase(locale ?? 'en')}
+            aria-label={t('common.remove')}
             size="small"
             onClick={() => onRemovePlugin(rowData.plugin)}
           >

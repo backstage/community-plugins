@@ -31,16 +31,8 @@ import { compatWrapper } from '@backstage/core-compat-api';
 
 type RouterProps = {
   title?: string;
-  /**
-   * @deprecated Filter by category using URL state (e.g. ?category=...). This option will be removed.
-   */
-  category?: string;
   hideStartAt?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
-  /**
-   * @deprecated Inactive announcement are hidden by default. This option will be removed.
-   */
-  defaultInactive?: boolean;
 };
 
 export const Router = (props: RouterProps) => {
@@ -71,14 +63,7 @@ export const Router = (props: RouterProps) => {
           </RequirePermission>
         }
       >
-        <Route
-          path=""
-          element={
-            <AnnouncementsContent
-              formDefaults={{ defaultInactive: props.defaultInactive ?? true }}
-            />
-          }
-        />
+        <Route path="" element={<AnnouncementsContent />} />
         <Route path="categories" element={<CategoriesContent />} />
         <Route path="tags" element={<TagsContent />} />
       </Route>

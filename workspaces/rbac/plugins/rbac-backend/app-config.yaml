@@ -2,6 +2,8 @@
 # Usage: yarn workspace @backstage-community/plugin-rbac-backend start
 #
 # Optional local overrides: app-config.local.yaml beside this file (gitignored).
+# CSV / App Config / defaultPermissions roles come from
+# ../../app-config.role-sources.yaml (loaded by `yarn start`).
 
 app:
   baseUrl: http://localhost:3000
@@ -24,7 +26,10 @@ backend:
 auth:
   environment: development
   providers:
-    guest: {}
+    guest:
+      # Match catalog User + permission.rbac.admin.superUsers for e2e seeding.
+      userEntityRef: user:default/guest
+      ownershipEntityRefs: [user:default/guest]
 
 catalog:
   rules:
@@ -40,6 +45,10 @@ catalog:
       target: ../../examples/org.yaml
       rules:
         - allow: [User, Group]
+    - type: file
+      target: ../rbac/tests/fixtures/catalog-org.yaml
+      rules:
+        - allow: [User, Group]
 
 permission:
   enabled: true
@@ -48,6 +57,10 @@ permission:
       - catalog
       - permission
       - scaffolder
+    # Guest is a super user so e2e can seed/edit REST roles.
+    # App Config rbac_admin / CSV / defaultPermissions are in
+    # ../../app-config.role-sources.yaml (not admin.users with guest here).
     admin:
-      users:
+      superUsers:
         - name: user:development/guest
+        - name: user:default/guest

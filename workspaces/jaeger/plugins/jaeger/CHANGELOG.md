@@ -1,5 +1,45 @@
 # @backstage-community/plugin-jaeger
 
+## 0.22.0
+
+### Minor Changes
+
+- 1da292e: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [1da292e]
+  - @backstage-community/plugin-jaeger-common@0.22.0
+
+## 0.21.1
+
+### Patch Changes
+
+- 935dace: Dropped React 16 and 17 from the supported peer dependency ranges. React 18 is now required.
+
+## 0.21.0
+
+### Minor Changes
+
+- 1125929: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- 1125929: The Jaeger traces tab now uses the Backstage UI layout instead of the deprecated `Content` component.
+- Updated dependencies [1125929]
+  - @backstage-community/plugin-jaeger-common@0.21.0
+
+## 0.20.0
+
+### Minor Changes
+
+- 1b1cb35: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [1b1cb35]
+  - @backstage-community/plugin-jaeger-common@0.20.0
+
 ## 0.19.1
 
 ### Patch Changes

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { acrTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { acrTranslationRef } from './ref';
  */
 const acrTranslationJa = createTranslationMessages({
   ref: acrTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'ACR イメージ',
     'page.title': 'Azure Container Registry リポジトリー: {{image}}',
     'table.searchPlaceholder': 'フィルター',
     'table.labelRowsSelect': '行',

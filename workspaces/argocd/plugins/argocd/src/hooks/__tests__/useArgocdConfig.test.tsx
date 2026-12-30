@@ -15,7 +15,7 @@
  */
 import type { ReactNode } from 'react';
 
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { mockApis, TestApiProvider } from '@backstage/test-utils';
 
 import { renderHook } from '@testing-library/react';
@@ -29,7 +29,7 @@ describe('useArgocdConfig', () => {
         <TestApiProvider
           apis={[
             [
-              configApiRef,
+              coreApis.config,
               mockApis.config({
                 data: {
                   argocd: {
@@ -58,7 +58,7 @@ describe('useArgocdConfig', () => {
         <TestApiProvider
           apis={[
             [
-              configApiRef,
+              coreApis.config,
               mockApis.config({
                 data: {
                   argocd: {
@@ -92,7 +92,7 @@ describe('useArgocdConfig', () => {
         <TestApiProvider
           apis={[
             [
-              configApiRef,
+              coreApis.config,
               mockApis.config({
                 data: {
                   argocd: {
@@ -141,7 +141,7 @@ describe('useArgocdConfig', () => {
 
     const wrapper = ({ children }: { children: ReactNode }) => {
       return (
-        <TestApiProvider apis={[[configApiRef, mockConfig]]}>
+        <TestApiProvider apis={[[coreApis.config, mockConfig]]}>
           {children}
         </TestApiProvider>
       );

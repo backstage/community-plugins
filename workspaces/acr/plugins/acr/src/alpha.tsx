@@ -23,6 +23,7 @@ import {
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 
 import { isAcrAvailable } from './utils/isAcrAvailable';
+import { acrTranslationRef } from './translations/ref';
 import {
   AzureContainerRegistryApiClient,
   AzureContainerRegistryApiRef,
@@ -61,7 +62,7 @@ export const acrImagesEntityContent = EntityContentBlueprint.make({
   name: 'acrImagesEntityContent',
   params: {
     path: 'acr-images',
-    title: 'ACR images',
+    title: acrTranslationRef('tab.title'),
     group: 'development',
     filter: isAcrAvailable,
     loader: () =>

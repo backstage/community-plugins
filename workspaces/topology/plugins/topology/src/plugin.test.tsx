@@ -24,6 +24,7 @@ import {
 } from '@backstage/frontend-plugin-api';
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
 } from '@backstage/frontend-test-utils';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
@@ -82,7 +83,9 @@ describe('topologyPlugin (new frontend system)', () => {
   });
 
   it('declares the catalog tab, which entities get it, and mounts its content', async () => {
-    const tester = createExtensionTester(topologyEntityContent);
+    const tester = createExtensionTester(topologyEntityContent, {
+      apis: [mockApis.translation()],
+    });
 
     expect(tester.get(EntityContentBlueprint.dataRefs.title)).toBe('Topology');
     expect(tester.get(coreExtensionData.routePath)).toBe('/topology');

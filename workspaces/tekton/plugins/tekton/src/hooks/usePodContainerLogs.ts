@@ -16,7 +16,7 @@
 import { useState, useContext, useCallback, useEffect } from 'react';
 import useAsync from 'react-use/esm/useAsync';
 
-import { useApi } from '@backstage/core-plugin-api';
+import { useApi } from '@backstage/frontend-plugin-api';
 import { ContainerScope } from '@backstage/plugin-kubernetes-react';
 
 import { V1Pod } from '@kubernetes/client-node';

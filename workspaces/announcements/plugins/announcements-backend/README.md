@@ -101,19 +101,19 @@ If you want to run the entire project, including the frontend, run `yarn start` 
 # install dependencies
 yarn install
 
-# start the backend with in-memory database
+# start the backend with an embedded postgres database
 yarn start
 ```
 
 ### Database
 
-The plugin defaults to better-sqlite3 in the main `app-config.yaml`. If you want to use postgres, you can via docker-compose. We recommend you copy the `app-config.local.yaml.sample` to `app-config.local.yaml` and update the database configuration.
+The main `app-config.yaml` uses an embedded postgres database, which `yarn start` starts for you, so you don't need Docker. Its data is discarded when the backend stops.
 
-The postgres database can be seeded with categories, tags, and announcements.
+If you want a persistent database that can be seeded with categories, tags, and announcements, use the docker-compose postgres instead.
 
 #### Postgres
 
-The postgres database can be started with docker-compose. You will need to copy the `env.sample` to `.env`, the `app-config.local.yaml.sample` to `app-config.local.yaml`.
+The postgres database can be started with docker-compose. You will need to copy the `env.sample` to `.env`, the `app-config.local.yaml.sample` to `app-config.local.yaml`, and uncomment the `backend.database` block in `app-config.local.yaml`.
 
 ```sh
 # copy the env.sample to .env

@@ -31,23 +31,20 @@ import {
   SearchPagination,
   useSearch,
 } from '@backstage/plugin-search-react';
-import {
-  CatalogIcon,
-  Content,
-  DocsIcon,
-  Header,
-  Page,
-} from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { Container, Header } from '@backstage/ui';
+import { useApi, useApp } from '@backstage/core-plugin-api';
 
 const SearchPage = () => {
   const { types } = useSearch();
   const catalogApi = useApi(catalogApiRef);
+  // `coreApis.icons` is only provided by the new frontend system; this app
+  // uses the legacy `createApp`, so read the app's configured icons directly.
+  const SystemIcons = useApp().getSystemIcons();
 
   return (
-    <Page themeId="home">
+    <>
       <Header title="Search" />
-      <Content>
+      <Container>
         <Grid container direction="row">
           <Grid item xs={12}>
             <Paper sx={{ padding: theme => theme.spacing(1, 0) }}>
@@ -62,12 +59,12 @@ const SearchPage = () => {
                 {
                   value: 'software-catalog',
                   name: 'Software Catalog',
-                  icon: <CatalogIcon />,
+                  icon: <SystemIcons.catalog />,
                 },
                 {
                   value: 'techdocs',
                   name: 'Documentation',
-                  icon: <DocsIcon />,
+                  icon: <SystemIcons.docs />,
                 },
               ]}
             />
@@ -117,13 +114,13 @@ const SearchPage = () => {
           <Grid item xs={9}>
             <SearchPagination />
             <SearchResult>
-              <CatalogSearchResultListItem icon={<CatalogIcon />} />
-              <TechDocsSearchResultListItem icon={<DocsIcon />} />
+              <CatalogSearchResultListItem icon={<SystemIcons.catalog />} />
+              <TechDocsSearchResultListItem icon={<SystemIcons.docs />} />
             </SearchResult>
           </Grid>
         </Grid>
-      </Content>
-    </Page>
+      </Container>
+    </>
   );
 };
 

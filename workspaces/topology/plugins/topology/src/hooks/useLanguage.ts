@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 import { useApi } from '@backstage/core-plugin-api';
-import { appLanguageApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 /**
  * Hook returning the current UI language code.
  */
 export const useLanguage = (): string =>
-  useApi(appLanguageApiRef).getLanguage().language;
+  useApi(coreApis.appLanguage).getLanguage().language;

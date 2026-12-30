@@ -43,21 +43,6 @@ describe('AnnouncementsAdminPage', () => {
     expect(screen.queryByText('Admin Portal')).not.toBeInTheDocument();
   });
 
-  it('should render breadcrumbs', async () => {
-    await renderInTestApp(<AnnouncementsAdminPage />, {
-      mountedRoutes: {
-        '/announcements': rootRouteRef,
-      },
-    });
-
-    const breadcrumbLink = screen
-      .getAllByRole('link', { name: 'Announcements' })
-      .find(link => link.getAttribute('href') === '/announcements');
-
-    expect(breadcrumbLink).toBeDefined();
-    expect(breadcrumbLink?.getAttribute('href')).toBe('/announcements');
-  });
-
   it('should render all tabs', async () => {
     await renderInTestApp(<AnnouncementsAdminPage />, {
       mountedRoutes: {
@@ -65,9 +50,7 @@ describe('AnnouncementsAdminPage', () => {
       },
     });
 
-    // Check for all tab labels - use getAllByText since "Announcements" appears in both breadcrumb and tab
-    const announcementsTabs = screen.getAllByText('Announcements');
-    expect(announcementsTabs.length).toBeGreaterThan(0);
+    expect(screen.getByText('Announcements')).toBeInTheDocument();
     expect(screen.getByText('Categories')).toBeInTheDocument();
     expect(screen.getByText('Tags')).toBeInTheDocument();
   });

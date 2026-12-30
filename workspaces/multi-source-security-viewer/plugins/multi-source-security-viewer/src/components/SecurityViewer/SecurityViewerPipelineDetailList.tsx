@@ -18,7 +18,7 @@ import type { FC } from 'react';
 import { useState, Fragment } from 'react';
 import { PipelineRunList } from '../PipelineRunList/PipelineRunList';
 import { usePipelineDetail } from '../../hooks/usePipelineDetail';
-import { ApiRef } from '@backstage/core-plugin-api';
+import { ApiRef } from '@backstage/frontend-plugin-api';
 import { MssvApi } from '../../api/mssv';
 
 type SecurityViewerPipelineDetailListProps = {

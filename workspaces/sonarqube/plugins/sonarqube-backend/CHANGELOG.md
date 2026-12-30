@@ -1,5 +1,35 @@
 # @backstage-community/plugin-sonarqube-backend
 
+## 1.7.0
+
+### Minor Changes
+
+- 0287b18: Backstage version bump to v1.58.0
+
+## 1.6.0
+
+### Minor Changes
+
+- e1b1cef: Added support for the `sonarqube.org/branch` annotation. When set, findings are now fetched for that branch instead of always using the project's main branch.
+
+## 1.5.0
+
+### Minor Changes
+
+- e3b8fb7: Backstage version bump to v1.57.1
+
+## 1.4.0
+
+### Minor Changes
+
+- 4b874dd: Backstage version bump to v1.56.2
+
+## 1.3.1
+
+### Patch Changes
+
+- f1f089b: Added the top level `sonarqube.authType` option to the config schema. The plugin already read it, but tools that build their settings from the schema could not set it, so single instance setups against SonarQube Cloud fell back to `Basic` auth. The `authType` of each instance is no longer sent to the frontend, which never used it.
+
 ## 1.3.0
 
 ### Minor Changes

@@ -16,6 +16,7 @@
 import { createFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { isTektonCIAvailable } from './utils/isTektonCIAvailable';
+import { tektonTranslationRef } from './translations/ref';
 
 const tektonReadPermissionsIfPredicate = {
   $all: [
@@ -29,7 +30,7 @@ const tektonEntityContent = EntityContentBlueprint.make({
   if: tektonReadPermissionsIfPredicate,
   params: {
     path: '/tekton',
-    title: 'Tekton',
+    title: tektonTranslationRef('tab.title'),
     group: 'deployment',
     filter: isTektonCIAvailable,
     loader: () => import('./components/Router').then(m => <m.Router />),

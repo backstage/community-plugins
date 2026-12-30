@@ -1,0 +1,79 @@
+# Self-contained config for the Argo CD backend dev / Playwright harness.
+# Usage: yarn workspace @internal/plugin-argocd-dev-backend start
+#
+# Argo CD application payloads and Kubernetes rollouts come from fixtures
+# (see src/fixtures), not a live Argo CD or cluster.
+
+app:
+  baseUrl: http://localhost:3000
+
+organization:
+  name: ArgoCD Dev
+
+backend:
+  baseUrl: http://localhost:7007
+  listen:
+    port: 7007
+  cors:
+    origin: http://localhost:3000
+    methods: [GET, HEAD, PATCH, POST, PUT, DELETE]
+    credentials: true
+  database:
+    client: better-sqlite3
+    connection: ':memory:'
+
+auth:
+  environment: development
+  providers:
+    guest: {}
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, Location, User, Group]
+  locations:
+    - type: file
+      target: ../../examples/e2e-entities.yaml
+    - type: file
+      target: ../../examples/org.yaml
+      rules:
+        - allow: [User, Group]
+
+permission:
+  enabled: true
+
+argocd:
+  baseUrl: https://test-openshift-gitops.apps.test.devcluster.openshift.com
+  appLocatorMethods:
+    - type: config
+      instances:
+        - name: main
+          url: https://test-openshift-gitops.apps.test.devcluster.openshift.com
+          token: fake-jwt-token
+        - name: argoInstance1
+          url: https://test1-openshift-gitops.apps.test.devcluster.openshift.com
+          token: fake-jwt-token1
+        - name: argoInstance2
+          url: https://test2-openshift-gitops.apps.test.devcluster.openshift.com
+          token: fake-jwt-token2
+
+kubernetes:
+  # Fixture module overrides fetch; cluster entry is still required so
+  # kubernetes-backend initializes. URL is never contacted.
+  serviceLocatorMethod:
+    type: 'multiTenant'
+  clusterLocatorMethods:
+    - type: 'config'
+      clusters:
+        - name: mock-cluster
+          authProvider: serviceAccount
+          url: http://127.0.0.1:1
+          serviceAccountToken: argocd-e2e-fixture-token
+          skipTLSVerify: true
+          skipMetricsLookup: true
+          customResources:
+            - group: argoproj.io
+              apiVersion: v1alpha1
+              plural: rollouts
+            - group: argoproj.io
+              apiVersion: v1alpha1
+              plural: analysisruns

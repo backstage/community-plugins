@@ -1,0 +1,85 @@
+---
+# Full-stack e2e / NFS catalog entities (matches Playwright paths and
+# plugins/argocd/dev/__data__/entity.ts annotations).
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: examples
+spec:
+  owner: group:development/guests
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage
+  description: backstage.io
+  annotations:
+    argocd/app-selector: rht-gitops.com/janus-argocd=quarkus-app-bootstrap
+    argocd/project-name: project-name
+    argocd/instance-name: main
+    backstage.io/kubernetes-id: quarkus-app
+spec:
+  type: service
+  lifecycle: production
+  owner: group:development/guests
+  system: examples
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: permission-denied
+  description: Entity for testing Argo CD permissions navigation
+  annotations:
+    argocd/app-selector: rht-gitops.com/janus-argocd=quarkus-app-bootstrap
+    argocd/project-name: project-name
+    argocd/instance-name: main
+    backstage.io/kubernetes-id: quarkus-app
+spec:
+  type: service
+  lifecycle: production
+  owner: group:development/guests
+  system: examples
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage-argocd-multi-selector
+  description: argocd plugin multi-instance selector
+  annotations:
+    argocd/app-selector: rht-gitops.com/janus-argocd=quarkus-app-bootstrap
+    argocd/instance-name: argoInstance1,argoInstance2
+    backstage.io/kubernetes-id: quarkus-app
+spec:
+  type: service
+  lifecycle: production
+  owner: group:development/guests
+  system: examples
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage-argocd-multi-app-name
+  description: argocd plugin multi-instance app name
+  annotations:
+    argocd/app-name: quarkus-app
+    argocd/instance-name: argoInstance1,argoInstance2
+    backstage.io/kubernetes-id: quarkus-app
+spec:
+  type: service
+  lifecycle: production
+  owner: group:development/guests
+  system: examples
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: backstage-argocd-multi-one-app-name
+  description: argocd plugin multi-instance one app name
+  annotations:
+    argocd/app-name: basic-app
+    backstage.io/kubernetes-id: basic-app
+spec:
+  type: service
+  lifecycle: production
+  owner: group:development/guests
+  system: examples

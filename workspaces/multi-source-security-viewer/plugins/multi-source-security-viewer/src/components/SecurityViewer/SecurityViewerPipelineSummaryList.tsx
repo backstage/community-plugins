@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { useState, Fragment } from 'react';
-import { ApiRef } from '@backstage/core-plugin-api';
+import { ApiRef } from '@backstage/frontend-plugin-api';
 import { PipelineRunList } from '../PipelineRunList/PipelineRunList';
 import { usePipelineSummary } from '../../hooks/usePipelineSummary';
 import { MssvApi } from '../../api/mssv';

@@ -15,7 +15,7 @@
  */
 
 import { useEffect, useState, MouseEvent, ChangeEvent, useMemo } from 'react';
-import { identityApiRef, useApi } from '@backstage/core-plugin-api';
+import { identityApiRef, useApi } from '@backstage/frontend-plugin-api';
 
 import {
   CatalogFilterLayout,

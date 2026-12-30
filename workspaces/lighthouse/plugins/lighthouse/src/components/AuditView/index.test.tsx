@@ -16,7 +16,7 @@
 
 /* eslint-disable jest/no-disabled-tests */
 
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 
 jest.mock('react-router-dom', () => {
   const actual = jest.requireActual('react-router-dom');
@@ -34,7 +34,7 @@ import {
   TestApiRegistry,
   renderInTestApp,
 } from '@backstage/test-utils';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
 import {
@@ -49,7 +49,10 @@ import AuditView from './index';
 import { ApiProvider, ConfigReader } from '@backstage/core-app-api';
 import { rootRouteRef } from '../../plugin';
 
-const { useParams }: { useParams: jest.Mock } =
+const {
+  useParams,
+  useNavigate,
+}: { useParams: jest.Mock; useNavigate: jest.Mock } =
   jest.requireMock('react-router-dom');
 const websiteResponse = data as Website;
 
@@ -119,20 +122,18 @@ describe('AuditView', () => {
       await screen.findByTestId('audit-sidebar');
 
       const audit = websiteResponse.audits.find(a => a.id === id) as Audit;
-      const auditElement = screen.getByText(formatTime(audit.timeCreated));
-      expect(auditElement.parentElement?.parentElement?.className).toContain(
-        'selected',
-      );
+      expect(
+        screen.getByRole('row', { name: formatTime(audit.timeCreated) }),
+      ).toHaveAttribute('aria-selected', 'true');
 
       const notSelectedAudit = websiteResponse.audits.find(
         a => a.id !== id,
       ) as Audit;
-      const notSelectedAuditElement = screen.getByText(
-        formatTime(notSelectedAudit.timeCreated),
-      );
       expect(
-        notSelectedAuditElement.parentElement?.parentElement?.className,
-      ).not.toContain('selected');
+        screen.getByRole('row', {
+          name: formatTime(notSelectedAudit.timeCreated),
+        }),
+      ).toHaveAttribute('aria-selected', 'false');
     });
 
     it('navigates to the next report when an audit is clicked', async () => {
@@ -145,11 +146,14 @@ describe('AuditView', () => {
 
       await screen.findByTestId('audit-sidebar');
 
-      websiteResponse.audits.forEach(a => {
-        expect(
-          screen.getByText(formatTime(a.timeCreated)).parentElement
-            ?.parentElement,
-        ).toHaveAttribute('href', `/audit/${a.id}`);
+      const next = websiteResponse.audits.find(a => a.id !== id) as Audit;
+      useNavigate().mockClear();
+      fireEvent.click(
+        screen.getByRole('row', { name: formatTime(next.timeCreated) }),
+      );
+
+      expect(useNavigate()).toHaveBeenCalledWith(`/audit/${next.id}`, {
+        replace: true,
       });
     });
 
@@ -161,7 +165,7 @@ describe('AuditView', () => {
         <TestApiProvider
           apis={[
             [lighthouseApiRef, lighthouseRestApiMock],
-            [configApiRef, configApiMock],
+            [coreApis.config, configApiMock],
           ]}
         >
           <AuditView />
@@ -173,12 +177,18 @@ describe('AuditView', () => {
 
       await screen.findByTestId('audit-sidebar');
 
-      websiteResponse.audits.forEach(a => {
-        expect(
-          screen.getByText(formatTime(a.timeCreated)).parentElement
-            ?.parentElement,
-        ).toHaveAttribute('href', `/example/lighthouse/audit/${a.id}`);
-      });
+      const next = websiteResponse.audits.find(a => a.id !== id) as Audit;
+      useNavigate().mockClear();
+      fireEvent.click(
+        screen.getByRole('row', { name: formatTime(next.timeCreated) }),
+      );
+
+      expect(useNavigate()).toHaveBeenCalledWith(
+        `/example/lighthouse/audit/${next.id}`,
+        {
+          replace: true,
+        },
+      );
     });
   });
 

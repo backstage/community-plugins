@@ -1,5 +1,5 @@
 app:
-  title: JfrogArtifactory Backstage App
+  title: JFrogArtifactory Backstage App
   baseUrl: http://localhost:3000
 proxy:
   endpoints:

@@ -17,6 +17,8 @@ import type { SetStateAction, Dispatch } from 'react';
 
 import { useEffect, Fragment } from 'react';
 
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
+
 import Box from '@mui/material/Box';
 import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
@@ -44,7 +46,6 @@ import './PipelineRunRow.css';
 import classNames from 'classnames';
 
 import SignedBadgeIcon from '../Icons/SignedBadge';
-import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
 import { tektonTranslationRef } from '../../translations/index.ts';
 
 type PipelineRunRowProps = {

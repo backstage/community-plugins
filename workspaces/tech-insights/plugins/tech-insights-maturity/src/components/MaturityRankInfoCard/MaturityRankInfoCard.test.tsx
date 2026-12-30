@@ -22,7 +22,7 @@ import {
   MaturitySummary,
   Rank,
 } from '@backstage-community/plugin-tech-insights-maturity-common';
-import { configApiRef } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { MaturityRankInfoCard } from './MaturityRankInfoCard';
 
 describe('<MaturityRankInfoCard />', () => {
@@ -65,7 +65,7 @@ describe('<MaturityRankInfoCard />', () => {
 
   it('shows maturity rank infocard with rank and area', async () => {
     const { getByText, getByAltText, getAllByAltText } = await renderInTestApp(
-      <TestApiProvider apis={[[configApiRef, mockApis.config.mock()]]}>
+      <TestApiProvider apis={[[coreApis.config, mockApis.config.mock()]]}>
         <MaturityRankInfoCard summary={summary} />
       </TestApiProvider>,
     );
@@ -101,7 +101,7 @@ describe('<MaturityRankInfoCard />', () => {
     });
 
     const { getByText } = await renderInTestApp(
-      <TestApiProvider apis={[[configApiRef, mockConfig]]}>
+      <TestApiProvider apis={[[coreApis.config, mockConfig]]}>
         <MaturityRankInfoCard summary={summary} />
       </TestApiProvider>,
     );

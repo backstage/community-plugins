@@ -1,5 +1,50 @@
 # @backstage-community/plugin-entity-feedback
 
+## 0.27.0
+
+### Minor Changes
+
+- 7d8b8ac: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [7d8b8ac]
+  - @backstage-community/plugin-entity-feedback-common@0.24.0
+
+## 0.26.0
+
+### Minor Changes
+
+- 699b9e7: Backstage version bump to v1.57.1
+
+### Patch Changes
+
+- Updated dependencies [699b9e7]
+  - @backstage-community/plugin-entity-feedback-common@0.23.0
+
+## 0.25.1
+
+### Patch Changes
+
+- b563723: Screen readers can now tell which star rating is selected in the entity feedback plugin.
+
+## 0.25.0
+
+### Minor Changes
+
+- a95d956: Backstage version bump to v1.56.2
+
+### Patch Changes
+
+- Updated dependencies [a95d956]
+  - @backstage-community/plugin-entity-feedback-common@0.22.0
+
+## 0.24.1
+
+### Patch Changes
+
+- 4511548: Limit the Remix Icon dependency to versions below 4.9.0 due to a license change.
+
 ## 0.24.0
 
 ### Minor Changes

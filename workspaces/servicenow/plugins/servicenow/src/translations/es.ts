@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { createTranslationMessages } from '@backstage/core-plugin-api/alpha';
+import { createTranslationMessages } from '@backstage/frontend-plugin-api';
 import { servicenowTranslationRef } from './ref';
 
 /**
@@ -23,7 +23,9 @@ import { servicenowTranslationRef } from './ref';
  */
 const servicenowTranslationEs = createTranslationMessages({
   ref: servicenowTranslationRef,
+  full: true,
   messages: {
+    'tab.title': 'ServiceNow',
     'page.title': 'Tickets de ServiceNow',
     'page.titleWithCount': 'Tickets de ServiceNow ({{count}})',
     'filter.state': 'Estado',

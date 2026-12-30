@@ -19,6 +19,7 @@ import {
   IdentityApi,
   identityApiRef,
 } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { renderInTestApp, TestApiProvider } from '@backstage/test-utils';
 
 import { FeedbackAPI, feedbackApiRef } from '../../api';
@@ -62,12 +63,17 @@ describe('Feedback details modal', () => {
       }),
   };
 
+  const mockToastApi = {
+    post: jest.fn().mockReturnValue({ close: jest.fn() }),
+  };
+
   const render = async () =>
     await renderInTestApp(
       <TestApiProvider
         apis={[
           [feedbackApiRef, mockFeedbackApi],
           [identityApiRef, mockIdentityApi],
+          [coreApis.toast, mockToastApi],
         ]}
       >
         <FeedbackDetailsModal />
@@ -91,7 +97,7 @@ describe('Feedback details modal', () => {
   it('should have correct summary', async () => {
     const rendered = await render();
     expect(
-      rendered.getByRole('heading', { name: mockFeedback.summary }),
+      rendered.getByRole('heading', { name: `Bug ${mockFeedback.summary}` }),
     ).toBeInTheDocument();
   });
 
@@ -130,7 +136,7 @@ describe('Feedback details modal', () => {
     expect(rendered.getByText(mockJiraDetails.data.status)).toBeInTheDocument();
   });
 
-  it('should have assignee for jira ticket', async () => {
+  it('should show the assignee for a Jira ticket', async () => {
     const rendered = await render();
     expect(rendered.getByText('Assignee')).toBeInTheDocument();
     expect(

@@ -14,8 +14,25 @@
  * limitations under the License.
  */
 
+import type { ComponentType } from 'react';
 import { createApiRef } from '@backstage/core-plugin-api';
-import type { GraphiQLPlugin } from '@graphiql/react';
+
+/**
+ * A plugin shown in the GraphiQL sidebar.
+ *
+ * @remarks
+ * Matches the shape of the `GraphiQLPlugin` type from `@graphiql/react`.
+ *
+ * @public
+ */
+export interface GraphiQLPlugin {
+  /** Renders the content of the plugin pane. */
+  content: ComponentType;
+  /** Renders the icon of the button that toggles the plugin pane. */
+  icon: ComponentType;
+  /** The unique title of the plugin. */
+  title: string;
+}
 
 /** @public */
 export type GraphQLEndpoint = {

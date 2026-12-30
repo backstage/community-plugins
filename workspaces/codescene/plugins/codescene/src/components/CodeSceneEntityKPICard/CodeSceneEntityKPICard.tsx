@@ -13,14 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { EmptyState, GaugeCard, InfoCard } from '@backstage/core-components';
-import { configApiRef, useApi, useApp } from '@backstage/core-plugin-api';
+import { EmptyState, InfoCard } from '@backstage/core-components';
+import { useApi, useApp } from '@backstage/core-plugin-api';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import Alert from '@material-ui/lab/Alert';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import useAsync from 'react-use/esm/useAsync';
 import { codesceneApiRef } from '../../api/api';
 import { Analysis } from '../../api/types';
 import { CodeHealthKpisCard } from '../CodeHealthKpisCard/CodeHealthKpisCard';
+import { ScoreGaugeCard } from '../ScoreGaugeCard/ScoreGaugeCard';
 import {
   getProjectAnnotation,
   CODESCENE_PROJECT_ANNOTATION,
@@ -35,7 +37,7 @@ export const CodeSceneEntityKPICard = () => {
   const { entity } = useEntity();
   const { projectId } = getProjectAnnotation(entity);
   const codesceneApi = useApi(codesceneApiRef);
-  const config = useApi(configApiRef);
+  const config = useApi(coreApis.config);
   const codesceneHost = config.getString('codescene.baseUrl');
   const { Progress } = useApp().getComponents();
 
@@ -98,13 +100,13 @@ export const CodeSceneEntityKPICard = () => {
         <Grid item xs={4}>
           <Grid container spacing={1}>
             <Grid item xs={8}>
-              <GaugeCard
+              <ScoreGaugeCard
                 title="System Mastery"
                 progress={analysis.high_level_metrics.system_mastery / 100}
               />
             </Grid>
             <Grid item xs={8} style={{ height: '100%' }}>
-              <GaugeCard
+              <ScoreGaugeCard
                 title="Current Score"
                 progress={analysis.high_level_metrics.current_score / 10}
               />

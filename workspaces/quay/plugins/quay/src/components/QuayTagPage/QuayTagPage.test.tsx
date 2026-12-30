@@ -15,23 +15,22 @@
  */
 import { useParams } from 'react-router-dom';
 
-import { errorApiRef } from '@backstage/core-plugin-api';
-import { translationApiRef } from '@backstage/core-plugin-api/alpha';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { usePermission } from '@backstage/plugin-permission-react';
 import { mockApis, MockErrorApi, TestApiProvider } from '@backstage/test-utils';
 
 import { render } from '@testing-library/react';
 
 import { useTagDetails } from '../../hooks';
-import QuayTagPage from './component';
+import QuayTagPage from './QuayTagPage';
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: jest.fn().mockReturnValue({}),
 }));
 
-jest.mock('@backstage/core-plugin-api', () => ({
-  ...jest.requireActual('@backstage/core-plugin-api'),
+jest.mock('@backstage/frontend-plugin-api', () => ({
+  ...jest.requireActual('@backstage/frontend-plugin-api'),
   useApi: jest
     .fn()
     .mockReturnValue({ getOptionalString: (param: any) => param }),
@@ -99,8 +98,8 @@ describe('QuayTagPage', () => {
     const { queryByTestId, queryAllByText } = render(
       <TestApiProvider
         apis={[
-          [translationApiRef, mockApis.translation()],
-          [errorApiRef, new MockErrorApi()],
+          [coreApis.translation, mockApis.translation()],
+          [coreApis.error, new MockErrorApi()],
         ]}
       >
         <QuayTagPage />

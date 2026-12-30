@@ -372,12 +372,18 @@ export async function createRouter(
   });
 
   router.get('/:id/ticket', async (req, res) => {
-    const ticketId = req.query.ticketId ? (req.query.ticketId as string) : null;
-    const projectId = req.query.projectId
-      ? (req.query.projectId as string)
-      : null;
+    const feedbackId = req.params.id;
+    if (!(await feedbackDB.checkFeedbackId(feedbackId))) {
+      return res
+        .status(404)
+        .json({ error: `No feedback found for id ${feedbackId}` });
+    }
+    const { ticketUrl, projectId } = await feedbackDB.getFeedbackByUuid(
+      feedbackId,
+    );
+    const ticketId = ticketUrl?.split('/').at(-1);
 
-    if (ticketId && projectId) {
+    if (ticketId && /^[a-z0-9_-]+$/i.test(ticketId) && projectId) {
       const { token } = await auth.getPluginRequestToken({
         onBehalfOf: await auth.getOwnServiceCredentials(),
         targetPluginId: 'catalog',
@@ -412,7 +418,7 @@ export async function createRouter(
           logger,
         ).getTicketDetails(ticketId);
         return res.status(200).json({
-          data: { ...resp },
+          data: resp,
           message: 'fetched successfully',
         });
       }
@@ -426,20 +432,36 @@ export async function createRouter(
   // patch and delete apis
   router.patch('/:id', async (req, res) => {
     const feedbackId = req.params.id;
-    const data: FeedbackModel = req.body;
+    const credentials = await httpAuth.credentials(req, {
+      allow: ['user', 'service'],
+    });
 
     const [decision] = await permissions.authorize(
       [{ permission: feedbackUpdatePermission, resourceRef: feedbackId }],
-      { credentials: await httpAuth.credentials(req) },
+      { credentials },
     );
     if (decision.result === AuthorizeResult.DENY) {
       throw new NotAllowedError('Unauthorized');
     }
 
     if (await feedbackDB.checkFeedbackId(feedbackId)) {
-      data.feedbackId = feedbackId;
-      data.updatedAt = new Date().toISOString();
-      const updatedData = await feedbackDB.updateFeedback(data);
+      const { summary, description, tag, feedbackType, url, userAgent } =
+        req.body ?? {};
+      const { principal } = credentials;
+      const updatedData = await feedbackDB.updateFeedback({
+        feedbackId,
+        summary,
+        description,
+        tag,
+        feedbackType,
+        url,
+        userAgent,
+        updatedAt: new Date().toISOString(),
+        updatedBy:
+          principal.type === 'user'
+            ? principal.userEntityRef
+            : principal.subject,
+      });
       if (updatedData) {
         return res.status(200).json({
           data: updatedData,

@@ -30,7 +30,7 @@ type AcrImagesProps = {
 
 export const AcrImages = ({ image, registryName }: AcrImagesProps) => {
   const { t } = useTranslation();
-  const title = t('page.title', { image } as Record<string, string>);
+  const title = t('page.title', { image });
 
   const { loading, value, error } = useTags(image, registryName);
 
