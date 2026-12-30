@@ -108,6 +108,34 @@ lifecycle: { timeToLive: { weeks: 2 } }; # Human readable value
 
 The Tech Insights plugin utilizes `SchedulerService` to schedule and coordinate task invocation across instances. See [the SchedulerService documentation](https://backstage.io/docs/reference/backend-plugin-api.schedulerservice/) for more information.
 
+#### Refreshing the facts of specific entities
+
+Fact retrievers run on their schedule. To refresh the facts of specific entities right away, for example after fixing what a check complains about, call:
+
+```http
+POST /api/tech-insights/facts/refresh
+Content-Type: application/json
+
+{
+  "entityRefs": ["component:default/my-service"],
+  "factRetrieverIds": ["entityOwnershipFactRetriever"]
+}
+```
+
+`entityRefs` is required and must not be empty. `factRetrieverIds` is optional; without it, every registered fact retriever runs. Each fact retriever runs once, with its entity filter narrowed to the given entities, and its facts are stored like those of a scheduled run. Fact retrievers whose entity filter cannot match any of the entities are skipped.
+
+The response has one entry per fact retriever that ran, with the number of entities it stored facts for, and an `error` if it failed:
+
+```json
+{
+  "results": [{ "factRetrieverId": "entityOwnershipFactRetriever", "facts": 1 }]
+}
+```
+
+The request runs synchronously and needs the `tech-insights.check.run` permission. A fact retriever reads the narrowed entities from the catalog in one request, so keep `entityRefs` short, and restrict expensive fact retrievers by passing `factRetrieverIds` from the caller.
+
+A fact retriever supports this if it reads its entities through `entityFilter` from its handler context, as the built-in fact retrievers do.
+
 ### Included FactChecker
 
 **NOTE**: You need a Fact Checker configured to get access to the backend routes that will allow the facts to be checked. If you don't have one configured, you will see 404s and potentially other errors.

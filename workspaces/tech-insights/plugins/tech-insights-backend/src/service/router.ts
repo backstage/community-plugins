@@ -46,8 +46,13 @@ import {
   AuthorizeResult,
   BasicPermission,
 } from '@backstage/plugin-permission-common';
-import { NotAllowedError } from '@backstage/errors';
+import {
+  InputError,
+  NotAllowedError,
+  NotImplementedError,
+} from '@backstage/errors';
 import pLimit from 'p-limit';
+import { FactRetrieverEngine } from './fact/FactRetrieverEngine';
 
 /**
  * @public
@@ -69,6 +74,11 @@ export interface RouterOptions<
    * TechInsights PersistenceContext. Should contain an implementation of TechInsightsStore
    */
   persistenceContext: PersistenceContext;
+
+  /**
+   * Optional FactRetrieverEngine implementation. Needed to refresh the facts of a single entity on demand
+   */
+  factRetrieverEngine?: FactRetrieverEngine;
 
   /**
    * Backstage config object
@@ -112,6 +122,7 @@ export async function createRouter<
   const {
     persistenceContext,
     factChecker,
+    factRetrieverEngine,
     logger,
     config,
     permissions,
@@ -200,6 +211,50 @@ export async function createRouter<
     );
   }
 
+  /**
+   * Runs fact retrievers for the given entities right away and stores their facts.
+   * Body: { "entityRefs": ["component:default/my-service"], "factRetrieverIds": ["factRetrieverId1"] }
+   * `factRetrieverIds` is optional.
+   */
+  router.post('/facts/refresh', async (req, res) => {
+    const decision = await authorize(req, techInsightsCheckUpdatePermission);
+
+    if (decision.result === AuthorizeResult.DENY) {
+      throw new NotAllowedError('Unauthorized');
+    }
+    const refreshEntityFacts =
+      factRetrieverEngine?.refreshEntityFacts?.bind(factRetrieverEngine);
+    if (!refreshEntityFacts) {
+      throw new NotImplementedError(
+        'The configured fact retriever engine does not support refreshing facts',
+      );
+    }
+
+    const entityRefs: unknown = req.body?.entityRefs;
+    if (!isStringArray(entityRefs) || entityRefs.length === 0) {
+      throw new InputError('entityRefs must be a non-empty array of strings');
+    }
+    const factRetrieverIds: unknown = req.body?.factRetrieverIds;
+    if (factRetrieverIds !== undefined && !isStringArray(factRetrieverIds)) {
+      throw new InputError('factRetrieverIds must be an array of strings');
+    }
+
+    const compoundEntityRefs = entityRefs.map(entityRef => {
+      try {
+        return parseEntityRef(entityRef);
+      } catch (e) {
+        throw new InputError(`Invalid entity ref '${entityRef}'`, e);
+      }
+    });
+
+    return res.json(
+      await refreshEntityFacts({
+        entityRefs: compoundEntityRefs,
+        factRetrieverIds,
+      }),
+    );
+  });
+
   router.get('/fact-schemas', async (req, res) => {
     const decision = await authorize(
       req,
@@ -287,4 +342,8 @@ export async function createRouter<
 
   router.use(factory.error());
   return router;
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(it => typeof it === 'string');
 }
