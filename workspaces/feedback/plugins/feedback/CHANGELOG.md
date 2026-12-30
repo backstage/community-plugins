@@ -1,5 +1,11 @@
 # @backstage-community/plugin-feedback
 
+## 1.9.1
+
+### Patch Changes
+
+- d5eb96f: Removed support for React 16 and 17 in preparation for the React 19 upgrade.
+
 ## 1.9.0
 
 ### Minor Changes
