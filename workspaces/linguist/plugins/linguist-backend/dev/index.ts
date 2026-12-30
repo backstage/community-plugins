@@ -15,6 +15,10 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
+import {
+  catalogModuleLinguistMockEntities,
+  linguistModuleMockResults,
+} from './mockData';
 
 const backend = createBackend();
 
@@ -36,5 +40,10 @@ backend.add(
 
 // Needed to test the actions registry actions via MCP
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
+
+// Mock catalog entities and Linguist results in every state, for working on
+// the admin page. Set LINGUIST_MOCK_DATA=false to start without them.
+backend.add(catalogModuleLinguistMockEntities);
+backend.add(linguistModuleMockResults);
 
 backend.start();

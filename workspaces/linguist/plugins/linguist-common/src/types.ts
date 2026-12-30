@@ -54,3 +54,69 @@ export type EntitiesOverview = {
   staleCount: number;
   filteredEntities: string[];
 };
+
+/** @public */
+export type LinguistEntityState = 'processed' | 'pending' | 'stale';
+
+/** @public */
+export type LinguistAdminEntity = {
+  entityRef: string;
+  state: LinguistEntityState;
+  processedDate: string | null;
+  languages: { name: string; percentage: number }[];
+};
+
+/** @public */
+export type LinguistAdminEntityPage = {
+  items: LinguistAdminEntity[];
+  totalCount: number;
+};
+
+/** @public */
+export type LinguistAdminEntitiesQuery = {
+  offset: number;
+  limit: number;
+  state?: LinguistEntityState;
+  search?: string;
+};
+
+/** @public */
+export type LinguistEntityCounts = {
+  total: number;
+  processed: number;
+  pending: number;
+  stale: number;
+};
+
+/** @public */
+export type LinguistAdminConfig = {
+  schedule: {
+    frequency: unknown;
+    timeout: unknown;
+    initialDelay: unknown | null;
+    scope: string | null;
+  } | null;
+  batchSize: number;
+  useSourceLocation: boolean;
+  age: Record<string, number> | null;
+  kind: string[];
+  linguistJsOptions: Record<string, unknown> | null;
+};
+
+/** @public */
+export type LinguistAdminTask = {
+  id: string;
+  scheduled: boolean;
+  status: 'idle' | 'running' | null;
+  lastRunStartedAt: string | null;
+  lastRunEndedAt: string | null;
+  lastRunError: string | null;
+  nextRunAt: string | null;
+};
+
+/** @public */
+export type LinguistAdminStatus = {
+  config: LinguistAdminConfig;
+  task: LinguistAdminTask;
+  counts: LinguistEntityCounts;
+};

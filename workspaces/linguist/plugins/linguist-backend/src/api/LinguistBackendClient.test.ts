@@ -84,6 +84,9 @@ describe('Linguist backend API', () => {
     getUnprocessedEntities: jest.fn(),
     getAllEntities: jest.fn(),
     deleteEntity: jest.fn(),
+    getEntityCounts: jest.fn(),
+    listEntities: jest.fn(),
+    markEntityUnprocessed: jest.fn(),
   };
 
   const urlReader: jest.Mocked<UrlReaderService> = {

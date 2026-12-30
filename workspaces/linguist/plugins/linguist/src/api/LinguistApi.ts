@@ -15,7 +15,12 @@
  */
 
 import { createApiRef } from '@backstage/core-plugin-api';
-import { Languages } from '@backstage-community/plugin-linguist-common';
+import {
+  Languages,
+  LinguistAdminEntitiesQuery,
+  LinguistAdminEntityPage,
+  LinguistAdminStatus,
+} from '@backstage-community/plugin-linguist-common';
 
 export const linguistApiRef = createApiRef<LinguistApi>({
   id: 'plugin.linguist.service',
@@ -23,4 +28,9 @@ export const linguistApiRef = createApiRef<LinguistApi>({
 
 export interface LinguistApi {
   getLanguages(entityRef: string): Promise<Languages>;
+  getAdminStatus(): Promise<LinguistAdminStatus>;
+  listAdminEntities(
+    query: LinguistAdminEntitiesQuery,
+  ): Promise<LinguistAdminEntityPage>;
+  refreshEntity(entityRef: string): Promise<void>;
 }

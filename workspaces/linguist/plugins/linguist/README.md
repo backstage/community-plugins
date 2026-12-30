@@ -125,3 +125,17 @@ The Linguist plugin currently support the New Frontend System via an `/alpha` ex
    app:
      packages: all
    ```
+
+## Admin page (DevTools)
+
+In apps on the new frontend system that have `@backstage/plugin-devtools` installed, a Linguist tab appears in DevTools automatically. It shows the current configuration, schedule, processing progress and all tracked entities, and lets you request that an entity is reprocessed. Access is controlled by the `linguist.admin.read` and `linguist.entity.refresh` permissions.
+
+The tab can be disabled with:
+
+```yaml
+app:
+  extensions:
+    - sub-page:linguist/admin: false
+```
+
+When running the plugin's dev app (`yarn start` in the workspace), the admin page is available at `/linguist-admin`.

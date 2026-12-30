@@ -1,0 +1,256 @@
+/*
+ * Copyright 2026 The Backstage Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/* Page */
+
+.page {
+  padding-top: var(--bui-space-6);
+  padding-bottom: var(--bui-space-10);
+}
+
+/*
+ * Cards: BUI gives cards their own surface colour; add the theme shadow for
+ * depth (none in dark mode, where the surface contrast does the work).
+ * No outline, so dark mode matches the rest of Backstage.
+ */
+
+.card {
+  box-shadow: var(--bui-shadow);
+  height: 100%;
+}
+
+/*
+ * State colours, shared by stat cards, chart arcs, legend and pills.
+ * Stale is informational (due for a refresh), not an error, so it is blue.
+ * Red is kept for real failures, such as a failed scheduler run.
+ */
+
+.accentTotal {
+  --accent: var(--bui-fg-secondary);
+}
+
+.accentProcessed {
+  --accent: var(--bui-fg-success);
+}
+
+.accentPending {
+  --accent: var(--bui-fg-warning);
+}
+
+.accentStale {
+  --accent: var(--bui-fg-info);
+}
+
+/* Stat cards */
+
+.stat {
+  border-left: 4px solid var(--accent);
+}
+
+.statValue {
+  margin: var(--bui-space-1) 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Donut chart */
+
+.chartRow {
+  flex-wrap: wrap;
+}
+
+.donut {
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+
+.donutTrack,
+.donutArc {
+  fill: none;
+  stroke-width: 16;
+}
+
+.donutTrack {
+  stroke: var(--bui-bg-neutral-2);
+}
+
+.donutArc {
+  stroke: var(--accent);
+}
+
+.donutValue,
+.donutLabel {
+  transform: rotate(90deg);
+  transform-origin: 70px 70px;
+  text-anchor: middle;
+  fill: var(--bui-fg-primary);
+  font-family: inherit;
+}
+
+.donutValue {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.donutLabel {
+  font-size: 12px;
+  fill: var(--bui-fg-secondary);
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--bui-space-3);
+  flex: 1;
+  min-width: 160px;
+}
+
+.legendItem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--bui-space-2);
+}
+
+.legendSwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--bui-radius-1);
+  background: var(--accent);
+}
+
+/* Label and value lists */
+
+.details {
+  margin: 0;
+  display: grid;
+  gap: var(--bui-space-3);
+}
+
+.detailRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 40%) 1fr;
+  gap: var(--bui-space-3);
+  padding-bottom: var(--bui-space-3);
+  border-bottom: 1px solid var(--bui-border-1);
+}
+
+.detailRow:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.detailLabel {
+  color: var(--bui-fg-secondary);
+  font-size: var(--bui-font-size-3, 0.875rem);
+}
+
+.detailValue {
+  margin: 0;
+  color: var(--bui-fg-primary);
+  font-size: var(--bui-font-size-3, 0.875rem);
+  overflow-wrap: anywhere;
+}
+
+.detailHint {
+  display: block;
+  margin-top: var(--bui-space-1);
+  color: var(--bui-fg-secondary);
+  font-size: var(--bui-font-size-2, 0.75rem);
+}
+
+/* Analysis options */
+
+.optionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--bui-space-5) var(--bui-space-6);
+}
+
+.optionGroup {
+  display: grid;
+  gap: var(--bui-space-2);
+  align-content: start;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bui-space-1_5, 6px);
+}
+
+.tagMono {
+  font-family: var(--bui-font-monospace, ui-monospace, monospace);
+}
+
+/* Status pills */
+
+.pill {
+  /* Only the colours differ from a plain BUI Badge */
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--pill-fg);
+  background-color: var(--pill-bg);
+}
+
+.pillDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pillSuccess {
+  --pill-fg: var(--bui-fg-success-on-bg);
+  --pill-bg: var(--bui-bg-success);
+}
+
+.pillInfo {
+  --pill-fg: var(--bui-fg-info-on-bg);
+  --pill-bg: var(--bui-bg-info);
+}
+
+.pillWarning {
+  --pill-fg: var(--bui-fg-warning-on-bg);
+  --pill-bg: var(--bui-bg-warning);
+}
+
+.pillDanger {
+  --pill-fg: var(--bui-fg-danger-on-bg);
+  --pill-bg: var(--bui-bg-danger);
+}
+
+.pillNeutral {
+  --pill-fg: var(--bui-fg-secondary);
+  --pill-bg: var(--bui-bg-neutral-2);
+}
+
+/* Entities toolbar */
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.search {
+  width: 280px;
+}
+
+.stateFilter {
+  width: 160px;
+}

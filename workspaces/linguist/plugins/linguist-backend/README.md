@@ -141,12 +141,25 @@ The Linguist backend registers actions with the Backstage [Actions Registry](htt
 
 ### Permissions
 
-Both actions can be protected by permissions from `@backstage-community/plugin-linguist-common`. By default, all requests are allowed. Adopters can configure their [permission policy](https://backstage.io/docs/permissions/overview) to control access.
+The permissions come from `@backstage-community/plugin-linguist-common`. Two of them guard the actions below and two guard the admin page endpoints (see [Admin Permissions](#admin-permissions)). Adopters can configure their [permission policy](https://backstage.io/docs/permissions/overview) to control access. By default, the actions allow all requests.
 
 | Permission                  | Action   | Description                               |
 | --------------------------- | -------- | ----------------------------------------- |
 | `linguist.entities.read`    | `read`   | Controls access to `get-entity-languages` |
 | `linguist.entities.process` | `update` | Controls access to `process-entities`     |
+
+### Admin Permissions
+
+The admin endpoints used by the Linguist admin page are protected by two additional permissions:
+
+| Permission                | Type     | Description                                                                     |
+| ------------------------- | -------- | ------------------------------------------------------------------------------- |
+| `linguist.admin.read`     | basic    | Controls access to the configuration, schedule status, progress and entity list |
+| `linguist.entity.refresh` | resource | Controls requesting that a single catalog entity is reprocessed on the next run |
+
+- `linguist.admin.read` exposes the Linguist configuration and every tracked entity ref, so grant it to admins only.
+- `linguist.entity.refresh` is a resource permission on `catalog-entity`, so conditional rules from the catalog can be used to limit which entities a user can refresh.
+- The admin endpoints deny all requests when the permission framework is not wired up, they never fall back to allowing access.
 
 ### Exposing via MCP
 

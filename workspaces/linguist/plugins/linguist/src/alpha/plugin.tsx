@@ -19,6 +19,7 @@ import {
   createFrontendPlugin,
   discoveryApiRef,
   fetchApiRef,
+  SubPageBlueprint,
 } from '@backstage/frontend-plugin-api';
 
 import { LinguistClient, linguistApiRef } from '../api';
@@ -52,8 +53,26 @@ export const linguistApi = ApiBlueprint.make({
     }),
 });
 
+/**
+ * Linguist admin page, mounted inside DevTools.
+ *
+ * @alpha
+ */
+export const linguistDevToolsPage = SubPageBlueprint.make({
+  name: 'admin',
+  attachTo: { id: 'page:devtools', input: 'pages' },
+  params: {
+    path: 'linguist',
+    title: 'Linguist',
+    loader: () =>
+      import('../components/LinguistAdminPage').then(m => (
+        <m.LinguistAdminPage />
+      )),
+  },
+});
+
 /** @alpha */
 export default createFrontendPlugin({
   pluginId: 'linguist',
-  extensions: [linguistApi, entityLinguistCard],
+  extensions: [linguistApi, entityLinguistCard, linguistDevToolsPage],
 });

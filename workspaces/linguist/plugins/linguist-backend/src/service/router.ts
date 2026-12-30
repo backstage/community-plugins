@@ -17,6 +17,7 @@
 import {
   DatabaseService,
   DiscoveryService,
+  HttpAuthService,
   PermissionsService,
   readSchedulerServiceTaskScheduleDefinitionFromConfig,
   SchedulerService,
@@ -25,7 +26,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { ActionsRegistryService } from '@backstage/backend-plugin-api/alpha';
 import express from 'express';
-import { createOpenApiRouter } from '../schema/openapi.generated';
+import { createOpenApiRouter } from '../schema/openapi';
 import { LinguistBackendApi } from '../api';
 import { LinguistBackendDatabase } from '../db';
 import { HumanDuration, JsonObject } from '@backstage/types';
@@ -34,12 +35,21 @@ import { LinguistBackendClient } from '../api/LinguistBackendClient';
 import { Config } from '@backstage/config';
 import { AuthService, LoggerService } from '@backstage/backend-plugin-api';
 import { MiddlewareFactory } from '@backstage/backend-defaults/rootHttpRouter';
-import { NotAllowedError } from '@backstage/errors';
-import { AuthorizeResult } from '@backstage/plugin-permission-common';
+import { InputError, NotAllowedError, NotFoundError } from '@backstage/errors';
+import {
+  AuthorizeResult,
+  BasicPermission,
+  ResourcePermission,
+} from '@backstage/plugin-permission-common';
+import { parseEntityRef, stringifyEntityRef } from '@backstage/catalog-model';
+import { DateTime } from 'luxon';
 import {
   linguistReadPermission,
   linguistProcessPermission,
+  linguistAdminReadPermission,
+  linguistEntityRefreshPermission,
 } from '@backstage-community/plugin-linguist-common';
+import { buildAdminConfig, readTaskStatus } from './adminStatus';
 
 /**
  * @internal
@@ -55,6 +65,7 @@ export interface RouterOptions {
   scheduler?: SchedulerService;
   actionsRegistry?: ActionsRegistryService;
   permissions?: PermissionsService;
+  httpAuth?: HttpAuthService;
 }
 
 /**
@@ -63,8 +74,17 @@ export interface RouterOptions {
 export async function createRouter(
   routerOptions: RouterOptions,
 ): Promise<express.Router> {
-  const { logger, reader, database, discovery, scheduler, auth, config } =
-    routerOptions;
+  const {
+    logger,
+    reader,
+    database,
+    discovery,
+    scheduler,
+    auth,
+    config,
+    httpAuth,
+    permissions,
+  } = routerOptions;
 
   let schedule: SchedulerServiceTaskScheduleDefinition | undefined;
   if (config.has('linguist.schedule')) {
@@ -193,6 +213,41 @@ export async function createRouter(
     });
   }
 
+  const staleBefore = () =>
+    age ? DateTime.now().minus(age).toJSDate() : undefined;
+
+  // Admin routes fail closed: no permissions/httpAuth wiring => 403.
+  const authorizeAdmin = async (
+    req: Parameters<HttpAuthService['credentials']>[0],
+    permission: BasicPermission | ResourcePermission,
+    resourceRef?: string,
+  ) => {
+    if (!permissions || !httpAuth) {
+      throw new NotAllowedError('Unauthorized');
+    }
+    const credentials = await httpAuth.credentials(req);
+    const [decision] = await permissions.authorize(
+      [
+        resourceRef
+          ? { permission: permission as ResourcePermission, resourceRef }
+          : { permission: permission as BasicPermission },
+      ],
+      { credentials },
+    );
+    if (decision.result !== AuthorizeResult.ALLOW) {
+      throw new NotAllowedError('Unauthorized');
+    }
+  };
+
+  const adminConfig = buildAdminConfig({
+    schedule,
+    batchSize,
+    useSourceLocation,
+    age,
+    kind,
+    linguistJsOptions,
+  });
+
   const apiRouter = await createOpenApiRouter();
 
   apiRouter.get('/health', (_, response) => {
@@ -213,6 +268,49 @@ export async function createRouter(
       entityRef as string,
     );
     res.status(200).json(entityLanguages);
+  });
+
+  apiRouter.get('/admin/status', async (req, res) => {
+    await authorizeAdmin(req, linguistAdminReadPermission);
+    const [task, counts] = await Promise.all([
+      readTaskStatus({
+        discovery,
+        auth,
+        logger,
+        scheduled: Boolean(scheduler && schedule),
+      }),
+      linguistBackendStore.getEntityCounts(staleBefore()),
+    ]);
+    res.status(200).json({ config: adminConfig, task, counts });
+  });
+
+  apiRouter.get('/admin/entities', async (req, res) => {
+    await authorizeAdmin(req, linguistAdminReadPermission);
+    const { offset, limit, state, search } = req.query;
+    const page = await linguistBackendStore.listEntities({
+      offset: offset ?? 0,
+      limit: Math.min(limit ?? 25, 100),
+      state,
+      search: search || undefined,
+      staleBefore: staleBefore(),
+    });
+    res.status(200).json(page);
+  });
+
+  apiRouter.post('/admin/entities/refresh', async (req, res) => {
+    let entityRef: string;
+    try {
+      entityRef = stringifyEntityRef(parseEntityRef(req.body.entityRef));
+    } catch {
+      throw new InputError('Invalid entityRef');
+    }
+    // Authorize before lookup so 404 vs 403 cannot be used to probe entities.
+    await authorizeAdmin(req, linguistEntityRefreshPermission, entityRef);
+    const updated = await linguistBackendStore.markEntityUnprocessed(entityRef);
+    if (!updated) {
+      throw new NotFoundError('Entity is not tracked by Linguist');
+    }
+    res.status(202).json({ entityRef, state: 'pending' });
   });
 
   const middleware = MiddlewareFactory.create({ logger, config });

@@ -4,6 +4,7 @@
 
 ```ts
 import { BasicPermission } from '@backstage/plugin-permission-common';
+import { ResourcePermission } from '@backstage/plugin-permission-common';
 
 // @public (undocumented)
 export type EntitiesOverview = {
@@ -43,8 +44,86 @@ export type LanguageType = 'programming' | 'data' | 'markup' | 'prose';
 // @public (undocumented)
 export const LINGUIST_ANNOTATION = 'backstage.io/linguist';
 
+// @public (undocumented)
+export type LinguistAdminConfig = {
+  schedule: {
+    frequency: unknown;
+    timeout: unknown;
+    initialDelay: unknown | null;
+    scope: string | null;
+  } | null;
+  batchSize: number;
+  useSourceLocation: boolean;
+  age: Record<string, number> | null;
+  kind: string[];
+  linguistJsOptions: Record<string, unknown> | null;
+};
+
+// @public (undocumented)
+export type LinguistAdminEntitiesQuery = {
+  offset: number;
+  limit: number;
+  state?: LinguistEntityState;
+  search?: string;
+};
+
+// @public (undocumented)
+export type LinguistAdminEntity = {
+  entityRef: string;
+  state: LinguistEntityState;
+  processedDate: string | null;
+  languages: {
+    name: string;
+    percentage: number;
+  }[];
+};
+
+// @public (undocumented)
+export type LinguistAdminEntityPage = {
+  items: LinguistAdminEntity[];
+  totalCount: number;
+};
+
 // @public
-export const linguistPermissions: BasicPermission[];
+export const linguistAdminReadPermission: BasicPermission;
+
+// @public (undocumented)
+export type LinguistAdminStatus = {
+  config: LinguistAdminConfig;
+  task: LinguistAdminTask;
+  counts: LinguistEntityCounts;
+};
+
+// @public (undocumented)
+export type LinguistAdminTask = {
+  id: string;
+  scheduled: boolean;
+  status: 'idle' | 'running' | null;
+  lastRunStartedAt: string | null;
+  lastRunEndedAt: string | null;
+  lastRunError: string | null;
+  nextRunAt: string | null;
+};
+
+// @public (undocumented)
+export type LinguistEntityCounts = {
+  total: number;
+  processed: number;
+  pending: number;
+  stale: number;
+};
+
+// @public
+export const linguistEntityRefreshPermission: ResourcePermission<'catalog-entity'>;
+
+// @public (undocumented)
+export type LinguistEntityState = 'processed' | 'pending' | 'stale';
+
+// @public
+export const linguistPermissions: (
+  | BasicPermission
+  | ResourcePermission<'catalog-entity'>
+)[];
 
 // @public
 export const linguistProcessPermission: BasicPermission;

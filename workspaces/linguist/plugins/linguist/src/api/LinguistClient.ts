@@ -16,7 +16,12 @@
 
 import { DiscoveryApi, FetchApi } from '@backstage/core-plugin-api';
 import { ResponseError } from '@backstage/errors';
-import { Languages } from '@backstage-community/plugin-linguist-common';
+import {
+  Languages,
+  LinguistAdminEntitiesQuery,
+  LinguistAdminEntityPage,
+  LinguistAdminStatus,
+} from '@backstage-community/plugin-linguist-common';
 import { LinguistApi } from './LinguistApi';
 
 export class LinguistClient implements LinguistApi {
@@ -39,6 +44,36 @@ export class LinguistClient implements LinguistApi {
 
     const items = await this.get<Languages>(urlSegment);
     return items;
+  }
+
+  public async getAdminStatus(): Promise<LinguistAdminStatus> {
+    return this.get<LinguistAdminStatus>('admin/status');
+  }
+
+  public async listAdminEntities(
+    query: LinguistAdminEntitiesQuery,
+  ): Promise<LinguistAdminEntityPage> {
+    const qs = new URLSearchParams();
+    qs.append('offset', String(query.offset));
+    qs.append('limit', String(query.limit));
+    if (query.state) qs.append('state', query.state);
+    if (query.search) qs.append('search', query.search);
+    return this.get<LinguistAdminEntityPage>(`admin/entities?${qs}`);
+  }
+
+  public async refreshEntity(entityRef: string): Promise<void> {
+    const baseUrl = `${await this.discoveryApi.getBaseUrl('linguist')}/`;
+    const response = await this.fetchApi.fetch(
+      new URL('admin/entities/refresh', baseUrl).toString(),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entityRef }),
+      },
+    );
+    if (!response.ok) {
+      throw await ResponseError.fromResponse(response);
+    }
   }
 
   private async get<T>(path: string): Promise<T> {

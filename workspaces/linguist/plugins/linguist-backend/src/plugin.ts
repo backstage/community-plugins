@@ -34,6 +34,7 @@ export const linguistPlugin = createBackendPlugin({
     env.registerInit({
       deps: {
         auth: coreServices.auth,
+        httpAuth: coreServices.httpAuth,
         logger: coreServices.logger,
         config: coreServices.rootConfig,
         reader: coreServices.urlReader,
@@ -47,6 +48,7 @@ export const linguistPlugin = createBackendPlugin({
       },
       async init({
         auth,
+        httpAuth,
         logger,
         config,
         reader,
@@ -62,6 +64,7 @@ export const linguistPlugin = createBackendPlugin({
         httpRouter.use(
           await createRouter({
             auth,
+            httpAuth,
             logger,
             config,
             reader,
