@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import {
   renderInTestApp,
   TestApiProvider,
@@ -122,6 +122,45 @@ describe('techRadarTranslationRef', () => {
       ]),
     );
     expect(untranslated(page)).toEqual([]);
+  });
+
+  it.each(['new', 'up', 'down'])(
+    'provides the tooltip of the %s trend',
+    async trend => {
+      await renderPage();
+
+      // Tooltips only open on focus that comes from the keyboard
+      fireEvent.keyDown(document.body, { key: 'Tab' });
+      act(() =>
+        screen
+          .getByRole('img', { name: `[trendLegend.${trend}.label]` })
+          .focus(),
+      );
+
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        `[trendLegend.${trend}.tooltip]`,
+      );
+    },
+  );
+
+  it('provides the label of the button that exits fullscreen', async () => {
+    const page = await renderPage();
+
+    // jsdom doesn't implement the Fullscreen API
+    Object.defineProperty(document, 'fullscreenElement', {
+      value: page,
+      configurable: true,
+    });
+    try {
+      fireEvent(document, new Event('fullscreenchange'));
+
+      expect(
+        screen.getByRole('button', { name: '[fullscreen.exit]' }),
+      ).toBeInTheDocument();
+      expect(untranslated(page)).toEqual([]);
+    } finally {
+      Reflect.deleteProperty(document, 'fullscreenElement');
+    }
   });
 
   it('provides all texts in an entry and its details', async () => {
