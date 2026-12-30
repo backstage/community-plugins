@@ -55,6 +55,7 @@ describe('<FossaPage />', () => {
 
   afterEach(() => jest.resetAllMocks());
 
+  // Rendering the full table with Backstage UI cells is slow in jsdom.
   it('shows fossa issues', async () => {
     const entity0: Entity = {
       apiVersion: 'v1',
@@ -138,7 +139,7 @@ describe('<FossaPage />', () => {
     expect(getByText(/No dependencies/i)).toBeInTheDocument();
     expect(getByText(/0 Issues/i)).toBeInTheDocument();
     expect(getByText(/10 Issues/i)).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it('has configurable entity filter', async () => {
     const entity: Entity = {

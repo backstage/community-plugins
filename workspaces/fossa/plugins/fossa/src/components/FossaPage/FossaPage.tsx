@@ -26,9 +26,13 @@ import {
   humanizeEntityRef,
   getEntityRelations,
 } from '@backstage/plugin-catalog-react';
-import Tooltip from '@material-ui/core/Tooltip';
-import Typography from '@material-ui/core/Typography';
-import Skeleton from '@material-ui/lab/Skeleton';
+import {
+  Focusable,
+  Skeleton,
+  Text,
+  Tooltip,
+  TooltipTrigger,
+} from '@backstage/ui';
 import { DateTime } from 'luxon';
 import { useMemo, useState } from 'react';
 import useAsync from 'react-use/esm/useAsync';
@@ -62,6 +66,8 @@ type FossaRow = {
   };
 };
 
+const SkeletonCell = () => <Skeleton width="100%" height={16} />;
+
 const columns: TableColumn<FossaRow>[] = [
   {
     title: 'Name',
@@ -91,7 +97,7 @@ const columns: TableColumn<FossaRow>[] = [
       (a?.resolved?.details?.issueCount ?? 0.5),
     render: ({ resolved }) => {
       if (resolved.loading) {
-        return <Skeleton animation="pulse" />;
+        return <SkeletonCell />;
       } else if (!resolved.details) {
         return <StatusWarning>Not configured</StatusWarning>;
       } else if (resolved.details.dependencyCount === 0) {
@@ -108,7 +114,7 @@ const columns: TableColumn<FossaRow>[] = [
     field: 'resolved.details.dependencyCount',
     render: ({ resolved: { loading, details } }) => {
       if (loading) {
-        return <Skeleton animation="pulse" />;
+        return <SkeletonCell />;
       }
 
       return details?.dependencyCount;
@@ -119,7 +125,7 @@ const columns: TableColumn<FossaRow>[] = [
     field: 'resolved.details.projectDefaultBranch',
     render: ({ resolved: { loading, details } }) => {
       if (loading) {
-        return <Skeleton animation="pulse" />;
+        return <SkeletonCell />;
       }
 
       return details?.projectDefaultBranch;
@@ -130,22 +136,25 @@ const columns: TableColumn<FossaRow>[] = [
     field: 'resolved.details.timestamp',
     render: ({ resolved: { loading, details } }) => {
       if (loading) {
-        return <Skeleton animation="pulse" />;
+        return <SkeletonCell />;
       }
 
       return (
         details?.timestamp && (
-          <Tooltip
-            title={DateTime.fromISO(details.timestamp).toLocaleString(
-              DateTime.DATETIME_MED,
-            )}
-          >
-            <Typography component="span">
-              {DateTime.fromISO(details.timestamp).toRelative({
-                locale: 'en',
-              })}
-            </Typography>
-          </Tooltip>
+          <TooltipTrigger>
+            <Focusable>
+              <Text role="button" tabIndex={0}>
+                {DateTime.fromISO(details.timestamp).toRelative({
+                  locale: 'en',
+                })}
+              </Text>
+            </Focusable>
+            <Tooltip>
+              {DateTime.fromISO(details.timestamp).toLocaleString(
+                DateTime.DATETIME_MED,
+              )}
+            </Tooltip>
+          </TooltipTrigger>
         )
       );
     },
@@ -154,7 +163,7 @@ const columns: TableColumn<FossaRow>[] = [
     sorting: false,
     render: ({ resolved: { loading, details } }) => {
       if (loading) {
-        return <Skeleton animation="pulse" />;
+        return <SkeletonCell />;
       }
 
       return details && <Link to={details.projectUrl}>View in FOSSA</Link>;

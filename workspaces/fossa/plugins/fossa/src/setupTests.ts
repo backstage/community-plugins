@@ -15,3 +15,16 @@
  */
 
 import '@testing-library/jest-dom';
+
+// jsdom's CSS parser cannot parse the modern CSS (e.g. @layer, nesting) in the
+// Backstage UI stylesheets injected at runtime, which floods the test output
+// with "Could not parse CSS stylesheet" errors.
+/* eslint-disable no-console */
+const originalConsoleError = console.error;
+console.error = (...args: Parameters<typeof console.error>) => {
+  if (String(args[0]).includes('Could not parse CSS stylesheet')) {
+    return;
+  }
+  originalConsoleError(...args);
+};
+/* eslint-enable no-console */

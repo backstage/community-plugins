@@ -18,10 +18,7 @@ import {
   useEntity,
   MissingAnnotationEmptyState,
 } from '@backstage/plugin-catalog-react';
-import Grid from '@material-ui/core/Grid';
-import Tooltip from '@material-ui/core/Tooltip';
-import { makeStyles, createStyles } from '@material-ui/core/styles';
-import Typography from '@material-ui/core/Typography';
+import { Flex, Focusable, Text, Tooltip, TooltipTrigger } from '@backstage/ui';
 import { DateTime } from 'luxon';
 import { PropsWithChildren } from 'react';
 import useAsync from 'react-use/esm/useAsync';
@@ -40,41 +37,7 @@ import {
 } from '@backstage/core-components';
 
 import { useApi } from '@backstage/core-plugin-api';
-
-const useStyles = makeStyles(theme =>
-  createStyles({
-    numberError: {
-      fontSize: '5rem',
-      textAlign: 'center',
-      fontWeight: theme.typography.fontWeightMedium as number | undefined,
-      margin: theme.spacing(2, 0),
-      color: theme.palette.error.main,
-    },
-    numberSuccess: {
-      fontSize: '5rem',
-      textAlign: 'center',
-      fontWeight: theme.typography.fontWeightMedium as number | undefined,
-      margin: theme.spacing(2, 0),
-      color: theme.palette.success.main,
-    },
-    description: {
-      fontSize: '1rem',
-      textAlign: 'center',
-      fontWeight: theme.typography.fontWeightMedium as number | undefined,
-      color: theme.palette.text.secondary,
-    },
-    disabled: {
-      backgroundColor: theme.palette.background.default,
-    },
-    lastAnalyzed: {
-      color: theme.palette.text.secondary,
-      textAlign: 'center',
-    },
-    branch: {
-      textDecoration: 'underline dotted',
-    },
-  }),
-);
+import styles from './FossaCard.module.css';
 
 const Card = ({
   children,
@@ -86,8 +49,6 @@ const Card = ({
   projectUrl?: string;
   variant?: InfoCardVariants;
 }>) => {
-  const classes = useStyles();
-
   return (
     <InfoCard
       title="License Findings"
@@ -100,7 +61,7 @@ const Card = ({
           : undefined
       }
       variant={variant}
-      className={disabled ? classes.disabled : undefined}
+      className={disabled ? styles.disabled : undefined}
     >
       {children}
     </InfoCard>
@@ -118,8 +79,6 @@ export const FossaCard = (props: { variant?: InfoCardVariants }) => {
       projectTitle ? fossaApi.getFindingSummary(projectTitle) : undefined,
     [fossaApi, projectTitle],
   );
-
-  const classes = useStyles();
 
   if (error) {
     return (
@@ -161,56 +120,67 @@ export const FossaCard = (props: { variant?: InfoCardVariants }) => {
 
   return (
     <Card projectUrl={value.projectUrl} variant={variant}>
-      <Grid
-        item
-        container
+      <Flex
         direction="column"
-        justifyContent="space-between"
-        alignItems="center"
-        style={{ height: '100%' }}
-        spacing={0}
+        justify="between"
+        align="center"
+        gap="2"
+        className={styles.content}
       >
-        <Grid item>
-          <Typography
-            paragraph
+        <Flex direction="column" align="center" gap="2">
+          <Text
+            as="p"
             className={
               value.issueCount > 0 || value.dependencyCount === 0
-                ? classes.numberError
-                : classes.numberSuccess
+                ? styles.numberError
+                : styles.numberSuccess
             }
           >
             {value.issueCount}
-          </Typography>
+          </Text>
           {value.dependencyCount > 0 && (
-            <Typography paragraph className={classes.description}>
+            <Text as="p" color="secondary" className={styles.description}>
               Number of issues
-            </Typography>
+            </Text>
           )}
           {value.dependencyCount === 0 && (
-            <Typography paragraph className={classes.description}>
+            <Text as="p" color="secondary" className={styles.description}>
               No Dependencies.
               <br />
               Please check your FOSSA project settings.
-            </Typography>
+            </Text>
           )}
-        </Grid>
+        </Flex>
 
-        <Grid item className={classes.lastAnalyzed}>
-          Last analyzed on{' '}
-          {DateTime.fromISO(value.timestamp).toLocaleString(
-            DateTime.DATETIME_MED,
-          )}
-        </Grid>
-        <Grid item className={classes.lastAnalyzed}>
-          Based on {value.dependencyCount} Dependencies on branch{' '}
-          <Tooltip title="The default branch can be changed by a FOSSA admin.">
-            <Typography className={classes.branch}>
-              {value.projectDefaultBranch}
-            </Typography>
-          </Tooltip>
-          .
-        </Grid>
-      </Grid>
+        <Flex direction="column" align="center" gap="1">
+          <Text as="p" variant="body-small" color="secondary">
+            Last analyzed on{' '}
+            {DateTime.fromISO(value.timestamp).toLocaleString(
+              DateTime.DATETIME_MED,
+            )}
+          </Text>
+          <Text as="p" variant="body-small" color="secondary">
+            Based on {value.dependencyCount} Dependencies on branch{' '}
+            <TooltipTrigger>
+              <Focusable>
+                <Text
+                  variant="body-small"
+                  color="secondary"
+                  className={styles.branch}
+                  role="button"
+                  tabIndex={0}
+                >
+                  {value.projectDefaultBranch}
+                </Text>
+              </Focusable>
+              <Tooltip>
+                The default branch can be changed by a FOSSA admin.
+              </Tooltip>
+            </TooltipTrigger>
+            .
+          </Text>
+        </Flex>
+      </Flex>
     </Card>
   );
 };
