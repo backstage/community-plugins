@@ -1,5 +1,16 @@
 # @backstage-community/plugin-tech-insights-node
 
+## 2.13.0
+
+### Minor Changes
+
+- d5cff01: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- Updated dependencies [d5cff01]
+  - @backstage-community/plugin-tech-insights-common@0.14.0
+
 ## 2.12.0
 
 ### Minor Changes
