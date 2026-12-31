@@ -58,9 +58,9 @@ export const getChangeRequests = (reviews: Reviews = []): Reviews => {
   return reviews.filter(({ state }) => state === 'CHANGES_REQUESTED');
 };
 
-export const filterSameUser = (users: Author[]): Author[] => {
-  const filterGhostUsers = (usersToFilter: Author[]): Author[] => {
-    return usersToFilter.filter(user => user !== null);
+export const filterSameUser = (users: (Author | null)[]): Author[] => {
+  const filterGhostUsers = (usersToFilter: (Author | null)[]): Author[] => {
+    return usersToFilter.filter((user): user is Author => user !== null);
   };
 
   return filterGhostUsers(users).reduce((acc, curr) => {
@@ -127,7 +127,7 @@ export const formatPRsByReviewDecision = (
 
 export const shouldDisplayCard = (
   repository: Repository,
-  author: Author,
+  author: Author | null,
   teamRepositories: string[],
   teamMembers: string[],
   infoCardFormat: PRCardFormating[],
@@ -145,7 +145,7 @@ export const shouldDisplayCard = (
 
   // when "team" filter is toggled on, only shows PR from team members
   if (infoCardFormat.includes('team')) {
-    return teamMembers.includes(author.login);
+    return author ? teamMembers.includes(author.login) : false;
   }
 
   const fullRepoName =

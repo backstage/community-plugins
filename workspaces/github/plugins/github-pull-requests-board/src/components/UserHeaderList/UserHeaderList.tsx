@@ -22,7 +22,7 @@ import { Author } from '../../utils/types';
 
 type Props = {
   label?: string;
-  users: Author[];
+  users: (Author | null)[];
 };
 
 const UserHeaderList: FunctionComponent<Props> = (props: Props) => {
