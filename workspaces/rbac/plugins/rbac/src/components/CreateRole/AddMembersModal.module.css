@@ -39,6 +39,21 @@
   min-height: 0;
 }
 
+/* Ensure the header select-all checkbox matches row checkbox size.
+   BUI's TableHeader renders a Checkbox in .bui-TableHeadSelection (40px);
+   without an explicit size the header indicator can render smaller than
+   body rows when the dialog flex layout constrains the header cell. */
+.results :global(.bui-TableHeadSelection .bui-CheckboxIndicator) {
+  width: 1rem;
+  height: 1rem;
+  min-width: 1rem;
+  min-height: 1rem;
+}
+
+.results :global(.bui-TableHeadSelection .bui-Checkbox) {
+  font-size: var(--bui-font-size-3);
+}
+
 .emptyState {
   padding-block: var(--bui-space-2);
 }
