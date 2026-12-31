@@ -8,6 +8,12 @@ This plugin is an open-source tool which is used in software development to help
 
 ## Installation
 
+This plugin uses [Backstage UI](https://ui.backstage.io/get-started/installation), so your app must load its stylesheet. Add the following import to your app entry point (for example `packages/app/src/index.tsx`) if it is not already included. The plugin requires React 18 and React Router 6.30.2 or later.
+
+```tsx
+import '@backstage/ui/css/styles.css';
+```
+
 GoCD Plugin exposes an entity tab component named `EntityGoCdContent`. You can include it in the
 [`EntityPage.tsx`](https://github.com/backstage/backstage/blob/master/packages/app/src/components/catalog/EntityPage.tsx)`:
 
