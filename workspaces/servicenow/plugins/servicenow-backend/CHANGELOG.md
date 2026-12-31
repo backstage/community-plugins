@@ -1,5 +1,12 @@
 # @backstage-community/plugin-servicenow-backend
 
+## 1.18.1
+
+### Patch Changes
+
+- 79f8bda: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+  - @backstage-community/plugin-servicenow-common@1.18.1
+
 ## 1.18.0
 
 ### Minor Changes
