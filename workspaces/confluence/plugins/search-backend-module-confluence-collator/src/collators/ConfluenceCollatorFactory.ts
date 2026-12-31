@@ -394,13 +394,14 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
 
   private stripHtml(input: string): string {
     // A single pass drops everything from '<' to the next '>'. The storage
-    // format escapes '<' and '>' in text, so any found here are markup.
+    // format escapes '<' in text, so any '<' found here starts markup, while
+    // a '>' outside a tag is literal text and is kept.
     let text = '';
     let inTag = false;
     for (const char of input) {
       if (char === '<') {
         inTag = true;
-      } else if (char === '>') {
+      } else if (char === '>' && inTag) {
         inTag = false;
       } else if (!inTag) {
         text += char;

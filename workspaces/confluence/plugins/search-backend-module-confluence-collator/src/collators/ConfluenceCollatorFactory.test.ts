@@ -272,7 +272,9 @@ describe('ConfluenceCollatorFactory', () => {
       status: 'current',
       _links: { webui: `/spaces/SPACE1/pages/${id}` },
       body: {
-        storage: { value: `<p>Hello <b>${title}</b></p><<script>script>` },
+        storage: {
+          value: `<p>Hello <b>${title}</b> > 1</p><<script>script>`,
+        },
       },
       space: {
         key: 'SPACE1',
@@ -331,7 +333,7 @@ describe('ConfluenceCollatorFactory', () => {
     expect(documents).toEqual([
       {
         title: 'First',
-        text: 'Hello Firstscript',
+        text: 'Hello First > 1script>',
         location: `${BASE_URL}/spaces/SPACE1/pages/2`,
         spaceKey: 'SPACE1',
         spaceName: 'Space One',
