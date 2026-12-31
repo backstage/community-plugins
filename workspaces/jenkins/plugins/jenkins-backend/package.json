@@ -40,7 +40,6 @@
   },
   "dependencies": {
     "@backstage-community/plugin-jenkins-common": "workspace:^",
-    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-plugin-api": "backstage:^",
     "@backstage/catalog-model": "backstage:^",
     "@backstage/config": "backstage:^",
@@ -53,6 +52,7 @@
     "node-fetch": "^2.6.7"
   },
   "devDependencies": {
+    "@backstage/backend-defaults": "backstage:^",
     "@backstage/backend-test-utils": "backstage:^",
     "@backstage/cli": "backstage:^",
     "@types/node-fetch": "^2.5.12"
