@@ -393,9 +393,20 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
   }
 
   private stripHtml(input: string): string {
-    // Excluding '<' inside a tag keeps the match linear on unbalanced input.
-    // Any '<' or '>' left over is markup, as the storage format escapes text.
-    return input.replace(/<[^<>]*>/g, '').replace(/[<>]/g, '');
+    // A single pass drops everything from '<' to the next '>'. The storage
+    // format escapes '<' and '>' in text, so any found here are markup.
+    let text = '';
+    let inTag = false;
+    for (const char of input) {
+      if (char === '<') {
+        inTag = true;
+      } else if (char === '>') {
+        inTag = false;
+      } else if (!inTag) {
+        text += char;
+      }
+    }
+    return text;
   }
 
   private getAuthorizationHeader(): string {
