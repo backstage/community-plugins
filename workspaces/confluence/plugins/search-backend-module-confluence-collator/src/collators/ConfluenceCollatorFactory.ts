@@ -242,17 +242,33 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
   async *execute(): AsyncGenerator<IndexableConfluenceDocument> {
     const query = await this.getConfluenceQuery();
 
+    let indexed = 0;
+    let failed = 0;
+    let firstError: unknown;
+
     for await (const document of this.getDocuments(query)) {
+      let indexable: IndexableConfluenceDocument | undefined;
       try {
-        const indexable = this.toIndexableDocument(document);
-        if (indexable) {
-          yield indexable;
-        }
+        indexable = this.toIndexableDocument(document);
       } catch (err) {
+        failed++;
+        firstError ??= err;
         this.logger.warn(
           `error while indexing document "${document.id}": ${err}`,
         );
       }
+      if (indexable) {
+        indexed++;
+        yield indexable;
+      }
+    }
+
+    // Fail the run rather than silently producing an empty index, so the
+    // scheduler reports the problem.
+    if (failed > 0 && indexed === 0) {
+      throw new Error(
+        `Failed to index all ${failed} Confluence documents found by the search; first error: ${firstError}`,
+      );
     }
   }
 

@@ -343,4 +343,30 @@ describe('ConfluenceCollatorFactory', () => {
       }),
     ]);
   });
+
+  it('fails the run when documents are found but none can be indexed', async () => {
+    worker.use(
+      rest.get(BASE_URL + CONFLUENCE_API_PATH, (_req, res, ctx) =>
+        res(
+          ctx.json({
+            results: [
+              { id: '1', title: 'Broken', status: 'current', _links: {} },
+              { id: '2', title: 'Broken', status: 'current', _links: {} },
+            ],
+            _links: { base: BASE_URL },
+          }),
+        ),
+      ),
+    );
+
+    const collected: unknown[] = [];
+    await expect(async () => {
+      for await (const document of factory.execute()) {
+        collected.push(document);
+      }
+    }).rejects.toThrow(
+      'Failed to index all 2 Confluence documents found by the search',
+    );
+    expect(collected).toEqual([]);
+  });
 });
