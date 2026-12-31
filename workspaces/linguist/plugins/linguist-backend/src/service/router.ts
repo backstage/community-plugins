@@ -28,7 +28,7 @@ import {
   MetricsService,
 } from '@backstage/backend-plugin-api/alpha';
 import express from 'express';
-import { createOpenApiRouter } from '../schema/openapi.generated';
+import { createOpenApiRouter } from '../schema/openapi';
 import { LinguistBackendApi } from '../api';
 import { LinguistBackendDatabase } from '../db';
 import { HumanDuration, JsonObject } from '@backstage/types';
