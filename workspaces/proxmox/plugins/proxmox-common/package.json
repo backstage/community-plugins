@@ -1,0 +1,47 @@
+{
+  "name": "@backstage-community/plugin-proxmox-common",
+  "version": "0.0.0",
+  "license": "Apache-2.0",
+  "description": "Annotations and API types shared by the Proxmox plugins",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "publishConfig": {
+    "access": "public",
+    "main": "dist/index.cjs.js",
+    "module": "dist/index.esm.js",
+    "types": "dist/index.d.ts"
+  },
+  "backstage": {
+    "role": "common-library",
+    "pluginId": "proxmox",
+    "pluginPackages": [
+      "@backstage-community/plugin-proxmox",
+      "@backstage-community/plugin-proxmox-backend",
+      "@backstage-community/plugin-proxmox-common",
+      "@backstage-community/plugin-proxmox-node"
+    ]
+  },
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/backstage/community-plugins",
+    "directory": "workspaces/proxmox/plugins/proxmox-common"
+  },
+  "scripts": {
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/plugin-permission-common": "^0.9.14"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.37.0"
+  },
+  "files": [
+    "dist"
+  ]
+}

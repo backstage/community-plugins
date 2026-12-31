@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ${{ values.name }}
+  description: ${{ (values.description or '') | dump }}
+  annotations:
+    # Shows the guest on the Proxmox card and tab of this component.
+    proxmox.com/instance: ${{ values.instance }}
+    proxmox.com/vmid: '${{ values.vmid }}'
+spec:
+  type: service
+  lifecycle: experimental
+  owner: ${{ values.owner }}

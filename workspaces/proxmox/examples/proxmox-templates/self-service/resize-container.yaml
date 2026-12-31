@@ -1,0 +1,70 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-resize-container
+  title: Resize a container
+  description: |
+    Self-service: gives a container in Proxmox the cores and memory of
+    another size, larger or smaller. Disks are not changed.
+    A running container takes the new size at once.
+  tags:
+    - proxmox
+    - self-service
+spec:
+  owner: user:guest
+  type: proxmox-self-service
+
+  parameters:
+    - title: Which container?
+      required:
+        - container
+      properties:
+        # Offers what Proxmox has, and needs the Proxmox frontend plugin in
+        # the app. The pick carries the connection, the node, the VMID and
+        # the name of the container.
+        container:
+          title: Container
+          type: object
+          ui:field: ProxmoxContainerPicker
+    - title: How big?
+      required:
+        - size
+      properties:
+        size:
+          title: New size
+          type: string
+          default: medium
+          oneOf:
+            - const: small
+              title: 'Small: 1 core, 512 MiB memory'
+            - const: medium
+              title: 'Medium: 2 cores, 2 GiB memory'
+            - const: large
+              title: 'Large: 4 cores, 4 GiB memory'
+
+  steps:
+    # The sizes are those of the request template, and here to be changed. A
+    # whole-string expression keeps the number a number, which the action
+    # insists on.
+    - id: resize
+      name: Resize the container
+      action: proxmox:update-container-config
+      input:
+        connection: ${{ parameters.container.connection }}
+        node: ${{ parameters.container.node }}
+        vmid: ${{ parameters.container.vmid }}
+        cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
+        memory: ${{ 512 if parameters.size == 'small' else (2048 if parameters.size == 'medium' else 4096) }}
+
+  output:
+    links:
+      - title: Open the container on the Proxmox page
+        icon: dashboard
+        url: /proxmox/instances/${{ steps['resize'].output.instance }}/guests/${{ steps['resize'].output.vmid }}
+    text:
+      - title: Proxmox instance
+        content: ${{ steps['resize'].output.connectionTitle }}
+      - title: Container
+        content: "VMID ${{ steps['resize'].output.vmid }} on node ${{ steps['resize'].output.node }}"
+      - title: Size now
+        content: "${{ steps['resize'].output.config.cores }} cores, ${{ steps['resize'].output.config.memory }} MiB memory"

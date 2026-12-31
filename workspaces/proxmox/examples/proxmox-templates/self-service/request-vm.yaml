@@ -1,0 +1,239 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-request-vm
+  title: Request a virtual machine
+  description: |
+    Self-service: clones a virtual machine from a template in Proxmox, sizes it,
+    sets up a user and SSH keys through cloud-init and describes the component
+    it is for, annotated so that the component shows the virtual machine on its
+    Proxmox card and tab. Can start it and tell its IP address.
+  tags:
+    - proxmox
+    - self-service
+spec:
+  owner: user:guest
+  type: proxmox-self-service
+
+  parameters:
+    - title: What is it for?
+      required:
+        - name
+        - owner
+      properties:
+        name:
+          title: Component
+          type: string
+          description: Name of the component in the catalog. The virtual machine gets the same name.
+          pattern: '^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: What the component does
+        owner:
+          title: Owner
+          type: string
+          description: The team or person who owns the component
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: [Group, User]
+    - title: How big?
+      required:
+        - size
+      properties:
+        size:
+          title: Size
+          type: string
+          default: small
+          oneOf:
+            - const: small
+              title: 'Small: 1 core, 1 GiB memory'
+            - const: medium
+              title: 'Medium: 2 cores, 4 GiB memory'
+            - const: large
+              title: 'Large: 4 cores, 8 GiB memory'
+        start:
+          title: Start it right away
+          type: boolean
+          default: false
+        waitForAddress:
+          title: Wait for its IP address
+          type: boolean
+          default: false
+          description: Only when it is started. Needs the QEMU guest agent in the template, and takes as long as the machine takes to boot.
+    # Applied through cloud-init: the template has to have a cloud-init drive
+    # and an image that runs cloud-init. Never ask for a password here; what a
+    # template is given ends up in the task log.
+    - title: Who gets in?
+      description: All optional. Without keys, the machine is as the template left it.
+      properties:
+        ciuser:
+          title: User
+          type: string
+          description: The user to set up. Empty means the default user of the image.
+        sshKeys:
+          title: Public SSH keys
+          type: string
+          description: One per line, for example ssh-ed25519 AAAA… jane@laptop
+          ui:widget: textarea
+        ipconfig0:
+          title: Network
+          type: string
+          description: Empty leaves the network as the template has it. For example ip=dhcp or ip=10.0.0.5/24,gw=10.0.0.1
+    # The fields offer what Proxmox has, and need the Proxmox frontend plugin
+    # in the app. What a platform team usually fixes instead of asking:
+    # remove the parameters below and write the values into the steps.
+    - title: Where?
+      required:
+        - node
+        - template
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Leave empty when only one is configured.
+          ui:field: ProxmoxConnectionPicker
+        node:
+          title: Node
+          type: string
+          ui:field: ProxmoxNodePicker
+          ui:options:
+            connectionField: connection
+        template:
+          title: Template
+          type: number
+          description: The template on that node to clone
+          ui:field: ProxmoxTemplatePicker
+          ui:options:
+            connectionField: connection
+            nodeField: node
+            guestType: vm
+        pool:
+          title: Resource pool
+          type: string
+          ui:field: ProxmoxPoolPicker
+          ui:options:
+            connectionField: connection
+        tags:
+          title: Tags
+          type: string
+          description: Semicolon separated, for example web;dev
+
+  steps:
+    - id: clone
+      name: Clone the template
+      action: proxmox:clone-vm
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        vmid: ${{ parameters.template }}
+        name: ${{ parameters.name }}
+        pool: ${{ parameters.pool }}
+        description: Component ${{ parameters.name }}, owned by ${{ parameters.owner }}. Requested through Backstage by ${{ user.ref }}.
+
+    # The sizes are here to be changed. A whole-string expression keeps the
+    # number a number, which the action insists on.
+    - id: size
+      name: Size the virtual machine
+      action: proxmox:update-vm-config
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ steps['clone'].output.node }}
+        vmid: ${{ steps['clone'].output.vmid }}
+        cores: ${{ 1 if parameters.size == 'small' else (2 if parameters.size == 'medium' else 4) }}
+        memory: ${{ 1024 if parameters.size == 'small' else (4096 if parameters.size == 'medium' else 8192) }}
+        tags: ${{ parameters.tags }}
+        ciuser: ${{ parameters.ciuser }}
+        sshKeys: ${{ parameters.sshKeys }}
+        ipconfig0: ${{ parameters.ipconfig0 }}
+
+    - id: start
+      name: Start the virtual machine
+      if: ${{ parameters.start }}
+      action: proxmox:set-vm-power-state
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ steps['clone'].output.node }}
+        vmid: ${{ steps['clone'].output.vmid }}
+        state: start
+
+    # Asks the QEMU guest agent, which the template has to have installed and
+    # enabled. Without it this step fails after its timeout; the virtual
+    # machine exists all the same.
+    - id: address
+      name: Wait for the IP address
+      if: ${{ parameters.start and parameters.waitForAddress }}
+      action: proxmox:wait-for-guest-addresses
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ steps['clone'].output.node }}
+        vmid: ${{ steps['clone'].output.vmid }}
+
+    # The catalog-info.yaml of the component, annotated with the virtual machine
+    # that was just created.
+    - id: skeleton
+      name: Describe the component
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          instance: ${{ steps['clone'].output.instance }}
+          vmid: ${{ steps['clone'].output.vmid }}
+
+    - id: rendered
+      name: Show what was rendered
+      action: debug:log
+      input:
+        message: The component is described in catalog-info.yaml. Publish and register it to see it in the catalog.
+        listWorkspace: with-contents
+
+    # Publishing the component and registering it in the catalog depends on
+    # your source control system. With GitHub, for example, add a `repoUrl`
+    # parameter (`ui:field: RepoUrlPicker`), these two steps in place of the
+    # one above, and a link to the entity in the output:
+    #
+    # - id: publish
+    #   name: Publish the component
+    #   action: publish:github
+    #   input:
+    #     repoUrl: ${{ parameters.repoUrl }}
+    #     description: ${{ parameters.description }}
+    #
+    # - id: register
+    #   name: Register the component
+    #   action: catalog:register
+    #   input:
+    #     repoContentsUrl: ${{ steps['publish'].output.repoContentsUrl }}
+    #     catalogInfoPath: /catalog-info.yaml
+
+  output:
+    links:
+      - title: Open the virtual machine on the Proxmox page
+        icon: dashboard
+        url: /proxmox/instances/${{ steps['clone'].output.instance }}/guests/${{ steps['clone'].output.vmid }}
+      # - title: Open the component in the catalog
+      #   icon: catalog
+      #   entityRef: ${{ steps['register'].output.entityRef }}
+    text:
+      - title: Proxmox instance
+        content: "${{ steps['clone'].output.connectionTitle }} (${{ steps['clone'].output.instance }})"
+      - title: Virtual machine
+        content: "${{ steps['clone'].output.name }} (VMID ${{ steps['clone'].output.vmid }}) on node ${{ steps['clone'].output.node }}"
+      - title: IP address
+        content: ${{ steps['address'].output.ipAddress or 'Not known yet. It shows on the Proxmox tab of the component once the virtual machine runs and reports it.' }}
+      - title: Annotations of the component
+        content: |
+          Until the component is published, add these to the `catalog-info.yaml`
+          of **${{ parameters.name }}** to see the virtual machine on its Proxmox tab:
+
+          ```yaml
+          metadata:
+            annotations:
+              proxmox.com/instance: ${{ steps['clone'].output.instance }}
+              proxmox.com/vmid: '${{ steps['clone'].output.vmid }}'
+          ```

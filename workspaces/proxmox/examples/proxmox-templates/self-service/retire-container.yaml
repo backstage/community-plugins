@@ -1,0 +1,66 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-retire-container
+  title: Retire a container
+  description: |
+    Self-service: deletes a container in Proxmox that is no longer needed,
+    with its disks, its backup jobs and its HA configuration. A running
+    container is stopped first. This cannot be undone.
+  tags:
+    - proxmox
+    - self-service
+spec:
+  owner: user:guest
+  type: proxmox-self-service
+
+  parameters:
+    - title: Which container?
+      required:
+        - container
+      properties:
+        # Offers what Proxmox has, and needs the Proxmox frontend plugin in
+        # the app. The pick carries the connection, the node, the VMID and
+        # the name of the container.
+        container:
+          title: Container
+          type: object
+          ui:field: ProxmoxContainerPicker
+    - title: Are you sure?
+      required:
+        - confirm
+      properties:
+        confirm:
+          title: Delete the container and its disks. Backups that exist are kept.
+          type: boolean
+          # Only "yes" is an answer.
+          enum:
+            - true
+
+  steps:
+    - id: retire
+      name: Delete the container
+      # A request through the API has no form to stop it.
+      if: ${{ parameters.confirm }}
+      action: proxmox:delete-container
+      input:
+        connection: ${{ parameters.container.connection }}
+        node: ${{ parameters.container.node }}
+        vmid: ${{ parameters.container.vmid }}
+        expectedName: ${{ parameters.container.name }}
+        stopIfRunning: true
+        purge: true
+
+  output:
+    text:
+      - title: Proxmox instance
+        content: ${{ steps['retire'].output.connectionTitle }}
+      - title: Deleted container
+        content: "${{ parameters.container.name }} (VMID ${{ steps['retire'].output.vmid }}) on node ${{ steps['retire'].output.node }}"
+      - title: What is left to do
+        content: |
+          A guest that was ingested into the catalog disappears from it with
+          the next run of the entity provider. A component that names the
+          container in its annotations still does: remove the annotations, or
+          the component, by hand. The reports on the Proxmox page list
+          entities that point at nothing.

@@ -1,0 +1,67 @@
+# Proxmox VE 9 on Debian 13 (trixie), running as a systemd container: the
+# Proxmox packages only (no Proxmox kernel, no ISO), which is enough to serve
+# the REST API and the web UI on port 8006.
+
+# The operating system of the VM "web-01", which pve-seed.sh starts: a Debian
+# kernel and an initramfs with nothing but busybox, which serves a web page.
+FROM docker.io/library/debian:trixie AS web-01
+
+WORKDIR /kernel
+RUN apt-get update \
+ && apt-get install -y busybox-static cpio xz-utils \
+ && apt-get download $(apt-cache depends linux-image-cloud-amd64 | sed -n 's/ *Depends: //p') \
+ && dpkg-deb -x linux-image-*.deb . \
+ && mkdir -p /web-01 /initrd/bin /initrd/www \
+ && cp boot/vmlinuz-* /web-01/vmlinuz \
+ && cp /bin/busybox /initrd/bin/
+
+WORKDIR /initrd
+# The driver of the network card and what it depends on, in loading order.
+RUN for module in failover net_failover virtio_net; do \
+      find /kernel -name "$module.ko*" -exec cp {} . \; ; \
+      if [ -f "$module.ko.xz" ]; then unxz "$module.ko.xz"; fi; \
+      echo "$module.ko" >> modules; \
+    done
+COPY web-01-init init
+RUN echo '<h1>Hello from web-01 on Proxmox VE 9</h1>' > www/index.html \
+ && chmod +x init \
+ && find . | cpio -o -H newc | gzip > /web-01/initrd.gz
+
+FROM docker.io/library/debian:trixie
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Proxmox VE package repository (no-subscription channel)
+ADD --chmod=644 https://enterprise.proxmox.com/debian/proxmox-archive-keyring-trixie.gpg /etc/apt/trusted.gpg.d/
+RUN echo "deb http://download.proxmox.com/debian/pve trixie pve-no-subscription" \
+      > /etc/apt/sources.list.d/pve.list
+
+# pve-manager pulls in the whole API stack (pmxcfs, pvedaemon, pveproxy,
+# pvestatd, qemu-server, pve-container, the pveum/pvesh CLIs). pvestatd reads
+# the SSH host key that openssh-server generates; without it the node is
+# reported as offline. policy-rc.d keeps the packages from starting services
+# during the build.
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d \
+ && chmod +x /usr/sbin/policy-rc.d \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends cpio pve-manager openssh-server systemd-sysv \
+ && rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d
+
+# Services that only produce errors inside a container.
+RUN systemctl mask \
+      networking.service \
+      ssh.service \
+      pve-firewall.service \
+      pve-ha-crm.service \
+      pve-ha-lrm.service
+
+# Login of root@pam, the VM web-01, and the seeding of the test data on first
+# boot.
+RUN echo 'root:proxmox' | chpasswd
+COPY --from=web-01 /web-01 /usr/share/web-01
+COPY pve-seed.sh /usr/local/bin/
+COPY pve-seed.service /etc/systemd/system/
+RUN systemctl enable pve-seed.service
+
+EXPOSE 8006 8080
+CMD ["/sbin/init"]

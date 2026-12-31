@@ -1,0 +1,66 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-wait-for-guest-addresses
+  title: Proxmox — Wait for Guest Addresses
+  description: |
+    Waits until a running Proxmox virtual machine or container reports an IP
+    address, and shows its addresses. A virtual machine needs the QEMU guest
+    agent. Invokes the `proxmox:wait-for-guest-addresses` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: Guest
+      required:
+        - node
+        - vmid
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+        node:
+          title: Node
+          type: string
+          default: pve
+        vmid:
+          title: VMID
+          type: number
+          default: 101
+        type:
+          title: Kind of guest
+          type: string
+          default: vm
+          enum:
+            - vm
+            - container
+        timeoutSeconds:
+          title: Timeout (seconds)
+          type: number
+          default: 300
+
+  steps:
+    - id: action
+      name: Wait for an address
+      action: proxmox:wait-for-guest-addresses
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        vmid: ${{ parameters.vmid }}
+        type: ${{ parameters.type }}
+        timeoutSeconds: ${{ parameters.timeoutSeconds }}
+
+  output:
+    text:
+      - title: Proxmox instance
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Guest
+        content: "VMID ${{ steps['action'].output.vmid }} on node ${{ steps['action'].output.node }}"
+      - title: IP address
+        content: ${{ steps['action'].output.ipAddress }}
+      - title: All addresses
+        content: ${{ steps['action'].output.ipAddresses | join(', ') }}

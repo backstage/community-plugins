@@ -1,0 +1,154 @@
+# Spec Delta
+
+## Purpose
+
+Defines the backend API that gives a view across all configured Proxmox VE connections — their instances, nodes, virtual machines and containers — and the details of any single one of them, independent of the catalog, and the permission that guards it.
+
+## ADDED Requirements
+
+### Requirement: A dedicated permission guards the inventory
+
+The system SHALL define a permission named `proxmox.inventory.read`, SHALL make it known to the permission framework, and SHALL authorize it for the calling user on every request to the inventory API before contacting Proxmox. The API SHALL accept user credentials only.
+
+#### Scenario: Allowed user
+
+- **WHEN** a user for whom the permission is allowed requests the inventory
+- **THEN** the inventory is returned
+
+#### Scenario: Denied user
+
+- **WHEN** a user for whom the permission is denied requests the inventory or the details of a resource
+- **THEN** the request is rejected as not allowed and no request is made to Proxmox
+
+#### Scenario: Unauthenticated request
+
+- **WHEN** a request carries no user credentials
+- **THEN** it is rejected and no request is made to Proxmox
+
+#### Scenario: No permission policy installed
+
+- **WHEN** the Backstage instance has no permission policy
+- **THEN** the permission is allowed, as for every Backstage permission
+
+#### Scenario: Entity details are not affected
+
+- **WHEN** a user for whom the permission is denied requests the entity details of an entity they may read
+- **THEN** the entity details are returned as before
+
+### Requirement: The inventory spans all connections
+
+The system SHALL return, in one response, every Proxmox connection offered to the Proxmox plugin, with the nodes, virtual machines and containers of each. Every node and guest SHALL identify the connection it belongs to.
+
+#### Scenario: Two connections
+
+- **WHEN** two connections are configured, with two and one nodes
+- **THEN** the response lists two instances, three nodes and the guests of both, each node and guest naming its instance
+
+#### Scenario: No connection
+
+- **WHEN** no connection is configured
+- **THEN** the response contains no instances, nodes or guests and is not an error
+
+### Requirement: Instances are summarized
+
+For each connection the inventory SHALL state the connection title, its host, a link to its web interface, the Proxmox VE version, the cluster name when it is a cluster, and the numbers of nodes, online nodes, virtual machines and containers.
+
+#### Scenario: Cluster
+
+- **WHEN** a connection is a cluster named `lab` with three nodes of which two are online
+- **THEN** its instance entry states the cluster name `lab`, three nodes and two online nodes
+
+#### Scenario: Standalone node
+
+- **WHEN** a connection is a standalone node
+- **THEN** its instance entry has no cluster name
+
+### Requirement: Nodes and guests carry what the lists need
+
+Each node SHALL carry its name, status, CPU count and usage, memory usage and uptime. Each guest SHALL carry its id, name, type (virtual machine or container), node, status, whether it is a template, its tags, CPU count and usage, memory usage and uptime. Figures Proxmox does not report SHALL be left out rather than reported as zero.
+
+#### Scenario: Running virtual machine
+
+- **WHEN** the inventory contains a running virtual machine
+- **THEN** its entry carries the type, node, status `running`, tags, CPU and memory usage and uptime
+
+#### Scenario: Offline node
+
+- **WHEN** a node is offline
+- **THEN** its entry carries the status `offline` and no usage figures
+
+### Requirement: One failing connection does not hide the others
+
+When a connection cannot be read, the system SHALL still return the inventory of the other connections, SHALL list the failing connection with the reason of the failure, and SHALL NOT include secrets in that reason.
+
+#### Scenario: One of two instances is unreachable
+
+- **WHEN** one of two connections cannot be reached
+- **THEN** the response contains the nodes and guests of the reachable one, and the instance entry of the other states that it could not be reached
+
+#### Scenario: Rejected credentials
+
+- **WHEN** Proxmox rejects the credentials of a connection
+- **THEN** the instance entry states that, names the connection, and contains no secret
+
+### Requirement: Resources link to their catalog entities
+
+Each instance, node and guest in the inventory and in the details SHALL list the catalog entities that refer to it through the `proxmox.com/` annotations, limited to entities the calling user may read. A resource without such an entity SHALL be returned all the same, with an empty list.
+
+#### Scenario: Ingested guest
+
+- **WHEN** a guest was ingested by the catalog module
+- **THEN** its entry lists the reference of that entity
+
+#### Scenario: Guest referenced by two entities
+
+- **WHEN** an ingested `Resource` and a hand-annotated `Component` both refer to a guest
+- **THEN** its entry lists both references
+
+#### Scenario: Guest without an entity
+
+- **WHEN** no entity refers to a guest
+- **THEN** the guest is part of the inventory with an empty list of entities
+
+#### Scenario: Entity the user may not read
+
+- **WHEN** the only entity that refers to a guest is not readable by the calling user
+- **THEN** the guest is returned with an empty list of entities
+
+#### Scenario: Entity without an instance annotation
+
+- **WHEN** an entity has a guest id but no instance annotation
+- **THEN** it is matched to the guest only when exactly one connection is configured
+
+### Requirement: Details of a single resource are read without an entity
+
+The system SHALL return the details of an instance, of a node, and of a guest addressed by the instance host and, for nodes and guests, the node name or guest id. The details SHALL be the same as the entity details API returns for an entity that refers to that resource.
+
+#### Scenario: Guest without an entity
+
+- **WHEN** the details of guest `105` on instance `pve.example.com:8006` are requested and no entity refers to it
+- **THEN** its status, usage and complete configuration are returned
+
+#### Scenario: Node
+
+- **WHEN** the details of node `pve1` on an instance are requested
+- **THEN** its status, versions, usage and guests are returned
+
+#### Scenario: Unknown instance
+
+- **WHEN** the instance in the request matches no connection
+- **THEN** the request fails as not found, naming the instance
+
+#### Scenario: Unknown guest
+
+- **WHEN** the instance has no guest with the requested id
+- **THEN** the request fails as not found, naming the connection and the id
+
+### Requirement: The inventory API only reads
+
+The system SHALL issue only read requests to Proxmox for the inventory API and SHALL NOT cache results between requests.
+
+#### Scenario: Requests issued
+
+- **WHEN** the inventory is requested
+- **THEN** every request to Proxmox uses the `GET` method

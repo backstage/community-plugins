@@ -1,0 +1,65 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: proxmox-drain-node
+  title: Proxmox — Drain Node
+  description: |
+    Moves every running virtual machine and container off a Proxmox node, for
+    example before it is rebooted. Running containers are restarted by the
+    move. Invokes the `proxmox:drain-node` action.
+  tags:
+    - proxmox
+spec:
+  owner: user:guest
+  type: proxmox-action
+
+  parameters:
+    - title: Node
+      required:
+        - node
+      properties:
+        connection:
+          title: Connection
+          type: string
+          description: Title or host of the Proxmox connection. Leave empty when only one is configured.
+        node:
+          title: Node to empty
+          type: string
+          default: pve
+        target:
+          title: Target node
+          type: string
+          description: Leave empty to spread the guests over the other online nodes by free memory.
+        includeStopped:
+          title: Also move guests that are not running
+          type: boolean
+          default: false
+        withLocalDisks:
+          title: Also move disks on local storage
+          type: boolean
+        timeoutSeconds:
+          title: Timeout per guest (seconds)
+          type: number
+          default: 1800
+
+  steps:
+    - id: action
+      name: Drain node
+      action: proxmox:drain-node
+      input:
+        connection: ${{ parameters.connection }}
+        node: ${{ parameters.node }}
+        target: ${{ parameters.target }}
+        includeStopped: ${{ parameters.includeStopped }}
+        withLocalDisks: ${{ parameters.withLocalDisks }}
+        timeoutSeconds: ${{ parameters.timeoutSeconds }}
+
+  output:
+    text:
+      - title: Proxmox instance
+        content: ${{ steps['action'].output.connectionTitle }}
+      - title: Drained node
+        content: "${{ steps['action'].output.node }}: ${{ steps['action'].output.guests | length }} guests moved"
+      - title: Moved guests
+        content: |
+          ${{ steps['action'].output.guests | dump }}
