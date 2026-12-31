@@ -17,6 +17,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { entitySonarQubeContent } from './entityContent';
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/frontend-test-utils';
@@ -46,7 +47,9 @@ describe('Entity content extensions', () => {
     renderInTestApp(
       <TestApiProvider apis={[[sonarQubeApiRef, mockSonarQubeApi]]}>
         <EntityProvider entity={mockedEntity}>
-          {createExtensionTester(entitySonarQubeContent).reactElement()}
+          {createExtensionTester(entitySonarQubeContent, {
+            apis: [mockApis.translation()],
+          }).reactElement()}
         </EntityProvider>
       </TestApiProvider>,
     );

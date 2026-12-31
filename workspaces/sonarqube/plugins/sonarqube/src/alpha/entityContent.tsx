@@ -15,6 +15,7 @@
  */
 import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { isSonarQubeAvailable } from '@backstage-community/plugin-sonarqube-react';
+import { sonarqubeTranslationRef } from '../translation';
 
 /**
  * @alpha
@@ -23,7 +24,7 @@ export const entitySonarQubeContent = EntityContentBlueprint.make({
   name: 'entity',
   params: {
     path: '/sonarqube',
-    title: 'SonarQube',
+    title: sonarqubeTranslationRef('tab.title'),
     filter: isSonarQubeAvailable,
     loader: () =>
       import('../components/SonarQubeContentPage').then(m => (
