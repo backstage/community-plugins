@@ -19,20 +19,27 @@
 import { AuthService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 import { DiscoveryApi } from '@backstage/core-plugin-api';
+import { InputError } from '@backstage/errors';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import {
   generateBackstageUrl,
   getObjFieldCaseInsensitively,
-  getPluginId,
   http,
+  splitBackstagePath,
 } from './helpers';
+import {
+  comparableHost,
+  HttpActionSettings,
+  readHttpActionSettings,
+  remainderMatchesPrefix,
+} from './settings';
 import { Body, HttpOptions } from './types';
 
 /**
  * Creates a new action that sends an HTTP request to the Backstage API.
  *
  * @param options - Configuration options for the action, including the Discovery API,
- * optional Auth Service and optional Config API for the Zero-Leak Policy.
+ * optional Auth Service, and optional Config for `scaffolder.http` locks.
  * @returns A Scaffolder Template Action.
  * @public
  */
@@ -42,12 +49,13 @@ export function createHttpBackstageAction(options: {
   config?: Config;
 }) {
   const { discovery, auth } = options;
+  const settings = readHttpActionSettings(options.config);
   const actionId = 'http:backstage:request';
 
   return createTemplateAction({
     id: actionId,
     description:
-      'Sends a HTTP request to the Backstage API. It uses the token of the user who triggers the task to authenticate requests.',
+      'Sends an HTTP request to the Backstage API. By default it authenticates with an on-behalf-of plugin token for the caller. A template Authorization header is sent unchanged.',
     supportsDryRun: true,
     schema: {
       input: z =>
@@ -123,56 +131,43 @@ export function createHttpBackstageAction(options: {
 
     async handler(ctx) {
       const { input } = ctx;
-      const pluginId = getPluginId(input.path);
-      const { token } =
-        input.useBackstageToken && ctx.secrets?.backstageToken
-          ? { token: ctx.secrets.backstageToken }
-          : (await auth?.getPluginRequestToken({
-              onBehalfOf: await ctx.getInitiatorCredentials(),
-              targetPluginId: pluginId,
-            })) ?? { token: ctx.secrets?.backstageToken };
       const { method, params } = input;
       const logRequestPath = input.logRequestPath ?? true;
+      const { pluginId } = splitBackstagePath(input.path);
 
-      if (options.config) {
-        const allowedMethods =
-          options.config.getOptionalStringArray(
-            'scaffolder.http.allowedMethods',
-          ) ?? [];
-        if (allowedMethods.length > 0 && !allowedMethods.includes(method)) {
-          throw new Error(
-            `SSRF Blocked: HTTP method '${method}' is not permitted by 'scaffolder.http.allowedMethods'.`,
-          );
-        }
+      assertMethodAllowed(settings, method);
+      assertPluginAllowed(settings, pluginId);
 
-        const allowedHosts =
-          options.config.getOptionalStringArray(
-            'scaffolder.http.allowedHosts',
-          ) ?? [];
-        if (allowedHosts.length > 0) {
-          let hostToMatch: string;
-          try {
-            const parsedUrl = new URL(input.path);
-            hostToMatch = parsedUrl.hostname;
-          } catch (e) {
-            throw new Error(
-              `SSRF Blocked: Invalid URL format in path '${input.path}'.`,
-            );
-          }
-
-          const isHostAllowed = allowedHosts.some(
-            (host: string) =>
-              hostToMatch === host || hostToMatch.endsWith(`.${host}`),
-          );
-          if (!isHostAllowed) {
-            throw new Error(
-              `SSRF Blocked: The target host '${hostToMatch}' does not match any 'scaffolder.http.allowedHosts'.`,
-            );
-          }
-        }
-      }
       const continueOnBadResponse = input.continueOnBadResponse || false;
       const url = await generateBackstageUrl(discovery, input.path);
+      if (
+        settings.allowedPlugins.length > 0 ||
+        settings.allowedPaths.length > 0
+      ) {
+        const normalizedRemainder = remainderUnderPlugin(
+          url,
+          await discovery.getBaseUrl(pluginId),
+          pluginId,
+          input.path,
+        );
+        assertPathAllowed(settings, normalizedRemainder);
+      }
+      assertHostAllowed(settings, url);
+
+      const templateAuthorization = getObjFieldCaseInsensitively(
+        input.headers,
+        'authorization',
+      );
+      const token = templateAuthorization
+        ? undefined
+        : await resolveRequestToken({
+            settings,
+            useBackstageToken: input.useBackstageToken,
+            backstageToken: ctx.secrets?.backstageToken,
+            auth,
+            pluginId,
+            getInitiatorCredentials: () => ctx.getInitiatorCredentials(),
+          });
       if (logRequestPath) {
         ctx.logger.info(
           `Creating ${method} request with ${actionId} scaffolder action against ${input.path}`,
@@ -214,12 +209,7 @@ export function createHttpBackstageAction(options: {
         body: inputBody,
       };
 
-      const authToken = getObjFieldCaseInsensitively(
-        input.headers,
-        'authorization',
-      );
-
-      if (token && !authToken) {
+      if (token) {
         ctx.logger.info(`Token is defined. Setting authorization header.`);
         httpOptions.headers.authorization = `Bearer ${token}`;
       }
@@ -255,4 +245,157 @@ export function createHttpBackstageAction(options: {
       ctx.output('body', body);
     },
   });
+}
+
+function assertMethodAllowed(
+  settings: HttpActionSettings,
+  method: string,
+): void {
+  if (
+    settings.allowedMethods.length > 0 &&
+    !settings.allowedMethods.includes(method)
+  ) {
+    throw new InputError(
+      `HTTP method '${method}' is not permitted by 'scaffolder.http.allowedMethods'.`,
+    );
+  }
+}
+
+function assertPluginAllowed(
+  settings: HttpActionSettings,
+  pluginId: string,
+): void {
+  if (
+    settings.allowedPlugins.length > 0 &&
+    !settings.allowedPlugins.includes(pluginId)
+  ) {
+    throw new InputError(
+      `Plugin '${pluginId}' is not permitted by 'scaffolder.http.allowedPlugins'.`,
+    );
+  }
+}
+
+function assertPathAllowed(
+  settings: HttpActionSettings,
+  remainder: string,
+): void {
+  if (
+    settings.allowedPaths.length > 0 &&
+    !settings.allowedPaths.some(prefix =>
+      remainderMatchesPrefix(remainder, prefix),
+    )
+  ) {
+    throw new InputError(
+      `Path '${remainder}' is not permitted by 'scaffolder.http.allowedPaths'.`,
+    );
+  }
+}
+
+function assertHostAllowed(
+  settings: HttpActionSettings,
+  resolvedUrl: string,
+): void {
+  if (settings.allowedHosts.length === 0) {
+    return;
+  }
+  let host: string;
+  try {
+    host = new URL(resolvedUrl).host;
+  } catch {
+    throw new InputError(
+      `Resolved URL '${resolvedUrl}' cannot be checked against 'scaffolder.http.allowedHosts'.`,
+    );
+  }
+  const target = comparableHost(host);
+  if (!settings.allowedHosts.some(entry => comparableHost(entry) === target)) {
+    throw new InputError(
+      `Target host '${host}' is not permitted by 'scaffolder.http.allowedHosts'.`,
+    );
+  }
+}
+
+function remainderUnderPlugin(
+  resolvedUrl: string,
+  baseUrl: string,
+  pluginId: string,
+  requestedPath: string,
+): string {
+  let resolved: URL;
+  let base: URL;
+  try {
+    resolved = new URL(resolvedUrl);
+    base = new URL(baseUrl);
+  } catch {
+    throw new InputError(
+      `Path '${requestedPath}' cannot be checked against 'scaffolder.http.allowedPlugins'.`,
+    );
+  }
+  const basePath = base.pathname.replace(/\/+$/, '') || '/';
+  const path = resolved.pathname.replace(/\/+$/, '') || '/';
+  const inside =
+    resolved.origin === base.origin &&
+    (path === basePath || path.startsWith(`${basePath}/`));
+  if (!inside) {
+    throw new InputError(
+      `Path '${requestedPath}' resolves outside plugin '${pluginId}' and is not permitted.`,
+    );
+  }
+  if (path === basePath) {
+    return '';
+  }
+  return path.slice(basePath.length).replace(/^\/+/, '');
+}
+
+async function resolveRequestToken(options: {
+  settings: HttpActionSettings;
+  useBackstageToken: boolean | undefined;
+  backstageToken: string | undefined;
+  auth: AuthService | undefined;
+  pluginId: string;
+  getInitiatorCredentials: () => Promise<
+    Parameters<AuthService['getPluginRequestToken']>[0]['onBehalfOf']
+  >;
+}): Promise<string | undefined> {
+  const {
+    settings,
+    useBackstageToken,
+    backstageToken,
+    auth,
+    pluginId,
+    getInitiatorCredentials,
+  } = options;
+
+  if (!settings.allowUserToken && useBackstageToken) {
+    throw new InputError(
+      `useBackstageToken is not permitted by 'scaffolder.http.allowUserToken'.`,
+    );
+  }
+
+  if (settings.allowUserToken && useBackstageToken && backstageToken) {
+    return backstageToken;
+  }
+
+  if (!settings.allowUserToken) {
+    if (!auth) {
+      throw new InputError(
+        `Authentication is required when 'scaffolder.http.allowUserToken' is false.`,
+      );
+    }
+    const pluginToken = await auth.getPluginRequestToken({
+      onBehalfOf: await getInitiatorCredentials(),
+      targetPluginId: pluginId,
+    });
+    if (!pluginToken?.token) {
+      throw new InputError(
+        `A plugin request token is required when 'scaffolder.http.allowUserToken' is false.`,
+      );
+    }
+    return pluginToken.token;
+  }
+
+  const minted = await auth?.getPluginRequestToken({
+    onBehalfOf: await getInitiatorCredentials(),
+    targetPluginId: pluginId,
+  });
+  return minted?.token ?? backstageToken;
 }
