@@ -208,21 +208,16 @@ export const PageContent = ({
     async (projectVersion: string) => {
       setTableLoading(true);
       setVulnList([]);
-      const data: any = await blackduckApi.getVulns(
-        hostKey,
-        projectName,
-        projectVersion,
-        entityRef,
-      );
+      const data: any = await blackduckApi.getVulns(entityRef, projectVersion);
       setVulnList(data.items || []);
       setTableLoading(false);
     },
-    [blackduckApi, hostKey, projectName, entityRef],
+    [blackduckApi, entityRef],
   );
 
   const { value, loading, error } = useAsync(async () => {
     const data: BD_VERSIONS_API_RESPONSE =
-      await blackduckApi.getProjectVersions(hostKey, projectName, entityRef);
+      await blackduckApi.getProjectVersions(entityRef);
     // return data;
     return data.items.map(item => ({
       label: item.versionName,

@@ -17,6 +17,8 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { blackduckPermissions } from '@backstage-community/plugin-blackduck-common';
 import { BlackDuckConfig } from '@backstage-community/plugin-blackduck-node';
 import { createRouter } from './service/router';
 
@@ -36,6 +38,8 @@ export const blackduckPlugin = createBackendPlugin({
         permissions: coreServices.permissions,
         discovery: coreServices.discovery,
         httpAuth: coreServices.httpAuth,
+        catalog: catalogServiceRef,
+        permissionsRegistry: coreServices.permissionsRegistry,
       },
       async init({
         httpRouter,
@@ -44,7 +48,11 @@ export const blackduckPlugin = createBackendPlugin({
         permissions,
         discovery,
         httpAuth,
+        catalog,
+        permissionsRegistry,
       }) {
+        permissionsRegistry.addPermissions(blackduckPermissions);
+
         httpRouter.use(
           await createRouter({
             logger,
@@ -52,6 +60,7 @@ export const blackduckPlugin = createBackendPlugin({
             permissions,
             discovery,
             httpAuth,
+            catalog,
             blackDuckConfig: BlackDuckConfig.fromConfig(config),
           }),
         );

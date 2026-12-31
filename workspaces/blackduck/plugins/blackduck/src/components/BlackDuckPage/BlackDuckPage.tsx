@@ -193,12 +193,7 @@ export const PageContent = ({
   const { entity } = useEntity();
   const entityRef = stringifyEntityRef(entity);
   const { value, loading, error } = useAsync(async () => {
-    const data: any = await blackduckApi.getVulns(
-      hostKey,
-      projectName,
-      projectVersion,
-      entityRef,
-    );
+    const data: any = await blackduckApi.getVulns(entityRef);
     return data;
   }, []);
 
