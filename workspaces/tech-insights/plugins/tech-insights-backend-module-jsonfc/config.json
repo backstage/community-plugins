@@ -42,6 +42,13 @@
         "rule": {
           "$ref": "#/$defs/rule"
         },
+        "filter": {
+          "description": "Entity properties a check applies to. An object requires all its properties to match, an array matches if any of its objects match.",
+          "type": ["object", "array"],
+          "items": {
+            "type": "object"
+          }
+        },
         "metadata": {
           "type": "object",
           "additionalProperties": true
