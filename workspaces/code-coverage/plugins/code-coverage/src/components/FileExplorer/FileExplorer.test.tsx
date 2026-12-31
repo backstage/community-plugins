@@ -22,6 +22,7 @@ import {
   formatInitialData,
   getObjectsAtPath,
   findFileCoverage,
+  normalizePath,
   FileExplorer,
 } from './FileExplorer';
 import { codeCoverageApiRef } from '../../api';
@@ -337,7 +338,7 @@ describe('root-level files', () => {
     { filename: 'main.go', lineHits: { 1: 1, 2: 0 }, branchHits: {} },
   ];
 
-  it('should resolve a file by its exact path before falling back to a suffix', () => {
+  it('should resolve a file by its exact normalized path', () => {
     expect(findFileCoverage(files, 'main.go')?.filename).toBe('main.go');
     expect(findFileCoverage(files, 'bar/main.go')?.filename).toBe(
       'bar/main.go',
@@ -349,6 +350,12 @@ describe('root-level files', () => {
         'src/a.go',
       )?.filename,
     ).toBe('/src/a.go');
+    expect(
+      findFileCoverage(
+        [{ filename: './lib/../main.go', lineHits: {}, branchHits: {} }],
+        'main.go',
+      )?.filename,
+    ).toBe('./lib/../main.go');
   });
 
   it('should open the coverage view when clicking a root-level file', async () => {
@@ -382,5 +389,28 @@ describe('root-level files', () => {
       'main.go',
     );
     expect(screen.getByText('bar')).toBeInTheDocument();
+  });
+});
+
+describe('normalizePath function', () => {
+  it('should resolve dot segments and keep leading parent segments', () => {
+    expect(normalizePath('./main.go')).toBe('main.go');
+    expect(normalizePath('/src//./a/../b.go')).toBe('src/b.go');
+    expect(normalizePath('src/../../main.go')).toBe('../main.go');
+    expect(normalizePath('../../lib/x.go')).toBe('../../lib/x.go');
+  });
+
+  it('should build the folder tree from normalized paths', () => {
+    const structure = formatInitialData({
+      aggregate: { line: { percentage: 50, missed: 1, available: 2 } },
+      files: [
+        { filename: './main.go', lineHits: { 1: 1 }, branchHits: {} },
+        { filename: 'src/../bar/bar.go', lineHits: { 1: 0 }, branchHits: {} },
+      ],
+    });
+
+    expect(structure.files.map(f => f.path)).toEqual(['main.go', 'bar']);
+    expect(structure.files[0].files).toEqual([]);
+    expect(structure.files[1].files.map(f => f.path)).toEqual(['bar.go']);
   });
 });
