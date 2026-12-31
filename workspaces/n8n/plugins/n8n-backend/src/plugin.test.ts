@@ -14,10 +14,42 @@
  * limitations under the License.
  */
 
+import {
+  mockCredentials,
+  mockServices,
+  startTestBackend,
+} from '@backstage/backend-test-utils';
+import request from 'supertest';
 import { n8nPlugin } from './plugin';
 
 describe('n8nPlugin', () => {
   it('should be defined', () => {
     expect(n8nPlugin).toBeDefined();
+  });
+
+  it('should not expose write routes when n8n.readOnly is set', async () => {
+    const { server } = await startTestBackend({
+      features: [
+        n8nPlugin,
+        mockServices.rootConfig.factory({
+          data: {
+            n8n: {
+              baseUrl: 'https://n8n.example.com',
+              apiKey: 'test-key',
+              readOnly: true,
+            },
+          },
+        }),
+      ],
+    });
+
+    const health = await request(server).get('/api/n8n/health');
+    expect(health.status).toBe(200);
+
+    const response = await request(server)
+      .post('/api/n8n/workflows/1/activate')
+      .set('Authorization', mockCredentials.user.header());
+
+    expect(response.status).toBe(404);
   });
 });

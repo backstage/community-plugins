@@ -21,7 +21,7 @@ import {
   Table,
   TableColumn,
 } from '@backstage/core-components';
-import { useApi } from '@backstage/core-plugin-api';
+import { configApiRef, useApi } from '@backstage/core-plugin-api';
 import Box from '@material-ui/core/Box';
 import Chip from '@material-ui/core/Chip';
 import IconButton from '@material-ui/core/IconButton';
@@ -54,6 +54,8 @@ function formatRelativeTime(dateStr: string): string {
 /** @public */
 export const N8nWorkflowsTable = () => {
   const api = useApi(n8nApiRef);
+  const readOnly =
+    useApi(configApiRef).getOptionalBoolean('n8n.readOnly') ?? false;
   const { workflows, loading, error, retry } = useWorkflows();
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
@@ -133,7 +135,10 @@ export const N8nWorkflowsTable = () => {
         </Tooltip>
       ),
     },
-    {
+  ];
+
+  if (!readOnly) {
+    columns.push({
       title: 'Actions',
       sorting: false,
       render: (row: N8nWorkflow) => (
@@ -150,8 +155,8 @@ export const N8nWorkflowsTable = () => {
         </Tooltip>
       ),
       width: '80px',
-    },
-  ];
+    });
+  }
 
   return (
     <Table<N8nWorkflow>

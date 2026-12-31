@@ -38,17 +38,20 @@ export const n8nPlugin = createBackendPlugin({
       async init({ logger, httpRouter, config }) {
         const baseUrl = config.getString('n8n.baseUrl');
         const apiKey = config.getString('n8n.apiKey');
+        const readOnly = config.getOptionalBoolean('n8n.readOnly') ?? false;
 
         const n8nApi = new N8nApi({ baseUrl, apiKey });
 
-        const router = await createRouter({ logger, n8nApi });
+        const router = await createRouter({ logger, n8nApi, readOnly });
         httpRouter.use(router);
         httpRouter.addAuthPolicy({
           path: '/health',
           allow: 'unauthenticated',
         });
 
-        logger.info('n8n backend plugin initialized');
+        logger.info(
+          `n8n backend plugin initialized${readOnly ? ' (read-only)' : ''}`,
+        );
       },
     });
   },
