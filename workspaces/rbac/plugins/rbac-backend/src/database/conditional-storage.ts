@@ -49,7 +49,11 @@ function formatOverlap(
   return `action '${query}'`;
 }
 
-function mappingEntriesConflict(
+/**
+ * Whether two permission mapping entries overlap. Conditions with overlapping
+ * entries can't be stored for the same role, plugin and resource type.
+ */
+export function mappingEntriesConflict(
   a: PermissionMapping,
   b: PermissionMapping,
 ): boolean {

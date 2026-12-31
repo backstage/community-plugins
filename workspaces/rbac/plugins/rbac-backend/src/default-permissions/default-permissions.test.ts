@@ -151,7 +151,7 @@ describe('DefaultPermissionsReader', () => {
       expect(reader.readPolicies()).toEqual([]);
     });
 
-    it('throws when defaultRole is set but basicPermissions is missing', () => {
+    it('throws when defaultRole is set but basicPermissions and conditionalPermissions are missing', () => {
       const config = mockServices.rootConfig({
         data: {
           permission: {
@@ -166,11 +166,11 @@ describe('DefaultPermissionsReader', () => {
       const reader = new DefaultPermissionsReader(config);
       expect(() => reader.readPolicies()).toThrow(InputError);
       expect(() => reader.readPolicies()).toThrow(
-        "The default role 'role:default/catalog-reader' requires at least one entry in permission.rbac.defaultPermissions.basicPermissions.",
+        "The default role 'role:default/catalog-reader' requires at least one entry in permission.rbac.defaultPermissions.basicPermissions or permission.rbac.defaultPermissions.conditionalPermissions.",
       );
     });
 
-    it('throws when defaultRole is set but basicPermissions is empty array', () => {
+    it('throws when defaultRole is set but basicPermissions and conditionalPermissions are empty arrays', () => {
       const config = mockServices.rootConfig({
         data: {
           permission: {
@@ -178,6 +178,7 @@ describe('DefaultPermissionsReader', () => {
               defaultPermissions: {
                 defaultRole: 'role:default/catalog-reader',
                 basicPermissions: [],
+                conditionalPermissions: [],
               },
             },
           },
@@ -186,7 +187,7 @@ describe('DefaultPermissionsReader', () => {
       const reader = new DefaultPermissionsReader(config);
       expect(() => reader.readPolicies()).toThrow(InputError);
       expect(() => reader.readPolicies()).toThrow(
-        "The default role 'role:default/catalog-reader' requires at least one entry in permission.rbac.defaultPermissions.basicPermissions.",
+        "The default role 'role:default/catalog-reader' requires at least one entry in permission.rbac.defaultPermissions.basicPermissions or permission.rbac.defaultPermissions.conditionalPermissions.",
       );
     });
 
@@ -492,6 +493,75 @@ describe('DefaultPermissionsReader', () => {
         ),
       );
     });
+
+    it('rejects entries that overlap and could not be stored together', () => {
+      const hasLabelCondition = {
+        ...hasSpecCondition,
+        conditions: {
+          rule: 'HAS_LABEL',
+          resourceType: 'catalog-entity',
+          params: { label: 'admin' },
+        },
+      };
+
+      expect(() =>
+        new DefaultPermissionsReader(
+          createConfig([hasSpecCondition, hasLabelCondition]),
+        ).readConditionalPolicies(),
+      ).toThrow(
+        new InputError(
+          `Default conditional permissions at index 0 and 1 for role 'role:default/default-permissions' overlap: both apply to action 'read' for plugin 'catalog' and resource type 'catalog-entity'. Combine them into one entry, for example with 'anyOf'.`,
+        ),
+      );
+
+      expect(() =>
+        new DefaultPermissionsReader(
+          createConfig([
+            { ...hasSpecCondition, permissionMapping: ['delete'] },
+            hasSpecCondition,
+            {
+              ...hasLabelCondition,
+              permissionMapping: [
+                { name: 'catalog.entity.read', action: 'read' },
+              ],
+            },
+          ]),
+        ).readConditionalPolicies(),
+      ).toThrow(
+        new InputError(
+          `Default conditional permissions at index 1 and 2 for role 'role:default/default-permissions' overlap: both apply to action 'read' for plugin 'catalog' and resource type 'catalog-entity'. Combine them into one entry, for example with 'anyOf'.`,
+        ),
+      );
+
+      expect(
+        new DefaultPermissionsReader(
+          createConfig([
+            hasSpecCondition,
+            { ...hasLabelCondition, permissionMapping: ['delete'] },
+            {
+              ...hasSpecCondition,
+              permissionMapping: [
+                { name: 'catalog.entity.read', action: 'update' },
+              ],
+            },
+            {
+              ...hasLabelCondition,
+              permissionMapping: [
+                { name: 'catalog.location.read', action: 'update' },
+              ],
+            },
+            {
+              ...hasSpecCondition,
+              resourceType: 'scaffolder-template',
+              conditions: {
+                ...hasSpecCondition.conditions,
+                resourceType: 'scaffolder-template',
+              },
+            },
+          ]),
+        ).readConditionalPolicies(),
+      ).toHaveLength(5);
+    });
   });
 });
 
@@ -518,6 +588,17 @@ describe('DefaultPermissionsSyncher', () => {
     };
   }
 
+  function createConditionalStorageMock() {
+    return {
+      filterConditions: jest.fn().mockResolvedValue([]),
+      createCondition: jest.fn().mockResolvedValue(1),
+      checkConflictedConditions: jest.fn(),
+      getCondition: jest.fn(),
+      deleteCondition: jest.fn().mockResolvedValue(undefined),
+      updateCondition: jest.fn().mockResolvedValue(undefined),
+    };
+  }
+
   it('returns early when no roleEntityRef and no previous default role', async () => {
     const config = mockServices.rootConfig({ data: {} });
     const reader = new DefaultPermissionsReader(config);
@@ -528,6 +609,9 @@ describe('DefaultPermissionsSyncher', () => {
       storage,
       enforcer as unknown as EnforcerDelegate,
       reader,
+      createConditionalStorageMock(),
+      mockServices.auditor.mock(),
+      mockServices.logger.mock(),
     );
     await syncher.sync();
 
@@ -550,17 +634,40 @@ describe('DefaultPermissionsSyncher', () => {
     enforcer.getFilteredPolicy.mockResolvedValue([
       ['role:default/old-default', 'catalog.entity.read', 'read', 'allow'],
     ]);
+    const conditionalStorage = createConditionalStorageMock();
+    conditionalStorage.filterConditions.mockResolvedValue([
+      {
+        id: 7,
+        result: AuthorizeResult.CONDITIONAL,
+        roleEntityRef: 'role:default/old-default',
+        pluginId: 'catalog',
+        resourceType: 'catalog-entity',
+        permissionMapping: ['read'],
+        conditions: {
+          rule: 'HAS_SPEC',
+          resourceType: 'catalog-entity',
+          params: { key: 'lifecycle', value: 'production' },
+        },
+      },
+    ]);
 
     const syncher = new DefaultPermissionsSyncher(
       storage,
       enforcer as unknown as EnforcerDelegate,
       reader,
+      conditionalStorage,
+      mockServices.auditor.mock(),
+      mockServices.logger.mock(),
     );
     await syncher.sync();
 
     expect(enforcer.removePolicies).toHaveBeenCalledWith([
       ['role:default/old-default', 'catalog.entity.read', 'read', 'allow'],
     ]);
+    expect(conditionalStorage.filterConditions).toHaveBeenCalledWith(
+      'role:default/old-default',
+    );
+    expect(conditionalStorage.deleteCondition).toHaveBeenCalledWith(7);
     expect(storage.removeRoleMetadata).toHaveBeenCalledWith(
       'role:default/old-default',
     );
@@ -590,6 +697,9 @@ describe('DefaultPermissionsSyncher', () => {
       storage,
       enforcer as unknown as EnforcerDelegate,
       reader,
+      createConditionalStorageMock(),
+      mockServices.auditor.mock(),
+      mockServices.logger.mock(),
     );
     await syncher.sync();
 
@@ -598,6 +708,108 @@ describe('DefaultPermissionsSyncher', () => {
     );
     expect(enforcer.getFilteredPolicy).toHaveBeenCalled();
     expect(enforcer.addPolicies).toHaveBeenCalled();
+  });
+
+  it('syncs a default role that only has conditional permissions', async () => {
+    const conditionalPermission = {
+      pluginId: 'catalog',
+      resourceType: 'catalog-entity',
+      permissionMapping: ['read'],
+      conditions: {
+        rule: 'HAS_SPEC',
+        resourceType: 'catalog-entity',
+        params: { key: 'lifecycle', value: 'production' },
+      },
+    };
+    const config = mockServices.rootConfig({
+      data: {
+        permission: {
+          rbac: {
+            defaultPermissions: {
+              defaultRole: 'role:default/catalog-reader',
+              conditionalPermissions: [conditionalPermission],
+            },
+          },
+        },
+      },
+    });
+    const reader = new DefaultPermissionsReader(config);
+    const storage = createRoleMetadataStorageMock();
+    const enforcer = createEnforcerMock();
+    const conditionalStorage = createConditionalStorageMock();
+
+    const syncher = new DefaultPermissionsSyncher(
+      storage,
+      enforcer as unknown as EnforcerDelegate,
+      reader,
+      conditionalStorage,
+      mockServices.auditor.mock(),
+      mockServices.logger.mock(),
+    );
+    await syncher.sync();
+
+    expect(reader.readPolicies()).toEqual([]);
+    expect(storage.syncDefaultRoleMetadata).toHaveBeenCalledWith(
+      'role:default/catalog-reader',
+    );
+    expect(enforcer.addPolicies).not.toHaveBeenCalled();
+    expect(conditionalStorage.createCondition).toHaveBeenCalledWith(
+      {
+        result: AuthorizeResult.CONDITIONAL,
+        roleEntityRef: 'role:default/catalog-reader',
+        ...conditionalPermission,
+      },
+      new Set(),
+    );
+  });
+
+  it('leaves stored conditions untouched when conditionalPermissions is not configured', async () => {
+    const config = mockServices.rootConfig({
+      data: {
+        permission: {
+          rbac: {
+            defaultPermissions: {
+              defaultRole: 'role:default/catalog-reader',
+              basicPermissions: [
+                { permission: 'catalog.entity.read', action: 'read' },
+              ],
+            },
+          },
+        },
+      },
+    });
+    const conditionalStorage = createConditionalStorageMock();
+    conditionalStorage.filterConditions.mockResolvedValue([
+      {
+        id: 7,
+        result: AuthorizeResult.CONDITIONAL,
+        roleEntityRef: 'role:default/catalog-reader',
+        pluginId: 'catalog',
+        resourceType: 'catalog-entity',
+        permissionMapping: ['read'],
+        conditions: {
+          rule: 'HAS_SPEC',
+          resourceType: 'catalog-entity',
+          params: { key: 'lifecycle', value: 'production' },
+        },
+      },
+    ]);
+    const auditor = mockServices.auditor.mock();
+
+    const syncher = new DefaultPermissionsSyncher(
+      createRoleMetadataStorageMock(),
+      createEnforcerMock() as unknown as EnforcerDelegate,
+      new DefaultPermissionsReader(config),
+      conditionalStorage,
+      auditor,
+      mockServices.logger.mock(),
+    );
+    await syncher.sync();
+
+    expect(conditionalStorage.deleteCondition).not.toHaveBeenCalled();
+    expect(conditionalStorage.updateCondition).not.toHaveBeenCalled();
+    expect(conditionalStorage.createCondition).not.toHaveBeenCalled();
+    expect(auditor.createEvent).not.toHaveBeenCalled();
   });
 
   it('throws when prevDefRole has incompatible source', async () => {
@@ -615,6 +827,9 @@ describe('DefaultPermissionsSyncher', () => {
       storage,
       enforcer as unknown as EnforcerDelegate,
       reader,
+      createConditionalStorageMock(),
+      mockServices.auditor.mock(),
+      mockServices.logger.mock(),
     );
     await expect(syncher.sync()).rejects.toThrow(
       'Detected previous default role with incompatible source:',
@@ -655,12 +870,163 @@ describe('DefaultPermissionsSyncher', () => {
       storage,
       enforcer as unknown as EnforcerDelegate,
       reader,
+      createConditionalStorageMock(),
+      mockServices.auditor.mock(),
+      mockServices.logger.mock(),
     );
     await expect(syncher.sync()).rejects.toThrow(
       `Invalid default conditional permission at index 0 for role 'role:default/catalog-reader': 'pluginId' must be specified in the role condition`,
     );
     expect(storage.syncDefaultRoleMetadata).not.toHaveBeenCalled();
     expect(enforcer.addPolicies).not.toHaveBeenCalled();
+  });
+
+  describe('sync - conditional permissions', () => {
+    const roleEntityRef = 'role:default/catalog-reader';
+    const productionEntities = {
+      pluginId: 'catalog',
+      resourceType: 'catalog-entity',
+      permissionMapping: ['read'],
+      conditions: {
+        rule: 'HAS_SPEC',
+        resourceType: 'catalog-entity',
+        params: { key: 'lifecycle', value: 'production' },
+      },
+    };
+    const adminTemplates = {
+      pluginId: 'scaffolder',
+      resourceType: 'scaffolder-template',
+      permissionMapping: ['read'],
+      conditions: {
+        rule: 'HAS_TAG',
+        resourceType: 'scaffolder-template',
+        params: { tag: 'admin' },
+      },
+    };
+
+    function desired(condition: object) {
+      return {
+        result: AuthorizeResult.CONDITIONAL,
+        roleEntityRef,
+        ...condition,
+      };
+    }
+
+    function stored(id: number, condition: object) {
+      return { id, ...desired(condition) };
+    }
+
+    function createSyncher(storedConditions: object[]) {
+      const config = mockServices.rootConfig({
+        data: {
+          permission: {
+            rbac: {
+              defaultPermissions: {
+                defaultRole: roleEntityRef,
+                basicPermissions: [
+                  { permission: 'catalog.entity.create', action: 'create' },
+                ],
+                conditionalPermissions: [productionEntities, adminTemplates],
+              },
+            },
+          },
+        },
+      });
+      const conditionalStorage = createConditionalStorageMock();
+      conditionalStorage.filterConditions.mockResolvedValue(storedConditions);
+      const auditor = mockServices.auditor.mock();
+      const logger = mockServices.logger.mock();
+
+      const syncher = new DefaultPermissionsSyncher(
+        createRoleMetadataStorageMock(),
+        createEnforcerMock() as unknown as EnforcerDelegate,
+        new DefaultPermissionsReader(config),
+        conditionalStorage,
+        auditor,
+        logger,
+      );
+      return { syncher, conditionalStorage, auditor, logger };
+    }
+
+    it('updates, creates and deletes stored conditions to match the config', async () => {
+      const { syncher, conditionalStorage, auditor, logger } = createSyncher([
+        stored(1, {
+          ...productionEntities,
+          conditions: {
+            ...productionEntities.conditions,
+            params: { key: 'lifecycle', value: 'experimental' },
+          },
+        }),
+        stored(2, { ...productionEntities, permissionMapping: ['delete'] }),
+      ]);
+
+      await syncher.sync();
+
+      expect(conditionalStorage.filterConditions).toHaveBeenCalledWith(
+        roleEntityRef,
+      );
+      expect(conditionalStorage.updateCondition).toHaveBeenCalledWith(
+        1,
+        desired(productionEntities),
+        undefined,
+        new Set([2]),
+      );
+      expect(conditionalStorage.createCondition).toHaveBeenCalledWith(
+        desired(adminTemplates),
+        new Set([2]),
+      );
+      expect(conditionalStorage.deleteCondition).toHaveBeenCalledWith(2);
+      expect(
+        conditionalStorage.deleteCondition.mock.invocationCallOrder[0],
+      ).toBeGreaterThan(
+        conditionalStorage.createCondition.mock.invocationCallOrder[0],
+      );
+      expect(auditor.createEvent.mock.calls.map(([event]) => event)).toEqual(
+        ['update', 'create', 'delete'].map(actionType => ({
+          eventId: 'condition-write',
+          severityLevel: 'medium',
+          meta: { actionType, source: 'configuration' },
+        })),
+      );
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('does not write anything when stored conditions already match the config', async () => {
+      const { syncher, conditionalStorage, auditor } = createSyncher([
+        stored(1, productionEntities),
+        stored(2, adminTemplates),
+      ]);
+
+      await syncher.sync();
+
+      expect(conditionalStorage.updateCondition).not.toHaveBeenCalled();
+      expect(conditionalStorage.createCondition).not.toHaveBeenCalled();
+      expect(conditionalStorage.deleteCondition).not.toHaveBeenCalled();
+      expect(auditor.createEvent).not.toHaveBeenCalled();
+    });
+
+    it('keeps stored conditions, logs an error and fails the sync when a write fails', async () => {
+      const { syncher, conditionalStorage, auditor, logger } = createSyncher([
+        stored(2, { ...productionEntities, permissionMapping: ['delete'] }),
+      ]);
+      conditionalStorage.createCondition.mockRejectedValue(
+        new Error('database unavailable'),
+      );
+
+      await expect(syncher.sync()).rejects.toThrow('database unavailable');
+
+      expect(conditionalStorage.deleteCondition).not.toHaveBeenCalled();
+      expect(logger.error).toHaveBeenCalledWith(
+        expect.stringContaining('Conditional policy reconcile aborted'),
+        expect.objectContaining({ source: 'configuration' }),
+      );
+      expect(auditor.createEvent).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          eventId: 'condition-write',
+          meta: expect.objectContaining({ actionType: 'reconcile_abort' }),
+        }),
+      );
+    });
   });
 
   describe('sync - role name changes', () => {
@@ -693,11 +1059,36 @@ describe('DefaultPermissionsSyncher', () => {
         },
       });
 
+      const conditionalStorage = createConditionalStorageMock();
+      conditionalStorage.filterConditions.mockImplementation(
+        async (roleEntityRef: string) =>
+          roleEntityRef === 'role:default/old-role'
+            ? [
+                {
+                  id: 7,
+                  result: AuthorizeResult.CONDITIONAL,
+                  roleEntityRef: 'role:default/old-role',
+                  pluginId: 'catalog',
+                  resourceType: 'catalog-entity',
+                  permissionMapping: ['read'],
+                  conditions: {
+                    rule: 'HAS_SPEC',
+                    resourceType: 'catalog-entity',
+                    params: { key: 'lifecycle', value: 'production' },
+                  },
+                },
+              ]
+            : [],
+      );
+
       const reader = new DefaultPermissionsReader(config);
       const syncher = new DefaultPermissionsSyncher(
         storage as any,
         enforcer as any,
         reader,
+        conditionalStorage,
+        mockServices.auditor.mock(),
+        mockServices.logger.mock(),
       );
 
       await syncher.sync();
@@ -711,6 +1102,10 @@ describe('DefaultPermissionsSyncher', () => {
         ['role:default/old-role', 'catalog-entity', 'read', 'allow'],
         ['role:default/old-role', 'catalog.entity.create', 'use', 'allow'],
       ]);
+
+      // Should remove old role's conditional permissions
+      expect(conditionalStorage.deleteCondition).toHaveBeenCalledWith(7);
+      expect(conditionalStorage.deleteCondition).toHaveBeenCalledTimes(1);
 
       // Should sync new role metadata and policies
       expect(storage.syncDefaultRoleMetadata).toHaveBeenCalledWith(
@@ -748,6 +1143,9 @@ describe('DefaultPermissionsSyncher', () => {
         storage as any,
         enforcer as any,
         reader,
+        createConditionalStorageMock(),
+        mockServices.auditor.mock(),
+        mockServices.logger.mock(),
       );
 
       await syncher.sync();
@@ -787,6 +1185,9 @@ describe('DefaultPermissionsSyncher', () => {
         storage as any,
         enforcer as any,
         reader,
+        createConditionalStorageMock(),
+        mockServices.auditor.mock(),
+        mockServices.logger.mock(),
       );
 
       await syncher.sync();

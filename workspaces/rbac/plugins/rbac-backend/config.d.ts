@@ -90,8 +90,9 @@ export interface Config {
         defaultRole: string;
         /**
          * The list of baseline basic permissions assigned to the default role.
+         * At least one entry in `basicPermissions` or `conditionalPermissions` is required.
          */
-        basicPermissions: Array<{
+        basicPermissions?: Array<{
           /**
            * Permission name or resource type, for example `catalog.entity.read` or `catalog-entity`.
            */
@@ -104,6 +105,7 @@ export interface Config {
         /**
          * Conditional permission policies assigned to the default role.
          * Each entry is validated at startup.
+         * At least one entry in `basicPermissions` or `conditionalPermissions` is required.
          */
         conditionalPermissions?: Array<{
           /**

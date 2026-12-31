@@ -1063,4 +1063,93 @@ describe('REST policies api with conditions', () => {
       expect(result.body.error.message).toEqual('');
     });
   });
+
+  describe('conditions of a role from the configuration', () => {
+    it('rejects creating, updating and deleting them, but allows them for REST roles', async () => {
+      const configurationRole = 'role:default/default-role';
+      const sourceError =
+        "source does not match originating role role:default/default-role, consider making changes to the 'CONFIGURATION'";
+      roleMetadataStorageMock.findRoleMetadata = jest.fn().mockImplementation(
+        async (roleEntityRef: string): Promise<RoleMetadataDao> => ({
+          source:
+            roleEntityRef === configurationRole ? 'configuration' : 'rest',
+          roleEntityRef,
+          modifiedBy: 'user:default/some_user',
+          owner: 'user:default/mock',
+        }),
+      );
+      const restCondition: RoleConditionalPolicyDecision = {
+        id: 1,
+        pluginId: 'catalog',
+        roleEntityRef: 'role:default/test',
+        resourceType: 'catalog-entity',
+        permissionMapping: [{ name: 'catalog.entity.read', action: 'read' }],
+        result: AuthorizeResult.CONDITIONAL,
+        conditions: {
+          rule: 'IS_ENTITY_OWNER',
+          resourceType: 'catalog-entity',
+          params: { claims: ['group:default/team-a'] },
+        },
+      };
+      const configurationCondition: RoleConditionalPolicyDecision = {
+        ...restCondition,
+        id: 2,
+        roleEntityRef: configurationRole,
+      };
+      conditionalStorageMock.getCondition = jest
+        .fn()
+        .mockImplementation(async (id: number) =>
+          id === 1 ? restCondition : configurationCondition,
+        );
+      conditionalStorageMock.createCondition = jest.fn().mockResolvedValue(3);
+
+      const created = await request(app)
+        .post('/roles/conditions')
+        .send(configurationCondition);
+      expect(created.statusCode).toBe(403);
+      expect(created.body.error.message).toEqual(
+        `Unable to create conditional policy: ${sourceError}`,
+      );
+
+      const updated = await request(app)
+        .put('/roles/conditions/2')
+        .send(configurationCondition);
+      expect(updated.statusCode).toBe(403);
+      expect(updated.body.error.message).toEqual(
+        `Unable to update conditional policy: ${sourceError}`,
+      );
+
+      // A REST role's condition can't be moved to the configuration role
+      const moved = await request(app)
+        .put('/roles/conditions/1')
+        .send(configurationCondition);
+      expect(moved.statusCode).toBe(403);
+      expect(moved.body.error.message).toEqual(
+        `Unable to update conditional policy: ${sourceError}`,
+      );
+
+      const deleted = await request(app).delete('/roles/conditions/2').send();
+      expect(deleted.statusCode).toBe(403);
+      expect(deleted.body.error.message).toEqual(
+        `Unable to delete conditional policy: ${sourceError}`,
+      );
+
+      expect(conditionalStorageMock.createCondition).not.toHaveBeenCalled();
+      expect(conditionalStorageMock.updateCondition).not.toHaveBeenCalled();
+      expect(conditionalStorageMock.deleteCondition).not.toHaveBeenCalled();
+
+      // The same requests for a REST role still succeed
+      expect(
+        (await request(app).post('/roles/conditions').send(restCondition))
+          .statusCode,
+      ).toBe(201);
+      expect(
+        (await request(app).put('/roles/conditions/1').send(restCondition))
+          .statusCode,
+      ).toBe(200);
+      expect(
+        (await request(app).delete('/roles/conditions/1').send()).statusCode,
+      ).toBe(204);
+    });
+  });
 });

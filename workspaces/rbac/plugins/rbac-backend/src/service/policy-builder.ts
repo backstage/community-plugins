@@ -156,6 +156,9 @@ export class PolicyBuilder {
       roleMetadataStorage,
       enforcerDelegate,
       defPermReader,
+      conditionStorage,
+      env.auditor,
+      env.logger,
     );
     await defPermSyncher.sync();
 
