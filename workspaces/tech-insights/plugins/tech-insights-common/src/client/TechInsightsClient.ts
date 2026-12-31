@@ -109,20 +109,30 @@ export class TechInsightsClient {
 
   /**
    * Return checks for multiple entities
-   * @param entities - list of entity references
+   * @param entities - list of entity references. Omit it to run the checks
+   * for every entity with facts; an empty list runs them for none.
    * @param checks - list of check IDs
    * @public
    */
   async runBulkChecks(
-    entities: CompoundEntityRef[],
+    entities?: CompoundEntityRef[],
     checks?: Check[],
   ): Promise<BulkCheckResponse> {
     const checkIds = checks ? checks.map(check => check.id) : [];
+    if (!entities) {
+      // `all` asks for every entity with facts. Backends older than the flag
+      // read the empty list that way too.
+      return await this.api<BulkCheckResponse>('/checks/run', {
+        method: 'POST',
+        body: JSON.stringify({
+          entities: [],
+          checks: checkIds.length > 0 ? checkIds : undefined,
+          all: true,
+        }),
+      });
+    }
     let bulkResponse: BulkCheckResponse = [];
-    // An empty list still sends one request: the backend reads it as every
-    // entity with facts, which `ScorecardsPage` relies on. A list whose length
-    // is a multiple of the chunk size must not end in an empty chunk.
-    for (let i = 0; i < Math.max(entities.length, 1); i += this.chunkSize) {
+    for (let i = 0; i < entities.length; i += this.chunkSize) {
       const chunk = entities.slice(i, i + this.chunkSize);
       const requestBody = {
         entities: chunk,

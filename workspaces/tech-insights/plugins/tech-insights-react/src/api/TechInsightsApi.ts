@@ -48,8 +48,12 @@ export interface TechInsightsApi {
     entityParams: CompoundEntityRef,
     checks?: string[],
   ): Promise<CheckResult[]>;
+  /**
+   * Omit `entities` to run the checks for every entity with facts; an empty
+   * list runs them for none.
+   */
   runBulkChecks(
-    entities: CompoundEntityRef[],
+    entities?: CompoundEntityRef[],
     checks?: Check[],
   ): Promise<BulkCheckResponse>;
   getFacts(entity: CompoundEntityRef, facts: string[]): Promise<InsightFacts>;

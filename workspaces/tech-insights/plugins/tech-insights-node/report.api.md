@@ -223,9 +223,8 @@ export interface TechInsightsService {
   getFacts(entity: CompoundEntityRef, facts: string[]): Promise<InsightFacts>;
   // (undocumented)
   getFactSchemas(): Promise<FactSchema[]>;
-  // (undocumented)
   runBulkChecks(
-    entities: CompoundEntityRef[],
+    entities?: CompoundEntityRef[],
     checks?: Check[],
   ): Promise<BulkCheckResponse>;
   // (undocumented)

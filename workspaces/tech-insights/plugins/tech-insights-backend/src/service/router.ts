@@ -165,10 +165,12 @@ export async function createRouter<
         throw new NotAllowedError('Unauthorized');
       }
       const checks: string[] = req.body.checks;
-      let entities: CompoundEntityRef[] = req.body.entities;
-      if (entities.length === 0) {
-        entities = await techInsightsStore.getEntities();
-      }
+      // Every entity with facts only when asked for with `all`: an empty list
+      // names no entities.
+      const entities: CompoundEntityRef[] =
+        req.body.all === true
+          ? await techInsightsStore.getEntities()
+          : req.body.entities ?? [];
       const limit = pLimit(checksRunConcurrency);
       const tasks = entities.map(async entity =>
         limit(async () => {

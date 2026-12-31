@@ -152,17 +152,32 @@ describe('TechInsightsClient', () => {
     expect(result).toEqual(mockResponse);
   });
 
-  it('should return an empty response when no entities are provided', async () => {
+  it('should return an empty response without calling the API when no entities are provided', async () => {
     const result = await client.runBulkChecks([]);
+
+    expect(mockApi).not.toHaveBeenCalled();
+    expect(result).toEqual([]);
+  });
+
+  it('should ask for every entity with facts when the entity list is omitted', async () => {
+    const mockResponse: BulkCheckResponse = [
+      { entity: 'default/Component/entity-1', results: [] },
+    ];
+    mockApi.mockResolvedValueOnce(mockResponse);
+
+    const result = await client.runBulkChecks(undefined, [
+      { id: 'check-1', type: '', name: '', description: '', factIds: [] },
+    ]);
 
     expect(mockApi).toHaveBeenCalledTimes(1);
     expect(mockApi).toHaveBeenCalledWith('/checks/run', {
       method: 'POST',
       body: JSON.stringify({
         entities: [],
-        checks: undefined,
+        checks: ['check-1'],
+        all: true,
       }),
     });
-    expect(result).toEqual([]);
+    expect(result).toEqual(mockResponse);
   });
 });

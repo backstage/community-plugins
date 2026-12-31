@@ -45,7 +45,7 @@ export class TechInsightsClient {
   getFacts(entity: CompoundEntityRef, facts: string[]): Promise<InsightFacts_2>;
   getFactSchemas(): Promise<FactSchema[]>;
   runBulkChecks(
-    entities: CompoundEntityRef[],
+    entities?: CompoundEntityRef[],
     checks?: Check_2[],
   ): Promise<BulkCheckResponse>;
   runChecks(

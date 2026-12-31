@@ -98,9 +98,8 @@ export interface TechInsightsApi {
   ): CheckLink[];
   // (undocumented)
   isCheckResultFailed: (check: CheckResult) => boolean;
-  // (undocumented)
   runBulkChecks(
-    entities: CompoundEntityRef[],
+    entities?: CompoundEntityRef[],
     checks?: Check[],
   ): Promise<BulkCheckResponse>;
   // (undocumented)
