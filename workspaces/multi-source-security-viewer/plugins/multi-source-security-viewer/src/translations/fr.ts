@@ -23,6 +23,7 @@ import { multiSourceSecurityViewerTranslationRef } from './ref';
  */
 const multiSourceSecurityViewerTranslationFr = createTranslationMessages({
   ref: multiSourceSecurityViewerTranslationRef,
+  full: true,
   messages: {
     'tab.title': 'Sécurité CI/CD',
   },
