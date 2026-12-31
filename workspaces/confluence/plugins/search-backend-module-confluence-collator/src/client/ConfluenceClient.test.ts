@@ -88,10 +88,18 @@ describe('ConfluenceClient', () => {
 
   it('should fall back to fetching when cache fails', async () => {
     mockCache.get.mockRejectedValue(new Error('Cache error'));
-    const fetchedDocument = { title: 'Fetched Document', status: 'current' };
+    const fetchedDocument = {
+      title: 'Fetched Document',
+      status: 'current',
+      _links: { webui: '/pages/123' },
+    };
     const mockFetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: () => Promise.resolve(fetchedDocument),
+      json: () =>
+        Promise.resolve({
+          results: [fetchedDocument],
+          _links: { base: 'https://confluence.example.com' },
+        }),
     });
 
     const client = createClient({ cache: mockCache });
@@ -102,7 +110,13 @@ describe('ConfluenceClient', () => {
       '2024-01-01T00:00:00.000Z',
     );
 
-    expect(result).toEqual(fetchedDocument);
-    expect(mockFetch).toHaveBeenCalled();
+    expect(result).toEqual({
+      ...fetchedDocument,
+      _links: { webui: '/pages/123', base: 'https://confluence.example.com' },
+    });
+    expect(mockFetch).toHaveBeenCalledWith(
+      'https://confluence.example.com/rest/api/content/search?limit=1&expand=body.storage,space,ancestors,version&cql=id%3D123',
+      expect.anything(),
+    );
   });
 });

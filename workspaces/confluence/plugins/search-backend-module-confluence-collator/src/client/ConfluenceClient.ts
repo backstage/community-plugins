@@ -43,7 +43,7 @@ export type ConfluenceDocumentMetadata = {
 export type ConfluenceDocumentList = {
   results: ConfluenceDocumentMetadata[];
   _links: {
-    next: string;
+    next?: string;
   };
 };
 
@@ -225,11 +225,9 @@ export class ConfluenceClient {
         );
 
         // Cache miss, fetch full document
-        const data = await this.get<ConfluenceDocument>(
-          `${documentUrl}?expand=body.storage,space,ancestors,version`,
-        );
+        const data = await this.fetchDocument(contentId);
 
-        if (!data.status || data.status !== 'current') {
+        if (!data || data.status !== 'current') {
           return null;
         }
 
@@ -248,15 +246,48 @@ export class ConfluenceClient {
 
     // No cache service, no version info, or cache failed - fetch normally
     this.logger.debug(`Fetching document content: "${documentUrl}"`);
-    const data = await this.get<ConfluenceDocument>(
-      `${documentUrl}?expand=body.storage,space,ancestors,version`,
-    );
+    if (!contentId) {
+      throw new Error(`Unable to read content id from "${documentUrl}"`);
+    }
+    const data = await this.fetchDocument(contentId);
 
-    if (!data.status || data.status !== 'current') {
+    if (!data || data.status !== 'current') {
       return null;
     }
 
     return data;
+  }
+
+  /**
+   * Fetch a single document with its content through the CQL search API, as
+   * the per-document content API has been removed from Confluence Cloud.
+   */
+  private async fetchDocument(
+    contentId: string,
+  ): Promise<ConfluenceDocument | null> {
+    const data = await this.get<
+      Omit<ConfluenceDocumentList, 'results'> & {
+        results?: ConfluenceDocument[];
+        _links: { base?: string };
+      }
+    >(
+      `${
+        this.baseUrl
+      }/rest/api/content/search?limit=1&expand=body.storage,space,ancestors,version&cql=${encodeURIComponent(
+        `id=${contentId}`,
+      )}`,
+    );
+    const document = data.results?.[0];
+    if (!document) {
+      return null;
+    }
+    return {
+      ...document,
+      _links: {
+        ...document._links,
+        base: document._links?.base ?? data._links?.base,
+      },
+    };
   }
 
   /**

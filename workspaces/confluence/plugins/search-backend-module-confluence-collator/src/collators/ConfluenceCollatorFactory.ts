@@ -20,7 +20,6 @@ import {
 import { Config } from '@backstage/config';
 import { Readable } from 'stream';
 import fetch, { RequestInfo, RequestInit, Response } from 'node-fetch';
-import pLimit from 'p-limit';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import pThrottle from 'p-throttle';
 
@@ -45,10 +44,13 @@ export type ConfluenceDocumentMetadata = {
  *
  * @public
  */
-export type ConfluenceDocumentList = {
-  results: ConfluenceDocumentMetadata[];
+export type ConfluenceDocumentList<
+  T extends ConfluenceDocumentMetadata = ConfluenceDocumentMetadata,
+> = {
+  results: T[];
   _links: {
-    next: string;
+    next?: string;
+    base?: string;
   };
 };
 
@@ -66,7 +68,6 @@ export type ConfluenceCollatorFactoryOptions = {
   password?: string;
   spaces?: string[];
   query?: string;
-  parallelismLimit?: number;
   maxRequestsPerSecond?: number;
   type?: string;
   logger: LoggerService;
@@ -141,7 +142,6 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
   private readonly password: string | undefined;
   private readonly spaces: string[] | undefined;
   private readonly query: string | undefined;
-  private readonly parallelismLimit: number | undefined;
   private readonly logger: LoggerService;
   private readonly fetch: (
     url: RequestInfo,
@@ -158,7 +158,6 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
     this.password = options.password;
     this.spaces = options.spaces;
     this.query = options.query;
-    this.parallelismLimit = options.parallelismLimit;
     this.logger = options.logger.child({ documentType: this.type });
 
     if (options.maxRequestsPerSecond) {
@@ -204,8 +203,6 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
     const spaces = conf.getOptionalStringArray('spaces') ?? [];
     const query = conf.getOptionalString('query') ?? '';
 
-    const parallelismLimit = conf.getOptionalNumber('parallelismLimit');
-
     if ((auth === 'basic' || auth === 'bearer') && !token) {
       throw new Error(
         `No token provided for the configured '${auth}' auth method`,
@@ -234,7 +231,6 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
       password,
       spaces,
       query,
-      parallelismLimit,
       maxRequestsPerSecond: conf.getOptionalNumber('maxRequestsPerSecond'),
       type,
     });
@@ -245,37 +241,18 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
 
   async *execute(): AsyncGenerator<IndexableConfluenceDocument> {
     const query = await this.getConfluenceQuery();
-    const documentsList = await this.getDocuments(query);
 
-    this.logger.debug(`Document list: ${JSON.stringify(documentsList)}`);
-
-    const limit = pLimit(this.parallelismLimit || 15);
-    const documentsInfo = documentsList.map(document =>
-      limit(async () => {
-        try {
-          return this.getDocumentInfo(document);
-        } catch (err) {
-          this.logger.warn(
-            `error while indexing document "${document}": ${err}`,
-          );
+    for await (const document of this.getDocuments(query)) {
+      try {
+        const indexable = this.toIndexableDocument(document);
+        if (indexable) {
+          yield indexable;
         }
-
-        return [];
-      }),
-    );
-
-    const safePromises = documentsInfo.map(promise =>
-      promise.catch(error => {
-        this.logger.warn(error);
-
-        return [];
-      }),
-    );
-
-    const documents = (await Promise.all(safePromises)).flat();
-
-    for (const document of documents) {
-      yield document;
+      } catch (err) {
+        this.logger.warn(
+          `error while indexing document "${document.id}": ${err}`,
+        );
+      }
     }
   }
 
@@ -314,75 +291,74 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
     return query;
   }
 
-  private async getDocuments(query: string): Promise<string[]> {
-    const documentsList = [];
-
+  // Documents are read with their content directly from the CQL search API,
+  // as the per-document content API has been removed from Confluence Cloud.
+  private async *getDocuments(
+    query: string,
+  ): AsyncGenerator<ConfluenceDocument> {
     this.logger.info(`Exploring documents using query: ${query}`);
 
-    let next = true;
-    let requestUrl = `${this.baseUrl}/rest/api/content/search?limit=1000&status=current&cql=${query}`;
-    while (next) {
-      const data = await this.get<ConfluenceDocumentList>(requestUrl);
+    let requestUrl: string | undefined = `${
+      this.baseUrl
+    }/rest/api/content/search?limit=1000&status=current&expand=body.storage,space,ancestors,version&cql=${encodeURIComponent(
+      query,
+    )}`;
+    while (requestUrl) {
+      const data: ConfluenceDocumentList<ConfluenceDocument> = await this.get<
+        ConfluenceDocumentList<ConfluenceDocument>
+      >(requestUrl);
       if (!data.results) {
         break;
       }
 
-      documentsList.push(
-        ...data.results.map(
-          result => `${this.baseUrl}/rest/api/content/${result.id}`,
-        ),
-      );
-
-      if (data._links.next) {
-        requestUrl = `${this.baseUrl}${data._links.next}`;
-      } else {
-        next = false;
+      const base = data._links?.base;
+      for (const result of data.results) {
+        yield {
+          ...result,
+          _links: { ...result._links, base: result._links?.base ?? base },
+        };
       }
-    }
 
-    return documentsList;
+      requestUrl = data._links?.next
+        ? `${this.baseUrl}${data._links.next}`
+        : undefined;
+    }
   }
 
-  private async getDocumentInfo(
-    documentUrl: string,
-  ): Promise<IndexableConfluenceDocument[]> {
-    this.logger.debug(`Fetching document content: "${documentUrl}"`);
-
-    const data = await this.get<ConfluenceDocument>(
-      `${documentUrl}?expand=body.storage,space,ancestors,version`,
-    );
+  private toIndexableDocument(
+    data: ConfluenceDocument,
+  ): IndexableConfluenceDocument | undefined {
     if (!data.status || data.status !== 'current') {
-      return [];
+      return undefined;
     }
+
+    const base = data._links.base ?? this.baseUrl;
 
     const ancestors: IndexableAncestorRef[] = [
       {
         title: data.space.name,
-        location: `${data._links.base}${data.space._links.webui}`,
+        location: `${base}${data.space._links.webui}`,
       },
     ];
 
-    data.ancestors.forEach(ancestor => {
+    (data.ancestors ?? []).forEach(ancestor => {
       ancestors.push({
         title: ancestor.title,
-        location: `${data._links.base}${ancestor._links.webui}`,
+        location: `${base}${ancestor._links.webui}`,
       });
     });
 
-    return [
-      {
-        title: data.title,
-        text: this.stripHtml(data.body.storage.value),
-        location: `${data._links.base}${data._links.webui}`,
-        spaceKey: data.space.key,
-        spaceName: data.space.name,
-        ancestors: ancestors,
-        lastModifiedBy:
-          data.version.by.publicName ?? data.version.by.displayName,
-        lastModified: data.version.when,
-        lastModifiedFriendly: data.version.friendlyWhen,
-      },
-    ];
+    return {
+      title: data.title,
+      text: this.stripHtml(data.body.storage.value),
+      location: `${base}${data._links.webui}`,
+      spaceKey: data.space.key,
+      spaceName: data.space.name,
+      ancestors: ancestors,
+      lastModifiedBy: data.version.by.publicName ?? data.version.by.displayName,
+      lastModified: data.version.when,
+      lastModifiedFriendly: data.version.friendlyWhen,
+    };
   }
 
   private stripHtml(input: string): string {
