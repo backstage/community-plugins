@@ -28,7 +28,7 @@ export interface AnnouncementsApi {
     category?: string;
     tags?: string[];
     active?: boolean;
-    sortBy?: 'created_at' | 'start_at' | 'updated_at';
+    sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'views';
     order?: 'asc' | 'desc';
     current?: boolean;
   }): Promise<AnnouncementsList>;
@@ -76,7 +76,7 @@ export class AnnouncementsClient implements AnnouncementsApi {
     category?: string;
     tags?: string[];
     active?: boolean;
-    sortBy?: 'created_at' | 'start_at' | 'updated_at';
+    sortBy?: 'created_at' | 'start_at' | 'updated_at' | 'views';
     order?: 'asc' | 'desc';
     current?: boolean;
   }): Promise<AnnouncementsList>;
@@ -238,6 +238,7 @@ export const announcementsTranslationRef: TranslationRef<
     readonly 'viewAnnouncementPage.tagsAriaLabel': 'Announcement Tags';
     readonly 'viewAnnouncementPage.by': 'By';
     readonly 'viewAnnouncementPage.announcements': 'Announcements';
+    readonly 'viewAnnouncementPage.views': 'views';
     readonly 'newAnnouncementBanner.markAsSeen': 'Mark as seen';
     readonly 'newCategoryDialog.createdMessage': 'Category created.';
     readonly 'newCategoryDialog.newCategory': 'New category';
@@ -269,6 +270,7 @@ export const announcementsTranslationRef: TranslationRef<
     readonly 'admin.announcementsContent.table.created_at': 'Created';
     readonly 'admin.announcementsContent.table.start_at': 'Start';
     readonly 'admin.announcementsContent.table.until_date': 'Until';
+    readonly 'admin.announcementsContent.table.views': 'Views';
     readonly 'admin.categoriesContent.createdMessage': 'created';
     readonly 'admin.categoriesContent.deletedMessage': 'Category deleted.';
     readonly 'admin.categoriesContent.cancelButton': 'Cancel';

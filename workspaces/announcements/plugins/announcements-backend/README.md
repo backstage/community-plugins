@@ -10,10 +10,12 @@ The backend for the Announcements plugin. This plugin provides:
 - Integration with the [`@backstage/plugin-signals-backend`](https://github.com/backstage/backstage/tree/master/plugins/signals-backend) plugin
 - Integration with the [`@backstage/notifications-backend`](https://github.com/backstage/backstage/tree/master/plugins/notifications-backend) plugin
 - Integration with the [Auditor Service](https://backstage.io/docs/backend-system/core-services/auditor). Audit logging helps to track announcements creation, updates, and deletion.
+- A view count for each announcement
 
 ## Table of contents
 
 - [Installation](#installation)
+- [View count](#view-count)
 - [API Examples](#api-examples)
 - [Integrations](#integrations)
 - [Local development](#local-development)
@@ -38,6 +40,17 @@ const backend = createBackend();
 // ...
 backend.add(import('@backstage-community/plugin-announcements-backend'));
 ```
+
+## View count
+
+The backend counts how many times each announcement is viewed. A view is counted each time a single announcement is fetched:
+
+- `GET /api/announcements/announcements/:id`, used by the announcement page and by any direct API caller
+- the `announcements:get-announcement` action, used by AI agents through MCP
+
+Listing announcements (banner, cards, announcements page, admin table, search indexing) does not count as a view. The count is the total number of views, not the number of unique users.
+
+The count is returned as `views` on each announcement, and you can sort the list with `?sortby=views`. Views are always counted. The frontend shows the count on the announcement cards, on the announcement page and in a sortable column of the admin table. To hide it on the cards and the announcement page, use the [`hideViewCount` option](../announcements/README.md#configure-extension-params-new-frontend-system) of the frontend plugin; the admin table always shows it. This option only changes the UI: the API still returns `views`.
 
 ## API examples
 

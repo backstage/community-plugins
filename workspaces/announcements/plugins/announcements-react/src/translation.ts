@@ -120,6 +120,7 @@ export const announcementsTranslationRef: TranslationRef<
     readonly 'viewAnnouncementPage.tagsAriaLabel': 'Announcement Tags';
     readonly 'viewAnnouncementPage.by': 'By';
     readonly 'viewAnnouncementPage.announcements': 'Announcements';
+    readonly 'viewAnnouncementPage.views': 'views';
     readonly 'newAnnouncementBanner.markAsSeen': 'Mark as seen';
     readonly 'newCategoryDialog.createdMessage': 'Category created.';
     readonly 'newCategoryDialog.newCategory': 'New category';
@@ -151,6 +152,7 @@ export const announcementsTranslationRef: TranslationRef<
     readonly 'admin.announcementsContent.table.created_at': 'Created';
     readonly 'admin.announcementsContent.table.start_at': 'Start';
     readonly 'admin.announcementsContent.table.until_date': 'Until';
+    readonly 'admin.announcementsContent.table.views': 'Views';
     readonly 'admin.categoriesContent.createdMessage': 'created';
     readonly 'admin.categoriesContent.deletedMessage': 'Category deleted.';
     readonly 'admin.categoriesContent.cancelButton': 'Cancel';
@@ -324,6 +326,7 @@ export const announcementsTranslationRef: TranslationRef<
       tagsAriaLabel: 'Announcement Tags',
       by: 'By',
       announcements: 'Announcements',
+      views: 'views',
     },
     newAnnouncementBanner: {
       markAsSeen: 'Mark as seen',
@@ -365,6 +368,7 @@ export const announcementsTranslationRef: TranslationRef<
           created_at: 'Created',
           start_at: 'Start',
           until_date: 'Until',
+          views: 'Views',
         },
       },
       categoriesContent: {

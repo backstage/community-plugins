@@ -28,16 +28,22 @@ import {
 } from '@backstage/ui';
 import { formatAnnouncementStartTime } from '../../../components/utils/announcementDateUtils';
 import { announcementViewRouteRef } from '../../../routes';
-import { AnnouncementPublishedBy, AnnouncementTags } from '../shared';
+import {
+  AnnouncementPublishedBy,
+  AnnouncementTags,
+  AnnouncementViewsCounter,
+} from '../shared';
 
 type AnnouncementCardProps = {
   announcement: Announcement;
   hideStartAt?: boolean;
+  hideViewCount?: boolean;
 };
 
 export const AnnouncementCard = ({
   announcement,
   hideStartAt,
+  hideViewCount,
 }: AnnouncementCardProps) => {
   const { t } = useAnnouncementsTranslation();
   const viewAnnouncementLink = useRouteRef(announcementViewRouteRef);
@@ -80,7 +86,14 @@ export const AnnouncementCard = ({
       </CardBody>
 
       <CardFooter>
-        <AnnouncementTags tags={announcement.tags} />
+        <Flex justify="between" align="end" gap="4">
+          <Box>
+            <AnnouncementTags tags={announcement.tags} />
+          </Box>
+          {!hideViewCount && (
+            <AnnouncementViewsCounter views={announcement.views} />
+          )}
+        </Flex>
       </CardFooter>
     </Card>
   );

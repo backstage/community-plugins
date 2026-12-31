@@ -38,6 +38,7 @@ type AnnouncementsGridProps = {
   sortBy?: 'created_at' | 'start_at';
   order?: 'asc' | 'desc';
   hideStartAt?: boolean;
+  hideViewCount?: boolean;
 };
 
 export const AnnouncementsGrid = ({
@@ -48,6 +49,7 @@ export const AnnouncementsGrid = ({
   sortBy,
   order,
   hideStartAt,
+  hideViewCount,
 }: AnnouncementsGridProps) => {
   const { t } = useAnnouncementsTranslation();
 
@@ -85,6 +87,7 @@ export const AnnouncementsGrid = ({
                 <AnnouncementCard
                   announcement={announcement}
                   hideStartAt={hideStartAt}
+                  hideViewCount={hideViewCount}
                 />
               </Grid.Item>
             ))}

@@ -32,6 +32,7 @@ import { compatWrapper } from '@backstage/core-compat-api';
 type RouterProps = {
   title?: string;
   hideStartAt?: boolean;
+  hideViewCount?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
 };
 
@@ -39,6 +40,7 @@ export const Router = (props: RouterProps) => {
   const propsWithDefaults: AnnouncementsPageProps = {
     title: 'Announcements',
     hideStartAt: false,
+    hideViewCount: false,
     markdownRenderer: 'backstage',
     ...props,
   };
@@ -52,6 +54,7 @@ export const Router = (props: RouterProps) => {
           <ViewAnnouncementPage
             markdownRenderer={propsWithDefaults.markdownRenderer}
             title={propsWithDefaults.title}
+            hideViewCount={propsWithDefaults.hideViewCount}
           />
         }
       />

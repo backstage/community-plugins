@@ -44,6 +44,7 @@ export interface AnnouncementSearchResultProps {
 export const AnnouncementsPage: (props: {
   title?: string;
   hideStartAt?: boolean;
+  hideViewCount?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
 }) => JSX_2.Element;
 

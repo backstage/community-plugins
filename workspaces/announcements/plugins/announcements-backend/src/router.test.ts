@@ -52,9 +52,11 @@ describe('createRouter', () => {
   let app: express.Express;
   let auditorMock!: ReturnType<typeof mockServices.auditor.mock>;
   let lastAuditorEvent: { success: jest.Mock; fail: jest.Mock } | undefined;
+  const loggerMock = mockServices.logger.mock();
 
   const announcementsMock = jest.fn();
   const announcementByIDMock = jest.fn();
+  const recordViewMock = jest.fn();
   const deleteAnnouncementByIDMock = jest.fn();
   const insertAnnouncementMock = jest.fn();
   const updateAnnouncementMock = jest.fn();
@@ -70,6 +72,7 @@ describe('createRouter', () => {
     announcementsStore: {
       announcements: announcementsMock,
       announcementByID: announcementByIDMock,
+      recordView: recordViewMock,
       deleteAnnouncementByID: deleteAnnouncementByIDMock,
       insertAnnouncement: insertAnnouncementMock,
       updateAnnouncement: updateAnnouncementMock,
@@ -144,7 +147,7 @@ describe('createRouter', () => {
     });
 
     const announcementsContext: AnnouncementsContext = {
-      logger: mockServices.logger.mock(),
+      logger: loggerMock,
       config: mockServices.rootConfig.mock(),
       persistenceContext: mockPersistenceContext,
       permissions: mockPermissions,
@@ -235,6 +238,8 @@ describe('createRouter', () => {
         }),
       );
       expectAuditorSuccess();
+      // Listing announcements does not count as viewing them
+      expect(recordViewMock).not.toHaveBeenCalled();
 
       expect(response.body).toEqual([
         {
@@ -315,6 +320,12 @@ describe('createRouter', () => {
         },
       ]);
       expectAuditorSuccess();
+
+      announcementsMock.mockReturnValueOnce({ count: 0, results: [] });
+      await request(app).get('/announcements?sortby=views&order=desc');
+      expect(announcementsMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sortBy: 'views', order: 'desc' }),
+      );
     });
     it('filters announcements by single tag', async () => {
       announcementsMock.mockReturnValueOnce({
@@ -429,19 +440,46 @@ describe('createRouter', () => {
   });
 
   describe('GET /announcements/:id', () => {
-    it('returns the announcement', async () => {
-      announcementByIDMock.mockResolvedValueOnce(announcement);
+    it('records a view and returns the announcement', async () => {
+      announcementByIDMock.mockResolvedValueOnce({ ...announcement, views: 3 });
 
       const response = await request(app).get('/announcements/uuid');
 
       expect(response.status).toEqual(200);
-      expect(response.body).toMatchObject({ id: 'uuid', title: 'title' });
+      expect(response.body).toMatchObject({
+        id: 'uuid',
+        title: 'title',
+        views: 3,
+      });
       expect(announcementByIDMock).toHaveBeenCalledWith('uuid');
+      // The view is recorded first, so the returned count includes it
+      expect(recordViewMock).toHaveBeenCalledWith('uuid');
+      expect(recordViewMock.mock.invocationCallOrder[0]).toBeLessThan(
+        announcementByIDMock.mock.invocationCallOrder[0],
+      );
       expect(auditorMock.createEvent).toHaveBeenCalledWith(
         expect.objectContaining({
           eventId: AUDITOR_FETCH_EVENT_ID,
           severityLevel: 'low',
           meta: { queryType: 'by-id', uid: 'uuid' },
+        }),
+      );
+      expectAuditorSuccess();
+    });
+
+    it('still returns the announcement when recording the view fails', async () => {
+      recordViewMock.mockRejectedValueOnce(new Error('database is locked'));
+      announcementByIDMock.mockResolvedValueOnce(announcement);
+
+      const response = await request(app).get('/announcements/uuid');
+
+      expect(response.status).toEqual(200);
+      expect(response.body).toMatchObject({ id: 'uuid' });
+      expect(loggerMock.warn).toHaveBeenCalledWith(
+        'Failed to record announcement view',
+        expect.objectContaining({
+          uid: 'uuid',
+          error: expect.stringContaining('database is locked'),
         }),
       );
       expectAuditorSuccess();

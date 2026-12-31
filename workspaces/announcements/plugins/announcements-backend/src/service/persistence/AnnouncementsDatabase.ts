@@ -172,6 +172,7 @@ const DBToAnnouncementWithCategory = (
       : null,
     updated_at: timestampToDateTime(announcementDb.updated_at),
     on_behalf_of: announcementDb.on_behalf_of ?? undefined,
+    views: Number(announcementDb.views ?? 0),
   };
 };
 
@@ -246,9 +247,15 @@ export class AnnouncementsDatabase {
         'on_behalf_of',
         'tags',
         'updated_at',
+        'views',
       )
-      .orderBy(sortBy, order)
       .leftJoin('categories', 'announcements.category', 'categories.slug');
+
+    if (sortBy === 'views') {
+      queryBuilder.orderBy('views', order).orderBy('created_at', 'desc');
+    } else {
+      queryBuilder.orderBy(sortBy, order);
+    }
     filterState(queryBuilder);
     filterRange(queryBuilder);
 
@@ -327,6 +334,7 @@ export class AnnouncementsDatabase {
           'on_behalf_of',
           'tags',
           'updated_at',
+          'views',
         )
         .leftJoin('categories', 'announcements.category', 'categories.slug')
         .where('id', id)
@@ -353,6 +361,16 @@ export class AnnouncementsDatabase {
     }
 
     return announcementBase;
+  }
+
+  /**
+   * Adds one view to an announcement. Does nothing when the announcement does
+   * not exist.
+   */
+  async recordView(id: string): Promise<void> {
+    await this.db<DbAnnouncement>(announcementsTable)
+      .where('id', id)
+      .increment('views', 1);
   }
 
   async deleteAnnouncementByID(id: string): Promise<void> {

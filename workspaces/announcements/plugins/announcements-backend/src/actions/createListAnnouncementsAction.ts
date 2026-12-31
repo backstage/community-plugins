@@ -55,7 +55,7 @@ export function createListAnnouncementsAction(options: {
           tags: z.array(z.string()).optional().describe('Filter by tag slugs'),
           active: z.boolean().optional().describe('Filter by active status'),
           sortBy: z
-            .enum(['created_at', 'start_at', 'updated_at'])
+            .enum(['created_at', 'start_at', 'updated_at', 'views'])
             .optional()
             .describe('Field to sort by (default: created_at)'),
           order: z
@@ -87,6 +87,10 @@ export function createListAnnouncementsAction(options: {
               tags: z
                 .array(z.object({ slug: z.string(), title: z.string() }))
                 .optional(),
+              views: z
+                .number()
+                .optional()
+                .describe('Number of times the announcement was viewed.'),
             }),
           ),
         }),
@@ -122,6 +126,7 @@ export function createListAnnouncementsAction(options: {
             category: a.category,
             on_behalf_of: a.on_behalf_of,
             tags: a.tags,
+            views: a.views,
           })),
         },
       };
