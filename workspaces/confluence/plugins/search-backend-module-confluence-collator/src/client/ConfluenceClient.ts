@@ -301,8 +301,9 @@ export class ConfluenceClient {
    * Extract content ID from Confluence document URL
    */
   private extractContentIdFromUrl(documentUrl: string): string | null {
-    // Confluence URLs typically have format: .../rest/api/content/{id}
-    const regex = /\/rest\/api\/content\/(\d+)/;
+    // Confluence URLs typically have format: .../rest/api/content/{id}, and
+    // Data Center attachment ids carry an `att` prefix, e.g. att1998865
+    const regex = /\/rest\/api\/content\/(?:att)?(\d+)/;
     const match = regex.exec(documentUrl);
     return match ? match[1] : null;
   }

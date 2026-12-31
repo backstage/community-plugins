@@ -119,4 +119,22 @@ describe('ConfluenceClient', () => {
       expect.anything(),
     );
   });
+
+  it('reads Data Center attachment urls with an att prefix', async () => {
+    const mockFetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: () =>
+        Promise.resolve({
+          results: [{ title: 'a.png', status: 'current', _links: {} }],
+          _links: {},
+        }),
+    });
+    const client = createClient();
+    (client as any).fetch = mockFetch;
+
+    await expect(
+      client.getDocument(`${baseUrl}/rest/api/content/att1998865`),
+    ).resolves.toEqual(expect.objectContaining({ title: 'a.png' }));
+    expect(mockFetch.mock.calls[0][0]).toMatch(/&cql=id%3D1998865$/);
+  });
 });

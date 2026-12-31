@@ -378,7 +378,8 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
   }
 
   private stripHtml(input: string): string {
-    return input.replace(/(<([^>]+)>)/gi, '');
+    // Excluding '<' inside a tag keeps the match linear on unbalanced input
+    return input.replace(/<[^<>]*>/g, '');
   }
 
   private getAuthorizationHeader(): string {
