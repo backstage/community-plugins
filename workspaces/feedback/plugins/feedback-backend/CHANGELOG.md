@@ -1,5 +1,12 @@
 # @backstage-community/plugin-feedback-backend
 
+## 3.0.1
+
+### Patch Changes
+
+- 08479d7: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+- d5eb96f: Removed unused React development dependencies.
+
 ## 3.0.0
 
 ### Major Changes
