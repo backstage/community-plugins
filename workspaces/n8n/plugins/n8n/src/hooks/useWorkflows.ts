@@ -21,9 +21,48 @@ import { n8nApiRef } from '../api';
 import { N8N_ANNOTATION } from '../constants';
 import type { N8nWorkflow } from '../api/types';
 
-/** @public */
+/** A request for one workflow that failed. */
+export interface N8nRequestFailure {
+  workflowId: string;
+  error: Error;
+}
+
+/**
+ * Splits settled requests, made one per workflow ID, into their values and
+ * their failures.
+ */
+export function partitionSettled<T>(
+  workflowIds: string[],
+  results: PromiseSettledResult<T>[],
+): { values: T[]; failures: N8nRequestFailure[] } {
+  const values: T[] = [];
+  const failures: N8nRequestFailure[] = [];
+  results.forEach((result, index) => {
+    if (result.status === 'fulfilled') {
+      values.push(result.value);
+      return;
+    }
+    failures.push({
+      workflowId: workflowIds[index],
+      error:
+        result.reason instanceof Error
+          ? result.reason
+          : new Error(String(result.reason)),
+    });
+  });
+  return { values, failures };
+}
+
+/**
+ * Loads the workflows linked to the current entity. A workflow that fails to
+ * load does not hide the others: it is listed in `failures`, and `error` is
+ * set to the first failure.
+ *
+ * @public
+ */
 export function useWorkflows(): {
   workflows: N8nWorkflow[];
+  failures: N8nRequestFailure[];
   loading: boolean;
   error?: Error;
   retry: () => void;
@@ -37,20 +76,19 @@ export function useWorkflows(): {
     ) ?? [];
 
   const { value, loading, error, retry } = useAsyncRetry(async () => {
-    if (workflowIds.length === 0) {
-      return [];
-    }
-
-    const results = await Promise.all(
+    const results = await Promise.allSettled(
       workflowIds.map(id => api.getWorkflow(id)),
     );
-    return results;
+    return partitionSettled(workflowIds, results);
   }, [workflowIds.join(',')]);
 
+  const failures = value?.failures ?? [];
+
   return {
-    workflows: value ?? [],
+    workflows: value?.values ?? [],
+    failures,
     loading,
-    error: error as Error | undefined,
+    error: (error as Error | undefined) ?? failures[0]?.error,
     retry,
   };
 }
