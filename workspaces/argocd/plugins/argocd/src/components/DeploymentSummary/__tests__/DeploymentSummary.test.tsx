@@ -27,6 +27,7 @@ import { useApplications } from '../../../hooks/useApplications';
 import { useArgocdConfig } from '../../../hooks/useArgocdConfig';
 import {
   Application,
+  Destination,
   History,
 } from '@backstage-community/plugin-argocd-common';
 import DeploymentSummary from '../DeploymentSummary';
@@ -438,6 +439,29 @@ describe('DeploymentSummary', () => {
       expect(screen.queryByText('Instance')).not.toBeInTheDocument();
       expect(screen.queryByText('Server')).toBeInTheDocument();
     });
+  });
+
+  test('should show the cluster name in the server column when the destination has no server', async () => {
+    (useApplications as any).mockReturnValue({
+      apps: [
+        {
+          ...mockApplication,
+          spec: {
+            ...mockApplication.spec,
+            destination: {
+              name: 'remote-cluster',
+              namespace: 'remote-ns',
+            } as Destination,
+          },
+        },
+      ],
+      loading: false,
+      error: undefined,
+    });
+
+    await renderInTestApp(<DeploymentSummary />);
+
+    expect(await screen.findByText('remote-cluster')).toBeInTheDocument();
   });
 
   test('should hide server column when showServer prop is false', async () => {
