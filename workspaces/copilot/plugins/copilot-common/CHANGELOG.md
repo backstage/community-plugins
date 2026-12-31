@@ -1,5 +1,11 @@
 # @backstage-community/plugin-copilot-common
 
+## 1.8.0
+
+### Minor Changes
+
+- 7695069: Backstage version bump to v1.58.0
+
 ## 1.7.0
 
 ### Minor Changes
