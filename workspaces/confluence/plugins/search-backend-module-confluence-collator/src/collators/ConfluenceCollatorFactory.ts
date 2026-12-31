@@ -23,6 +23,21 @@ import fetch, { RequestInfo, RequestInit, Response } from 'node-fetch';
 import { LoggerService } from '@backstage/backend-plugin-api';
 import pThrottle from 'p-throttle';
 
+// Fields every search result needs for indexing
+const SEARCH_EXPAND = 'body.storage,space,ancestors,version';
+
+/**
+ * Pagination links are not guaranteed to repeat the `expand` parameter, so
+ * make sure each page is requested with the fields the collator needs.
+ */
+function withExpand(url: string, expand: string): string {
+  const parsed = new URL(url);
+  if (!parsed.searchParams.has('expand')) {
+    parsed.searchParams.set('expand', expand);
+  }
+  return parsed.toString();
+}
+
 /**
  * Document metadata
  *
@@ -316,7 +331,7 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
 
     let requestUrl: string | undefined = `${
       this.baseUrl
-    }/rest/api/content/search?limit=1000&status=current&expand=body.storage,space,ancestors,version&cql=${encodeURIComponent(
+    }/rest/api/content/search?limit=1000&status=current&expand=${SEARCH_EXPAND}&cql=${encodeURIComponent(
       query,
     )}`;
     while (requestUrl) {
@@ -336,7 +351,7 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
       }
 
       requestUrl = data._links?.next
-        ? `${this.baseUrl}${data._links.next}`
+        ? withExpand(`${this.baseUrl}${data._links.next}`, SEARCH_EXPAND)
         : undefined;
     }
   }
@@ -378,8 +393,9 @@ export class ConfluenceCollatorFactory implements DocumentCollatorFactory {
   }
 
   private stripHtml(input: string): string {
-    // Excluding '<' inside a tag keeps the match linear on unbalanced input
-    return input.replace(/<[^<>]*>/g, '');
+    // Excluding '<' inside a tag keeps the match linear on unbalanced input.
+    // Any '<' or '>' left over is markup, as the storage format escapes text.
+    return input.replace(/<[^<>]*>/g, '').replace(/[<>]/g, '');
   }
 
   private getAuthorizationHeader(): string {

@@ -572,10 +572,16 @@ export class ConfluencePreparer implements PreparerBase {
       results.push(...(data.results ?? []));
 
       // A limit means only the first page of results is wanted
-      apiUrl =
-        !limit && data._links?.next
-          ? `${instanceConfig.baseUrl}${data._links.next}`
-          : undefined;
+      if (!limit && data._links?.next) {
+        // Pagination links are not guaranteed to repeat `expand`
+        const next = new URL(`${instanceConfig.baseUrl}${data._links.next}`);
+        if (expand && !next.searchParams.has('expand')) {
+          next.searchParams.set('expand', expand);
+        }
+        apiUrl = next.toString();
+      } else {
+        apiUrl = undefined;
+      }
     }
 
     return results;

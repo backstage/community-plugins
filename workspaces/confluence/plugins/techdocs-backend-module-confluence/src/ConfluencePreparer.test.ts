@@ -395,7 +395,7 @@ describe('ConfluencePreparer', () => {
         'type=attachment and container=123',
       );
       expect(mockFetch.mock.calls[1][0]).toBe(
-        `${baseUrl}/rest/api/content/search?cursor=next`,
+        `${baseUrl}/rest/api/content/search?cursor=next&expand=version%2Cmetadata`,
       );
     });
 

@@ -265,6 +265,7 @@ describe('ConfluenceCollatorFactory', () => {
 
   it('indexes documents straight from paginated search results', async () => {
     const requests: string[] = [];
+    let nextPageExpand: string | null = null;
     const doc = (id: string, title: string) => ({
       id,
       title,
@@ -293,6 +294,7 @@ describe('ConfluenceCollatorFactory', () => {
       rest.get(BASE_URL + CONFLUENCE_API_PATH, (req, res, ctx) => {
         requests.push(req.url.toString());
         if (req.url.searchParams.get('cursor')) {
+          nextPageExpand = req.url.searchParams.get('expand');
           return res(
             ctx.json({
               results: [
@@ -322,10 +324,12 @@ describe('ConfluenceCollatorFactory', () => {
     const { documents } = await TestPipeline.fromCollator(collator).execute();
 
     expect(requests).toHaveLength(2);
+    // The next link omits `expand`, so the collator must add it back
+    expect(nextPageExpand).toBe('body.storage,space,ancestors,version');
     expect(documents).toEqual([
       {
         title: 'First',
-        text: 'Hello First<<',
+        text: 'Hello First',
         location: `${BASE_URL}/spaces/SPACE1/pages/2`,
         spaceKey: 'SPACE1',
         spaceName: 'Space One',
