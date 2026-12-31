@@ -1,0 +1,25 @@
+@layer components {
+  .container {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--bui-space-8);
+  }
+
+  .leftColumn {
+    flex: 1;
+    max-width: 33%;
+  }
+
+  .rightColumn {
+    display: flex;
+    flex: 2;
+    justify-content: center;
+    max-width: 67%;
+  }
+
+  .contentDescription {
+    max-width: 600px;
+    margin-bottom: var(--bui-space-8);
+  }
+}

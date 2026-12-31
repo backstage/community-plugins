@@ -13,23 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Fragment } from 'react';
-import {
-  Typography,
-  Button,
-  Paper,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemSecondaryAction,
-  IconButton,
-  Divider,
-  Avatar,
-} from '@material-ui/core';
-import PersonIcon from '@material-ui/icons/Person';
-import DeleteIcon from '@material-ui/icons/Delete';
-import { useParticipantsStyles } from './Styles';
-import { Entity } from '@backstage/catalog-model';
+import { Button, ButtonIcon, Text } from '@backstage/ui';
+import { RiDeleteBinLine } from '@remixicon/react';
+import { EntityIcon } from '../EntityIcon';
+import styles from './Participants.module.css';
 
 interface Participant {
   id: string;
@@ -45,84 +32,71 @@ interface ParticipantsListProps {
   isProcessing: boolean;
 }
 
-export const ParticipantsList = (
-  {
-    participants,
-    onRemoveParticipant,
-    onClearAll,
-    isProcessing,
-  }: ParticipantsListProps,
-  entity: Entity,
-) => {
-  const classes = useParticipantsStyles();
-
-  const getParticipantClassName = (participant: Participant) => {
-    return participant.fromGroup
-      ? classes.groupMemberItem
-      : classes.selectedParticipantItem;
-  };
-
+export const ParticipantsList = ({
+  participants,
+  onRemoveParticipant,
+  onClearAll,
+  isProcessing,
+}: ParticipantsListProps) => {
   if (participants.length === 0) {
     return null;
   }
 
   return (
-    <div className={classes.selectedParticipantsContainer}>
-      <div className={classes.participantsHeader}>
-        <Typography variant="subtitle1">
+    <div className={styles.selectedParticipantsContainer}>
+      <div className={styles.participantsHeader}>
+        <Text as="h3" variant="body-large">
           Selected Participants ({participants.length})
-        </Typography>
+        </Text>
 
         <Button
-          variant="outlined"
-          color="secondary"
+          variant="secondary"
           size="small"
-          onClick={onClearAll}
-          disabled={isProcessing}
-          startIcon={<DeleteIcon />}
+          onPress={onClearAll}
+          isDisabled={isProcessing}
+          iconStart={<RiDeleteBinLine size={16} />}
         >
           Clear All
         </Button>
       </div>
 
-      <Paper className={classes.selectedParticipantsList}>
-        <List dense>
-          {participants.map(participant => (
-            <Fragment key={participant.id}>
-              <ListItem className={getParticipantClassName(participant)}>
-                <Avatar
-                  className={
-                    entity.kind === 'Group'
-                      ? classes.groupAvatar
-                      : classes.userAvatar
-                  }
-                >
-                  <PersonIcon />
-                </Avatar>
-                <ListItemText
-                  primary={participant.displayName || participant.name}
-                  secondary={
-                    participant.fromGroup
-                      ? `From group: ${participant.fromGroup}`
-                      : undefined
-                  }
-                />
-                <ListItemSecondaryAction>
-                  <IconButton
-                    edge="end"
-                    aria-label="delete"
-                    onClick={() => onRemoveParticipant(participant.id)}
-                    disabled={isProcessing}
-                  >
-                    <DeleteIcon fontSize="small" />
-                  </IconButton>
-                </ListItemSecondaryAction>
-              </ListItem>
-              <Divider component="li" />
-            </Fragment>
-          ))}
-        </List>
-      </Paper>
+      <ul
+        className={`${styles.list} ${styles.selectedParticipantsList}`}
+        aria-label="Selected participants"
+      >
+        {participants.map(participant => {
+          const name = participant.displayName || participant.name;
+          return (
+            <li
+              key={participant.id}
+              className={`${styles.item} ${
+                participant.fromGroup
+                  ? styles.groupMemberItem
+                  : styles.selectedParticipantItem
+              }`}
+            >
+              <EntityIcon kind="User" />
+              <div className={styles.itemText}>
+                <Text as="span" variant="body-medium">
+                  {name}
+                </Text>
+                {participant.fromGroup && (
+                  <Text as="span" variant="body-small" color="secondary">
+                    From group: {participant.fromGroup}
+                  </Text>
+                )}
+              </div>
+              <ButtonIcon
+                aria-label={`Remove ${name}`}
+                icon={<RiDeleteBinLine size={16} />}
+                variant="tertiary"
+                onPress={() => onRemoveParticipant(participant.id)}
+                isDisabled={isProcessing}
+              />
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 };

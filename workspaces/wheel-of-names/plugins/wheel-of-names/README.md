@@ -18,6 +18,12 @@ To install this plugin in your Backstage application:
 yarn --cwd packages/app add @backstage-community/plugin-wheel-of-names
 ```
 
+The plugin is built with [Backstage UI](https://ui.backstage.io). Your app must load the Backstage UI stylesheet once, for example in `packages/app/src/index.tsx`:
+
+```tsx
+import '@backstage/ui/css/styles.css';
+```
+
 ## Configuration
 
 ### Legacy Frontend System

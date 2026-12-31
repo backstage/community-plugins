@@ -1,0 +1,114 @@
+@layer components {
+  .alert {
+    margin-bottom: var(--bui-space-4);
+  }
+
+  .searchRow {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--bui-space-2);
+    margin-top: var(--bui-space-4);
+    margin-bottom: var(--bui-space-2);
+  }
+
+  .searchField {
+    flex: 1;
+  }
+
+  .searchSpinner {
+    display: flex;
+    align-items: center;
+    height: 2rem;
+  }
+
+  .searchResults {
+    margin-top: var(--bui-space-4);
+    margin-bottom: var(--bui-space-4);
+    border: 1px solid var(--bui-border-1);
+    border-radius: var(--bui-radius-2);
+    overflow: hidden;
+  }
+
+  .searchResultsHeader {
+    padding: var(--bui-space-2) var(--bui-space-4);
+    background-color: var(--bui-bg-app);
+    border-bottom: 1px solid var(--bui-border-1);
+  }
+
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .searchResultsList {
+    max-height: 250px;
+    overflow-y: auto;
+  }
+
+  .item {
+    display: flex;
+    align-items: center;
+    gap: var(--bui-space-2);
+    padding: var(--bui-space-2) var(--bui-space-4);
+  }
+
+  .itemText {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .loadingItem {
+    display: flex;
+    justify-content: center;
+    padding: var(--bui-space-2);
+  }
+
+  .noResults {
+    padding: var(--bui-space-4);
+    text-align: center;
+  }
+
+  .processing {
+    display: flex;
+    align-items: center;
+    gap: var(--bui-space-2);
+    margin-top: var(--bui-space-2);
+  }
+
+  .participantsContainer {
+    margin-top: var(--bui-space-4);
+  }
+
+  .selectedParticipantsContainer {
+    margin-top: var(--bui-space-6);
+  }
+
+  .participantsHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: var(--bui-space-2);
+  }
+
+  .selectedParticipantsList {
+    max-height: 250px;
+    overflow: auto;
+    background-color: var(--bui-bg-neutral-1);
+    border-radius: var(--bui-radius-2);
+  }
+
+  .selectedParticipantsList .item {
+    border-bottom: 1px solid var(--bui-border-1);
+  }
+
+  .selectedParticipantItem {
+    border-left: 4px solid var(--bui-bg-solid);
+  }
+
+  .groupMemberItem {
+    border-left: 4px solid var(--bui-bg-info);
+  }
+}

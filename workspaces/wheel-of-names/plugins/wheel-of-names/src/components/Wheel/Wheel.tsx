@@ -14,36 +14,15 @@
  * limitations under the License.
  */
 import { useRef, useEffect, useState, useCallback, useMemo } from 'react';
-import { makeStyles } from '@material-ui/core/styles';
-import { Button, Dialog, DialogContent, DialogTitle } from '@material-ui/core';
+import {
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  DialogHeader,
+} from '@backstage/ui';
 import confetti from 'canvas-confetti';
-
-const useStyles = makeStyles(theme => ({
-  container: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '1rem',
-  },
-  canvas: {
-    margin: '20px',
-  },
-  button: {
-    marginTop: '20px',
-  },
-  winnerContent: {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    padding: theme.spacing(3),
-  },
-  winnerName: {
-    fontSize: '1.5rem',
-    fontWeight: 'bold',
-    textAlign: 'center',
-    margin: theme.spacing(2),
-  },
-}));
+import styles from './Wheel.module.css';
 
 interface Participant {
   id: string;
@@ -56,7 +35,6 @@ interface WheelProps {
 }
 
 export const Wheel = ({ participants }: WheelProps) => {
-  const classes = useStyles();
   const [rotation, setRotation] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
@@ -214,36 +192,40 @@ export const Wheel = ({ participants }: WheelProps) => {
   }, [drawWheel]);
 
   return (
-    <div className={classes.container}>
+    <div className={styles.container}>
       <canvas
         ref={canvasRef}
         width={600} // Increased width
         height={600}
-        className={classes.canvas}
+        className={styles.canvas}
       />
       <Button
-        variant="contained"
-        color="primary"
-        onClick={startSpin}
-        disabled={isSpinning}
-        className={classes.button}
+        variant="primary"
+        size="medium"
+        onPress={startSpin}
+        isDisabled={isSpinning}
+        className={styles.button}
       >
         {isSpinning ? 'Spinning...' : 'Spin!'}
       </Button>
-      <Dialog open={showPopup} onClose={() => setShowPopup(false)}>
-        <DialogTitle>We have a winner!</DialogTitle>
-        <DialogContent className={classes.winnerContent}>
-          <div className={classes.winnerName}>
+      <Dialog
+        isOpen={showPopup}
+        isDismissable
+        onOpenChange={open => {
+          if (!open) setShowPopup(false);
+        }}
+      >
+        <DialogHeader>We have a winner!</DialogHeader>
+        <DialogBody>
+          <div className={styles.winnerName}>
             {popupWinner ? popupWinner.displayName || popupWinner.name : ''}
           </div>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => setShowPopup(false)}
-          >
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="primary" onPress={() => setShowPopup(false)}>
             Close
           </Button>
-        </DialogContent>
+        </DialogFooter>
       </Dialog>
     </div>
   );
