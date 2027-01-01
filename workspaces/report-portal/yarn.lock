@@ -22581,8 +22581,8 @@ __metadata:
   linkType: hard
 
 "http-proxy-middleware@npm:^2.0.0, http-proxy-middleware@npm:^2.0.3":
-  version: 2.0.10
-  resolution: "http-proxy-middleware@npm:2.0.10"
+  version: 2.0.13
+  resolution: "http-proxy-middleware@npm:2.0.13"
   dependencies:
     "@types/http-proxy": "npm:^1.17.8"
     http-proxy: "npm:^1.18.1"
@@ -22594,13 +22594,13 @@ __metadata:
   peerDependenciesMeta:
     "@types/express":
       optional: true
-  checksum: 10/efa8b5d4dec112fba5f6741df33a926818f87156f44dee425e653284c20844f3a9f2af88042a7d4ef297161479e1549302dea693bce23123fa2da07420fa2214
+  checksum: 10/05806fc89e0fd95f921c0151d5487aeaea468ca348f11ecf9280ae14e73b0fd78b7b2f7bd445333fefa5e18c518200809d52e102fc08b044e148bdb90fc2fa59
   languageName: node
   linkType: hard
 
 "http-proxy-middleware@npm:^3.0.0":
-  version: 3.0.7
-  resolution: "http-proxy-middleware@npm:3.0.7"
+  version: 3.0.12
+  resolution: "http-proxy-middleware@npm:3.0.12"
   dependencies:
     "@types/http-proxy": "npm:^1.17.15"
     debug: "npm:^4.3.6"
@@ -22608,7 +22608,7 @@ __metadata:
     is-glob: "npm:^4.0.3"
     is-plain-object: "npm:^5.0.0"
     micromatch: "npm:^4.0.8"
-  checksum: 10/a44135de721e55517b0fca596855e1e4da92b5fdad247425b4253a345fface37b2a800fcfe37dc28863e9021d8c56cf9cb33ebd20d63c9eca6918a46b39082d4
+  checksum: 10/ffaa0a2a2d71be311f9e655cb90ac114638f00263b0f9e4fbdfe7ceb8ca41ec6de6d833fafe6b5fbadabbf0e965ff8dadb522e874b3aa9ef087029c8bedf9339
   languageName: node
   linkType: hard
 
