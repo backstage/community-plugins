@@ -1,5 +1,16 @@
 # @backstage-community/plugin-announcements
 
+## 3.1.1
+
+### Patch Changes
+
+- ece0139: Admins can now resize the Body column of the announcements table, and the line under an announcement's header now follows the app theme.
+
+  React Router 6.30.2 or later is now required, matching Backstage 1.58. `@backstage-community/plugin-announcements-react` now also declares `react-dom` and `react-router-dom` as peer dependencies, so package managers that don't hoist dependencies, such as pnpm, resolve them from your app.
+
+- Updated dependencies [ece0139]
+  - @backstage-community/plugin-announcements-react@0.34.1
+
 ## 3.1.0
 
 ### Minor Changes
