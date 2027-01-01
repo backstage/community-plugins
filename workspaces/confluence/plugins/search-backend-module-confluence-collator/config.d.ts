@@ -91,16 +91,6 @@ export interface Config {
          */
         query?: string;
         /**
-         * An abstract value that controls the concurrency level of the
-         * collation process. Increasing this value will both increase the
-         * number of entities fetched at a time from the catalog, as well as how
-         * many things are being processed concurrently.
-         *
-         * Defaults to `15`.
-         * @deprecated Use `confluence.default.maxRequestsPerSecond` instead.
-         */
-        parallelismLimit?: number;
-        /**
          * The maximum number of requests per second to make to the Confluence API.
          *
          * If not specified, no explicit rate limiting is applied and requests
@@ -163,16 +153,6 @@ export interface Config {
            * https://developer.atlassian.com/server/confluence/advanced-searching-using-cql/
            */
           query?: string;
-          /**
-           * An abstract value that controls the concurrency level of the
-           * collation process. Increasing this value will both increase the
-           * number of entities fetched at a time from the catalog, as well as how
-           * many things are being processed concurrently.
-           *
-           * Defaults to `15`.
-           * @deprecated Use `maxRequestsPerSecond` instead.
-           */
-          parallelismLimit?: number;
           /**
            * The maximum number of requests per second to make to the Confluence API.
            *

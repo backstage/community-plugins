@@ -56,6 +56,13 @@ export interface ConfluenceInstanceConfig extends ConfluenceConfig {
   instanceKey: string;
 }
 
+const PAGE_EXPAND = 'body.export_view,children.page';
+
+/** Escape a value for use inside a double-quoted CQL string */
+function escapeCql(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
 interface ConfluencePage {
   id: string;
   title: string;
@@ -500,8 +507,32 @@ export class ConfluencePreparer implements PreparerBase {
     instanceConfig: ConfluenceInstanceConfig,
     pageId: string,
   ): Promise<ConfluencePageWithChildren> {
-    const apiUrl = `${instanceConfig.baseUrl}/rest/api/content/${pageId}?expand=body.export_view,children.page`;
+    if (!/^\d+$/.test(pageId)) {
+      throw new InputError(`Invalid Confluence page id: ${pageId}`);
+    }
+    const [page] = await this.searchContent<ConfluencePageWithChildren>(
+      instanceConfig,
+      `id=${pageId}`,
+      PAGE_EXPAND,
+      1,
+    );
+    if (!page) {
+      throw new NotFoundError(`Confluence page not found: ${pageId}`);
+    }
+    return page;
+  }
 
+  /**
+   * Run a CQL query against the Confluence content search API. The search API
+   * is used for all reads, as the per-content endpoints have been removed from
+   * Confluence Cloud, and it is available on Confluence Data Center too.
+   */
+  private async searchContent<T>(
+    instanceConfig: ConfluenceInstanceConfig,
+    cql: string,
+    expand?: string,
+    limit?: number,
+  ): Promise<T[]> {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -511,15 +542,49 @@ export class ConfluencePreparer implements PreparerBase {
       headers.Authorization = authHeader;
     }
 
-    const response = await fetch(apiUrl, { headers });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch Confluence page ${pageId}: ${response.status} ${response.statusText}`,
-      );
+    const params = new URLSearchParams({ cql });
+    if (expand) {
+      params.set('expand', expand);
+    }
+    if (limit) {
+      params.set('limit', String(limit));
     }
 
-    return (await response.json()) as ConfluencePageWithChildren;
+    const results: T[] = [];
+    let apiUrl: string | undefined = `${
+      instanceConfig.baseUrl
+    }/rest/api/content/search?${params.toString()}`;
+
+    while (apiUrl) {
+      this.logger.debug(`Fetching from Confluence API: ${apiUrl}`);
+
+      const response = await fetch(apiUrl, { headers });
+      if (!response.ok) {
+        throw new Error(
+          `Failed to search Confluence content: ${response.status} ${response.statusText}`,
+        );
+      }
+
+      const data = (await response.json()) as {
+        results?: T[];
+        _links?: { next?: string };
+      };
+      results.push(...(data.results ?? []));
+
+      // A limit means only the first page of results is wanted
+      if (!limit && data._links?.next) {
+        // Pagination links are not guaranteed to repeat `expand`
+        const next = new URL(`${instanceConfig.baseUrl}${data._links.next}`);
+        if (expand && !next.searchParams.has('expand')) {
+          next.searchParams.set('expand', expand);
+        }
+        apiUrl = next.toString();
+      } else {
+        apiUrl = undefined;
+      }
+    }
+
+    return results;
   }
 
   /**
@@ -612,91 +677,46 @@ export class ConfluencePreparer implements PreparerBase {
     pageTitle?: string,
     pageId?: string,
   ): Promise<ConfluencePageWithChildren> {
-    let apiUrl: string;
-
     if (pageId) {
-      // Fetch by page ID with children
-      apiUrl = `${instanceConfig.baseUrl}/rest/api/content/${pageId}?expand=body.export_view,children.page`;
-    } else if (spaceKey && pageTitle) {
-      // Fetch by space key and title with children
-      apiUrl = `${
-        instanceConfig.baseUrl
-      }/rest/api/content?title=${encodeURIComponent(
-        pageTitle,
-      )}&spaceKey=${spaceKey}&expand=body.export_view,children.page`;
-    } else {
+      return this.fetchConfluencePageById(instanceConfig, pageId);
+    }
+
+    if (!spaceKey || !pageTitle) {
       throw new InputError(
         'Either pageId or both spaceKey and pageTitle must be provided',
       );
     }
 
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    const authHeader = this.getAuthorizationHeader(instanceConfig);
-    if (authHeader) {
-      headers.Authorization = authHeader;
-    }
-
-    this.logger.debug(`Fetching from Confluence API: ${apiUrl}`);
-
-    const response = await fetch(apiUrl, { headers });
-
-    if (!response.ok) {
-      if (response.status === 404) {
-        throw new NotFoundError(
-          `Confluence page not found: ${pageTitle || pageId}`,
-        );
-      }
-      throw new Error(
-        `Failed to fetch Confluence page: ${response.status} ${response.statusText}`,
-      );
-    }
-
-    const data = await response.json();
-
-    // Handle response format based on whether we fetched by ID or search
-    if (pageId) {
-      return data as ConfluencePageWithChildren;
-    }
-
-    // Search results format
-    const results = (data as any).results;
-    if (!results || results.length === 0) {
+    const [page] = await this.searchContent<ConfluencePageWithChildren>(
+      instanceConfig,
+      `type=page and space="${escapeCql(spaceKey)}" and title="${escapeCql(
+        pageTitle,
+      )}"`,
+      PAGE_EXPAND,
+      1,
+    );
+    if (!page) {
       throw new NotFoundError(
         `Confluence page not found: ${pageTitle} in space ${spaceKey}`,
       );
     }
-    return results[0] as ConfluencePageWithChildren;
+    return page;
   }
 
   private async fetchAttachments(
     instanceConfig: ConfluenceInstanceConfig,
     pageId: string,
   ): Promise<ConfluenceAttachment[]> {
-    const apiUrl = `${instanceConfig.baseUrl}/rest/api/content/${pageId}/child/attachment`;
-
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-
-    const authHeader = this.getAuthorizationHeader(instanceConfig);
-    if (authHeader) {
-      headers.Authorization = authHeader;
-    }
-
-    const response = await fetch(apiUrl, { headers });
-
-    if (!response.ok) {
-      this.logger.warn(`Failed to fetch attachments: ${response.statusText}`);
+    try {
+      return await this.searchContent<ConfluenceAttachment>(
+        instanceConfig,
+        `type=attachment and container=${pageId}`,
+        'version,metadata',
+      );
+    } catch (error) {
+      this.logger.warn(`Failed to fetch attachments: ${error}`);
       return [];
     }
-
-    const data = await response.json();
-    const attachments = (data as any).results || [];
-
-    return attachments;
   }
 
   private convertHtmlToMarkdown(html: string, pageTitle?: string): string {

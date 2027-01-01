@@ -16,7 +16,11 @@
 
 import { ConfigReader } from '@backstage/config';
 import { LoggerService } from '@backstage/backend-plugin-api';
+import fetch from 'node-fetch';
 import { ConfluencePreparer } from './ConfluencePreparer';
+
+jest.mock('node-fetch', () => jest.fn());
+const mockFetch = fetch as unknown as jest.Mock;
 
 const mockLogger: LoggerService = {
   error: jest.fn(),
@@ -312,6 +316,109 @@ describe('ConfluencePreparer', () => {
 
       const preparer = ConfluencePreparer.fromConfig({ logger, config });
       expect(preparer.shouldCleanPreparedDirectory()).toBe(true);
+    });
+  });
+
+  describe('Confluence API reads', () => {
+    const baseUrl = 'https://company.atlassian.net/wiki';
+    const preparer = ConfluencePreparer.fromConfig({
+      logger: mockLogger,
+      config: new ConfigReader({
+        confluence: { baseUrl, auth: { type: 'bearer', token: 'test-token' } },
+      }),
+    }) as any;
+    const instance = preparer.getInstances()[0];
+    const json = (body: unknown) => ({
+      ok: true,
+      json: () => Promise.resolve(body),
+    });
+    const cqlOf = (call: unknown[]) =>
+      new URL(call[0] as string).searchParams.get('cql');
+
+    beforeEach(() => mockFetch.mockReset());
+
+    it('reads pages and attachments through the CQL search API', async () => {
+      const page = {
+        id: '123',
+        title: 'Home',
+        body: { export_view: { value: '' } },
+      };
+      mockFetch.mockResolvedValue(json({ results: [page] }));
+
+      await expect(
+        preparer.fetchConfluencePageWithChildren(
+          instance,
+          'ENG',
+          undefined,
+          '123',
+        ),
+      ).resolves.toEqual(page);
+      await expect(
+        preparer.fetchConfluencePageWithChildren(instance, 'ENG', 'Say "hi"'),
+      ).resolves.toEqual(page);
+
+      const [byId, byTitle] = mockFetch.mock.calls;
+      expect(byId[0]).toMatch(`${baseUrl}/rest/api/content/search?`);
+      expect(cqlOf(byId)).toBe('id=123');
+      expect(new URL(byId[0]).searchParams.get('expand')).toBe(
+        'body.export_view,children.page',
+      );
+      expect(byId[1].headers.Authorization).toBe('Bearer test-token');
+      expect(cqlOf(byTitle)).toBe(
+        'type=page and space="ENG" and title="Say \\"hi\\""',
+      );
+
+      mockFetch.mockReset();
+      mockFetch
+        .mockResolvedValueOnce(
+          json({
+            results: [
+              { id: 'att1', title: 'a.png', _links: { download: '/a' } },
+            ],
+            _links: { next: '/rest/api/content/search?cursor=next' },
+          }),
+        )
+        .mockResolvedValueOnce(
+          json({
+            results: [
+              { id: 'att2', title: 'b.png', _links: { download: '/b' } },
+            ],
+          }),
+        );
+
+      const attachments = await preparer.fetchAttachments(instance, '123');
+      expect(attachments.map((a: { id: string }) => a.id)).toEqual([
+        'att1',
+        'att2',
+      ]);
+      expect(cqlOf(mockFetch.mock.calls[0])).toBe(
+        'type=attachment and container=123',
+      );
+      expect(mockFetch.mock.calls[1][0]).toBe(
+        `${baseUrl}/rest/api/content/search?cursor=next&expand=version%2Cmetadata`,
+      );
+    });
+
+    it('rejects missing pages and invalid page ids', async () => {
+      mockFetch.mockResolvedValue(json({ results: [] }));
+
+      await expect(
+        preparer.fetchConfluencePageWithChildren(
+          instance,
+          undefined,
+          undefined,
+          '999',
+        ),
+      ).rejects.toThrow('Confluence page not found: 999');
+      await expect(
+        preparer.fetchConfluencePageWithChildren(
+          instance,
+          undefined,
+          undefined,
+          '1 or 1=1',
+        ),
+      ).rejects.toThrow('Invalid Confluence page id');
+      expect(mockFetch).toHaveBeenCalledTimes(1);
     });
   });
 });

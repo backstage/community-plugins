@@ -37,7 +37,6 @@ export type ConfluenceCollatorFactoryOptions = {
   password?: string;
   spaces?: string[];
   query?: string;
-  parallelismLimit?: number;
   maxRequestsPerSecond?: number;
   type?: string;
   logger: LoggerService;
@@ -82,7 +81,7 @@ export type ConfluenceDocument = ConfluenceDocumentMetadata & {
 export type ConfluenceDocumentList = {
   results: ConfluenceDocumentMetadata[];
   _links: {
-    next: string;
+    next?: string;
   };
 };
 
