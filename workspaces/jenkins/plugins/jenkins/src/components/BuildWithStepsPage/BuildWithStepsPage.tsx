@@ -29,7 +29,7 @@ import { useBuildWithSteps } from '../useBuildWithSteps';
 
 import { Breadcrumbs } from '@backstage/core-components';
 import { Box as BuiBox, Link } from '@backstage/ui';
-import { useResolvedPath } from 'react-router-dom';
+import { useResolvedPath, useSearchParams } from 'react-router-dom';
 import { useRouteRefParams } from '@backstage/core-plugin-api';
 
 const useStyles = makeStyles(theme => ({
@@ -49,9 +49,15 @@ const BuildWithStepsView = () => {
   // TODO: Add a test that react-router decodes this (even though `generatePath` doesn't encode it for you!)
   const { jobFullName, buildNumber } = useRouteRefParams(buildRouteRef);
   const projectsPath = useResolvedPath('..').pathname;
+  const [searchParams] = useSearchParams();
+  const instanceName = searchParams.get('instanceName') ?? undefined;
   const classes = useStyles();
 
-  const [{ value }] = useBuildWithSteps({ jobFullName, buildNumber });
+  const [{ value }] = useBuildWithSteps({
+    jobFullName,
+    buildNumber,
+    instanceName,
+  });
 
   return (
     <div className={classes.root}>

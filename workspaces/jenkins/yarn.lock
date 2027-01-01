@@ -2044,6 +2044,7 @@ __metadata:
   resolution: "@backstage-community/plugin-jenkins-common@workspace:plugins/jenkins-common"
   dependencies:
     "@backstage/cli": "backstage:^"
+    "@backstage/errors": "backstage:^"
     "@backstage/plugin-catalog-common": "backstage:^"
     "@backstage/plugin-permission-common": "backstage:^"
     node-fetch: "npm:^2.6.7"

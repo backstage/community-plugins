@@ -20,13 +20,9 @@ import { useApi } from '@backstage/core-plugin-api';
 import { coreApis } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import { getCompoundEntityRef } from '@backstage/catalog-model';
+import { JenkinsApiError, toJenkinsApiError } from './jenkinsApiError';
 
-export enum ErrorType {
-  CONNECTION_ERROR,
-  NOT_FOUND,
-}
-
-export function useJobRuns(jobFullName: string) {
+export function useJobRuns(jobFullName: string, instanceName?: string) {
   const { entity } = useEntity();
   const api = useApi(jenkinsApiRef);
   const errorApi = useApi(coreApis.error);
@@ -34,26 +30,22 @@ export function useJobRuns(jobFullName: string) {
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(5);
 
-  const [error, setError] = useState<{
-    message: string;
-    errorType: ErrorType;
-  }>();
+  const [error, setError] = useState<JenkinsApiError>();
 
   const { loading, value: jobRuns } = useAsyncRetry(async () => {
+    setError(undefined);
     try {
       const jobBuilds = await api.getJobBuilds({
         entity: getCompoundEntityRef(entity),
         jobFullName,
+        instanceName,
       });
       return jobBuilds;
     } catch (e) {
-      const errorType = e.notFound
-        ? ErrorType.NOT_FOUND
-        : ErrorType.CONNECTION_ERROR;
-      setError({ message: e.message, errorType });
+      setError(toJenkinsApiError(e));
       throw e;
     }
-  }, [api, errorApi, entity]);
+  }, [api, errorApi, entity, instanceName, jobFullName]);
 
   return [
     {

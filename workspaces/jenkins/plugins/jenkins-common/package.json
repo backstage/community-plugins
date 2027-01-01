@@ -38,6 +38,7 @@
     "test": "backstage-cli package test"
   },
   "dependencies": {
+    "@backstage/errors": "backstage:^",
     "@backstage/plugin-catalog-common": "backstage:^",
     "@backstage/plugin-permission-common": "backstage:^",
     "node-fetch": "^2.6.7"

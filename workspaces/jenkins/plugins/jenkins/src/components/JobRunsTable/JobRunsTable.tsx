@@ -20,12 +20,14 @@ import IconButton from '@material-ui/core/IconButton';
 import Tooltip from '@material-ui/core/Tooltip';
 import Typography from '@material-ui/core/Typography';
 import JenkinsLogo from './../../assets/JenkinsLogo.svg';
+import { JenkinsApiErrorPanel } from '../JenkinsApiErrorPanel';
 import { useJobRuns } from './../useJobRuns';
 import { Job, JobBuild } from './../../api/JenkinsApi';
 import { JenkinsRunStatus } from './../BuildsPage/lib/Status';
 import VisibilityIcon from '@material-ui/icons/Visibility';
 import { jobRunsRouteRef } from '../../plugin';
 import { useRouteRefParams } from '@backstage/core-plugin-api';
+import { useSearchParams } from 'react-router-dom';
 
 const generatedColumns: TableColumn[] = [
   {
@@ -188,7 +190,16 @@ export const JobRunsTableView = ({
 
 export const JobRunsTable = () => {
   const { jobFullName } = useRouteRefParams(jobRunsRouteRef);
-  const [tableProps, { setPage, setPageSize }] = useJobRuns(jobFullName);
+  const [searchParams] = useSearchParams();
+  const instanceName = searchParams.get('instanceName') ?? undefined;
+  const [{ error, ...tableProps }, { setPage, setPageSize }] = useJobRuns(
+    jobFullName,
+    instanceName,
+  );
+
+  if (error) {
+    return <JenkinsApiErrorPanel {...error} />;
+  }
 
   return (
     <JobRunsTableView

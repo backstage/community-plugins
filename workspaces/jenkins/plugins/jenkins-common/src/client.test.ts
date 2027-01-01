@@ -129,6 +129,24 @@ describe('Jenkins client', () => {
     expect(out).toBe('"hello"');
   });
 
+  it('throws a NotFoundError only when Jenkins responds with a 404', async () => {
+    const client = new Jenkins(baseOptions);
+
+    mockedFetch.mockResolvedValueOnce(textResponse('missing', { status: 404 }));
+    await expect(client.job.get({ name: 'a' })).rejects.toMatchObject({
+      name: 'NotFoundError',
+      message: expect.stringContaining(
+        'Jenkins API error 404 GET https://jenkins.example.com/job/a/api/json',
+      ),
+    });
+
+    mockedFetch.mockResolvedValueOnce(textResponse('denied', { status: 401 }));
+    await expect(client.job.get({ name: 'a' })).rejects.toMatchObject({
+      name: 'Error',
+      message: expect.stringContaining('Jenkins API error 401'),
+    });
+  });
+
   it('does not request crumb for GET/HEAD, does for POST and caches it', async () => {
     const crumbCall = jest.fn().mockResolvedValue({
       headerName: 'Jenkins-Crumb',
