@@ -9,8 +9,8 @@ import { ApiRef } from '@backstage/frontend-plugin-api';
 import { BackstagePlugin } from '@backstage/core-plugin-api';
 import { Context } from 'react';
 import { DiscoveryApi } from '@backstage/core-plugin-api';
+import { Entity } from '@backstage/catalog-model';
 import { FetchApi } from '@backstage/core-plugin-api';
-import { isAdrAvailable } from '@backstage-community/plugin-adr-common';
 import { JSX as JSX_2 } from 'react/jsx-runtime';
 import { ReactNode } from 'react';
 import { ResultHighlight } from '@backstage/plugin-search-common';
@@ -18,8 +18,8 @@ import { RouteRef } from '@backstage/core-plugin-api';
 
 // @public
 export interface AdrApi {
-  listAdrs(url: string): Promise<AdrListResult>;
-  readAdr(url: string): Promise<AdrReadResult>;
+  listAdrs(entityRef: string): Promise<AdrListResult>;
+  readAdr(entityRef: string, path: string): Promise<AdrReadResult>;
 }
 
 // @public
@@ -31,9 +31,9 @@ export const adrApiRef: ApiRef<AdrApi, 'plugin.adr.api'> & {
 export class AdrClient implements AdrApi {
   constructor(options: AdrClientOptions);
   // (undocumented)
-  listAdrs(url: string): Promise<AdrListResult>;
+  listAdrs(entityRef: string): Promise<AdrListResult>;
   // (undocumented)
-  readAdr(url: string): Promise<AdrReadResult>;
+  readAdr(entityRef: string, path: string): Promise<AdrReadResult>;
 }
 
 // @public
@@ -123,5 +123,6 @@ export type EntityAdrListItemContextType = {
   adr: AdrFileInfo;
 };
 
-export { isAdrAvailable };
+// @public
+export const isAdrAvailable: (entity: Entity) => boolean;
 ```

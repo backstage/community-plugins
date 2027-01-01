@@ -30,12 +30,10 @@ import {
   SupportButton,
 } from '@backstage/core-components';
 import { configApiRef, useApi, useRouteRef } from '@backstage/core-plugin-api';
-import { scmIntegrationsApiRef } from '@backstage/integration-react';
 import {
   AdrFilePathFilterFn,
+  ANNOTATION_ADR_ENTITY,
   ANNOTATION_ADR_LOCATION,
-  getAdrLocationUrl,
-  isAdrAvailable,
   madrFilePathFilter,
 } from '@backstage-community/plugin-adr-common';
 import {
@@ -55,6 +53,7 @@ import {
 } from '@backstage/ui';
 
 import { adrApiRef, AdrFileInfo } from '../../api';
+import { getAdrEntityRef, isAdrAvailable } from '../../adrEntity';
 import { rootRouteRef } from '../../routes';
 import { AdrContentDecorator, AdrReader } from '../AdrReader';
 import { useTranslationRef } from '@backstage/core-plugin-api/alpha';
@@ -149,7 +148,6 @@ export const EntityAdrContent = (props: {
   const { entity } = useEntity();
   const [adrList, setAdrList] = useState<AdrFileInfo[]>([]);
   const [searchParams, setSearchParams] = useSearchParams();
-  const scmIntegrations = useApi(scmIntegrationsApiRef);
   const adrApi = useApi(adrApiRef);
   const entityHasAdrs = isAdrAvailable(entity);
   const { t } = useTranslationRef(adrTranslationRef);
@@ -158,9 +156,9 @@ export const EntityAdrContent = (props: {
   const appSupportConfigured = config?.getOptionalConfig('app.support');
 
   const { value, loading, error } = useAsync(async () => {
-    const url = getAdrLocationUrl(entity, scmIntegrations);
-    return adrApi.listAdrs(url);
-  }, [entity, scmIntegrations]);
+    const adrEntityRef = getAdrEntityRef(entity);
+    return adrEntityRef ? adrApi.listAdrs(adrEntityRef) : undefined;
+  }, [entity]);
 
   const selectedAdr =
     adrList.find(adr => adr.path === searchParams.get('record'))?.path ?? '';
@@ -203,10 +201,12 @@ export const EntityAdrContent = (props: {
       </ContentHeader>
 
       {!entityHasAdrs && (
-        <MissingAnnotationEmptyState annotation={ANNOTATION_ADR_LOCATION} />
+        <MissingAnnotationEmptyState
+          annotation={[ANNOTATION_ADR_LOCATION, ANNOTATION_ADR_ENTITY]}
+        />
       )}
 
-      {loading && <Progress />}
+      {entityHasAdrs && loading && <Progress />}
 
       {entityHasAdrs && !loading && error && (
         <ErrorPanel title={t('failedToFetch')} error={error} />

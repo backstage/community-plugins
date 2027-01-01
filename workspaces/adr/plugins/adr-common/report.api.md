@@ -42,6 +42,9 @@ export type AdrParserContext = {
 };
 
 // @public
+export const ANNOTATION_ADR_ENTITY = 'backstage.io/adr-entity';
+
+// @public
 export const ANNOTATION_ADR_LOCATION = 'backstage.io/adr-location';
 
 // @public
@@ -60,6 +63,13 @@ export const getAdrLocationUrl: (
 
 // @public
 export const isAdrAvailable: (entity: Entity) => boolean;
+
+// @public
+export const isUrlInEntityRepository: (
+  entity: Entity,
+  scmIntegration: ScmIntegrationRegistry,
+  url: string,
+) => boolean;
 
 // @public
 export const MADR_DATE_FORMAT = 'yyyy-MM-dd';
