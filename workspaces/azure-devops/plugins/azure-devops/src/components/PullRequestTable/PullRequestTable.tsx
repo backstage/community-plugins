@@ -48,6 +48,8 @@ const columns: ColumnConfig<PullRequestWithId>[] = [
   {
     id: 'pullRequestId',
     label: 'ID',
+    width: 110,
+    minWidth: 110,
     isRowHeader: true,
     isSortable: true,
     cell: (row: PullRequestWithId) => (
@@ -57,6 +59,8 @@ const columns: ColumnConfig<PullRequestWithId>[] = [
   {
     id: 'title',
     label: 'Title',
+    width: '2fr',
+    minWidth: 220,
     isSortable: true,
     cell: (row: PullRequestWithId) => (
       <Cell>
@@ -83,6 +87,7 @@ const columns: ColumnConfig<PullRequestWithId>[] = [
   {
     id: 'sourceRefName',
     label: 'Source',
+    minWidth: 150,
     isSortable: true,
     cell: (row: PullRequestWithId) => (
       <CellText title={row.sourceRefName ?? '-'} />
@@ -91,6 +96,7 @@ const columns: ColumnConfig<PullRequestWithId>[] = [
   {
     id: 'targetRefName',
     label: 'Target',
+    minWidth: 130,
     isSortable: true,
     cell: (row: PullRequestWithId) => (
       <CellText title={row.targetRefName ?? '-'} />
@@ -99,12 +105,14 @@ const columns: ColumnConfig<PullRequestWithId>[] = [
   {
     id: 'createdBy',
     label: 'Created By',
+    minWidth: 150,
     isSortable: true,
     cell: (row: PullRequestWithId) => <CellText title={row.createdBy ?? '-'} />,
   },
   {
     id: 'creationDate',
     label: 'Created',
+    minWidth: 130,
     isSortable: true,
     cell: (row: PullRequestWithId) => (
       <CellText
@@ -204,9 +212,14 @@ export const PullRequestTable = ({ defaultLimit }: PullRequestTableProps) => {
   return (
     <Card>
       <CardHeader>
-        <Flex align="center" justify="between" gap="small">
+        <Flex
+          align="center"
+          justify="between"
+          gap="small"
+          style={{ flexWrap: 'wrap', rowGap: 'var(--bui-space-2)' }}
+        >
           <Flex align="center" gap="small">
-            <RiGitPullRequestLine style={{ fontSize: 30 }} />
+            <RiGitPullRequestLine style={{ fontSize: 30, flexShrink: 0 }} />
             <Text
               variant="title-small"
               weight="bold"
