@@ -15,8 +15,17 @@
  */
 
 import { usePermission } from '@backstage/plugin-permission-react';
-import { capitalizeFirstLetter } from '../utils/string-utils';
 import { useTranslation } from './useTranslation';
+
+const ALLOWED_TOOLTIP_KEYS = {
+  edit: 'common.editRole',
+  delete: 'common.deleteRole',
+} as const;
+
+const UNAUTHORIZED_TOOLTIP_KEYS = {
+  edit: 'common.unauthorizedToEdit',
+  delete: 'common.unauthorizedToDelete',
+} as const;
 
 export function useActionPermissionTooltip({
   permission,
@@ -29,7 +38,7 @@ export function useActionPermissionTooltip({
   permission: any;
   resourceRef: string;
   canAct: boolean;
-  action?: string;
+  action: 'edit' | 'delete';
   dataTestId?: string;
   fallbackTooltip?: string;
 }) {
@@ -41,23 +50,17 @@ export function useActionPermissionTooltip({
   const disable = !(isAllowed && canAct);
 
   let tooltipText: string;
-  const actionText = action || t('common.performThisAction');
 
   if (isLoading) {
     tooltipText = t('common.checkingPermissions');
   } else if (disable) {
-    tooltipText =
-      fallbackTooltip ?? t('common.unauthorizedTo', { action: actionText });
+    tooltipText = fallbackTooltip ?? t(UNAUTHORIZED_TOOLTIP_KEYS[action]);
   } else {
-    tooltipText =
-      fallbackTooltip ??
-      t('common.roleAction', {
-        action: capitalizeFirstLetter(actionText),
-      });
+    tooltipText = fallbackTooltip ?? t(ALLOWED_TOOLTIP_KEYS[action]);
   }
   const testIdText = disable
-    ? `disable-${actionText}-role-${resourceRef}`
-    : `${actionText}-role-${resourceRef}`;
+    ? `disable-${action}-role-${resourceRef}`
+    : `${action}-role-${resourceRef}`;
 
   return {
     isLoading,

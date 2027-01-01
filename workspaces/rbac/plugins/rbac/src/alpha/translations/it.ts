@@ -204,6 +204,7 @@ const rbacTranslationIt = createTranslationMessages({
     'common.refresh': 'Aggiorna',
     'common.edit': 'Modifica',
     'common.unauthorizedToEdit': 'Non autorizzato a modificare',
+    'common.unauthorizedToDelete': 'Non autorizzato a eliminare',
     'common.noRecordsFound': 'Nessun record trovato',
     'common.selectUsersAndGroups': 'Selezionare utenti e gruppi',
     'common.addMembersAndGroups': 'Aggiungi membri e gruppi',
@@ -242,8 +243,6 @@ const rbacTranslationIt = createTranslationMessages({
     'common.update': 'Aggiorna',
     'common.editRole': 'Modifica ruolo',
     'common.checkingPermissions': 'Controllo delle autorizzazioni in corso…',
-    'common.unauthorizedTo': 'Non autorizzato a {{action}}',
-    'common.performThisAction': 'eseguire questa azione',
     'common.unableToCreatePermissionPolicies':
       'Impossibile creare i criteri di autorizzazione.',
     'common.unableToDeletePermissionPolicies':
@@ -253,11 +252,11 @@ const rbacTranslationIt = createTranslationMessages({
     'common.unableToUpdateConditions': 'Impossibile aggiornare le condizioni.',
     'common.unableToAddConditions':
       'Impossibile aggiungere condizioni al ruolo.',
-    'common.roleActionSuccessfully':
-      'Ruolo {{roleName}} {{action}} eseguito correttamente',
+    'common.roleCreatedSuccessfully': 'Ruolo {{roleName}} creato correttamente',
+    'common.roleUpdatedSuccessfully':
+      'Ruolo {{roleName}} aggiornato correttamente',
     'common.unableToFetchRole': 'Impossibile recuperare il ruolo: {{error}}',
     'common.unableToFetchMembers': 'Impossibile recuperare i membri: {{error}}',
-    'common.roleAction': 'ruolo {{action}}',
     'common.membersCount': '{{count}} membri',
     'common.parentGroupCount': '{{count}} gruppo padre',
     'common.childGroupsCount': '{{count}} gruppi figlio',

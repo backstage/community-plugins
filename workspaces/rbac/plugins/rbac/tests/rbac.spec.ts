@@ -412,9 +412,8 @@ test.describe('RBAC plugin', () => {
       .waitFor({ state: 'hidden' });
     await common.clickButton(translations.roleForm.steps.save);
     await verifyText(
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleUpdatedSuccessfully, {
         roleName,
-        action: 'updated',
       }),
       page,
     );
@@ -458,9 +457,8 @@ test.describe('RBAC plugin', () => {
       .waitFor({ state: 'hidden' });
     await common.clickButton(translations.roleForm.steps.save);
     await verifyText(
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleUpdatedSuccessfully, {
         roleName,
-        action: 'updated',
       }),
       page,
     );
@@ -548,9 +546,8 @@ test.describe('RBAC plugin', () => {
     ).toBeVisible();
     await finishAndVerifyUpdate(
       translations.roleForm.steps.create,
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleCreatedSuccessfully, {
         roleName: e2eRoles.sampleRole,
-        action: 'created',
       }),
     );
     await page
@@ -586,9 +583,8 @@ test.describe('RBAC plugin', () => {
 
     await finishAndVerifyUpdate(
       translations.roleForm.steps.save,
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleUpdatedSuccessfully, {
         roleName: e2eRoles.guests,
-        action: 'updated',
       }),
     );
   });
@@ -618,9 +614,8 @@ test.describe('RBAC plugin', () => {
 
     await finishAndVerifyUpdate(
       translations.roleForm.steps.save,
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleUpdatedSuccessfully, {
         roleName: e2eRoles.guests,
-        action: 'updated',
       }),
     );
   });
@@ -654,9 +649,8 @@ test.describe('RBAC plugin', () => {
 
     await finishAndVerifyUpdate(
       translations.roleForm.steps.save,
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleUpdatedSuccessfully, {
         roleName: e2eRoles.rbacAdmin,
-        action: 'updated',
       }),
     );
   });
@@ -678,9 +672,8 @@ test.describe('RBAC plugin', () => {
 
     await finishAndVerifyUpdate(
       translations.roleForm.steps.save,
-      replaceTemplate(translations.common.roleActionSuccessfully, {
+      replaceTemplate(translations.common.roleUpdatedSuccessfully, {
         roleName: e2eRoles.rbacAdmin,
-        action: 'updated',
       }),
     );
   });

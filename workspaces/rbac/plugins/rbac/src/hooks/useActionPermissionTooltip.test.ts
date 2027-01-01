@@ -61,6 +61,22 @@ describe('useActionPermissionTooltip', () => {
     expect(result.current.disable).toBe(true);
   });
 
+  it('returns unauthorized delete tooltip when not allowed', () => {
+    mockedUsePermission.mockReturnValue({ loading: false, allowed: false });
+
+    const { result } = renderHook(() =>
+      useActionPermissionTooltip({
+        permission: mockPermission,
+        resourceRef,
+        canAct: true,
+        action: 'delete',
+      }),
+    );
+
+    expect(result.current.tooltipText).toBe('Unauthorized to delete');
+    expect(result.current.disable).toBe(true);
+  });
+
   it('returns correct tooltip when allowed', () => {
     mockedUsePermission.mockReturnValue({ loading: false, allowed: true });
 
@@ -73,9 +89,25 @@ describe('useActionPermissionTooltip', () => {
       }),
     );
 
-    expect(result.current.tooltipText).toBe('Delete role');
+    expect(result.current.tooltipText).toBe('Delete Role');
     expect(result.current.disable).toBe(false);
     expect(result.current.testIdText).toBe(`delete-role-${resourceRef}`);
+  });
+
+  it('returns edit role tooltip when allowed', () => {
+    mockedUsePermission.mockReturnValue({ loading: false, allowed: true });
+
+    const { result } = renderHook(() =>
+      useActionPermissionTooltip({
+        permission: mockPermission,
+        resourceRef,
+        canAct: true,
+        action: 'edit',
+      }),
+    );
+
+    expect(result.current.tooltipText).toBe('Edit Role');
+    expect(result.current.disable).toBe(false);
   });
 
   it('uses fallbackTooltip if provided', () => {

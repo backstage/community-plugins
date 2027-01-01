@@ -205,6 +205,7 @@ const rbacTranslationDe = createTranslationMessages({
     'common.refresh': 'Aktualisieren',
     'common.edit': 'Bearbeiten',
     'common.unauthorizedToEdit': 'Keine Berechtigung zum Bearbeiten',
+    'common.unauthorizedToDelete': 'Keine Berechtigung zum Löschen',
     'common.noRecordsFound': 'Keine Datensätze gefunden',
     'common.selectUsersAndGroups': 'Benutzer und Gruppen auswählen',
     'common.addMembersAndGroups': 'Mitglieder und Gruppen hinzufügen',
@@ -243,8 +244,6 @@ const rbacTranslationDe = createTranslationMessages({
     'common.update': 'Aktualisieren',
     'common.editRole': 'Rolle bearbeiten',
     'common.checkingPermissions': 'Berechtigungen werden überprüft…',
-    'common.unauthorizedTo': 'Nicht berechtigt für {{action}}',
-    'common.performThisAction': 'Ausführen dieser Aktion',
     'common.unableToCreatePermissionPolicies':
       'Die Berechtigungsrichtlinien konnten nicht erstellt werden.',
     'common.unableToDeletePermissionPolicies':
@@ -255,13 +254,13 @@ const rbacTranslationDe = createTranslationMessages({
       'Die Bedingungen konnten nicht aktualisiert werden.',
     'common.unableToAddConditions':
       'Der Rolle konnten keine Bedingungen hinzugefügt werden.',
-    'common.roleActionSuccessfully':
-      '{{action}} für Rolle {{roleName}} erfolgreich',
+    'common.roleCreatedSuccessfully': 'Rolle {{roleName}} erfolgreich erstellt',
+    'common.roleUpdatedSuccessfully':
+      'Rolle {{roleName}} erfolgreich aktualisiert',
     'common.unableToFetchRole':
       'Rolle konnte nicht abgerufen werden: {{error}}',
     'common.unableToFetchMembers':
       'Mitglieder konnten nicht abgerufen werden: {{error}}',
-    'common.roleAction': '{{action}} für Rolle',
     'common.membersCount': '{{count}} Mitglieder',
     'common.parentGroupCount': '{{count}} übergeordnete Gruppe',
     'common.childGroupsCount': '{{count}} untergeordnete Gruppen',

@@ -201,6 +201,7 @@ const rbacTranslationEs = createTranslationMessages({
     'common.refresh': 'Actualizar',
     'common.edit': 'Modificar',
     'common.unauthorizedToEdit': 'No tiene autorización para modificar',
+    'common.unauthorizedToDelete': 'No tiene autorización para eliminar',
     'common.noRecordsFound': 'No se encontraron registros',
     'common.selectUsersAndGroups': 'Seleccionar usuarios y grupos',
     'common.addMembersAndGroups': 'Agregar miembros y grupos',
@@ -240,8 +241,6 @@ const rbacTranslationEs = createTranslationMessages({
     'common.update': 'Actualizar',
     'common.editRole': 'Modificar rol',
     'common.checkingPermissions': 'Comprobando permisos…',
-    'common.unauthorizedTo': 'No tiene autorización para {{action}}',
-    'common.performThisAction': 'realizar esta acción',
     'common.unableToCreatePermissionPolicies':
       'No se pueden crear las políticas de permisos.',
     'common.unableToDeletePermissionPolicies':
@@ -251,12 +250,13 @@ const rbacTranslationEs = createTranslationMessages({
     'common.unableToUpdateConditions':
       'No se pueden actualizar las condiciones.',
     'common.unableToAddConditions': 'No se pueden agregar condiciones al rol.',
-    'common.roleActionSuccessfully':
-      'El rol {{roleName}} {{action}} correctamente',
+    'common.roleCreatedSuccessfully':
+      'El rol {{roleName}} se creó correctamente',
+    'common.roleUpdatedSuccessfully':
+      'El rol {{roleName}} se actualizó correctamente',
     'common.unableToFetchRole': 'No se puede extraer el rol: {{error}}',
     'common.unableToFetchMembers':
       'No se pueden extraer los miembros: {{error}}',
-    'common.roleAction': '{{action}} rol',
     'common.membersCount': '{{count}} miembros',
     'common.parentGroupCount': '{{count}} grupo principal',
     'common.childGroupsCount': '{{count}} grupos secundarios',
