@@ -1,5 +1,11 @@
 # @backstage-community/plugin-quay-backend
 
+## 1.21.1
+
+### Patch Changes
+
+- c1974ab: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+
 ## 1.21.0
 
 ### Minor Changes
