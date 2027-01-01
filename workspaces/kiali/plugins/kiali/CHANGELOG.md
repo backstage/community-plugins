@@ -1,5 +1,13 @@
 # @backstage-community/plugin-kiali
 
+## 1.54.1
+
+### Patch Changes
+
+- 2339452: Updated dependency `cytoscape` to `3.35.1`.
+  Updated dependency `@types/node` to `22.20.8`.
+- 1cecae2: Updated dependency `@types/node` to `22.20.7`.
+
 ## 1.54.0
 
 ### Minor Changes
