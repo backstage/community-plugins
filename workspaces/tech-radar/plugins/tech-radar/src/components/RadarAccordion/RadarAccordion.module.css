@@ -39,6 +39,14 @@
   border-bottom-right-radius: var(--bui-radius-3);
 }
 
+.accordion[data-expanded='true'] {
+  background-color: hsl(from var(--tech-radar-ring-color) h 100% 80%);
+}
+
+:where(:global([data-theme-mode='dark'])) .accordion[data-expanded='true'] {
+  background-color: hsl(from var(--tech-radar-ring-color) h 66.7% 24%);
+}
+
 .timelineInfo {
   margin-top: 1rem; /* mt-4 */
 }
