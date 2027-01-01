@@ -1185,7 +1185,7 @@ __metadata:
     "@backstage/plugin-catalog-backend-module-logs": "npm:^0.1.28"
     "@backstage/plugin-catalog-node": "npm:^3.0.0"
     "@backstage/types": "npm:^1.2.2"
-    "@keycloak/keycloak-admin-client": "npm:26.8.2"
+    "@keycloak/keycloak-admin-client": "npm:26.8.3"
     "@opentelemetry/api": "npm:^1.9.0"
     "@types/lodash": "npm:4.17.28"
     deepmerge: "npm:4.3.1"
@@ -3796,9 +3796,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@keycloak/keycloak-admin-client@npm:26.8.2":
-  version: 26.8.2
-  resolution: "@keycloak/keycloak-admin-client@npm:26.8.2"
+"@keycloak/keycloak-admin-client@npm:26.8.3":
+  version: 26.8.3
+  resolution: "@keycloak/keycloak-admin-client@npm:26.8.3"
   dependencies:
     "@microsoft/kiota-abstractions": "npm:1.0.0-preview.103"
     "@microsoft/kiota-http-fetchlibrary": "npm:1.0.0-preview.103"
@@ -3808,7 +3808,7 @@ __metadata:
     "@microsoft/kiota-serialization-text": "npm:1.0.0-preview.103"
     camelize-ts: "npm:^3.0.0"
     url-template: "npm:^3.1.1"
-  checksum: 10/804e9a4806954a71aa6f99be2041ba1985492674a9cfa165b021c232a468288034be76950536e6cd03191c2377d980592f292e9aa9fe82eefbf515ffbbb9ad5e
+  checksum: 10/1ebe87acd345fe09d3a32647769dbaa2e89fa7ab733008b18720fefad56e5b74bd4d036b328f29c201691581baabc8c09272c31b8d8a70e8fc01786e6cfc0be6
   languageName: node
   linkType: hard
 
