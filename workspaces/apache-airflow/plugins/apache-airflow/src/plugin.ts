@@ -15,15 +15,11 @@
  */
 
 import { rootRouteRef } from './routes';
-import { apacheAirflowApiRef, ApacheAirflowClient } from './api';
+import { apacheAirflowApiFactory } from './apiFactory';
 import {
-  configApiRef,
-  createApiFactory,
   createComponentExtension,
   createPlugin,
   createRoutableExtension,
-  discoveryApiRef,
-  fetchApiRef,
 } from '@backstage/core-plugin-api';
 
 /** @public */
@@ -32,22 +28,7 @@ export const apacheAirflowPlugin = createPlugin({
   routes: {
     root: rootRouteRef,
   },
-  apis: [
-    createApiFactory({
-      api: apacheAirflowApiRef,
-      deps: {
-        configApi: configApiRef,
-        discoveryApi: discoveryApiRef,
-        fetchApi: fetchApiRef,
-      },
-      factory: ({ configApi, discoveryApi, fetchApi }) =>
-        new ApacheAirflowClient({
-          discoveryApi,
-          fetchApi,
-          baseUrl: configApi.getString('apacheAirflow.baseUrl'),
-        }),
-    }),
-  ],
+  apis: [apacheAirflowApiFactory],
 });
 
 /** @public */

@@ -2,8 +2,7 @@
 
 Welcome to the apache-airflow plugin!
 
-This plugin serves as frontend to the REST API exposed by Apache Airflow.  
-Note only [Airflow v2 (and later)](https://airflow.apache.org/docs/apache-airflow/stable/deprecated-rest-api-ref.html) integrate with the plugin.
+This plugin uses the Airflow 2 REST API (v1).
 
 ## Feature Requests & Ideas
 
@@ -14,13 +13,31 @@ Note only [Airflow v2 (and later)](https://airflow.apache.org/docs/apache-airflo
 
 ## Installation
 
-1. Install the plugin with `yarn` in the root of your Backstage directory
+Install the plugin from the root of your Backstage app:
 
 ```sh
 yarn --cwd packages/app add @backstage-community/plugin-apache-airflow
 ```
 
-2. Import and use the plugin extension in `spp/src/App.tsx`
+### New frontend system
+
+If your app discovers the plugin through `app.packages`, no manual registration
+is needed. Otherwise, import the `/alpha` entry point and add it to your
+existing `features` array:
+
+```tsx
+import { createApp } from '@backstage/frontend-defaults';
+import apacheAirflow from '@backstage-community/plugin-apache-airflow/alpha';
+
+const app = createApp({ features: [apacheAirflow] });
+```
+
+Open `/apache-airflow` to view DAGs. Both frontend systems use the same Airflow
+configuration and proxy described below. Register the page only once.
+
+### Legacy frontend system
+
+Import and use the plugin extension in `packages/app/src/App.tsx`
 
 ```diff
 --- a/packages/app/src/App.tsx

@@ -17,11 +17,15 @@
 import { createDevApp } from '@backstage/dev-utils';
 import { apacheAirflowPlugin, ApacheAirflowPage } from '../src/plugin';
 
-createDevApp()
-  .registerPlugin(apacheAirflowPlugin)
-  .addPage({
-    element: <ApacheAirflowPage />,
-    title: 'Root Page',
-    path: '/apache-airflow',
-  })
-  .render();
+if (new URLSearchParams(window.location.search).has('newFrontend')) {
+  import('./newFrontend');
+} else {
+  createDevApp()
+    .registerPlugin(apacheAirflowPlugin)
+    .addPage({
+      element: <ApacheAirflowPage />,
+      title: 'Root Page',
+      path: '/apache-airflow',
+    })
+    .render();
+}
