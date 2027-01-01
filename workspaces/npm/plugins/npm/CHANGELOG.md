@@ -1,5 +1,12 @@
 # @backstage-community/plugin-npm
 
+## 1.31.1
+
+### Patch Changes
+
+- f6d96f0: Removed support for React 16 and 17 in preparation for the React 19 upgrade.
+  - @backstage-community/plugin-npm-common@1.31.1
+
 ## 1.31.0
 
 ### Minor Changes

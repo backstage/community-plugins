@@ -1,5 +1,12 @@
 # @backstage-community/plugin-npm-backend
 
+## 1.31.1
+
+### Patch Changes
+
+- c2436b3: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+  - @backstage-community/plugin-npm-common@1.31.1
+
 ## 1.31.0
 
 ### Minor Changes
