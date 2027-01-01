@@ -51,6 +51,31 @@ describe('Entity card extensions', () => {
     );
   });
 
+  it('should show the State column of the Alerts card when enabled in config', async () => {
+    const { unmount } = renderInTestApp(
+      <TestApiProvider apis={[[grafanaApiRef, mockGrafanaApi]] as const}>
+        <EntityProvider entity={sampleEntity.entity}>
+          {createExtensionTester(cards.entityGrafanaAlertsCard).reactElement()}
+        </EntityProvider>
+      </TestApiProvider>,
+    );
+    expect(await screen.findByText('Name')).toBeInTheDocument();
+    expect(screen.queryByText('State')).not.toBeInTheDocument();
+    unmount();
+
+    renderInTestApp(
+      <TestApiProvider apis={[[grafanaApiRef, mockGrafanaApi]] as const}>
+        <EntityProvider entity={sampleEntity.entity}>
+          {createExtensionTester(cards.entityGrafanaAlertsCard, {
+            config: { showState: true },
+          }).reactElement()}
+        </EntityProvider>
+      </TestApiProvider>,
+    );
+    expect(await screen.findByText('State')).toBeInTheDocument();
+    expect(screen.getByText('Name')).toBeInTheDocument();
+  });
+
   it('should render the Dashboards card', async () => {
     renderInTestApp(
       <TestApiProvider apis={[[grafanaApiRef, mockGrafanaApi]] as const}>

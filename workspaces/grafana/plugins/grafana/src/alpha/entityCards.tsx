@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { EntityCardBlueprint } from '@backstage/plugin-catalog-react/alpha';
+import { z } from 'zod';
 import {
   isAlertSelectorAvailable,
   isDashboardSelectorAvailable,
@@ -35,14 +36,21 @@ export const entityGrafanaDashboardsCard = EntityCardBlueprint.make({
 /**
  * @alpha
  */
-export const entityGrafanaAlertsCard = EntityCardBlueprint.make({
+export const entityGrafanaAlertsCard = EntityCardBlueprint.makeWithOverrides({
   name: 'alerts',
-  params: {
-    filter: entity =>
-      Boolean(isDashboardSelectorAvailable(entity)) ||
-      isAlertSelectorAvailable(entity),
-    loader: () =>
-      import('../components/AlertsCard').then(m => <m.AlertsCard />),
+  configSchema: {
+    showState: z.boolean().default(false),
+  },
+  factory(originalFactory, { config }) {
+    return originalFactory({
+      filter: entity =>
+        Boolean(isDashboardSelectorAvailable(entity)) ||
+        isAlertSelectorAvailable(entity),
+      loader: () =>
+        import('../components/AlertsCard').then(m => (
+          <m.AlertsCard showState={config.showState} />
+        )),
+    });
   },
 });
 
