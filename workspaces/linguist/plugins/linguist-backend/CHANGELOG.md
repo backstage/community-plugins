@@ -1,5 +1,11 @@
 # @backstage-community/plugin-linguist-backend
 
+## 0.36.0
+
+### Minor Changes
+
+- 67e822c: Added metrics for entity processing through the alpha Metrics service: how many entities are tracked and waiting, how many were processed and whether they succeeded or failed, how long each one took, and how often fetching source code had to be retried.
+
 ## 0.35.0
 
 ### Minor Changes
