@@ -58,6 +58,13 @@ const serviceEntityPage = (
     </EntityLayout.Route>
 ```
 
+If your app does not already load the [Backstage UI](https://ui.backstage.io) stylesheet, import it in your app entry point:
+
+```ts
+// In packages/app/src/index.tsx
+import '@backstage/ui/css/styles.css';
+```
+
 4. Add broker configs for the backend in your `app-config.yaml` (see
    [kafka-backend](https://github.com/backstage/community-plugins/tree/main/workspaces/kafka/plugins/kafka-backend/README.md)
    for more options):
