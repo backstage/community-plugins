@@ -42,7 +42,7 @@ export const entityGrafanaAlertsCard = EntityCardBlueprint.make({
       Boolean(isDashboardSelectorAvailable(entity)) ||
       isAlertSelectorAvailable(entity),
     loader: () =>
-      import('../components/AlertsCard').then(m => <m.AlertsCard />),
+      import('../components/AlertsCard').then(m => <m.AlertsCard showState />),
   },
 });
 
