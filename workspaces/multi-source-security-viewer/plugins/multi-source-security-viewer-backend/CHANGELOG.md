@@ -1,5 +1,17 @@
 # @backstage-community/plugin-multi-source-security-viewer-backend
 
+## 1.3.0
+
+### Minor Changes
+
+- 088fc25: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- 0fa767e: Moved development and test-only Backstage packages from `dependencies` to `devDependencies`.
+- Updated dependencies [088fc25]
+  - @backstage-community/plugin-multi-source-security-viewer-common@1.3.0
+
 ## 1.2.0
 
 ### Minor Changes

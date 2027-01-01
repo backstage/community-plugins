@@ -1,5 +1,22 @@
 # @backstage-community/plugin-multi-source-security-viewer
 
+## 1.3.0
+
+### Minor Changes
+
+- 088fc25: Backstage version bump to v1.58.0
+
+### Patch Changes
+
+- c068b2b: Add German, Spanish, French, Italian, and Japanese translations.
+- 6fb2972: Updated dependency `@playwright/test` to `1.66.1`.
+- 23f04d8: Updated dependency `@backstage-community/plugin-jenkins` to `^0.38.0`.
+- 7221875: Updated dependency `@backstage-community/plugin-azure-devops` to `^0.39.0`.
+  Updated dependency `@backstage-community/plugin-azure-devops-common` to `^0.30.0`.
+- 7931ab7: The entity tab title in the new frontend system can now be translated. A new translation ref is exported for this.
+- Updated dependencies [088fc25]
+  - @backstage-community/plugin-multi-source-security-viewer-common@1.3.0
+
 ## 1.2.0
 
 ### Minor Changes
