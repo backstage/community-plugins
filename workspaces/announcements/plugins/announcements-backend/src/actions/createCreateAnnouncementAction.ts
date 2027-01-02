@@ -66,7 +66,7 @@ export function createCreateAnnouncementAction(options: {
             .string()
             .optional()
             .describe(
-              'ISO 8601 datetime when the announcement expires (optional)',
+              'ISO 8601 date of the last day the announcement is current, inclusive (optional)',
             ),
           category: z
             .string()

@@ -88,6 +88,7 @@ const renderAnnouncementForm = async ({
   tags = mockTags,
   tagsLoading = false,
   initialTags,
+  initialData,
   onSubmit: onSubmitProp,
 }: {
   active?: boolean;
@@ -97,6 +98,7 @@ const renderAnnouncementForm = async ({
   tags?: Tag[];
   tagsLoading?: boolean;
   initialTags?: Tag[];
+  initialData?: Partial<Announcement>;
   onSubmit?: jest.Mock;
 } = {}) => {
   const mockAnnouncementsApi = createMockAnnouncementsApi(
@@ -118,7 +120,12 @@ const renderAnnouncementForm = async ({
     >
       <AnnouncementForm
         initialData={
-          { active, category, tags: initialTags ?? null } as Announcement
+          {
+            active,
+            category,
+            tags: initialTags ?? null,
+            ...initialData,
+          } as Announcement
         }
         onSubmit={onSubmit}
       />
@@ -297,6 +304,35 @@ describe('AnnouncementForm', () => {
         );
       });
     });
+  });
+
+  it('accepts an end date on the start date but not before it', async () => {
+    const { onSubmit } = await renderAnnouncementForm({
+      initialData: {
+        title: 'title',
+        excerpt: 'excerpt',
+        body: 'body',
+        start_at: '2026-12-22',
+        until_date: '2026-12-21',
+      },
+    });
+    const submitButton = screen.getByRole('button', { name: 'Submit' });
+
+    await userEvent.click(submitButton);
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await userEvent.type(
+      screen.getByRole('spinbutton', { name: 'day, Announcement end date' }),
+      '22',
+    );
+    await userEvent.click(submitButton);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        start_at: '2026-12-22',
+        until_date: '2026-12-22',
+      }),
+    );
   });
 
   describe('create category', () => {

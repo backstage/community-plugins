@@ -44,6 +44,7 @@ describe('AnnouncementsDatabase', () => {
   });
 
   afterEach(async () => {
+    jest.restoreAllMocks();
     await testDbClient('announcements').delete();
   });
 
@@ -140,6 +141,47 @@ describe('AnnouncementsDatabase', () => {
       on_behalf_of: 'group:default/team-a',
       updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
     });
+  });
+
+  it('should return announcements as current from their start through their whole end date', async () => {
+    const insert = (id: string, startAt: string, untilDate?: string) =>
+      store.insertAnnouncement({
+        id,
+        publisher: 'publisher',
+        title: 'title',
+        excerpt: 'excerpt',
+        body: 'body',
+        created_at: DateTime.fromISO('2026-12-01'),
+        active: true,
+        start_at: DateTime.fromISO(startAt),
+        until_date: untilDate ? DateTime.fromISO(untilDate) : undefined,
+        updated_at: DateTime.fromISO('2026-12-01'),
+      });
+
+    await insert('ended-yesterday', '2026-12-01', '2026-12-21');
+    await insert('ends-today', '2026-12-01', '2026-12-22T15:00');
+    await insert('no-end-date', '2026-12-01');
+    await insert('only-today', '2026-12-22', '2026-12-22');
+    await insert('starts-at-18', '2026-12-22T18:00');
+
+    const currentAt = async (now: string) => {
+      jest.spyOn(Date, 'now').mockReturnValue(DateTime.fromISO(now).toMillis());
+      const { count, results } = await store.announcements({ current: true });
+      expect(count).toBe(results.length);
+      return results.map(({ id }) => id).sort();
+    };
+
+    const currentToday = ['ends-today', 'no-end-date', 'only-today'];
+    expect(await currentAt('2026-12-22T00:00')).toEqual(currentToday);
+    expect(await currentAt('2026-12-22T17:59')).toEqual(currentToday);
+    expect(await currentAt('2026-12-22T23:59:59.999')).toEqual([
+      ...currentToday,
+      'starts-at-18',
+    ]);
+    expect(await currentAt('2026-12-23T00:00')).toEqual([
+      'no-end-date',
+      'starts-at-18',
+    ]);
   });
 
   it('should insert a new announcement', async () => {
