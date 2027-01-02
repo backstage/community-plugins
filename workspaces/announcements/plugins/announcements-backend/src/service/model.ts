@@ -23,10 +23,11 @@ import { DateTime } from 'luxon';
  */
 export type AnnouncementModel = Omit<
   Announcement,
-  'created_at' | 'start_at' | 'until_date' | 'updated_at'
+  'created_at' | 'start_at' | 'until_date' | 'updated_at' | 'published_at'
 > & {
   created_at: DateTime;
   start_at: DateTime;
   until_date?: DateTime | null;
   updated_at: DateTime;
+  published_at?: DateTime | null;
 };

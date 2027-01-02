@@ -53,6 +53,7 @@ export function createGetAnnouncementAction(options: {
           start_at: z.string(),
           until_date: z.string().nullable().optional(),
           updated_at: z.string(),
+          published_at: z.string().nullable().optional(),
           category: z
             .object({ slug: z.string(), title: z.string() })
             .optional(),
@@ -84,6 +85,7 @@ export function createGetAnnouncementAction(options: {
             ? announcement.until_date.toUTC().toISO()
             : undefined,
           updated_at: announcement.updated_at.toUTC().toISO()!,
+          published_at: announcement.published_at?.toUTC().toISO(),
           category: announcement.category,
           on_behalf_of: announcement.on_behalf_of,
           tags: announcement.tags,

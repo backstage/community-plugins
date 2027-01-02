@@ -31,7 +31,7 @@ export type AnnouncementsPageProps = {
   tags?: string[];
   hideStartAt?: boolean;
   markdownRenderer?: MarkdownRendererTypeProps;
-  sortby?: 'created_at' | 'start_at';
+  sortby?: 'created_at' | 'start_at' | 'published_at';
   order?: 'asc' | 'desc';
 };
 
@@ -64,7 +64,7 @@ export const AnnouncementsPage = (props: AnnouncementsPageProps) => {
                 ? searchParams.get('tags')?.split(',')
                 : undefined)
             }
-            sortBy={sortby ?? 'created_at'}
+            sortBy={sortby ?? 'published_at'}
             order={order ?? 'desc'}
             hideStartAt={hideStartAt}
             active

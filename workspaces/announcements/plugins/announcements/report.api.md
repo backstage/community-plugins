@@ -19,7 +19,7 @@ export const AnnouncementsCard: (input: {
   category?: string;
   active?: boolean;
   variant?: InfoCardVariants;
-  sortBy?: 'created_at' | 'start_at';
+  sortBy?: 'created_at' | 'start_at' | 'published_at';
   order?: 'asc' | 'desc';
   current?: boolean;
   hideStartAt?: boolean;
@@ -66,7 +66,7 @@ export const NewAnnouncementBanner: (props: {
   active?: boolean;
   current?: boolean;
   tags?: string[];
-  sortBy?: 'created_at' | 'updated_at';
+  sortBy?: 'created_at' | 'updated_at' | 'published_at';
   cardOptions?: {
     titleLength?: number;
     excerptLength?: number;

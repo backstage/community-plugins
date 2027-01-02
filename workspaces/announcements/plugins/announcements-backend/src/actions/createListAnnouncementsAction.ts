@@ -55,7 +55,7 @@ export function createListAnnouncementsAction(options: {
           tags: z.array(z.string()).optional().describe('Filter by tag slugs'),
           active: z.boolean().optional().describe('Filter by active status'),
           sortBy: z
-            .enum(['created_at', 'start_at', 'updated_at'])
+            .enum(['created_at', 'start_at', 'updated_at', 'published_at'])
             .optional()
             .describe('Field to sort by (default: created_at)'),
           order: z
@@ -80,6 +80,7 @@ export function createListAnnouncementsAction(options: {
               start_at: z.string(),
               until_date: z.string().nullable().optional(),
               updated_at: z.string(),
+              published_at: z.string().nullable().optional(),
               category: z
                 .object({ slug: z.string(), title: z.string() })
                 .optional(),
@@ -119,6 +120,7 @@ export function createListAnnouncementsAction(options: {
             start_at: a.start_at.toUTC().toISO()!,
             until_date: a.until_date ? a.until_date.toUTC().toISO() : undefined,
             updated_at: a.updated_at.toUTC().toISO()!,
+            published_at: a.published_at?.toUTC().toISO(),
             category: a.category,
             on_behalf_of: a.on_behalf_of,
             tags: a.tags,

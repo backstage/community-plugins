@@ -85,6 +85,7 @@ describe('AnnouncementsDatabase', () => {
       until_date: null,
       on_behalf_of: 'group:default/team-a',
       updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+      published_at: null,
     });
   });
 
@@ -139,6 +140,7 @@ describe('AnnouncementsDatabase', () => {
       until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
       on_behalf_of: 'group:default/team-a',
       updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+      published_at: null,
     });
   });
 
@@ -176,6 +178,7 @@ describe('AnnouncementsDatabase', () => {
           until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
           on_behalf_of: 'group:default/team-a',
           updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+          published_at: null,
         },
       ],
     });
@@ -231,6 +234,7 @@ describe('AnnouncementsDatabase', () => {
           until_date: timestampToDateTime('2025-03-18T13:00:00.708Z'),
           on_behalf_of: 'group:default/team-a',
           updated_at: timestampToDateTime(time.toISO()),
+          published_at: null,
         },
       ],
     });
@@ -352,6 +356,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
           {
             id: 'id',
@@ -370,6 +375,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -425,6 +431,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -508,6 +515,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -591,6 +599,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
           {
             id: 'id2',
@@ -606,6 +615,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -662,6 +672,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-19T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-27T15:28:08.539Z'),
+            published_at: null,
           },
           {
             id: 'id1',
@@ -677,6 +688,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -733,6 +745,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
           {
             id: 'id2',
@@ -748,6 +761,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-27T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -804,6 +818,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-26T15:28:08.539Z'),
+            published_at: null,
           },
           {
             id: 'id1',
@@ -819,6 +834,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-17T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2023-10-25T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
@@ -875,6 +891,7 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-18T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2025-10-27T15:28:08.539Z'),
+            published_at: null,
           },
           {
             id: 'id1',
@@ -890,9 +907,66 @@ describe('AnnouncementsDatabase', () => {
             until_date: timestampToDateTime('2025-02-17T13:00:00.708Z'),
             on_behalf_of: 'group:default/team-a',
             updated_at: timestampToDateTime('2025-10-25T15:28:08.539Z'),
+            published_at: null,
           },
         ],
       });
+    });
+
+    it('sortBy published_at, with unpublished announcements by created_at', async () => {
+      const insert = (
+        id: string,
+        created_at: string,
+        published_at: string | null,
+      ) =>
+        store.insertAnnouncement({
+          id,
+          publisher: 'publisher',
+          title: 'title',
+          excerpt: 'excerpt',
+          body: 'body',
+          created_at: DateTime.fromISO(created_at, { setZone: true }),
+          active: published_at !== null,
+          start_at: DateTime.fromISO(published_at ?? created_at),
+          updated_at: DateTime.fromISO(created_at),
+          published_at: published_at
+            ? DateTime.fromISO(published_at, { setZone: true })
+            : null,
+        });
+      await insert('activated-draft', '2025-01-01', '2025-01-10T12:00:00Z');
+      await insert('scheduled', '2025-01-03', '2999-01-01T12:00:00Z');
+      await insert('earlier', '2025-01-02', '2025-01-05T20:00:00+09:00');
+      await insert('draft', '2025-01-05T20:30:00+09:00', null);
+      await insert('same-day-b', '2025-01-03', '2025-01-05T12:00:00Z');
+      await insert('same-day-c', '2025-01-02', '2025-01-05T12:00:00Z');
+      await insert('same-day-a', '2025-01-02', '2025-01-05T12:00:00Z');
+
+      const expected = [
+        'activated-draft',
+        'same-day-b',
+        'same-day-c',
+        'same-day-a',
+        'draft',
+        'earlier',
+        'scheduled',
+      ];
+      const desc = await store.announcements({ sortBy: 'published_at' });
+      expect(desc.results.map(a => a.id)).toEqual(expected);
+      expect(desc.results.map(a => a.published_at?.toISO())).toEqual([
+        '2025-01-10T12:00:00.000Z',
+        '2025-01-05T12:00:00.000Z',
+        '2025-01-05T12:00:00.000Z',
+        '2025-01-05T12:00:00.000Z',
+        undefined,
+        '2025-01-05T11:00:00.000Z',
+        '2999-01-01T12:00:00.000Z',
+      ]);
+
+      const asc = await store.announcements({
+        sortBy: 'published_at',
+        order: 'asc',
+      });
+      expect(asc.results.map(a => a.id)).toEqual(expected.reverse());
     });
   });
 });

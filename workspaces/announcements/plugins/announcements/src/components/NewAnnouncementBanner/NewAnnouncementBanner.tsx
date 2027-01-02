@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import { useEffect, useState } from 'react';
-import { DateTime } from 'luxon';
 import { Link, Alert, ButtonIcon, Box } from '@backstage/ui';
 import { useApi, useRouteRef, useAnalytics } from '@backstage/core-plugin-api';
 import {
@@ -37,6 +36,7 @@ import {
 } from '@remixicon/react';
 
 import { announcementViewRouteRef } from '../../routes';
+import { getPublishedAt } from '../utils/announcementDateUtils';
 import { truncate } from '../utils/truncateUtils';
 
 type CardOptions = {
@@ -166,7 +166,7 @@ type NewAnnouncementBannerProps = {
   active?: boolean;
   current?: boolean;
   tags?: string[];
-  sortBy?: 'created_at' | 'updated_at';
+  sortBy?: 'created_at' | 'updated_at' | 'published_at';
   cardOptions?: CardOptions;
 };
 
@@ -177,7 +177,7 @@ export const NewAnnouncementBanner = (props: NewAnnouncementBannerProps) => {
     tags,
     active,
     current,
-    sortBy,
+    sortBy = 'published_at',
     cardOptions = {
       titleLength: MAX_TITLE_LENGTH,
       excerptLength: MAX_EXCERPT_LENGTH,
@@ -229,7 +229,7 @@ export const NewAnnouncementBanner = (props: NewAnnouncementBannerProps) => {
     }
     // lastSeenDate as backward-compatible fallback for announcements dismissed
     // before per-ID tracking was introduced
-    if (lastSeen >= DateTime.fromISO(announcement.created_at)) {
+    if (lastSeen >= getPublishedAt(announcement)) {
       return false;
     }
     return true;

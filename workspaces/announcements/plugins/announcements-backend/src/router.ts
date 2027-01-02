@@ -44,6 +44,7 @@ import {
 import { signalAnnouncement } from './service/signal';
 import { AnnouncementsContext } from './service';
 import { sendAnnouncementNotification } from './service/announcementNotification';
+import { getPublishedAt } from './service/publishedAt';
 
 interface AnnouncementRequest {
   publisher: string;
@@ -72,7 +73,7 @@ type GetAnnouncementsQueryParams = {
   page?: number;
   max?: number;
   active?: string;
-  sortby?: 'created_at' | 'start_at' | 'updated_at';
+  sortby?: 'created_at' | 'start_at' | 'updated_at' | 'published_at';
   order?: 'asc' | 'desc';
   current?: boolean;
   tags?: string[];
@@ -154,7 +155,12 @@ export async function createRouter(
           max,
           offset: page ? (page - 1) * (max ?? 10) : undefined,
           active: active === 'true',
-          sortBy: ['created_at', 'start_at', 'updated_at'].includes(sortby)
+          sortBy: [
+            'created_at',
+            'start_at',
+            'updated_at',
+            'published_at',
+          ].includes(sortby)
             ? sortby
             : 'created_at',
           order: ['asc', 'desc'].includes(order) ? order : 'desc',
@@ -289,6 +295,10 @@ export async function createRouter(
             id: uuid(),
             created_at: DateTime.now(),
             updated_at: DateTime.now(),
+            published_at: getPublishedAt({
+              active: req.body.active,
+              start_at: startAt,
+            }),
             start_at: startAt,
             until_date: untilDate,
             tags: validatedTags,
@@ -378,6 +388,8 @@ export async function createRouter(
           ? tags.map(tag => slugify(tag.trim(), { lower: true }))
           : [];
 
+      const startAt = DateTime.fromISO(start_at);
+
       const announcement =
         await persistenceContext.announcementsStore.updateAnnouncement({
           ...initialAnnouncement,
@@ -389,7 +401,12 @@ export async function createRouter(
             category,
             active,
             updated_at: DateTime.now(),
-            start_at: DateTime.fromISO(start_at),
+            published_at: getPublishedAt({
+              active,
+              start_at: startAt,
+              published_at: initialAnnouncement.published_at,
+            }),
+            start_at: startAt,
             until_date: until_date ? DateTime.fromISO(until_date) : undefined,
             on_behalf_of,
             tags: validatedTags,

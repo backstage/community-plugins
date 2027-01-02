@@ -33,6 +33,7 @@ const mockAnnouncementModel = {
   start_at: now,
   until_date: undefined,
   updated_at: now,
+  published_at: now,
   category: undefined,
   on_behalf_of: undefined,
   tags: undefined,
@@ -99,6 +100,7 @@ describe('createListAnnouncementsAction', () => {
     expect(ann.id).toBe('ann-1');
     expect(ann.title).toBe('Test Announcement');
     expect(ann.created_at).toBe(nowIso);
+    expect(ann.published_at).toBe(nowIso);
   });
 
   it('passes filters to the store', async () => {

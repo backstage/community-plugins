@@ -93,6 +93,38 @@ describe('NewAnnouncementBanner', () => {
     expect(screen.getAllByRole('link').length).toBeGreaterThan(0);
   });
 
+  it('shows a draft that was published after the last seen announcement', async () => {
+    const lastSeen = DateTime.fromISO('2025-01-02T12:00:00.000Z');
+    const created = '2025-01-01T12:00:00.000Z';
+    const draft = {
+      id: 'draft',
+      title: 'Activated draft',
+      excerpt: 'Excerpt',
+      body: 'Body',
+      publisher: 'Publisher 1',
+      created_at: created,
+      updated_at: created,
+      active: true,
+      start_at: created,
+    };
+    const mockApi = mockAnnouncementsApi({
+      count: 2,
+      results: [
+        { ...draft, published_at: '2025-01-03T12:00:00.000Z' },
+        { ...draft, id: 'seen', title: 'Seen', published_at: lastSeen.toISO() },
+      ],
+    });
+    mockApi.lastSeenDate.mockReturnValue(lastSeen);
+
+    await renderNewAnnouncementBanner(mockApi);
+
+    expect(await screen.findByText('Activated draft')).toBeInTheDocument();
+    expect(screen.queryByText('Seen')).not.toBeInTheDocument();
+    expect(mockApi.announcements).toHaveBeenCalledWith(
+      expect.objectContaining({ max: 1, sortBy: 'published_at' }),
+    );
+  });
+
   it('hides the announcement banner when dismissed', async () => {
     const mockApi = mockAnnouncementsApi({
       count: 1,

@@ -29,7 +29,13 @@ const announcementsTable = 'announcements';
  */
 type AnnouncementUpsert = Omit<
   Announcement,
-  'category' | 'tags' | 'created_at' | 'start_at' | 'until_date' | 'updated_at'
+  | 'category'
+  | 'tags'
+  | 'created_at'
+  | 'start_at'
+  | 'until_date'
+  | 'updated_at'
+  | 'published_at'
 > & {
   category?: string;
   tags?: string[];
@@ -37,6 +43,7 @@ type AnnouncementUpsert = Omit<
   start_at: DateTime;
   until_date?: DateTime;
   updated_at: DateTime;
+  published_at?: DateTime | null;
 };
 
 /**
@@ -124,13 +131,14 @@ const announcementUpsertToDB = (
     excerpt: announcement.excerpt,
     body: announcement.body,
     publisher: announcement.publisher,
-    created_at: announcement.created_at.toSQL()!,
+    created_at: announcement.created_at.toUTC().toSQL()!,
     updated_at: announcement.updated_at.toSQL()!,
     active: announcement.active,
     start_at: announcement.start_at.toSQL()!,
     until_date: announcement.until_date
       ? announcement.until_date.toSQL()!
       : null,
+    published_at: announcement.published_at?.toUTC().toSQL() ?? null,
     on_behalf_of: announcement.on_behalf_of,
     tags:
       announcement.tags && announcement.tags.length > 0
@@ -171,6 +179,9 @@ const DBToAnnouncementWithCategory = (
       ? timestampToDateTime(announcementDb.until_date)
       : null,
     updated_at: timestampToDateTime(announcementDb.updated_at),
+    published_at: announcementDb.published_at
+      ? timestampToDateTime(announcementDb.published_at)
+      : null,
     on_behalf_of: announcementDb.on_behalf_of ?? undefined,
   };
 };
@@ -246,9 +257,23 @@ export class AnnouncementsDatabase {
         'on_behalf_of',
         'tags',
         'updated_at',
+        'published_at',
       )
-      .orderBy(sortBy, order)
       .leftJoin('categories', 'announcements.category', 'categories.slug');
+    if (sortBy === 'published_at') {
+      // Drafts and announcements that haven't started yet sort by creation date
+      queryBuilder
+        .orderByRaw(
+          `CASE WHEN published_at <= ? THEN published_at ELSE created_at END ${
+            order === 'asc' ? 'asc' : 'desc'
+          }`,
+          [DateTime.utc().toSQL()],
+        )
+        .orderBy('created_at', order)
+        .orderBy('id', order);
+    } else {
+      queryBuilder.orderBy(sortBy, order);
+    }
     filterState(queryBuilder);
     filterRange(queryBuilder);
 
@@ -327,6 +352,7 @@ export class AnnouncementsDatabase {
           'on_behalf_of',
           'tags',
           'updated_at',
+          'published_at',
         )
         .leftJoin('categories', 'announcements.category', 'categories.slug')
         .where('id', id)

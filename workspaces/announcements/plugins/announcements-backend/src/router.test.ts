@@ -111,6 +111,7 @@ describe('createRouter', () => {
     start_at: DateTime.fromISO('2025-01-01T00:00:00.000Z'),
     until_date: DateTime.fromISO('2025-02-01T00:00:00.000Z'),
     updated_at: DateTime.fromISO('2025-01-01T00:00:00.000Z'),
+    published_at: DateTime.fromISO('2025-01-01T00:00:00.000Z'),
     tags: [],
   };
 
@@ -315,6 +316,15 @@ describe('createRouter', () => {
         },
       ]);
       expectAuditorSuccess();
+    });
+    it('supports sorting by publish date', async () => {
+      announcementsMock.mockReturnValueOnce({ count: 0, results: [] });
+
+      await request(app).get('/announcements?sortby=published_at');
+
+      expect(announcementsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ sortBy: 'published_at', order: 'desc' }),
+      );
     });
     it('filters announcements by single tag', async () => {
       announcementsMock.mockReturnValueOnce({
@@ -532,7 +542,14 @@ describe('createRouter', () => {
         metadata: { action: EVENTS_ACTION_CREATE_ANNOUNCEMENT },
       });
       expect(mockSignals.publish).toHaveBeenCalledWith(
-        expect.objectContaining({ channel: SIGNALS_CHANNEL_ANNOUNCEMENTS }),
+        expect.objectContaining({
+          channel: SIGNALS_CHANNEL_ANNOUNCEMENTS,
+          message: {
+            data: expect.objectContaining({
+              published_at: announcement.published_at.toString(),
+            }),
+          },
+        }),
       );
       expect(mockNotificationService.send).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -551,6 +568,30 @@ describe('createRouter', () => {
       );
       expectAuditorSuccess();
     });
+
+    it.each([
+      { active: true, published_at: DateTime.fromISO('2999-01-01') },
+      { active: false, published_at: null },
+    ])(
+      'ignores a publish date in the request when active is $active',
+      async ({ active, published_at }) => {
+        insertAnnouncementMock.mockResolvedValueOnce(announcement);
+
+        await request(app)
+          .post('/announcements')
+          .send({
+            ...payload,
+            active,
+            start_at: '2999-01-01',
+            until_date: undefined,
+            published_at: '2020-01-01',
+          });
+
+        expect(insertAnnouncementMock).toHaveBeenCalledWith(
+          expect.objectContaining({ published_at }),
+        );
+      },
+    );
 
     it('does not signal or notify for an inactive announcement', async () => {
       insertAnnouncementMock.mockResolvedValueOnce({
@@ -611,6 +652,7 @@ describe('createRouter', () => {
       announcementByIDMock.mockResolvedValueOnce({
         ...announcement,
         active: false,
+        published_at: null,
       });
       updateAnnouncementMock.mockResolvedValueOnce({
         ...announcement,
@@ -633,6 +675,7 @@ describe('createRouter', () => {
           active: true,
           start_at: expect.any(DateTime),
           until_date: expect.any(DateTime),
+          published_at: expect.any(DateTime),
           tags: ['new-tag'],
         }),
       );
@@ -653,6 +696,19 @@ describe('createRouter', () => {
         }),
       );
       expectAuditorSuccess();
+    });
+
+    it('keeps the stored publish date and ignores one in the request', async () => {
+      announcementByIDMock.mockResolvedValueOnce(announcement);
+      updateAnnouncementMock.mockResolvedValueOnce(announcement);
+
+      await request(app)
+        .put('/announcements/uuid')
+        .send({ ...payload, published_at: '2020-01-01' });
+
+      expect(updateAnnouncementMock).toHaveBeenCalledWith(
+        expect.objectContaining({ published_at: announcement.published_at }),
+      );
     });
 
     it('does not signal or notify when the announcement was already active', async () => {

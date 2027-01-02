@@ -52,6 +52,7 @@ export const signalAnnouncement = async (
           ? announcement.until_date.toString()
           : null,
         updated_at: announcement.updated_at.toString(),
+        published_at: announcement.published_at?.toString() ?? null,
       },
     },
   });

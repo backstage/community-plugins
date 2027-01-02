@@ -34,6 +34,7 @@ const mockAnnouncementModel = {
   start_at: now,
   until_date: undefined,
   updated_at: now,
+  published_at: now,
   category: undefined,
   on_behalf_of: undefined,
   tags: undefined,
@@ -85,6 +86,7 @@ describe('createGetAnnouncementAction', () => {
     expect(result.output.id).toBe('ann-1');
     expect(result.output.title).toBe('Test Announcement');
     expect(result.output.created_at).toBe(nowIso);
+    expect(result.output.published_at).toBe(nowIso);
     expect(result.output.start_at).toBe(nowIso);
   });
 

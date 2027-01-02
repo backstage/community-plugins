@@ -13,7 +13,6 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { DateTime } from 'luxon';
 import {
   InfoCard,
   InfoCardVariants,
@@ -25,7 +24,10 @@ import {
   announcementViewRouteRef,
   rootRouteRef,
 } from '../../routes';
-import { formatAnnouncementStartTime } from '../utils/announcementDateUtils';
+import {
+  formatAnnouncementStartTime,
+  getPublishedAt,
+} from '../utils/announcementDateUtils';
 import {
   announcementsApiRef,
   useAnnouncements,
@@ -51,7 +53,7 @@ type AnnouncementsCardOpts = {
   category?: string;
   active?: boolean;
   variant?: InfoCardVariants;
-  sortBy?: 'created_at' | 'start_at';
+  sortBy?: 'created_at' | 'start_at' | 'published_at';
   order?: 'asc' | 'desc';
   current?: boolean;
   hideStartAt?: boolean;
@@ -63,7 +65,7 @@ export const AnnouncementsCard = ({
   category,
   active,
   variant = 'gridItem',
-  sortBy,
+  sortBy = 'published_at',
   order,
   current,
   hideStartAt,
@@ -122,9 +124,11 @@ export const AnnouncementsCard = ({
         }
       >
         {announcement => {
+          const publishedAt = getPublishedAt(announcement);
           const isNew =
+            announcement.active &&
             !announcementsApi.isAnnouncementDismissed(announcement.id) &&
-            lastSeen < DateTime.fromISO(announcement.created_at);
+            lastSeen < publishedAt;
 
           return (
             <ListRow
@@ -155,7 +159,7 @@ export const AnnouncementsCard = ({
                 </Link>
 
                 <Text variant="body-small" color="secondary" as="span">
-                  {DateTime.fromISO(announcement.created_at).toRelative()}
+                  {publishedAt.toRelative()}
                   {announcement.category && (
                     <>
                       {` ${t('announcementsCard.in')} `}
