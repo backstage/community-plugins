@@ -58,6 +58,7 @@ describe('JFrogArtifactoryRepositoryCard', () => {
       'hello-world',
       'artifactory',
       'docker-local',
+      'docker',
     );
   });
 

@@ -24,6 +24,9 @@ export const JFROG_ARTIFACTORY_ANNOTATION_TARGET_PROXY =
 export const JFROG_ARTIFACTORY_ANNOTATION_REPO_FILTER =
   'jfrog-artifactory/repo-filter';
 
+export const JFROG_ARTIFACTORY_ANNOTATION_ARTIFACT_TYPE =
+  'jfrog-artifactory/artifact-type';
+
 export const useJFrogArtifactoryAppData = ({ entity }: { entity: Entity }) => {
   const imageName =
     entity?.metadata.annotations?.[JFROG_ARTIFACTORY_ANNOTATION_IMAGE_NAME] ??
@@ -38,5 +41,13 @@ export const useJFrogArtifactoryAppData = ({ entity }: { entity: Entity }) => {
   if (!imageName) {
     throw new Error("'JFrog Artifactory' annotations are missing");
   }
-  return { imageName, targetProxy, repoFilter };
+
+  const artifactType =
+    entity.metadata.annotations?.[JFROG_ARTIFACTORY_ANNOTATION_ARTIFACT_TYPE] ??
+    'docker';
+  if (artifactType !== 'docker' && artifactType !== 'helm') {
+    throw new Error(`Unsupported artifact type: ${artifactType}`);
+  }
+
+  return { imageName, targetProxy, repoFilter, artifactType } as const;
 };

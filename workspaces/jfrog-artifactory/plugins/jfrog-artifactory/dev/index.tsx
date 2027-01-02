@@ -42,7 +42,8 @@ import { jfrogArtifactoryApiRef, JFrogArtifactoryApiV1 } from '../src/api';
 import jfrogArtifactoryPlugin from '../src';
 import jfrogArtifactoryTranslationsModule from '../src/translations';
 import { mockTags } from '../src/__fixtures__/mockTags';
-import { TagsResponse } from '../src/types';
+import { mockHelmTags } from '../src/__fixtures__/mockHelmTags';
+import { ArtifactType, TagsResponse } from '../src/types';
 import { createDevAppLanguageApi, devSidebarContent } from './shared';
 
 const mockEntity: Entity = {
@@ -62,9 +63,25 @@ const mockEntity: Entity = {
   },
 };
 
+const helmEntity: Entity = {
+  ...mockEntity,
+  metadata: {
+    name: 'backstage-chart',
+    annotations: {
+      'jfrog-artifactory/image-name': 'backstage-chart',
+      'jfrog-artifactory/artifact-type': 'helm',
+    },
+  },
+};
+
 class MockJFrogArtifactoryApi implements JFrogArtifactoryApiV1 {
-  async getTags(_repo: string): Promise<TagsResponse> {
-    return Promise.resolve(mockTags as TagsResponse);
+  async getTags(
+    _repo: string,
+    _target?: string,
+    _repoFilter?: string,
+    artifactType?: ArtifactType,
+  ): Promise<TagsResponse> {
+    return artifactType === 'helm' ? mockHelmTags : (mockTags as TagsResponse);
   }
 }
 const mockJFrogArtifactoryApi = new MockJFrogArtifactoryApi();
@@ -91,7 +108,8 @@ const catalogPluginOverrides = catalogPlugin.withOverrides({
         defineParams({
           api: catalogApiRef,
           deps: {},
-          factory: () => new InMemoryCatalogClient({ entities: [mockEntity] }),
+          factory: () =>
+            new InMemoryCatalogClient({ entities: [mockEntity, helmEntity] }),
         }),
     }),
   ],

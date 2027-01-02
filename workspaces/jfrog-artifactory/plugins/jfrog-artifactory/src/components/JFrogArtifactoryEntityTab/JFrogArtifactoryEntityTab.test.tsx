@@ -24,6 +24,7 @@ import {
 import { screen } from '@testing-library/react';
 
 import { jfrogArtifactoryApiRef } from '../../api';
+import { mockHelmTags } from '../../__fixtures__/mockHelmTags';
 import { mockTags } from '../../__fixtures__/mockTags';
 import { JFrogArtifactoryEntityTab } from './JFrogArtifactoryEntityTab';
 
@@ -48,7 +49,7 @@ describe('JFrogArtifactoryEntityTab', () => {
     getTags.mockResolvedValue(mockTags);
   });
 
-  it('passes entity annotations through to the repository card', async () => {
+  const renderTab = async (component: Entity) => {
     await renderInTestApp(
       <TestApiProvider
         apis={[
@@ -56,12 +57,15 @@ describe('JFrogArtifactoryEntityTab', () => {
           [coreApis.translation, mockApis.translation()],
         ]}
       >
-        <EntityProvider entity={entity}>
+        <EntityProvider entity={component}>
           <JFrogArtifactoryEntityTab />
         </EntityProvider>
       </TestApiProvider>,
     );
+  };
 
+  it('passes entity annotations through to the repository card', async () => {
+    await renderTab(entity);
     expect(
       await screen.findByRole('heading', {
         name: 'JFrog Artifactory repository: hello-world',
@@ -71,8 +75,35 @@ describe('JFrogArtifactoryEntityTab', () => {
       'hello-world',
       'artifactory',
       'docker-local',
+      'docker',
     );
     expect(screen.getByText('4.1.1')).toBeInTheDocument();
+    expect(screen.getByText('Manifest')).toBeInTheDocument();
+  });
+
+  it('shows Helm chart versions without the Docker manifest', async () => {
+    getTags.mockResolvedValue(mockHelmTags);
+    await renderTab({
+      ...entity,
+      metadata: {
+        name: 'backstage-chart',
+        annotations: {
+          'jfrog-artifactory/image-name': 'backstage-chart',
+          'jfrog-artifactory/artifact-type': 'helm',
+        },
+      },
+    });
+
+    expect(await screen.findByText('2.1.0')).toBeInTheDocument();
+    expect(screen.getByText('2.0.0')).toBeInTheDocument();
+    expect(screen.getAllByText(/helm-local/)).toHaveLength(2);
+    expect(screen.queryByText('Manifest')).not.toBeInTheDocument();
+    expect(getTags).toHaveBeenCalledWith(
+      'backstage-chart',
+      undefined,
+      undefined,
+      'helm',
+    );
   });
 
   it('throws when the entity is missing the image-name annotation', async () => {
@@ -84,19 +115,8 @@ describe('JFrogArtifactoryEntityTab', () => {
       },
     };
 
-    await expect(
-      renderInTestApp(
-        <TestApiProvider
-          apis={[
-            [jfrogArtifactoryApiRef, { getTags }],
-            [coreApis.translation, mockApis.translation()],
-          ]}
-        >
-          <EntityProvider entity={missingAnnotationEntity}>
-            <JFrogArtifactoryEntityTab />
-          </EntityProvider>
-        </TestApiProvider>,
-      ),
-    ).rejects.toThrow("'JFrog Artifactory' annotations are missing");
+    await expect(renderTab(missingAnnotationEntity)).rejects.toThrow(
+      "'JFrog Artifactory' annotations are missing",
+    );
   });
 });

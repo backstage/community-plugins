@@ -20,15 +20,17 @@ import { useJFrogArtifactoryAppData } from '../useJFrogArtifactoryAppData';
 
 export const JFrogArtifactoryEntityTab = () => {
   const { entity } = useEntity();
-  const { imageName, targetProxy, repoFilter } = useJFrogArtifactoryAppData({
-    entity,
-  });
+  const { imageName, targetProxy, repoFilter, artifactType } =
+    useJFrogArtifactoryAppData({
+      entity,
+    });
 
   return (
     <JFrogArtifactoryRepositoryCard
       image={imageName}
       target={targetProxy}
       repoFilter={repoFilter}
+      artifactType={artifactType}
     />
   );
 };
