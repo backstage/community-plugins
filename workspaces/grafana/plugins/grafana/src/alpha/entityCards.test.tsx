@@ -51,6 +51,33 @@ describe('Entity card extensions', () => {
     );
   });
 
+  it('should show the State column on the Alerts card', async () => {
+    const mockApiWithAlert: GrafanaApi = {
+      ...mockGrafanaApi,
+      alertsForSelector: async () => [
+        {
+          name: 'High CPU usage',
+          state: 'alerting',
+          matchingSelector: 'service=awesome-service',
+          url: 'https://grafana.example.com/alerting/1',
+        },
+      ],
+    };
+
+    renderInTestApp(
+      <TestApiProvider apis={[[grafanaApiRef, mockApiWithAlert]] as const}>
+        <EntityProvider entity={sampleEntity.entity}>
+          {createExtensionTester(cards.entityGrafanaAlertsCard).reactElement()}
+        </EntityProvider>
+      </TestApiProvider>,
+    );
+
+    expect(
+      await screen.findByRole('columnheader', { name: 'State' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('High CPU usage')).toBeInTheDocument();
+  });
+
   it('should render the Dashboards card', async () => {
     renderInTestApp(
       <TestApiProvider apis={[[grafanaApiRef, mockGrafanaApi]] as const}>
