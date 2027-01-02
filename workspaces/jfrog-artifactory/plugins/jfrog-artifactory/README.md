@@ -1,6 +1,6 @@
 # JFrog Artifactory plugin for Backstage
 
-The JFrog Artifactory plugin displays information about your container images within the JFrog Artifactory registry.
+The JFrog Artifactory plugin displays Docker images and Helm chart versions from the JFrog Artifactory registry.
 
 ## For administrators
 
@@ -138,9 +138,19 @@ proxy:
 
    The annotations serve the following purposes:
 
-   - `jfrog-artifactory/image-name`: Specifies the image name to display in the Artifactory tab
+   - `jfrog-artifactory/image-name`: Specifies the Docker image or Helm chart name
+   - `jfrog-artifactory/artifact-type`: Optional package type. Defaults to `docker`. Set it to `helm` for Helm charts.
    - `jfrog-artifactory/target-proxy`: Specifies which Artifactory instance to use (for multiple instances)
    - `jfrog-artifactory/repo-filter`: Optional filter to limit which repositories are displayed for this entity (supports wildcard patterns)
+
+   To display Helm chart versions without the Docker manifest column:
+
+   ```yaml title="catalog-info.yaml"
+   metadata:
+     annotations:
+       jfrog-artifactory/image-name: backstage-chart
+       jfrog-artifactory/artifact-type: helm
+   ```
 
    **Note on repository filtering:**
 
@@ -153,7 +163,7 @@ proxy:
 
 ### Using the JFrog Artifactory plugin in Backstage
 
-JFrog Artifactory is a front-end plugin that enables you to view the information about the container images that are available in your JFrog Artifactory registry.
+JFrog Artifactory is a front-end plugin that enables you to view Docker images and Helm charts in your JFrog Artifactory registry.
 
 #### Prerequisites
 
@@ -168,4 +178,4 @@ JFrog Artifactory is a front-end plugin that enables you to view the information
 
    ![jfrog-tab](./images/jfrog-plugin-user1.png)
 
-   The **JFROG ARTIFACTORY** tab contains a list of container images and related information, such as **VERSION**, **REPOSITORIES**, **MANIFEST**, **MODIFIED**, and **SIZE**.
+   The **JFROG ARTIFACTORY** tab shows **VERSION**, **REPOSITORIES**, **MODIFIED**, and **SIZE** for each package version. Docker images also show **MANIFEST**.

@@ -30,7 +30,7 @@ import { EntityInfoCard } from '@backstage/plugin-catalog-react';
 import { RiExternalLinkLine } from '@remixicon/react';
 
 import { jfrogArtifactoryApiRef } from '../../api';
-import { Edge } from '../../types';
+import { ArtifactType, Edge } from '../../types';
 import {
   filterRepositoryRows,
   getColumns,
@@ -47,20 +47,27 @@ interface JFrogArtifactoryRepositoryCardProps {
   image: string;
   target?: string;
   repoFilter?: string;
+  artifactType?: ArtifactType;
 }
 
 export function JFrogArtifactoryRepositoryCard({
   image,
   target,
   repoFilter,
+  artifactType = 'docker',
 }: JFrogArtifactoryRepositoryCardProps) {
   const jfrogArtifactoryClient = useApi(jfrogArtifactoryApiRef);
   const { t } = useTranslation();
   const title = t('table.title', { image });
 
   const { loading, value: tagsResponse } = useAsync(async () => {
-    return jfrogArtifactoryClient.getTags(image, target, repoFilter);
-  }, [jfrogArtifactoryClient, image, target, repoFilter]);
+    return jfrogArtifactoryClient.getTags(
+      image,
+      target,
+      repoFilter,
+      artifactType,
+    );
+  }, [jfrogArtifactoryClient, image, target, repoFilter, artifactType]);
 
   const data = useMemo<RepositoryRowData[]>(() => {
     const edges = tagsResponse?.data.versions.edges ?? [];
@@ -74,18 +81,26 @@ export function JFrogArtifactoryRepositoryCard({
           `${edge.node.repos.length}` +
           ' | ' +
           `${edge.node.repos.map(repo => repo.name).join('| ')}`,
-        manifestHash: edge.node.files.find(
-          manifest => manifest.name === 'manifest.json',
-        )?.sha256,
+        manifestHash:
+          artifactType === 'docker'
+            ? edge.node.files.find(
+                manifest => manifest.name === 'manifest.json',
+              )?.sha256
+            : undefined,
         modified: edge.node.modified,
         modifiedDisplay: formatDate(edge.node.modified),
         size: formatByteSize(sizeBytes),
         sizeBytes,
       };
     });
-  }, [tagsResponse]);
+  }, [tagsResponse, artifactType]);
 
-  const columns = useMemo(() => getColumns(t), [t]);
+  const columns = useMemo(() => {
+    const allColumns = getColumns(t);
+    return artifactType === 'helm'
+      ? allColumns.filter(column => column.id !== 'manifestHash')
+      : allColumns;
+  }, [t, artifactType]);
 
   const pageSizeOptions = useMemo<PageSizeOption[]>(
     () =>

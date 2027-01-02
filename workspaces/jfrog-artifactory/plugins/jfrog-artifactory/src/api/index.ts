@@ -20,7 +20,7 @@ import {
   IdentityApi,
 } from '@backstage/frontend-plugin-api';
 
-import { Edge, PageInfo, TagsResponse } from '../types';
+import { ArtifactType, Edge, PageInfo, TagsResponse } from '../types';
 
 const DEFAULT_PROXY_PATH = '/jfrog-artifactory/api';
 const MAX_PAGE_SIZE = 200;
@@ -30,6 +30,7 @@ export interface JFrogArtifactoryApiV1 {
     image: string,
     target?: string,
     repoFilter?: string,
+    artifactType?: ArtifactType,
   ): Promise<TagsResponse>;
 }
 
@@ -109,12 +110,17 @@ export class JFrogArtifactoryApiClient implements JFrogArtifactoryApiV1 {
     );
   }
 
-  async getTags(image: string, target?: string, repoFilter?: string) {
+  async getTags(
+    image: string,
+    target?: string,
+    repoFilter?: string,
+    artifactType: ArtifactType = 'docker',
+  ) {
     const proxyUrl = await this.getBaseUrl(target);
     const pageLimit = this.getPageLimit();
 
     const filter: any = {
-      packageId: `docker://${image}`,
+      packageId: `${artifactType}://${image}`,
       name: '*',
       ignorePreRelease: false,
     };

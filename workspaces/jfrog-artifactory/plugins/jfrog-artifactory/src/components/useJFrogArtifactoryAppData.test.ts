@@ -36,6 +36,7 @@ describe('useJFrogArtifactoryAppData', () => {
       imageName: 'hello-world',
       targetProxy: 'artifactory',
       repoFilter: 'docker-local',
+      artifactType: 'docker',
     });
   });
 
@@ -55,7 +56,25 @@ describe('useJFrogArtifactoryAppData', () => {
       imageName: 'hello-world',
       targetProxy: undefined,
       repoFilter: undefined,
+      artifactType: 'docker',
     });
+  });
+
+  it('rejects unsupported package types', () => {
+    const entity: Entity = {
+      apiVersion: 'backstage.io/v1alpha1',
+      kind: 'Component',
+      metadata: {
+        name: 'example',
+        annotations: {
+          'jfrog-artifactory/image-name': 'example',
+          'jfrog-artifactory/artifact-type': 'unknown',
+        },
+      },
+    };
+    expect(() => useJFrogArtifactoryAppData({ entity })).toThrow(
+      'Unsupported artifact type: unknown',
+    );
   });
 
   it('throws when the image-name annotation is missing', () => {

@@ -43,6 +43,43 @@ describe('JFrogArtifactoryApiClient', () => {
     jest.restoreAllMocks();
   });
 
+  const createClient = () =>
+    new JFrogArtifactoryApiClient({
+      discoveryApi: {
+        getBaseUrl: jest
+          .fn()
+          .mockResolvedValue('https://backstage.example/api/proxy'),
+      } as unknown as DiscoveryApi,
+      configApi: {
+        getOptionalString: jest.fn(),
+        getOptionalNumber: jest.fn().mockReturnValue(450),
+      } as unknown as ConfigApi,
+      identityApi: {
+        getCredentials: jest.fn().mockResolvedValue({ token: 'token' }),
+      } as unknown as IdentityApi,
+    });
+
+  it('requests Helm versions with the selected repository filter', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(page(['2.1.0'], false, null))),
+      );
+    await createClient().getTags(
+      'backstage-chart',
+      undefined,
+      'helm-local',
+      'helm',
+    );
+    const { variables } = JSON.parse(
+      fetchMock.mock.calls[0][1]?.body as string,
+    );
+    expect(variables.filter).toMatchObject({
+      packageId: 'helm://backstage-chart',
+      repositoriesIn: { name: 'helm-local' },
+    });
+  });
+
   it('paginates through the API up to the configured page limit', async () => {
     const fetchMock = jest
       .spyOn(global, 'fetch')
@@ -79,20 +116,7 @@ describe('JFrogArtifactoryApiClient', () => {
           ),
         ),
       );
-    const client = new JFrogArtifactoryApiClient({
-      discoveryApi: {
-        getBaseUrl: jest
-          .fn()
-          .mockResolvedValue('https://backstage.example/api/proxy'),
-      } as unknown as DiscoveryApi,
-      configApi: {
-        getOptionalString: jest.fn(),
-        getOptionalNumber: jest.fn().mockReturnValue(450),
-      } as unknown as ConfigApi,
-      identityApi: {
-        getCredentials: jest.fn().mockResolvedValue({ token: 'token' }),
-      } as unknown as IdentityApi,
-    });
+    const client = createClient();
 
     const response = await client.getTags('example/image');
 
@@ -100,6 +124,9 @@ describe('JFrogArtifactoryApiClient', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     const variables = fetchMock.mock.calls.map(call =>
       JSON.parse(call[1]?.body as string),
+    );
+    expect(variables[0].variables.filter.packageId).toBe(
+      'docker://example/image',
     );
     expect(variables.map(body => body.variables.first)).toEqual([200, 200, 50]);
     expect(variables.map(body => body.variables.after)).toEqual([

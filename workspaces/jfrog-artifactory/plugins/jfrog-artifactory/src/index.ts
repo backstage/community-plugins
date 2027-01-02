@@ -15,7 +15,7 @@
  */
 
 /**
- * A Backstage plugin that shows container image metadata from JFrog Artifactory.
+ * A Backstage plugin that shows Docker image and Helm chart metadata from JFrog Artifactory.
  *
  * @packageDocumentation
  */
