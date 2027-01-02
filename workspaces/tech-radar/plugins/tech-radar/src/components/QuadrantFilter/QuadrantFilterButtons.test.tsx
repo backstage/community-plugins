@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderWithTranslations } from '../../__testUtils__/renderWithTranslations';
 import { QuadrantFilterButtons } from './QuadrantFilterButtons';
 import { Quadrant } from '../../types';
 import {
@@ -33,7 +34,7 @@ describe('QuadrantFilterButtons', () => {
   it('should call setFocusedQuadrant with the correct quadrant when a quadrant is clicked', () => {
     const handleSelectedBlip = jest.fn();
     const setFocusedQuadrant = jest.fn();
-    render(
+    renderWithTranslations(
       <RadarFilterContext.Provider
         value={
           {

@@ -16,10 +16,12 @@
 
 import {
   createExtensionTester,
+  mockApis,
   renderInTestApp,
   TestApiProvider,
 } from '@backstage/frontend-test-utils';
 import { screen } from '@testing-library/react';
+import { coreApis } from '@backstage/frontend-plugin-api';
 import { techRadarPage } from './alpha';
 import { techRadarApiRef } from './api';
 import { DefaultTechRadarApi } from './defaultApi';
@@ -49,7 +51,7 @@ describe('TechRadarPage', () => {
     });
   });
 
-  it('renders without exploding', async () => {
+  const renderPage = (config?: { pageTitle: string }) =>
     renderInTestApp(
       <TestApiProvider
         apis={[
@@ -59,9 +61,15 @@ describe('TechRadarPage', () => {
           ] as const,
         ]}
       >
-        {createExtensionTester(techRadarPage).reactElement()}
+        {createExtensionTester(techRadarPage, {
+          config,
+          apis: [[coreApis.translation, mockApis.translation()]],
+        }).reactElement()}
       </TestApiProvider>,
     );
+
+  it('renders without exploding', async () => {
+    renderPage();
 
     await expect(
       screen.findByText('Company Radar', undefined, { timeout: 15000 }),
@@ -69,5 +77,14 @@ describe('TechRadarPage', () => {
 
     // The plugin doesn't render a second page header with its own title
     expect(screen.queryAllByText('Tech Radar').length).toBeLessThanOrEqual(1);
+  });
+
+  it('shows the configured page title instead of the default', async () => {
+    renderPage({ pageTitle: 'My Radar' });
+
+    await expect(
+      screen.findByText('My Radar', undefined, { timeout: 15000 }),
+    ).resolves.toBeInTheDocument();
+    expect(screen.queryByText('Company Radar')).not.toBeInTheDocument();
   });
 });

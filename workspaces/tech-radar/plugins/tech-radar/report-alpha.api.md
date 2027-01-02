@@ -14,6 +14,7 @@ import { JSX as JSX_2 } from 'react';
 import { OverridableExtensionDefinition } from '@backstage/frontend-plugin-api';
 import { OverridableFrontendPlugin } from '@backstage/frontend-plugin-api';
 import { RouteRef } from '@backstage/frontend-plugin-api';
+import { TranslationRef } from '@backstage/frontend-plugin-api';
 import { TranslationRefTuple } from '@backstage/frontend-plugin-api';
 
 // @alpha (undocumented)
@@ -50,7 +51,7 @@ const _default: OverridableFrontendPlugin<
     }>;
     'page:tech-radar': OverridableExtensionDefinition<{
       config: {
-        pageTitle: string;
+        pageTitle: string | undefined;
         id: string | undefined;
         path: string | undefined;
         title: string | undefined;
@@ -176,7 +177,7 @@ export const techRadarApi: OverridableExtensionDefinition<{
 // @alpha (undocumented)
 export const techRadarPage: OverridableExtensionDefinition<{
   config: {
-    pageTitle: string;
+    pageTitle: string | undefined;
     id: string | undefined;
     path: string | undefined;
     title: string | undefined;
@@ -268,6 +269,47 @@ export const techRadarPage: OverridableExtensionDefinition<{
     noHeader?: boolean;
   };
 }>;
+
+// @alpha
+export const techRadarTranslationRef: TranslationRef<
+  'tech-radar',
+  {
+    readonly 'search.placeholder': 'Search';
+    readonly 'filter.label': 'Filter';
+    readonly 'filter.placeholder': 'Select filter';
+    readonly 'filter.searchPlaceholder': 'Search...';
+    readonly 'filter.quadrant': 'Quadrant';
+    readonly 'filter.ring': 'Ring';
+    readonly 'filter.selected_one': '{{count}} selected';
+    readonly 'filter.selected_other': '{{count}} selected';
+    readonly 'filter.quadrantButtons': 'Radar quadrant filter';
+    readonly 'entries.details': 'Details';
+    readonly 'entries.empty': 'No entries found';
+    readonly 'entries.moved': 'Moved:';
+    readonly 'entries.since': 'SINCE:';
+    readonly 'page.title': 'Tech Radar';
+    readonly 'page.subtitle': 'Pick the recommended technologies for your projects';
+    readonly 'page.radarTitle': 'Company Radar';
+    readonly 'fullscreen.enter': 'Enter fullscreen mode';
+    readonly 'fullscreen.exit': 'Exit fullscreen mode';
+    readonly 'trendLegend.new.label': 'New';
+    readonly 'trendLegend.new.tooltip': 'New or unchanged';
+    readonly 'trendLegend.up.label': 'Trend up';
+    readonly 'trendLegend.up.tooltip': 'The recommendation has strengthened';
+    readonly 'trendLegend.down.label': 'Trend down';
+    readonly 'trendLegend.down.tooltip': 'The recommendation has weakened';
+    readonly 'ringLegend.title': 'Legend';
+    readonly 'ringLegend.close': 'Close';
+    readonly 'ringLegend.missingDescription': 'You add a description to this ring by modifying the tech radar file.';
+    readonly 'ringLegend.schemaHelp': 'Schema help.';
+    readonly 'entryDetails.close': 'Close';
+    readonly 'entryDetails.description': 'Description';
+    readonly 'entryDetails.movedInDirection': 'Moved in direction';
+    readonly 'entryDetails.movedToRing': 'Moved to ring';
+    readonly 'entryDetails.movedOnDate': 'Moved on date';
+    readonly 'entryDetails.learnMore': 'Learn more';
+  }
+>;
 
 // (No @packageDocumentation comment for this package)
 ```

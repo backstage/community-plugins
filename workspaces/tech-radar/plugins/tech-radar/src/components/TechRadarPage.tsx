@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 import { Container, Header, Text } from '@backstage/ui';
+import { useTranslationRef } from '@backstage/frontend-plugin-api';
 
 import { TechRadarComponent } from './TechRadarComponent';
+import { techRadarTranslationRef } from '../translations';
 
 /** @public */
 export type TechRadarPageProps = {
@@ -24,9 +26,6 @@ export type TechRadarPageProps = {
   pageTitle?: string;
   id?: string;
 };
-
-const DEFAULT_SUBTITLE = 'Pick the recommended technologies for your projects';
-const DEFAULT_PAGE_TITLE = 'Company Radar';
 
 /**
  * The page content without a page header. Used directly by the new frontend
@@ -38,7 +37,8 @@ export const TechRadarPageContent = (props: {
   pageTitle?: string;
   id?: string;
 }) => {
-  const { pageTitle = DEFAULT_PAGE_TITLE, id } = props;
+  const { t } = useTranslationRef(techRadarTranslationRef);
+  const { pageTitle = t('page.radarTitle'), id } = props;
 
   return (
     <Container>
@@ -51,10 +51,11 @@ export const TechRadarPageContent = (props: {
 };
 
 export const TechRadarPage = (props: TechRadarPageProps) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const {
-    title = 'Tech Radar',
-    pageTitle = DEFAULT_PAGE_TITLE,
-    subtitle = DEFAULT_SUBTITLE,
+    title = t('page.title'),
+    pageTitle,
+    subtitle = t('page.subtitle'),
     id,
   } = props;
 

@@ -27,7 +27,8 @@ import { RadarFilterContext } from '../RadarFilterContext';
 import { Blip, Quadrant, Ring } from '../../types';
 import { RadarBlipDetails } from '../RadarBlipDetails/RadarBlipDetails';
 import color from 'color';
-import { coreApis } from '@backstage/frontend-plugin-api';
+import { coreApis, useTranslationRef } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '../../translations';
 import { useApi } from '@backstage/core-plugin-api';
 import useObservable from 'react-use/esm/useObservable';
 
@@ -44,6 +45,7 @@ const Moved = (props: {
   showLabel?: boolean;
   size: number;
 }) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const { moved, showLabel = false, size } = props;
 
   if (moved !== MovedState.Up && moved !== MovedState.Down) {
@@ -52,7 +54,7 @@ const Moved = (props: {
 
   return (
     <Flex align="center" gap="1.5">
-      {showLabel && 'Moved: '}
+      {showLabel && t('entries.moved')}
       {moved === MovedState.Up ? (
         <RiTriangleFill className={styles.triangleIcon} size={size} />
       ) : (
@@ -66,6 +68,7 @@ const Moved = (props: {
 };
 
 export const RadarAccordion = ({ quadrants, rings }: Props) => {
+  const { t } = useTranslationRef(techRadarTranslationRef);
   const {
     blips,
     focusedQuadrant,
@@ -80,7 +83,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
     appThemeApi.getActiveThemeId(),
   );
   const themeIds = appThemeApi.getInstalledThemes();
-  const activeTheme = themeIds.find(t => t.id === themeId);
+  const activeTheme = themeIds.find(theme => theme.id === themeId);
   const isDarkMode = activeTheme?.variant === 'dark';
 
   const {
@@ -152,7 +155,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
                   </Button>
 
                   <Dialog width={1000}>
-                    <DialogHeader>Legend</DialogHeader>
+                    <DialogHeader>{t('ringLegend.title')}</DialogHeader>
                     <DialogBody>
                       <RingLegend
                         highlighted={ring.id}
@@ -162,7 +165,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
                     </DialogBody>
                     <DialogFooter>
                       <Button variant="secondary" slot="close">
-                        Close
+                        {t('ringLegend.close')}
                       </Button>
                     </DialogFooter>
                   </Dialog>
@@ -170,7 +173,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
               </Flex>
 
               {ringEntries.length === 0 && (
-                <div className={styles.noEntries}>No entries found</div>
+                <div className={styles.noEntries}>{t('entries.empty')}</div>
               )}
 
               <Flex direction="column" gap="1" className={styles.blipList}>
@@ -228,7 +231,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
                                     size={12}
                                   />
                                   <Text as="span" className={styles.sinceText}>
-                                    {'SINCE: '}
+                                    {t('entries.since')}{' '}
                                     <Text as="span" weight="bold">
                                       {timelineDate}
                                     </Text>
@@ -246,7 +249,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
                               className={styles.detailsLink}
                               onClick={() => setOpenBlip(blip)}
                             >
-                              Details
+                              {t('entries.details')}
                             </Link>
                           </Flex>
                         </AccordionPanel>

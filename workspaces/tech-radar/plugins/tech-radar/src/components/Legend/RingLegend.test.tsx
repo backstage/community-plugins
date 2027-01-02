@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
+import { renderWithTranslations } from '../../__testUtils__/renderWithTranslations';
 import { RingLegend } from './RingLegend';
 import { Quadrant, Ring } from '../../types';
 
@@ -29,7 +30,7 @@ const mockRings = [
 
 describe('RingLegend', () => {
   it('should render all rings', () => {
-    render(
+    renderWithTranslations(
       <RingLegend
         highlighted="adopt"
         quadrants={mockQuadrants}

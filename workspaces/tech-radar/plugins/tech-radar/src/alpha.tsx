@@ -36,17 +36,20 @@ import { RiRadarLine } from '@remixicon/react';
 
 const MapIcon = () => <RiRadarLine />;
 import { rootRouteRef } from './plugin';
+import { techRadarTranslationRef } from './translations';
+
+export { techRadarTranslationRef } from './translations';
 
 /** @alpha */
 export const techRadarPage = PageBlueprint.makeWithOverrides({
   configSchema: {
-    pageTitle: z.string().default('Company Radar'),
+    pageTitle: z.string().optional(),
     id: z.string().optional(),
   },
   factory(originalFactory, { config }) {
     return originalFactory({
       path: '/tech-radar',
-      title: 'Tech Radar',
+      title: techRadarTranslationRef('page.title'),
       icon: <MapIcon />,
       routeRef: convertLegacyRouteRef(rootRouteRef),
       loader: async () =>

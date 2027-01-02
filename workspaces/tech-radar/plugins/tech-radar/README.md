@@ -301,6 +301,25 @@ The TechRadarComponent accepts any props that a <div /> accepts. This complement
 // expect(getByTestId('tech-radar-svg')).toBeInTheDocument();
 ```
 
+### How do I translate the texts?
+
+The texts of the plugin itself are defined by `techRadarTranslationRef`, exported from `@backstage-community/plugin-tech-radar/alpha`. Create a translation resource for it and add it to your app as described in the [Backstage internationalization docs](https://backstage.io/docs/plugins/internationalization):
+
+```ts
+import { createTranslationResource } from '@backstage/frontend-plugin-api';
+import { techRadarTranslationRef } from '@backstage-community/plugin-tech-radar/alpha';
+
+export const techRadarTranslations = createTranslationResource({
+  ref: techRadarTranslationRef,
+  translations: {
+    // A file whose default export is created with `createTranslationMessages`
+    sv: () => import('./techRadar.sv'),
+  },
+});
+```
+
+The names and descriptions of quadrants, rings and entries come from your radar data and are shown as they are.
+
 ### How do I support multiple radars
 
 The `TechRadarPage` and `TechRadarComponent` components both take an optional `id` prop which is subsequently passed to the `load` method of the API to distinguish which radar's data to load.
