@@ -143,12 +143,15 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
           return (
             <div key={ring.id}>
               <Flex align="center" gap="1" className={styles.ringHeader}>
-                <Text as="span" className={styles.ringTitle}>
+                <Text as="h3" className={styles.ringTitle}>
                   {ring.name.toLowerCase()}
                 </Text>
                 <DialogTrigger>
-                  <Button variant="tertiary">
-                    <RiInformationLine data-testid="info-icon" />
+                  <Button
+                    variant="tertiary"
+                    aria-label={`Legend for ${ring.name}`}
+                  >
+                    <RiInformationLine data-testid="info-icon" aria-hidden />
                   </Button>
 
                   <Dialog width={1000}>
@@ -206,7 +209,7 @@ export const RadarAccordion = ({ quadrants, rings }: Props) => {
                         key={blip.id}
                         ref={isSelected ? activeItemRef : null}
                       >
-                        <AccordionTrigger level={5}>
+                        <AccordionTrigger level={4}>
                           <Flex align="center" gap="2">
                             {blip.title}
                             {!isSelected && (
